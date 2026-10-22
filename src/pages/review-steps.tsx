@@ -203,7 +203,7 @@ export function IncidentsStep({
       {petition.incidents.map((incident, index) => (
         <article key={incident.id} className="grid gap-4 rounded-2xl border border-ink/10 bg-card p-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="font-serif text-2xl">Incident {index + 1}</h3>
+            <h2 className="font-serif text-2xl">Incident {index + 1}</h2>
             <Button variant="quiet" onClick={() => removeIncident(incident.id)}>
               Remove
             </Button>
@@ -527,7 +527,7 @@ export function ReviewStep({ petition }: { petition: Petition }) {
           </div>
         ))}
       </dl>
-      <h3 className="font-serif text-2xl">Incidents</h3>
+      <h2 className="font-serif text-2xl">Incidents</h2>
       <ol className="grid gap-3">
         {petition.incidents.map((incident, index) => (
           <li key={incident.id} className="rounded-xl bg-card px-4 py-3">
