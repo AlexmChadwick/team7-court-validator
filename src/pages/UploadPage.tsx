@@ -2,16 +2,9 @@ import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { CLARITY_NOTICE } from "../clarity/review";
 import { usePageTitle } from "../lib/a11y";
+import { UPLOAD_SAMPLES } from "../domain/samples";
 import { usePetition } from "../state/store";
 
-const SAMPLES = [
-  { href: "/samples/dana.pdf", label: "Dana, fillable PDF" },
-  { href: "/samples/riley.pdf", label: "Riley, fillable PDF" },
-  { href: "/samples/casey.pdf", label: "Casey, fillable PDF" },
-  { href: "/samples/morgan.pdf", label: "Morgan, fillable PDF" },
-  { href: "/samples/dana-flat.pdf", label: "Dana, flattened PDF" },
-  { href: "/samples/dana-scan.png", label: "Dana, scanned image" },
-];
 
 export function UploadPage() {
   usePageTitle("Check a finished petition");
@@ -101,11 +94,11 @@ export function UploadPage() {
       <section>
         <h2 className="text-xl font-semibold text-navy">Try a sample PDF</h2>
         <p className="mt-2 text-sm leading-relaxed">
-          These files are made up for class. They are not real cases. Download one, then choose it
-          above.
+          These are filled-in copies of the real PO-0100 form. The people and facts are made up for
+          class. They are not real cases. Download one, then choose it above.
         </p>
         <ul className="mt-3 grid gap-2 text-sm">
-          {SAMPLES.map((sample) => (
+          {UPLOAD_SAMPLES.map((sample) => (
             <li key={sample.href}>
               <a className="font-semibold text-pine underline" href={sample.href} download>
                 {sample.label}

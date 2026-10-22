@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { review, ruleIds } from "../domain/engine";
-import { caseyPetition, danaPetition, morganPetition, rileyPetition } from "../domain/samples";
+import { caseyPetition, danaPetition, morganPetition, rileyPetition, UPLOAD_SAMPLES } from "../domain/samples";
 import type { Petition } from "../domain/types";
-import { writeSampleFixtures, SAMPLE_DIR } from "./build-fixtures";
+import { SAMPLE_DIR } from "./build-fixtures";
 import { ingestBytes } from "./ingest";
 
 function ids(petition: Petition): string[] {
@@ -19,33 +19,39 @@ async function fromSample(name: string) {
   return result;
 }
 
-describe("uploaded PO-0100 fixtures", () => {
-  beforeAll(async () => {
-    await writeSampleFixtures();
-  }, 30000);
+describe("built-in samples on the official PO-0100", () => {
+  it("offers only sample files that exist", () => {
+    const files = readdirSync(SAMPLE_DIR).sort();
+    const offered = UPLOAD_SAMPLES.map((sample) => sample.href.replace("/samples/", "")).sort();
+    expect(offered).toEqual(files);
+  });
 
   it.each([
     ["dana.pdf", danaPetition],
     ["riley.pdf", rileyPetition],
     ["casey.pdf", caseyPetition],
     ["morgan.pdf", morganPetition],
-    ["dana-flat.pdf", danaPetition],
-  ] as const)("%s matches the practice petition flags", async (file, petition) => {
+  ] as const)("%s is recognized as PO-0100 and matches the practice petition flags", async (file, petition) => {
     const result = await fromSample(file);
+    expect(result.report.recognized).toBe(true);
+    expect(result.report.method).toBe("text");
+    expect(result.report.readCount).toBeGreaterThanOrEqual(5);
+    expect(result.report.warnings.join(" ")).toMatch(/text of the form/i);
+    expect(ids(result.petition)).not.toContain("form-not-recognized");
+    expect(ids(result.petition)).not.toContain("field-not-read");
     expect(ids(result.petition)).toEqual(ids(petition));
-    if (file.endsWith("-flat.pdf")) {
-      expect(result.report.method).not.toBe("form-field");
-    } else {
-      expect(result.report.readings.some((field) => field.source === "form-field")).toBe(true);
-    }
+    expect(result.petition.petitionerName).toBe(petition.petitionerName);
+    expect(result.petition.respondentName).toBe(petition.respondentName);
+    expect(result.petition.county).toBe(petition.county);
   });
 
-  it("reads Dana's scan and flags fewer than two stalking incidents", async () => {
-    const result = await fromSample("dana-scan.png");
+  it("reads Dana's scanned PO-0100 with OCR and flags fewer than two stalking incidents", async () => {
+    const result = await fromSample("dana-scan.pdf");
     expect(result.report.method).toBe("ocr");
+    expect(result.report.recognized).toBe(true);
     expect(result.report.warnings.join(" ")).toMatch(/OCR/i);
-    expect(ids(result.petition)).toContain("stalking-under-two");
-  }, 120000);
+    expect(ids(result.petition)).toEqual(ids(danaPetition));
+  }, 300000);
 
   it("rejects a corrupt PDF and a random file without throwing", async () => {
     const corrupt = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x00, 0x01]);

@@ -58,7 +58,7 @@ No third-party hosts, fonts, or CDNs. The dev server does not send this header. 
 - `public/models/rampart-edge/` holds `onnx/model_q4.onnx` and `vocab.txt` (Rampart Edge, CC0). The app sets `modelBaseUrl` to that path and does not fall back to Hugging Face.
 - `public/tesseract/` holds the OCR worker, core, and `eng.traineddata.gz`.
 - `public/pdf.worker.min.mjs` is the pdf.js legacy worker.
-- `public/samples/` holds the practice PDFs and Dana’s scan.
+- `public/samples/` holds the practice files: fictional people typed onto the official PO-0100 (Rev. 07/2026), plus a scanned copy of Dana’s. Rebuild them with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, and pdftoppm). `scripts/official/po0100-blank.docx` is the blank official form.
 
 ## Docker
 

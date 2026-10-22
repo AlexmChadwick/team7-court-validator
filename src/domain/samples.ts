@@ -50,7 +50,7 @@ export const rileyPetition: Petition = {
   petitionerName: "Riley Santos",
   respondentName: "Jordan Hale",
   respondentAge: "36",
-  relationship: "not-family",
+  relationship: "",
   grounds: ["domestic"],
   acts: ["threatened-harm"],
   county: "",
@@ -59,7 +59,7 @@ export const rileyPetition: Petition = {
   incidents: [
     {
       id: "riley-1",
-      date: "",
+      date: "many times",
       timeOfDay: "",
       place: "around",
       description: "He was abusive and threatened me.",
@@ -172,7 +172,7 @@ export const SAMPLES: SamplePetition[] = [
     title: "Riley: vague domestic-violence story",
     person: "Riley Santos",
     summary:
-      "A synthetic petition with a missing relationship, no date or place, a secondhand account, and no county.",
+      "A synthetic petition with the relationship lines left blank, no real date or place, a secondhand account, and no county.",
     lesson: "Several gaps from the instruction booklet’s denial list show up together.",
     petition: rileyPetition,
   },
@@ -201,3 +201,12 @@ export function getSample(id: string): Petition | undefined {
   const sample = SAMPLES.find((item) => item.id === id);
   return sample ? structuredClone(sample.petition) : undefined;
 }
+
+/** Fictional people typed onto the official PO-0100 (Rev. 07/2026). */
+export const UPLOAD_SAMPLES: { href: string; label: string }[] = [
+  { href: "/samples/dana.pdf", label: "Dana, typed PO-0100 (one stalking incident)" },
+  { href: "/samples/riley.pdf", label: "Riley, typed PO-0100 (vague, many gaps)" },
+  { href: "/samples/casey.pdf", label: "Casey, typed PO-0100 (harassment only)" },
+  { href: "/samples/morgan.pdf", label: "Morgan, typed PO-0100 (fuller story)" },
+  { href: "/samples/dana-scan.pdf", label: "Dana, scanned PO-0100 (read with OCR)" },
+];

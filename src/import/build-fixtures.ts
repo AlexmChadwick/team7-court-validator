@@ -1,35 +1,15 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PDFDocument, StandardFonts } from "pdf-lib";
-import { danaPetition, rileyPetition, caseyPetition, morganPetition } from "../domain/samples";
 import type { ActType, Ground, Petition, Relationship, ReliefId } from "../domain/types";
-import { petitionToRecord, transcriptFromPetition } from "./fields";
+
+// The sample files in public/samples are the real PO-0100 filled with fictional people.
+// They are built by scripts/make-official-samples.py, not by this file.
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SAMPLE_DIR = resolve(here, "../../public/samples");
 
 function mark(on: boolean): string {
   return on ? "_X_" : "___";
-}
-
-function wrapWords(text: string, max = 90): string[] {
-  const words = text.replace(/\s+/g, " ").trim().split(" ");
-  if (words.length === 1 && words[0] === "") return [""];
-  const lines: string[] = [];
-  let current = "";
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    if (next.length > max && current) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
 }
 
 /** Visible text in the official July 2026 PO-0100 layout. Lines are not cut off. */
@@ -155,75 +135,4 @@ export function officialFormText(petition: Petition): string {
     `${mark(petition.knowledge === "information-belief" || petition.knowledge === "both")} b. on the basis that I have been informed and believe that the facts stated are true.`,
   );
   return `${lines.join("\n")}\n`;
-}
-
-async function drawTranscript(pdf: PDFDocument, transcript: string) {
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  let page = pdf.addPage([612, 792]);
-  let y = 760;
-  const drawLine = (line: string) => {
-    if (y < 48) {
-      page = pdf.addPage([612, 792]);
-      y = 760;
-    }
-    const safe = line.replace(/[^\x20-\x7e]/g, " ");
-    page.drawText(safe, { x: 36, y, size: 9, font });
-    y -= 12;
-  };
-  for (const line of transcript.split("\n")) {
-    const wrapped = wrapWords(line);
-    if (wrapped.length === 0) drawLine("");
-    for (const part of wrapped) drawLine(part);
-  }
-}
-
-async function fillablePdf(petition: Petition): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  const page = pdf.addPage([1600, 2200]);
-  const form = pdf.getForm();
-  const record = petitionToRecord(petition);
-  let y = 2140;
-  for (const [name, value] of Object.entries(record.values)) {
-    const field = form.createTextField(name);
-    field.setText(value);
-    field.addToPage(page, { x: 36, y: y - 4, width: 280, height: 14 });
-    field.setFontSize(8);
-    y -= 16;
-    if (y < 40) break;
-  }
-  form.updateFieldAppearances(font);
-  await drawTranscript(pdf, officialFormText(petition));
-  return pdf.save();
-}
-
-async function flatPdf(petition: Petition): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create();
-  await drawTranscript(pdf, officialFormText(petition));
-  return pdf.save();
-}
-
-export async function writeSampleFixtures(dir = SAMPLE_DIR): Promise<void> {
-  mkdirSync(dir, { recursive: true });
-  const personas: { id: string; petition: Petition }[] = [
-    { id: "dana", petition: danaPetition },
-    { id: "riley", petition: rileyPetition },
-    { id: "casey", petition: caseyPetition },
-    { id: "morgan", petition: morganPetition },
-  ];
-  for (const persona of personas) {
-    const bytes = await fillablePdf(persona.petition);
-    writeFileSync(resolve(dir, `${persona.id}.pdf`), bytes);
-  }
-  const flat = await flatPdf(danaPetition);
-  writeFileSync(resolve(dir, "dana-flat.pdf"), flat);
-  const transcriptPath = resolve(dir, "dana-transcript.txt");
-  writeFileSync(transcriptPath, transcriptFromPetition(danaPetition));
-  const pngPath = resolve(dir, "dana-scan.png");
-  const rendered = spawnSync("python3", [resolve(here, "../../scripts/render-scan.py"), transcriptPath, pngPath], {
-    encoding: "utf8",
-  });
-  if (rendered.status !== 0) {
-    throw new Error(rendered.stderr || "Could not render the Dana scan fixture.");
-  }
 }

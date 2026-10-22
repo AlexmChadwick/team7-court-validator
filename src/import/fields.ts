@@ -350,6 +350,10 @@ function isHeaderLine(line: string): boolean {
   if (/^(?:\d{1,2}\s+)?OJA-PO-0100\b/i.test(trimmed)) return true;
   if (/^Rev\.\s*by OJA/i.test(trimmed)) return true;
   if (/^\d{1,2}$/.test(trimmed)) return true;
+  if (/^FICTIONAL SAMPLE\b/i.test(trimmed)) return true;
+  // OCR often reads the footer as 0JA, 03A, or P0, with a stray mark before it.
+  if (trimmed.length < 60 && /[O0Q][J3]A-?P[O0]-?0100\b.*Approved/i.test(trimmed)) return true;
+  if (trimmed.length < 40 && /^Rev\.?\s*by\s*[O0Q][J3]A\b/i.test(trimmed)) return true;
   return false;
 }
 
@@ -358,6 +362,8 @@ function isChecked(window: string): boolean {
   if (/[✓✔√]/.test(window)) return true;
   if (/_+[Xx]|[Xx]_+/.test(window)) return true;
   if (/(?:^|\s)[Xx](?:\s|$)/.test(window)) return true;
+  // OCR can join the mark to the item letter, as in "Xb. the incident".
+  if (/(?:^|\s)[Xx][a-d]\.\s/.test(window)) return true;
   return false;
 }
 
@@ -426,7 +432,7 @@ function cleanName(line: string): string {
     .trim();
   const opens = (text.match(/\(/g) ?? []).length;
   const closes = (text.match(/\)/g) ?? []).length;
-  if (closes > opens) text = text.replace(/\)+$/g, "").trim();
+  if (closes > opens) text = text.replace(/\)+$/g, "").replace(/[,\s]+$/g, "").trim();
   if (!text || blankish(text)) return "";
   if (/^(?:vs\.?|petitioner|respondent|state of indiana|county of|case no)$/i.test(text)) return "";
   if (/^(?:petitioner|respondent)\b/i.test(text) && text.length < 48) return "";
@@ -620,7 +626,7 @@ function parseAgeAddressAndCases(text: string, values: Record<string, string>, p
   const schoolStart = text.search(/same school/i);
   if (schoolStart >= 0 && !present.has("SameSchool")) {
     const rest = text.slice(schoolStart);
-    const end = rest.search(/\n\s*5\.\s|\nThis case is filed/i);
+    const end = rest.search(/\n\s*5\s*[.;:,]\s|\n\s*(?:5\S?\s+)?This case is filed/i);
     const block = (end > 0 ? rest.slice(0, end) : rest.slice(0, 300))
       .split("\n")
       .slice(1)
@@ -711,7 +717,7 @@ const CHECK_BOXES: { name: string; pattern: RegExp }[] = [
   { name: "ActHarassment", pattern: /the Respondent committed repeated acts of harassment against me/i },
   { name: "VenueRespondent", pattern: /the Respondent lives in this county/i },
   { name: "VenueAct", pattern: /happened in this county/i },
-  { name: "VenuePetitioner", pattern: /I live in this county/i },
+  { name: "VenuePetitioner", pattern: /I\s?live in this county/i },
   { name: "ReliefNoViolenceMe", pattern: /Prohibit the Respondent from committing, or threatening to commit, acts of[\s\S]{0,120}?against me/i },
   { name: "ReliefNoViolenceFamily", pattern: /against my family or household members, whose names/i },
   { name: "ReliefNoTracking", pattern: /using a tracking device/i },

@@ -65,6 +65,20 @@ export const EVAL_CASES: EvalCase[] = [
     note: "Vague domestic-violence petition hits the listed denial gaps",
     petition: structuredClone(rileyPetition),
     exact: [
+      "relationship-skipped",
+      "vague-time",
+      "vague-place",
+      "vague-acts",
+      "secondhand-no-affidavit",
+      "venue-not-met",
+      "ex-parte-not-automatic",
+    ],
+  },
+  {
+    id: "riley-not-family",
+    note: "Domestic violence checked while the respondent is marked not family",
+    petition: withChanges(rileyPetition, { relationship: "not-family" }),
+    exact: [
       "missing-family-relationship",
       "vague-time",
       "vague-place",
