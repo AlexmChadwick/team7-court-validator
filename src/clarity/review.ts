@@ -1,56 +1,250 @@
 export interface ClaritySuggestion {
-  title: string;
-  detail: string;
+  issue: string;
+  why: string;
+  questionToAskYourself: string;
 }
+
+export interface ClarityOk {
+  status: "ok";
+  model: string;
+  suggestions: ClaritySuggestion[];
+  disclaimer: string;
+}
+
+export const SERVICE_UNAVAILABLE_REASONS = [
+  "rate_limited",
+  "daily_cap",
+  "busy",
+  "timeout",
+  "error",
+  "not_configured",
+] as const;
+
+export type ServiceUnavailableReason = (typeof SERVICE_UNAVAILABLE_REASONS)[number];
+
+export type ClarityUnavailableReason =
+  | ServiceUnavailableReason
+  | "too_large"
+  | "not_found"
+  | "missing_text"
+  | "too_short"
+  | "bad_origin"
+  | "content_type_must_be_json"
+  | "method_not_allowed"
+  | "malformed";
+
+export interface ClarityUnavailable {
+  status: "unavailable";
+  reason: ClarityUnavailableReason;
+  retryAfterSeconds: number | null;
+  maxChars: number | null;
+}
+
+export type ClarityReviewResult = ClarityOk | ClarityUnavailable;
 
 export const CLARITY_UNAVAILABLE = "Clarity review unavailable; rule checks above are complete.";
 
 export const CLARITY_NOTICE =
   "A redacted copy of what you wrote is sent to an AI reviewer for clarity suggestions. It is not legal advice.";
 
-/** Isolated until the server contract is fixed. Only the redacted narrative is posted. */
-export function clarityRequestBody(redactedNarrative: string): { narrative: string } {
-  return { narrative: redactedNarrative };
+export const CLARITY_TIMEOUT_MS = 90_000;
+
+const MAX_SUGGESTIONS = 6;
+const MAX_FIELD_CHARS = 500;
+
+const KNOWN_REASONS = new Set<string>([
+  ...SERVICE_UNAVAILABLE_REASONS,
+  "too_large",
+  "not_found",
+  "missing_text",
+  "too_short",
+  "bad_origin",
+  "content_type_must_be_json",
+  "method_not_allowed",
+]);
+
+type JsonRecord = Record<string, unknown>;
+
+/** The posted body is only the already redacted narrative. */
+export function clarityRequestBody(redactedText: string): { text: string } {
+  return { text: redactedText };
 }
 
-export function parseClaritySuggestions(body: unknown): ClaritySuggestion[] {
-  if (!body || typeof body !== "object") return [];
-  const record = body as { suggestions?: unknown; review?: unknown; message?: unknown };
-  if (Array.isArray(record.suggestions)) {
-    return record.suggestions.flatMap((item) => {
-      if (typeof item === "string" && item.trim()) return [{ title: "Suggestion", detail: item.trim() }];
-      if (item && typeof item === "object") {
-        const row = item as { title?: unknown; detail?: unknown; text?: unknown };
-        const detail = typeof row.detail === "string" ? row.detail : typeof row.text === "string" ? row.text : "";
-        const title = typeof row.title === "string" && row.title.trim() ? row.title.trim() : "Suggestion";
-        return detail.trim() ? [{ title, detail: detail.trim() }] : [];
-      }
-      return [];
-    });
+export function clarityRetryNote(seconds: number): string | null {
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const whole = Math.ceil(seconds);
+  if (whole < 60) {
+    return `You can try this review again in ${whole} ${whole === 1 ? "second" : "seconds"}.`;
   }
-  if (typeof record.review === "string" && record.review.trim()) {
-    return [{ title: "Suggestion", detail: record.review.trim() }];
+  const minutes = Math.ceil(whole / 60);
+  if (minutes < 120) {
+    return `You can try this review again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
   }
-  if (typeof record.message === "string" && record.message.trim()) {
-    return [{ title: "Suggestion", detail: record.message.trim() }];
-  }
-  return [];
+  const hours = Math.ceil(minutes / 60);
+  return `You can try this review again in ${hours} ${hours === 1 ? "hour" : "hours"}.`;
 }
 
-export async function requestClarityReview(redactedNarrative: string): Promise<ClaritySuggestion[] | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+function isKnownReason(value: string): value is ClarityUnavailableReason {
+  return KNOWN_REASONS.has(value);
+}
+
+function unavailable(
+  reason: ClarityUnavailableReason,
+  retryAfterSeconds: number | null = null,
+  maxChars: number | null = null,
+): ClarityUnavailable {
+  return { status: "unavailable", reason, retryAfterSeconds, maxChars };
+}
+
+function plainField(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text || text.length > MAX_FIELD_CHARS) return null;
+  return text;
+}
+
+function parseSuggestion(item: unknown): ClaritySuggestion | null {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const row = item as JsonRecord;
+  const issue = plainField(row.issue);
+  const why = plainField(row.why);
+  const questionToAskYourself = plainField(row.question_to_ask_yourself);
+  if (!issue || !why || !questionToAskYourself) return null;
+  return { issue, why, questionToAskYourself };
+}
+
+function parseOk(body: JsonRecord): ClarityOk | null {
+  if (body.status !== "ok") return null;
+  const disclaimer = plainField(body.disclaimer);
+  if (!disclaimer || !Array.isArray(body.suggestions)) return null;
+  const suggestions: ClaritySuggestion[] = [];
+  for (const item of body.suggestions) {
+    const suggestion = parseSuggestion(item);
+    if (!suggestion) continue;
+    suggestions.push(suggestion);
+    if (suggestions.length === MAX_SUGGESTIONS) break;
+  }
+  return {
+    status: "ok",
+    model: typeof body.model === "string" ? body.model : "",
+    suggestions,
+    disclaimer,
+  };
+}
+
+function reasonFromStatus(status: number): ClarityUnavailableReason {
+  switch (status) {
+    case 429:
+      return "rate_limited";
+    case 413:
+      return "too_large";
+    case 404:
+      return "not_found";
+    case 405:
+      return "method_not_allowed";
+    case 403:
+      return "bad_origin";
+    case 415:
+      return "content_type_must_be_json";
+    case 400:
+      return "missing_text";
+    case 503:
+      return "error";
+    default:
+      return "malformed";
+  }
+}
+
+function classifyUnavailable(status: number, body: JsonRecord | null): ClarityUnavailableReason {
+  const reason = body && typeof body.reason === "string" ? body.reason : "";
+  if (isKnownReason(reason)) return reason;
+  return reasonFromStatus(status);
+}
+
+function readMaxChars(body: JsonRecord | null): number | null {
+  if (!body || typeof body.max_chars !== "number" || !Number.isFinite(body.max_chars)) return null;
+  return body.max_chars;
+}
+
+function parseRetryAfterHeader(value: string | null, nowMs: number): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const date = Date.parse(trimmed);
+  if (Number.isNaN(date)) return null;
+  return Math.max(0, Math.round((date - nowMs) / 1000));
+}
+
+function readRetryAfter(response: Response, body: JsonRecord | null, nowMs: number): number | null {
+  const fromHeader = parseRetryAfterHeader(response.headers.get("Retry-After"), nowMs);
+  if (fromHeader !== null) return fromHeader;
+  if (!body || typeof body.retry_after_s !== "number" || !Number.isFinite(body.retry_after_s)) {
+    return null;
+  }
+  if (body.retry_after_s < 0) return null;
+  return Math.round(body.retry_after_s);
+}
+
+async function readJson(response: Response): Promise<JsonRecord | null> {
+  const text = await response.text();
   try {
-    const response = await fetch("/api/review", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify(clarityRequestBody(redactedNarrative)),
-      signal: controller.signal,
-    });
-    if (!response.ok) return null;
-    return parseClaritySuggestions(await response.json());
+    const value = JSON.parse(text) as unknown;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    return value as JsonRecord;
   } catch {
     return null;
+  }
+}
+
+async function readClarityResponse(response: Response, nowMs: number): Promise<ClarityReviewResult> {
+  const body = await readJson(response);
+  const retryAfterSeconds = readRetryAfter(response, body, nowMs);
+  if (response.status === 404) return unavailable("not_found", retryAfterSeconds);
+  if (response.ok && body?.status === "ok") {
+    const parsed = parseOk(body);
+    return parsed ?? unavailable("malformed", retryAfterSeconds);
+  }
+  const reason = classifyUnavailable(response.status, body);
+  return unavailable(reason, retryAfterSeconds, reason === "too_large" ? readMaxChars(body) : null);
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    (error instanceof DOMException && error.name === "AbortError") ||
+    (error instanceof Error && error.name === "AbortError")
+  );
+}
+
+export interface ClarityRequestOptions {
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  now?: () => number;
+}
+
+/**
+ * Posts only the string it is given. Callers must pass Rampart-redacted text.
+ * Anything other than HTTP 200 with status "ok" becomes unavailable.
+ */
+export async function requestClarityReview(
+  redactedText: string,
+  options: ClarityRequestOptions = {},
+): Promise<ClarityReviewResult> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? CLARITY_TIMEOUT_MS;
+  const now = options.now ?? Date.now;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl("/api/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(clarityRequestBody(redactedText)),
+      signal: controller.signal,
+    });
+    return await readClarityResponse(response, now());
+  } catch (error) {
+    if (isAbortError(error)) return unavailable("timeout");
+    return unavailable("error");
   } finally {
     clearTimeout(timer);
   }

@@ -1,25 +1,289 @@
-import { describe, expect, it } from "vitest";
-import { clarityRequestBody, parseClaritySuggestions } from "./review";
+import { describe, expect, it, vi } from "vitest";
+import {
+  clarityRequestBody,
+  clarityRetryNote,
+  requestClarityReview,
+  SERVICE_UNAVAILABLE_REASONS,
+} from "./review";
+
+const DISCLAIMER =
+  "These are writing-clarity suggestions from an AI reviewer in a student practice tool. They are not legal advice and do not predict any outcome. Only include what is true. If you are unsure, talk to a domestic violence advocate or the court's help line.";
+
+const REDACTED = "[REDACTED] followed me from the library to the bus stop on March 3.";
+
+function jsonResponse(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", ...headers },
+  });
+}
+
+function mockFetch(response: Response | Promise<Response>): {
+  fetchImpl: typeof fetch;
+  calls: RequestInit[];
+} {
+  const calls: RequestInit[] = [];
+  const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push(init ?? {});
+    expect(String(input)).toBe("/api/review");
+    return Promise.resolve(response);
+  }) as typeof fetch;
+  return { fetchImpl, calls };
+}
+
+function postedText(init: RequestInit): unknown {
+  expect(init.method).toBe("POST");
+  expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+  return JSON.parse(String(init.body));
+}
 
 describe("clarity review client", () => {
-  it("posts only the narrative string it is given", () => {
-    expect(clarityRequestBody("[REDACTED] followed me to the bus stop.")).toEqual({
-      narrative: "[REDACTED] followed me to the bus stop.",
+  it("posts only the redacted text it is given", () => {
+    expect(clarityRequestBody(REDACTED)).toEqual({ text: REDACTED });
+    expect(Object.keys(clarityRequestBody(REDACTED))).toEqual(["text"]);
+  });
+
+  it("reads a successful review and keeps suggestion text as text", async () => {
+    const { fetchImpl, calls } = mockFetch(
+      jsonResponse(200, {
+        status: "ok",
+        model: "claude-opus-4-8",
+        suggestions: [
+          {
+            issue: "The dates are vague",
+            why: "A reader can't tell when each event happened.",
+            question_to_ask_yourself: "About what date did each visit happen?",
+            extra: "ignored",
+          },
+          {
+            issue: "Drop this <b>tag</b>",
+            why: "A place is missing.",
+            question_to_ask_yourself: "Where did this happen?",
+          },
+        ],
+        disclaimer: DISCLAIMER,
+      }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(postedText(calls[0] ?? {})).toEqual({ text: REDACTED });
+    expect(result).toEqual({
+      status: "ok",
+      model: "claude-opus-4-8",
+      suggestions: [
+        {
+          issue: "The dates are vague",
+          why: "A reader can't tell when each event happened.",
+          questionToAskYourself: "About what date did each visit happen?",
+        },
+        {
+          issue: "Drop this <b>tag</b>",
+          why: "A place is missing.",
+          questionToAskYourself: "Where did this happen?",
+        },
+      ],
+      disclaimer: DISCLAIMER,
     });
   });
 
-  it("reads string suggestions and titled suggestions", () => {
-    expect(parseClaritySuggestions({ suggestions: ["Name the city."] })).toEqual([
-      { title: "Suggestion", detail: "Name the city." },
-    ]);
-    expect(
-      parseClaritySuggestions({
-        suggestions: [{ title: "Place", text: "Add a landmark." }],
+  it("treats an empty suggestion list as a completed review", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(200, {
+        status: "ok",
+        model: "claude-opus-4-8",
+        suggestions: [],
+        disclaimer: DISCLAIMER,
       }),
-    ).toEqual([{ title: "Place", detail: "Add a landmark." }]);
-    expect(parseClaritySuggestions({ review: "Say what you saw." })).toEqual([
-      { title: "Suggestion", detail: "Say what you saw." },
-    ]);
-    expect(parseClaritySuggestions({ ok: true })).toEqual([]);
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") expect(result.suggestions).toEqual([]);
+  });
+
+  it.each(SERVICE_UNAVAILABLE_REASONS.map((reason) => [reason] as const))(
+    "treats %s as unavailable",
+    async (reason) => {
+      const status = reason === "rate_limited" ? 429 : 503;
+      const retry = reason === "daily_cap" ? 3739 : reason === "rate_limited" ? 120 : undefined;
+      const { fetchImpl } = mockFetch(
+        jsonResponse(
+          status,
+          {
+            status: "unavailable",
+            reason,
+            fallback: "rules_only",
+            ...(retry === undefined ? {} : { retry_after_s: retry }),
+          },
+          retry === undefined ? {} : { "Retry-After": String(retry) },
+        ),
+      );
+      const result = await requestClarityReview(REDACTED, { fetchImpl });
+      expect(result).toEqual({
+        status: "unavailable",
+        reason,
+        retryAfterSeconds: retry ?? null,
+        maxChars: null,
+      });
+    },
+  );
+
+  it("reads Retry-After when the body omits retry_after_s", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(
+        429,
+        { status: "unavailable", reason: "rate_limited", fallback: "rules_only" },
+        { "Retry-After": "90" },
+      ),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result).toMatchObject({ reason: "rate_limited", retryAfterSeconds: 90 });
+  });
+
+  it("prefers a Retry-After header over a different body value", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(
+        503,
+        { status: "unavailable", reason: "daily_cap", fallback: "rules_only", retry_after_s: 10 },
+        { "Retry-After": "3739" },
+      ),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result).toMatchObject({ reason: "daily_cap", retryAfterSeconds: 3739 });
+  });
+
+  it("reads a Retry-After HTTP date", async () => {
+    const now = Date.parse("2026-10-22T03:50:00Z");
+    const { fetchImpl } = mockFetch(
+      jsonResponse(
+        429,
+        { status: "unavailable", reason: "rate_limited", fallback: "rules_only" },
+        { "Retry-After": new Date(now + 60_000).toUTCString() },
+      ),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl, now: () => now });
+    expect(result).toMatchObject({ retryAfterSeconds: 60 });
+  });
+
+  it("uses retry_after_s when Retry-After is absent", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(503, {
+        status: "unavailable",
+        reason: "busy",
+        fallback: "rules_only",
+        retry_after_s: 5,
+      }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result).toMatchObject({ reason: "busy", retryAfterSeconds: 5 });
+  });
+
+  it("treats 413 too_large as unavailable and keeps max_chars", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(413, { reason: "too_large", max_chars: 8000 }),
+    );
+    const result = await requestClarityReview("x".repeat(8001), { fetchImpl });
+    expect(result).toEqual({
+      status: "unavailable",
+      reason: "too_large",
+      retryAfterSeconds: null,
+      maxChars: 8000,
+    });
+  });
+
+  it("treats a 404 HTML page as unavailable", async () => {
+    const { fetchImpl } = mockFetch(
+      new Response("<!doctype html><title>Not found</title>", {
+        status: 404,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result).toEqual({
+      status: "unavailable",
+      reason: "not_found",
+      retryAfterSeconds: null,
+      maxChars: null,
+    });
+  });
+
+  it("treats a 404 JSON body as unavailable", async () => {
+    const { fetchImpl } = mockFetch(jsonResponse(404, { reason: "not_found" }));
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result).toMatchObject({ status: "unavailable", reason: "not_found" });
+  });
+
+  it("treats malformed responses as unavailable", async () => {
+    const cases: Response[] = [
+      new Response("<html>nope</html>", { status: 200, headers: { "content-type": "text/html" } }),
+      jsonResponse(200, { status: "ok", suggestions: [] }),
+      jsonResponse(200, { suggestions: [{ issue: "x", why: "y", question_to_ask_yourself: "z" }] }),
+      jsonResponse(200, { status: "ok", suggestions: "nope", disclaimer: DISCLAIMER }),
+      jsonResponse(503, "not-json"),
+    ];
+    const reasons: string[] = [];
+    for (const response of cases) {
+      const { fetchImpl } = mockFetch(response);
+      const result = await requestClarityReview(REDACTED, { fetchImpl });
+      expect(result.status).toBe("unavailable");
+      if (result.status === "unavailable") reasons.push(result.reason);
+    }
+    expect(reasons).toEqual(["malformed", "malformed", "malformed", "malformed", "error"]);
+  });
+
+  it("drops a malformed suggestion and keeps a valid one", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(200, {
+        status: "ok",
+        model: "claude-opus-4-8",
+        suggestions: [
+          { issue: "Only a title" },
+          { issue: "", why: "blank", question_to_ask_yourself: "When?" },
+          {
+            issue: "Who saw it is unclear",
+            why: "The description does not name a witness.",
+            question_to_ask_yourself: "Who was there?",
+          },
+        ],
+        disclaimer: DISCLAIMER,
+      }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      expect(result.suggestions).toEqual([
+        {
+          issue: "Who saw it is unclear",
+          why: "The description does not name a witness.",
+          questionToAskYourself: "Who was there?",
+        },
+      ]);
+    }
+  });
+
+  it("times out when the request is aborted", async () => {
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          const error = new Error("The operation was aborted.");
+          error.name = "AbortError";
+          reject(error);
+        });
+      });
+    }) as typeof fetch;
+    const result = await requestClarityReview(REDACTED, { fetchImpl, timeoutMs: 20 });
+    expect(result).toEqual({
+      status: "unavailable",
+      reason: "timeout",
+      retryAfterSeconds: null,
+      maxChars: null,
+    });
+  });
+
+  it("turns a minute count into a retry note", () => {
+    expect(clarityRetryNote(3739)).toBe("You can try this review again in 63 minutes.");
+    expect(clarityRetryNote(0)).toBeNull();
   });
 });

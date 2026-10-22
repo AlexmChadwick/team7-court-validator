@@ -11,6 +11,7 @@ import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
 import {
   CLARITY_UNAVAILABLE,
+  clarityRetryNote,
   requestClarityReview,
   type ClaritySuggestion,
 } from "../clarity/review";
@@ -67,11 +68,21 @@ interface HiddenCopy {
 
 type ClarityState =
   | { status: "loading" }
-  | { status: "ready"; suggestions: ClaritySuggestion[] }
-  | { status: "unavailable" };
+  | { status: "ready"; suggestions: ClaritySuggestion[]; disclaimer: string }
+  | { status: "unavailable"; retryAfterSeconds: number | null };
 
 const linkClass =
   "inline-flex min-h-11 items-center justify-center border border-navy bg-white px-4 font-semibold text-navy";
+
+function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
+  const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
+  return (
+    <div className="mt-3 grid gap-2" role="status">
+      <p className="text-sm">{CLARITY_UNAVAILABLE}</p>
+      {retry ? <p className="text-sm">{retry}</p> : null}
+    </div>
+  );
+}
 
 export function ResultsPage() {
   usePageTitle("Results");
@@ -125,15 +136,21 @@ export function ResultsPage() {
           ),
           mode: many.mode,
         });
-        const suggestions = await requestClarityReview(safeNarrative);
+        const clarityReview = await requestClarityReview(safeNarrative);
         if (cancelled) return;
         setClarity(
-          suggestions ? { status: "ready", suggestions } : { status: "unavailable" },
+          clarityReview.status === "ok"
+            ? {
+                status: "ready",
+                suggestions: clarityReview.suggestions,
+                disclaimer: clarityReview.disclaimer,
+              }
+            : { status: "unavailable", retryAfterSeconds: clarityReview.retryAfterSeconds },
         );
       } catch {
         if (cancelled) return;
         setHideFailed(true);
-        setClarity({ status: "unavailable" });
+        setClarity({ status: "unavailable", retryAfterSeconds: null });
       }
     })();
     return () => {
@@ -299,26 +316,30 @@ export function ResultsPage() {
           </p>
           {clarity.status === "loading" ? (
             <p className="mt-3 text-sm" role="status" aria-live="polite">
-              Checking the redacted narrative for clarity.
+              Checking the redacted narrative for clarity. This can take up to 90 seconds.
             </p>
           ) : null}
           {clarity.status === "unavailable" ? (
-            <p className="mt-3 text-sm" role="status">
-              {CLARITY_UNAVAILABLE}
-            </p>
+            <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
           ) : null}
           {clarity.status === "ready" && clarity.suggestions.length === 0 ? (
-            <p className="mt-3 text-sm">No clarity suggestions were returned.</p>
+            <p className="mt-3 text-sm">No clarity issues were found.</p>
           ) : null}
           {clarity.status === "ready" && clarity.suggestions.length > 0 ? (
             <ul className="mt-3 grid gap-3">
-              {clarity.suggestions.map((suggestion) => (
-                <li key={`${suggestion.title}-${suggestion.detail}`} className="border-t border-ink/10 pt-3">
-                  <h3 className="text-sm font-semibold">{suggestion.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed">{suggestion.detail}</p>
+              {clarity.suggestions.map((suggestion, index) => (
+                <li key={`${suggestion.issue}-${index}`} className="border-t border-ink/10 pt-3">
+                  <h3 className="text-sm font-semibold">{suggestion.issue}</h3>
+                  <p className="mt-1 text-sm leading-relaxed">{suggestion.why}</p>
+                  <p className="mt-1 text-sm leading-relaxed">
+                    A question to ask yourself: {suggestion.questionToAskYourself}
+                  </p>
                 </li>
               ))}
             </ul>
+          ) : null}
+          {clarity.status === "ready" ? (
+            <p className="mt-3 text-sm leading-relaxed text-[#3d4551]">{clarity.disclaimer}</p>
           ) : null}
         </section>
       </div>
