@@ -1,14 +1,21 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Citation } from "../domain/types";
 import { Link } from "react-router-dom";
 import { review } from "../domain/engine";
 import { severityLabel } from "../domain/labels";
-import type { Severity } from "../domain/types";
+import type { Flag, Severity } from "../domain/types";
 import { Button } from "../components/ui/button";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { SourceQuote } from "../components/SourceQuote";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
+import {
+  CLARITY_UNAVAILABLE,
+  requestClarityReview,
+  type ClaritySuggestion,
+} from "../clarity/review";
+import { maskKnownNames, petitionNarrative } from "../redact/narrative";
+import type { RedactionMode } from "../redact/client";
 
 function CitationList({ citations }: { citations: Citation[] }) {
   const [first, ...rest] = citations;
@@ -17,7 +24,7 @@ function CitationList({ citations }: { citations: Citation[] }) {
     <div className="mt-2 grid gap-3 text-sm">
       <CitationItem citation={first} />
       {rest.length > 0 ? (
-        <details className="more-sources rounded-xl bg-sand/60 px-3 py-2">
+        <details className="more-sources border border-ink/15 bg-sand px-3 py-2">
           <summary className="min-h-11 cursor-pointer font-semibold">
             More sources ({rest.length})
           </summary>
@@ -40,7 +47,7 @@ function CitationItem({ citation }: { citation: Citation }) {
       <cite className="block font-semibold not-italic">
         {citation.document}, {citation.location}
       </cite>
-      <SourceQuote className="mt-1 block leading-relaxed text-[#3d3832]" quote={citation.quote} />
+      <SourceQuote className="mt-1 block leading-relaxed text-[#3d4551]" quote={citation.quote} />
     </div>
   );
 }
@@ -52,53 +59,172 @@ const FILTERS: { id: "all" | Severity; label: string }[] = [
   { id: "info", label: "Good to know" },
 ];
 
+interface HiddenCopy {
+  label: string;
+  byId: Record<string, { plainLanguage: string; whatYouCanAdd: string }>;
+  mode: RedactionMode;
+}
+
+type ClarityState =
+  | { status: "loading" }
+  | { status: "ready"; suggestions: ClaritySuggestion[] }
+  | { status: "unavailable" };
+
+const linkClass =
+  "inline-flex min-h-11 items-center justify-center border border-navy bg-white px-4 font-semibold text-navy";
+
 export function ResultsPage() {
   usePageTitle("Results");
   const { petition, setStep } = usePetition();
   const headingRef = useFocusHeading(petition.practiceLabel);
   const flags = useMemo(() => review(petition), [petition]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [hideDetails, setHideDetails] = useState(true);
+  const [hidden, setHidden] = useState<HiddenCopy | null>(null);
+  const [hideFailed, setHideFailed] = useState(false);
+  const [clarity, setClarity] = useState<ClarityState>({ status: "loading" });
   const likely = flags.filter((flag) => flag.severity === "likely-denial").length;
   const check = flags.filter((flag) => flag.severity === "worth-checking").length;
   const info = flags.filter((flag) => flag.severity === "info").length;
 
+  useEffect(() => {
+    let cancelled = false;
+    setHidden(null);
+    setHideFailed(false);
+    setClarity({ status: "loading" });
+    const snapshot = review(petition);
+    void (async () => {
+      try {
+        const { redactMany, redactText } = await import("../redact/client");
+        const names = [petition.petitionerName, petition.respondentName];
+        const narrative = await redactText(petitionNarrative(petition));
+        const pieces = [
+          petition.practiceLabel,
+          ...snapshot.flatMap((flag) => [flag.plainLanguage, flag.whatYouCanAdd]),
+        ];
+        const many = await redactMany(pieces);
+        if (cancelled) return;
+        const safeNarrative = maskKnownNames(narrative.text, names);
+        const byId: HiddenCopy["byId"] = {};
+        snapshot.forEach((flag, index) => {
+          const plainLanguage = many.texts[1 + index * 2];
+          const whatYouCanAdd = many.texts[2 + index * 2];
+          if (plainLanguage === undefined || whatYouCanAdd === undefined) return;
+          byId[flag.id] = { plainLanguage, whatYouCanAdd };
+        });
+        setHidden({
+          label: maskKnownNames(many.texts[0] ?? "Practice petition", names),
+          byId: Object.fromEntries(
+            Object.entries(byId).map(([id, copy]) => [
+              id,
+              {
+                plainLanguage: maskKnownNames(copy.plainLanguage, names),
+                whatYouCanAdd: maskKnownNames(copy.whatYouCanAdd, names),
+              },
+            ]),
+          ),
+          mode: many.mode,
+        });
+        const suggestions = await requestClarityReview(safeNarrative);
+        if (cancelled) return;
+        setClarity(
+          suggestions ? { status: "ready", suggestions } : { status: "unavailable" },
+        );
+      } catch {
+        if (cancelled) return;
+        setHideFailed(true);
+        setClarity({ status: "unavailable" });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [petition]);
+
+  function shownLabel(): string {
+    if (!hideDetails) return petition.practiceLabel;
+    if (hidden) return hidden.label;
+    return "Practice petition";
+  }
+
+  function shownFlag(flag: Flag, field: "plainLanguage" | "whatYouCanAdd"): string {
+    if (!hideDetails) return flag[field];
+    const copy = hidden?.byId[flag.id]?.[field];
+    if (copy) return copy;
+    return "Details stay hidden until the on-device check finishes.";
+  }
+
+  function printForAdvocate() {
+    setHideDetails(true);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => window.print());
+    });
+  }
+
   return (
     <div className="grid gap-6">
       <header className="print-header">
-        <p className="text-sm font-semibold uppercase tracking-wide text-[#6f221f]">
+        <p className="text-sm font-semibold uppercase tracking-wide text-clay">
           Practice checklist · Not a court order · Not legal advice
         </p>
-        <h1 ref={headingRef} tabIndex={-1} className="mt-2 font-serif text-4xl outline-none">
-          {petition.practiceLabel}
+        <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold text-navy outline-none">
+          {shownLabel()}
         </h1>
         <p className="mt-3 max-w-3xl leading-relaxed" aria-live="polite">
           {likely === 0
             ? "No listed denial reason was flagged. That is not a promise that a judge will sign an order."
             : `${likely} ${likely === 1 ? "item matches" : "items match"} a reason the instructions list, or a definition those instructions quote. A judge decides the real petition.`}
         </p>
-        <p className="mt-2 text-sm text-[#3d3832]">
+        <p className="mt-2 text-sm text-[#3d4551]">
           {check} worth a closer look · {info} {info === 1 ? "note" : "notes"} · {flags.length}{" "}
           total
         </p>
+        {hideDetails ? (
+          <p className="mt-2 text-sm">Personal details are hidden in this copy.</p>
+        ) : null}
+        {hidden?.mode === "validators" ? (
+          <p className="mt-2 text-sm" role="status">
+            Only structured checks ran. The on-device language model did not load, so some names
+            may remain.
+          </p>
+        ) : null}
+        {hideFailed ? (
+          <p className="mt-2 text-sm" role="status">
+            Personal details could not be hidden on this device. Turn the switch off only if you
+            are ready to see what you typed.
+          </p>
+        ) : null}
       </header>
 
-      <div className="no-print flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Button onClick={() => window.print()}>Print checklist or save as PDF</Button>
-        <Link
-          to="/check"
-          replace
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink/20 bg-white px-4 font-semibold"
-          onClick={() => setStep(0)}
-        >
-          Edit answers
-        </Link>
-        <Link
-          to="/help"
-          replace
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink/20 bg-white px-4 font-semibold"
-        >
-          Talk with an advocate
-        </Link>
+      <div className="no-print flex flex-col gap-3 border border-ink/15 bg-white p-4">
+        <label className="flex min-h-11 items-center gap-3 font-semibold">
+          <input
+            type="checkbox"
+            className="size-5 accent-pine"
+            checked={hideDetails}
+            onChange={(event) => setHideDetails(event.target.checked)}
+          />
+          Hide personal details
+        </label>
+        <p className="text-sm leading-relaxed text-[#3d4551]">
+          Names, addresses, phone numbers, dates of birth, IDs, and case numbers are replaced with
+          [REDACTED] before this page is shared or printed. The rule check itself still uses the
+          answers in this tab.
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Button onClick={printForAdvocate} disabled={hideDetails && !hidden && !hideFailed}>
+            Make a redacted copy to show an advocate
+          </Button>
+          <Button variant="secondary" onClick={() => window.print()}>
+            Print checklist or save as PDF
+          </Button>
+          <Link to="/check" replace className={linkClass} onClick={() => setStep(0)}>
+            Edit answers
+          </Link>
+          <Link to="/help" replace className={linkClass}>
+            Talk with an advocate
+          </Link>
+        </div>
       </div>
 
       <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Filter flags">
@@ -108,8 +234,8 @@ export function ResultsPage() {
             type="button"
             aria-pressed={filter === item.id}
             className={cn(
-              "min-h-11 shrink-0 rounded-full px-3 py-2 text-sm font-semibold",
-              filter === item.id ? "bg-ink text-white" : "bg-white text-ink",
+              "min-h-11 shrink-0 border px-3 py-2 text-sm font-semibold",
+              filter === item.id ? "border-navy bg-navy text-white" : "border-ink/30 bg-white text-ink",
             )}
             onClick={() => setFilter(item.id)}
           >
@@ -118,48 +244,87 @@ export function ResultsPage() {
         ))}
       </div>
 
-      <ol className="grid gap-4">
-        {flags.map((flag) => {
-          const hidden = filter !== "all" && flag.severity !== filter;
-          return (
-            <li
-              key={flag.id}
-              className={cn(
-                "flag-card rounded-2xl bg-card p-5 shadow-card",
-                hidden && "screen-filter-hidden",
-              )}
-            >
-              <p
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <ol className="grid gap-4">
+          {flags.map((flag) => {
+            const hiddenFlag = filter !== "all" && flag.severity !== filter;
+            return (
+              <li
+                key={flag.id}
                 className={cn(
-                  "text-xs font-bold uppercase tracking-wide",
-                  flag.severity === "likely-denial" && "text-[#6f221f]",
-                  flag.severity === "worth-checking" && "text-[#6b4a12]",
-                  flag.severity === "info" && "text-pine",
+                  "flag-card border border-ink/15 border-l-4 bg-white p-4",
+                  flag.severity === "likely-denial" && "border-l-clay",
+                  flag.severity === "worth-checking" && "border-l-gold",
+                  flag.severity === "info" && "border-l-pine",
+                  hiddenFlag && "screen-filter-hidden",
                 )}
               >
-                {severityLabel(flag.severity)} · {flag.formSection}
-              </p>
-              <h2 className="mt-1 font-serif text-2xl">{flag.title}</h2>
-              <p className="mt-2 leading-relaxed">{flag.plainLanguage}</p>
-              <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d3832]">
-                The Indiana rule, in plain words
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed">{flag.indianaRule}</p>
-              <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d3832]">
-                What you can add
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed">{flag.whatYouCanAdd}</p>
-              <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d3832]">
-                Source
-              </h3>
-              <CitationList citations={flag.citations} />
-            </li>
-          );
-        })}
-      </ol>
+                <p
+                  className={cn(
+                    "text-xs font-bold uppercase tracking-wide",
+                    flag.severity === "likely-denial" && "text-clay",
+                    flag.severity === "worth-checking" && "text-[#6b4a12]",
+                    flag.severity === "info" && "text-pine",
+                  )}
+                >
+                  {severityLabel(flag.severity)} · {flag.formSection}
+                </p>
+                <h2 className="mt-1 text-xl font-semibold text-navy">{flag.title}</h2>
+                <p className="mt-2 leading-relaxed">{shownFlag(flag, "plainLanguage")}</p>
+                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
+                  The Indiana rule, in plain words
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed">{flag.indianaRule}</p>
+                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
+                  What you can add
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed">{shownFlag(flag, "whatYouCanAdd")}</p>
+                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
+                  Source
+                </h3>
+                <CitationList citations={flag.citations} />
+              </li>
+            );
+          })}
+        </ol>
 
-      <section className="rounded-2xl border border-ink/10 bg-white p-5">
-        <h2 className="font-serif text-2xl">Before you file the real forms</h2>
+        <section className="border border-ink/15 bg-white p-4 lg:sticky lg:top-4" aria-labelledby="clarity-heading">
+          <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
+            Clarity review
+          </h2>
+          <p className="mt-2 text-sm font-semibold">AI suggestions about clarity, not legal advice</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">
+            A redacted copy of what you wrote is sent to an AI reviewer for clarity suggestions. It
+            is not legal advice.
+          </p>
+          {clarity.status === "loading" ? (
+            <p className="mt-3 text-sm" role="status" aria-live="polite">
+              Checking the redacted narrative for clarity.
+            </p>
+          ) : null}
+          {clarity.status === "unavailable" ? (
+            <p className="mt-3 text-sm" role="status">
+              {CLARITY_UNAVAILABLE}
+            </p>
+          ) : null}
+          {clarity.status === "ready" && clarity.suggestions.length === 0 ? (
+            <p className="mt-3 text-sm">No clarity suggestions were returned.</p>
+          ) : null}
+          {clarity.status === "ready" && clarity.suggestions.length > 0 ? (
+            <ul className="mt-3 grid gap-3">
+              {clarity.suggestions.map((suggestion) => (
+                <li key={`${suggestion.title}-${suggestion.detail}`} className="border-t border-ink/10 pt-3">
+                  <h3 className="text-sm font-semibold">{suggestion.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed">{suggestion.detail}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      </div>
+
+      <section className="border border-ink/15 bg-white p-4">
+        <h2 className="text-xl font-semibold text-navy">Before you file the real forms</h2>
         <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
           <li>Sign and date PO-0100. The form says you affirm the facts under penalties for perjury.</li>
           <li>Fill out the confidential form, PO-0104, and the notice of exclusion. Do not put a secret address on the petition.</li>

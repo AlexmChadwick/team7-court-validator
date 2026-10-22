@@ -12,6 +12,7 @@ import {
 } from "./review-steps";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
+import { CLARITY_NOTICE } from "../clarity/review";
 import { IN_APP_NAVIGATE_OPTIONS } from "../lib/safety";
 import { usePetition } from "../state/store";
 
@@ -37,6 +38,20 @@ const STEPS = [
   { id: "review", short: "Review", title: "Read your practice answers" },
 ] as const;
 
+function sourceLabel(source: string): string {
+  if (source === "form-field") return "Form field";
+  if (source === "text") return "Text";
+  if (source === "ocr") return "OCR";
+  return "Not found";
+}
+
+function confidenceLabel(confidence: string): string {
+  if (confidence === "high") return "High";
+  if (confidence === "medium") return "Medium";
+  if (confidence === "low") return "Low";
+  return "None";
+}
+
 export function ReviewPage() {
   usePageTitle("Practice check");
   const navigate = useNavigate();
@@ -49,6 +64,7 @@ export function ReviewPage() {
     addIncident,
     removeIncident,
     startFresh,
+    importReport,
   } = usePetition();
   const index = Math.min(Math.max(step, 0), STEPS.length - 1);
   const current = STEPS[index];
@@ -68,8 +84,8 @@ export function ReviewPage() {
               <button
                 type="button"
                 className={cn(
-                  "min-h-11 whitespace-nowrap rounded-full px-3 py-2 text-left text-sm font-semibold",
-                  itemIndex === index ? "bg-pine text-white" : "bg-white text-ink",
+                  "min-h-11 w-full whitespace-nowrap border border-ink/15 px-3 py-2 text-left text-sm font-semibold",
+                  itemIndex === index ? "border-l-4 border-l-pine bg-white text-navy" : "bg-white text-ink",
                 )}
                 aria-current={itemIndex === index ? "step" : undefined}
                 onClick={() => go(itemIndex)}
@@ -97,13 +113,69 @@ export function ReviewPage() {
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="font-serif text-4xl leading-tight outline-none"
+          className="text-3xl font-semibold leading-tight text-navy outline-none"
         >
           {current.title}
         </h1>
+        {importReport ? (
+          <section className="border border-ink/15 bg-white p-4" aria-labelledby="read-heading">
+            <h2 id="read-heading" className="text-2xl font-semibold text-navy">
+              Here&apos;s what we read
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed">
+              File: {importReport.fileName}. Correct anything that looks wrong, then continue. The
+              check runs after the last step.
+            </p>
+            {importReport.warnings.map((warning) => (
+              <p key={warning} className="mt-2 border-l-4 border-[#ffbe2e] bg-white px-3 py-2 text-sm">
+                {warning}
+              </p>
+            ))}
+            {importReport.missing.length > 0 ? (
+              <div className="mt-3">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
+                  Not found
+                </h3>
+                <ul className="mt-1 list-disc pl-5 text-sm">
+                  {importReport.missing.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="mt-3 max-h-80 overflow-auto border border-ink/10">
+              <table className="w-full border-collapse text-left text-sm">
+                <caption className="sr-only">Fields read from the file</caption>
+                <thead className="bg-sand">
+                  <tr>
+                    <th className="p-2 font-semibold">Field</th>
+                    <th className="p-2 font-semibold">Read as</th>
+                    <th className="p-2 font-semibold">Source</th>
+                    <th className="p-2 font-semibold">Confidence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {importReport.readings
+                    .filter((field) => field.value.trim() !== "" || field.source === "missing")
+                    .slice(0, 40)
+                    .map((field) => (
+                      <tr key={field.name} className="border-t border-ink/10 align-top">
+                        <th className="p-2 font-medium" scope="row">
+                          {field.label}
+                        </th>
+                        <td className="p-2">{field.value || "Not found"}</td>
+                        <td className="p-2">{sourceLabel(field.source)}</td>
+                        <td className="p-2">{confidenceLabel(field.confidence)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
         <div
           aria-hidden="true"
-          className="h-2 overflow-hidden rounded-full bg-sand"
+          className="h-2 overflow-hidden bg-sand"
         >
           <div className={cn("h-full bg-pine", STEP_WIDTH[index])} />
         </div>
@@ -124,6 +196,9 @@ export function ReviewPage() {
         {current.id === "county" ? <CountyStep petition={petition} update={update} /> : null}
         {current.id === "knowledge" ? <KnowledgeStep petition={petition} update={update} /> : null}
         {current.id === "review" ? <ReviewStep petition={petition} /> : null}
+        {index === STEPS.length - 1 ? (
+          <p className="text-sm leading-relaxed">{CLARITY_NOTICE}</p>
+        ) : null}
         <div className="no-print flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
           <Button variant="secondary" onClick={() => go(index - 1)} disabled={index === 0}>
             Back

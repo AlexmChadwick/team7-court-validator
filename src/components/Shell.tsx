@@ -5,6 +5,7 @@ import { usePetition } from "../state/store";
 import { Button } from "./ui/button";
 
 const LINKS = [
+  { to: "/upload", label: "Check a file" },
   { to: "/check", label: "Practice check" },
   { to: "/help", label: "Get help" },
   { to: "/words", label: "Word list" },
@@ -15,37 +16,31 @@ export function Shell() {
   const { quickExit } = usePetition();
   useQuickExitKeyboard(quickExit);
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-paper text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <header className="no-print sticky top-0 z-40 border-b border-ink/10 bg-paper/95 backdrop-blur">
+      <p className="no-print bg-navy px-4 py-2 text-center text-sm text-white">
+        Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
+      </p>
+      <header className="no-print border-b border-ink/20 bg-white">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#6f221f]">
-              Class prototype · Not a court website · Not legal advice
-            </p>
-            <NavLink to="/" className="font-serif text-xl font-semibold text-ink no-underline">
-              Court Document Validator
-            </NavLink>
-          </div>
+          <NavLink to="/" className="text-xl font-semibold text-navy no-underline">
+            Court Document Validator
+          </NavLink>
           <div className="flex flex-col items-stretch gap-1 sm:items-end">
             <Button variant="exit" onClick={quickExit} aria-describedby="exit-hint">
               Quick exit
             </Button>
-            <p className="text-center text-xs font-medium text-[#3d3832] sm:text-right">
-              Press Esc to leave quickly.
+            <p id="exit-hint" className="text-center text-xs text-[#3d4551] sm:text-right">
+              Press Esc to leave quickly. Leaves this page and clears answers in this tab.
             </p>
           </div>
         </div>
-        <p id="exit-hint" className="sr-only">
-          Leaves this page immediately and clears the practice answers in this tab. Press Escape to
-          leave quickly.
-        </p>
-        <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pb-3">
+        <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap gap-x-1 px-4">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}
@@ -53,8 +48,8 @@ export function Shell() {
               replace
               className={({ isActive }) =>
                 cn(
-                  "rounded-full px-3 py-2 text-sm font-semibold min-h-11 inline-flex items-center",
-                  isActive ? "bg-pine text-white" : "bg-white text-ink border border-ink/10",
+                  "inline-flex min-h-11 items-center border-b-4 px-3 text-sm font-semibold",
+                  isActive ? "border-pine text-navy" : "border-transparent text-ink",
                 )
               }
             >
@@ -66,11 +61,19 @@ export function Shell() {
       <main id="main" className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />
       </main>
-      <footer className="no-print mx-auto max-w-5xl px-4 pb-10 text-sm text-[#3d3832]">
-        <p>
-          Team 7 · Northeastern AI for Impact · Practice tool for Indiana form PO-0100. Nothing you
-          type is saved or sent. Quick exit replaces this page.
-        </p>
+      <footer className="no-print border-t border-ink/20 bg-white">
+        <div className="mx-auto grid max-w-5xl gap-2 px-4 py-6 text-sm leading-relaxed text-[#3d4551]">
+          <p>
+            This is not legal advice and not an official court website. A judge decides every
+            petition.
+          </p>
+          <p>
+            Sources quoted in the check: PO-0100 (rev. OJA 07/2026), PO-0102 (rev. IOCS 05/25),
+            PO-0104 (rev. 7/19), the Indiana Protection Order Deskbook, and Indiana Code §
+            34-26-5-9(b).
+          </p>
+          <p>Team 7 · Northeastern AI for Impact · Practice tool for Indiana form PO-0100.</p>
+        </div>
       </footer>
     </div>
   );

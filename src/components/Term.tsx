@@ -20,8 +20,8 @@ export function Term({ id, children }: { id: string; children: string }) {
         <span className="sr-only">{open ? ", hide definition" : ", show definition"}</span>
       </button>
       {open ? (
-        <span id={panelId} role="note" className="my-2 block rounded-xl border border-ink/10 bg-wheat/60 p-3 text-sm not-italic text-ink">
-          <strong className="mb-1 block font-serif text-base">{term.term}</strong>
+        <span id={panelId} role="note" className="my-2 block border border-ink/15 bg-white p-3 text-sm not-italic text-ink">
+          <strong className="mb-1 block text-base font-semibold">{term.term}</strong>
           <span className="block leading-relaxed">{term.plain}</span>
           <cite className="mt-2 block text-xs not-italic text-[#3d3832]">
             {term.citation.document}, {term.citation.location}

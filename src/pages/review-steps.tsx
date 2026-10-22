@@ -201,9 +201,9 @@ export function IncidentsStep({
         what happened, and who was there.
       </Note>
       {petition.incidents.map((incident, index) => (
-        <article key={incident.id} className="grid gap-4 rounded-2xl border border-ink/10 bg-card p-4">
+        <article key={incident.id} className="grid gap-4 border border-ink/15 bg-white p-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-serif text-2xl">Incident {index + 1}</h2>
+            <h2 className="text-xl font-semibold text-navy">Incident {index + 1}</h2>
             <Button variant="quiet" onClick={() => removeIncident(incident.id)}>
               Remove
             </Button>
@@ -521,16 +521,16 @@ export function ReviewStep({ petition }: { petition: Petition }) {
       </Note>
       <dl className="grid gap-3">
         {rows.map((row) => (
-          <div key={row.label} className="rounded-xl bg-card px-4 py-3">
+          <div key={row.label} className="border border-ink/15 bg-white px-4 py-3">
             <dt className="text-sm font-semibold text-[#3d3832]">{row.label}</dt>
             <dd>{row.value}</dd>
           </div>
         ))}
       </dl>
-      <h2 className="font-serif text-2xl">Incidents</h2>
+      <h2 className="text-xl font-semibold text-navy">Incidents</h2>
       <ol className="grid gap-3">
         {petition.incidents.map((incident, index) => (
-          <li key={incident.id} className="rounded-xl bg-card px-4 py-3">
+          <li key={incident.id} className="border border-ink/15 bg-white px-4 py-3">
             <p className="font-semibold">Incident {index + 1}</p>
             <p className="text-sm">
               {incident.date || "No date"} · {incident.timeOfDay || "No time of day"} ·{" "}

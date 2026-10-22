@@ -10,7 +10,7 @@ export function AboutPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-pine">
           Northeastern University · AI for Impact · Team 7
         </p>
-        <h1 className="mt-2 font-serif text-4xl">About this prototype</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-navy">About this prototype</h1>
         <p className="mt-3 leading-relaxed">
           The Court Document Validator is a class prototype for the Indiana Supreme Court Office of
           Judicial Administration. It is a pre-filing checker for a self-represented person who has
@@ -20,7 +20,7 @@ export function AboutPage() {
       </header>
 
       <section>
-        <h2 className="font-serif text-3xl">What a flag means</h2>
+        <h2 className="text-2xl font-semibold text-navy">What a flag means</h2>
         <p className="mt-2 leading-relaxed">
           A red “listed denial reason” matches a gap the instruction booklet names, or a definition
           that booklet quotes, such as stalking’s two-incident course of conduct. “Worth checking”
@@ -31,7 +31,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="font-serif text-3xl">Why the flags wait until the end</h2>
+        <h2 className="text-2xl font-semibold text-navy">Why the flags wait until the end</h2>
         <p className="mt-2 leading-relaxed">
           Bargas-Avila and Oberholzer, in “Online Form Validation: Don’t Show Errors Right Away”
           (INTERACT 2003), found that showing every problem after a person finishes a form worked
@@ -44,17 +44,50 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="font-serif text-3xl">Privacy</h2>
+        <h2 className="text-2xl font-semibold text-navy">Privacy</h2>
         <p className="mt-2 leading-relaxed">
-          Answers live in memory in this browser tab. The app does not use local storage, cookies,
-          or analytics, and it does not send what you type anywhere. Quick exit clears that memory
-          and replaces the page. Do not type real identifying details. The built-in practice
+          Answers and an uploaded file live in memory in this browser tab. The app does not use
+          local storage, cookies, or analytics. Quick exit and Start over clear that memory and, on
+          Quick exit, replace the page. Do not type real identifying details. The built-in practice
           stories can be reopened from a link. Your edits are not saved.
+        </p>
+        <p className="mt-2 leading-relaxed">
+          Before the results appear, a redacted copy of the narrative is sent to this same website
+          at /api/review for clarity suggestions. The unredacted wording is not sent. That review is
+          not legal advice. If the service is down, busy, or capped, the rule checks still stand.
         </p>
       </section>
 
       <section>
-        <h2 className="font-serif text-3xl">Sources</h2>
+        <h2 className="text-2xl font-semibold text-navy">Checking a finished petition</h2>
+        <p className="mt-2 leading-relaxed">
+          The main path is “Check my finished petition.” The file stays on this device. Limits are
+          15 MB and 20 pages. PDF, JPG, and PNG are accepted. HEIC photos are not decoded.
+        </p>
+        <p className="mt-2 leading-relaxed">
+          The PO-0100 PDF published on in.gov is not a fillable AcroForm, so a printed official form
+          is read from its text layer. A PDF that has form fields using this tool’s names is read
+          field by field. A scan or photo is read with English OCR in this browser, and the page
+          warns that OCR can misread words. You then see “Here’s what we read,” with a source and a
+          confidence for each line, and you can correct it before the check. A file fills at most
+          three incidents. The question path still holds eight.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="text-2xl font-semibold text-navy">Hiding personal details</h2>
+        <p className="mt-2 leading-relaxed">
+          Results can hide names, addresses, phone numbers, dates of birth, IDs, and case numbers
+          before you print or show the page to an advocate. That step uses Rampart Edge (CC0) from
+          the National Design Studio. The model and word list are served by this site and run in
+          this browser. They are not loaded from another host. Hotline numbers and public agency
+          names this tool prints are kept. If the model does not start, only structured checks run,
+          and the page says so. The rule check still uses the unredacted answers in this tab.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="text-2xl font-semibold text-navy">Sources</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
           <li>PO-0100, Petition for an Order for Protection, revised by the Office of Judicial Administration 07/2026.</li>
           <li>PO-0102, Instructions for Petitions for Orders of Protection, revised by the Indiana Office of Court Services 05/25. The denial list is on pages 7–8.</li>
@@ -69,8 +102,8 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="font-serif text-3xl">Rules in this check</h2>
-        <div className="mt-3 overflow-x-auto rounded-2xl border border-ink/10">
+        <h2 className="text-2xl font-semibold text-navy">Rules in this check</h2>
+        <div className="mt-3 overflow-x-auto border border-ink/15">
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
             <caption className="sr-only">Rule catalog with severity and citation</caption>
             <thead className="bg-sand">
@@ -100,9 +133,10 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="font-serif text-3xl">Limits</h2>
+        <h2 className="text-2xl font-semibold text-navy">Limits</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed">
-          <li>It does not read an uploaded PDF of a finished petition. You answer questions that follow the form.</li>
+          <li>A real official PO-0100 that was filled in Word or Acrobat may not match the sample field names. Text and OCR cover what the labels still match. Empty or scrambled scans need you to correct the read-out.</li>
+          <li>Clarity suggestions come from /api/review. They are about wording, not about whether a judge will sign an order. If that call fails, the message is that the review is unavailable and the rule checks are complete.</li>
           <li>The vague-act check uses a short word list. That list is a heuristic. The legal citation is the instructions’ sentence about vague time, place, or acts.</li>
           <li>PO-0102 lists “employment requirements” as a denial reason. Indiana Code § 34-26-5-4, as the deskbook states it, names three places and no job test. This tool checks those three places and does not invent an employment rule.</li>
           <li>PO-0102 cites Ind. Code § 34-6-2-51.5 for harassment. The deskbook cites Indiana Code § 35-45-10-2. Both quotes are shown. The tool does not pick a winner.</li>

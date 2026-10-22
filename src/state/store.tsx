@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import type { Incident, Petition } from "../domain/types";
 import { blankIncident, emptyPetition } from "../domain/petition";
 import { getSample } from "../domain/samples";
+import type { ImportReport } from "../import/report";
 import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
 
 interface StoreValue {
@@ -21,7 +22,9 @@ interface StoreValue {
   removeIncident: (id: string) => void;
   openSample: (id: string, dest: "check" | "results") => void;
   startFresh: () => void;
+  acceptUpload: (petition: Petition, report: ImportReport) => void;
   quickExit: () => void;
+  importReport: ImportReport | null;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -44,11 +47,18 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(readInitial, []);
   const [petition, setPetition] = useState<Petition>(initial.petition);
   const [step, setStepState] = useState(initial.step);
+  const [importReport, setImportReport] = useState<ImportReport | null>(null);
+
+  function releaseReader() {
+    setImportReport(null);
+    void import("../redact/client").then((mod) => mod.releaseRedactor()).catch(() => undefined);
+  }
 
   const value = useMemo<StoreValue>(
     () => ({
       petition,
       step,
+      importReport,
       update: (patch) => setPetition((current) => ({ ...current, ...patch })),
       setStep: (next) => setStepState(next),
       updateIncident: (id, patch) =>
@@ -80,6 +90,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         const sample = getSample(id);
         if (!sample) return;
         setPetition(sample);
+        setImportReport(null);
         setStepState(dest === "results" ? 7 : 0);
         navigate(
           {
@@ -91,11 +102,19 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
       },
       startFresh: () => {
         setPetition(emptyPetition());
+        releaseReader();
+        setStepState(0);
+        navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
+      },
+      acceptUpload: (next, report) => {
+        setPetition(next);
+        setImportReport(report);
         setStepState(0);
         navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
         setPetition(emptyPetition());
+        releaseReader();
         setStepState(0);
         executeQuickExit({
           clearBody: () => document.body.replaceChildren(),
@@ -108,7 +127,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         });
       },
     }),
-    [navigate, petition, step],
+    [navigate, petition, step, importReport],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

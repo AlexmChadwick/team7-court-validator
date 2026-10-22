@@ -2,9 +2,9 @@
 
 A class prototype for Northeastern University’s AI for Impact course, Team 7. The client context is the Indiana Supreme Court Office of Judicial Administration.
 
-It is a **pre-filing practice check** for a self-represented person who has finished Indiana form **PO-0100**, Petition for an Order for Protection. After the questions are done, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
+It is a **pre-filing practice check** for a self-represented person who has finished Indiana form **PO-0100**, Petition for an Order for Protection. You can open a finished petition (PDF, JPG, or PNG) or answer the same questions by hand. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
 
-It is not legal advice, not a court, and not a filing system. It does not call an AI API. It does not save what you type.
+It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
 ## Run locally
 
@@ -20,15 +20,18 @@ Open http://127.0.0.1:4179
 
 ## What you can do in the app
 
-- Walk through the petition sections: people, relationship, grounds, incidents, requests, county, and how you know the facts.
-- Open four made-up practice petitions. Dana’s story is one stalking incident and is flagged.
+- Check a finished petition. The file stays in the browser (15 MB, 20 pages). Fillable PDFs are read from form fields. Printed PDFs are read from the text layer. Photos and scans use on-device English OCR. HEIC is rejected. You correct the read-out before the check.
+- Walk through the petition sections instead: people, relationship, grounds, incidents, requests, county, and how you know the facts.
+- Open four made-up practice petitions, or download the sample PDFs on the upload page. Dana’s story is one stalking incident and is flagged.
 - Read each flag in plain language, with the Indiana rule, a short quote, and a citation.
+- Hide personal details on the results page (on by default). The on-device Rampart Edge model replaces names and other identifiers with `[REDACTED]`. “Make a redacted copy to show an advocate” prints that view. Hotline numbers and public agency names stay visible.
+- After the rule check, a redacted narrative is sent to the same site at `POST /api/review` for clarity suggestions. That section is labeled as AI suggestions about clarity, not legal advice. If the call fails, times out, or is capped, the page says the clarity review is unavailable and the rule checks are complete.
 - Open definitions in place. They are not pop-ups.
-- Use **Quick exit** to leave immediately. It clears the answers in the tab and opens the National Weather Service.
+- Use **Quick exit** to leave immediately. It clears the answers and the uploaded file in the tab and opens the National Weather Service.
 - Print the results, or use the browser’s “Save as PDF.”
 - Read Get help for advocate and court links that appear in the court materials or on the Indiana Judicial Branch site.
 
-Answers stay in memory. There is no `localStorage`, no cookies, and no analytics. Do not type a real address, Social Security number, date of birth, or a real person’s name.
+The published PO-0100 from in.gov has no AcroForm fields. A file fills at most three incidents. The question path holds eight.
 
 ## Tests
 
@@ -36,11 +39,28 @@ Answers stay in memory. There is no `localStorage`, no cookies, and no analytics
 npm test
 ```
 
-Vitest runs the rule engine against a synthetic evaluation set. Dana must be flagged for fewer than two stalking incidents. Morgan’s fuller petition must not be flagged as a listed denial reason. Every catalog rule has to fire at least once, and every flag must carry a source quote.
+Vitest runs the rule engine, the PDF field mapping, the sample uploads (including a flattened Dana PDF and a Dana scan), redaction, and the clarity-request body. Dana must be flagged for fewer than two stalking incidents. Morgan’s fuller petition must not be flagged as a listed denial reason. Every catalog rule has to fire at least once, and every flag must carry a source quote.
+
+## Content Security Policy
+
+`nginx.conf` is the production policy. Compared with the earlier `connect-src 'none'` policy, the header is:
+
+- `script-src 'self' 'wasm-unsafe-eval'` so on-device OCR and Rampart can compile WebAssembly
+- `worker-src 'self'` for those workers (no blob workers)
+- `connect-src 'self'` so the page can fetch same-origin models, traineddata, and `POST /api/review`
+
+No third-party hosts, fonts, or CDNs. The dev server does not send this header. The Docker image does.
+
+## On-device files
+
+- `public/models/rampart-edge/` holds `onnx/model_q4.onnx` and `vocab.txt` (Rampart Edge, CC0). The app sets `modelBaseUrl` to that path and does not fall back to Hugging Face.
+- `public/tesseract/` holds the OCR worker, core, and `eng.traineddata.gz`.
+- `public/pdf.worker.min.mjs` is the pdf.js legacy worker.
+- `public/samples/` holds the practice PDFs and Dana’s scan.
 
 ## Docker
 
-The image builds the site, runs the tests, and serves `dist/` with nginx as the non-root `nginx` user on port 8080. Security headers include a Content-Security-Policy that allows only same-origin scripts and styles. There are no third-party scripts or fonts.
+The image builds the site, runs the tests, and serves `dist/` with nginx as the non-root `nginx` user on port 8080.
 
 ```bash
 docker build -t court-document-validator .
@@ -51,7 +71,7 @@ Open http://127.0.0.1:8080
 
 ## Deploy by copying
 
-A production build is a static folder. You can also copy `dist.tar.gz` (the contents of `dist/`) and the `Dockerfile` onto a server.
+A production build is a static folder plus whatever serves `POST /api/review` on the same origin. You can also copy `dist.tar.gz` (the contents of `dist/`) and the `Dockerfile` onto a server.
 
 ```bash
 npm ci
@@ -60,7 +80,7 @@ npm run build
 tar -czf dist.tar.gz -C dist .
 ```
 
-Serve the files with any static host that can apply the headers in `nginx.conf`, or build the image above. The container listens on **8080**.
+Serve the files with any static host that can apply the headers in `nginx.conf`, or build the image above. The container listens on **8080**. The clarity route is not inside this static image. Until that route exists, the results page shows that the clarity review is unavailable.
 
 ## Sources the rules quote
 
@@ -71,5 +91,7 @@ Serve the files with any static host that can apply the headers in `nginx.conf`,
 - Indiana Code § 34-26-5-9(b)
 
 Official forms: https://www.in.gov/courts/iocs/publications/po-forms/
+
+Rampart Edge: https://github.com/nationaldesignstudio/rampart-edge (CC0).
 
 The About page in the app lists limits, including the employment wording in PO-0102 that the deskbook’s statement of the venue statute does not turn into a separate test.

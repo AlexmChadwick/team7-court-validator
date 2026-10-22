@@ -4,17 +4,27 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#f3efe6",
-        ink: "#1c1915",
-        pine: "#1b4338",
-        moss: "#2d6a4f",
-        clay: "#8c2f2b",
-        wheat: "#e7d7b1",
-        card: "#fffdf8",
-        sand: "#e7e1d4",
+        paper: "#f0f0f0",
+        ink: "#1b1b1b",
+        pine: "#005ea2",
+        moss: "#005ea2",
+        navy: "#112f4e",
+        clay: "#b50909",
+        wheat: "#f0f0f0",
+        card: "#ffffff",
+        sand: "#e6e6e6",
+        gold: "#ffbe2e",
       },
       fontFamily: {
-        serif: ['"Iowan Old Style"', "Palatino", "Georgia", "serif"],
+        serif: [
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif",
+        ],
         sans: [
           "system-ui",
           "-apple-system",
@@ -26,7 +36,14 @@ export default {
         ],
       },
       boxShadow: {
-        card: "0 1px 0 rgba(28,25,21,0.05), 0 10px 28px rgba(28,25,21,0.06)",
+        card: "none",
+        sm: "none",
+      },
+      borderRadius: {
+        xl: "0",
+        "2xl": "0",
+        "3xl": "0",
+        full: "2px",
       },
     },
   },

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 const control =
-  "mt-2 w-full rounded-xl border border-ink/20 bg-white px-3 py-3 text-base text-ink shadow-sm";
+  "mt-2 w-full rounded border border-ink/40 bg-white px-3 py-2 text-base text-ink";
 
 export function TextField({
   id,
@@ -96,8 +96,8 @@ export function CheckChoice({
   return (
     <label
       className={cn(
-        "flex min-h-11 cursor-pointer gap-3 rounded-xl border px-3 py-3",
-        checked ? "border-pine bg-[#e7f2ec]" : "border-ink/15 bg-card",
+        "flex min-h-11 cursor-pointer gap-3 border px-3 py-3",
+        checked ? "border-pine border-l-4 bg-white" : "border-ink/20 bg-white",
       )}
     >
       <input
@@ -130,8 +130,8 @@ export function RadioChoice({
   return (
     <label
       className={cn(
-        "flex min-h-11 cursor-pointer gap-3 rounded-xl border px-3 py-3",
-        checked ? "border-pine bg-[#e7f2ec]" : "border-ink/15 bg-card",
+        "flex min-h-11 cursor-pointer gap-3 border px-3 py-3",
+        checked ? "border-pine border-l-4 bg-white" : "border-ink/20 bg-white",
       )}
     >
       <input
@@ -151,7 +151,7 @@ export function RadioChoice({
 
 export function Note({ children }: { children: ReactNode }) {
   return (
-    <aside className="rounded-xl border border-ink/10 bg-wheat/50 px-4 py-3 text-sm leading-relaxed text-[#3d3832]">
+    <aside className="border-l-4 border-pine bg-white px-4 py-3 text-sm leading-relaxed text-[#3d4551]">
       {children}
     </aside>
   );

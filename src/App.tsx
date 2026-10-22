@@ -5,6 +5,7 @@ import { GlossaryPage } from "./pages/GlossaryPage";
 import { HelpPage } from "./pages/HelpPage";
 import { HomePage } from "./pages/HomePage";
 import { ResultsPage } from "./pages/ResultsPage";
+import { UploadPage } from "./pages/UploadPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { PetitionProvider } from "./state/store";
 
@@ -15,6 +16,7 @@ export function App() {
         <Routes>
           <Route element={<Shell />}>
             <Route index element={<HomePage />} />
+            <Route path="upload" element={<UploadPage />} />
             <Route path="check" element={<ReviewPage />} />
             <Route path="results" element={<ResultsPage />} />
             <Route path="help" element={<HelpPage />} />

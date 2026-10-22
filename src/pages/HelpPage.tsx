@@ -9,7 +9,7 @@ export function HelpPage() {
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <h1 className="font-serif text-4xl">Get help from a person</h1>
+        <h1 className="text-3xl font-semibold text-navy">Get help from a person</h1>
         <p className="mt-3 leading-relaxed">
           This website cannot tell you what to file, and it cannot keep you safe. If you are not
           sure, talk with an advocate. The deskbook says that is the better practice, and that
@@ -28,8 +28,8 @@ export function HelpPage() {
       </div>
       <ul className="grid gap-4">
         {RESOURCES.map((resource) => (
-          <li key={resource.name} className="rounded-2xl bg-card p-5 shadow-card">
-            <h2 className="font-serif text-2xl">{resource.name}</h2>
+          <li key={resource.name} className="border border-ink/15 bg-white p-4">
+            <h2 className="text-xl font-semibold text-navy">{resource.name}</h2>
             <p className="mt-2 leading-relaxed">{resource.detail}</p>
             {resource.href ? (
               <a className="mt-2 inline-block font-semibold text-pine underline" href={resource.href}>
@@ -40,8 +40,8 @@ export function HelpPage() {
           </li>
         ))}
       </ul>
-      <section className="rounded-2xl border border-ink/10 p-5">
-        <h2 className="font-serif text-2xl">What this page will not do</h2>
+      <section className="border border-ink/15 bg-white p-4">
+        <h2 className="text-xl font-semibold text-navy">What this page will not do</h2>
         <p className="mt-2">
           It will not message an advocate for you, store your story, or tell you the outcome of a
           case. If a link and a phone number disagree, use the number printed on the current court
