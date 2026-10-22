@@ -5,6 +5,7 @@ import {
   readingsFromRecord,
   recordToPetition,
   emptyRecord,
+  keyFieldCount,
   type ReadField,
 } from "./fields";
 import type { ImportReport } from "./report";
@@ -35,6 +36,10 @@ function methodOf(readings: ReadField[]): ImportReport["method"] {
   if (used.has("form-field")) return "form-field";
   if (used.has("ocr")) return "ocr";
   return "text";
+}
+
+function readableTextLength(plain: string): number {
+  return plain.replace(/---\s*page\s+\d+\s*---/gi, "").replace(/\s+/g, "").length;
 }
 
 function isPasswordError(error: unknown): boolean {
@@ -83,7 +88,10 @@ export async function ingestBytes(
       const text = await ocrBlobs([new Blob([copy])], hooks);
       const record = parseTranscript(text);
       const readings = readingsFromRecord(record, "ocr");
-      const petition = recordToPetition(record, "Uploaded petition");
+      const petition = recordToPetition(record, "Uploaded petition", { trackReads: true });
+      if (petition.formRecognized === false) {
+        warnings.unshift("We could not recognize this as form PO-0100.");
+      }
       return {
         ok: true,
         petitionLabel: petition.practiceLabel,
@@ -94,6 +102,8 @@ export async function ingestBytes(
           missing: missingCoreLabels(record),
           warnings,
           method: "ocr",
+          recognized: petition.formRecognized !== false,
+          readCount: keyFieldCount(record),
         },
       };
     }
@@ -105,9 +115,10 @@ export async function ingestBytes(
     }
     const formCount = [...pdf.fields.present].filter((name) => (pdf.fields.values[name] ?? "").trim() !== "").length;
     let merged = mergeRecords(pdf.fields, pdf.text, "form-field", "text");
-    if (formCount === 0 && pdf.text.present.size < 4 && typeof document !== "undefined") {
-      hooks.onStatus("This PDF has no form fields or text layer. Reading it as a scan.");
-      warnings.push("This PDF was read as a scan. OCR can misread words.");
+    const textLayerEmpty = readableTextLength(pdf.plainText) < 40;
+    if (formCount === 0 && textLayerEmpty) {
+      hooks.onStatus("This PDF has no text layer. Reading the pages as pictures.");
+      warnings.push("This PDF was read as a picture. OCR can misread words.");
       const images = await rasterizePdf(bytes, (page, total) => {
         hooks.onStatus(`Rendering page ${page} of ${total} for OCR.`);
       });
@@ -116,15 +127,18 @@ export async function ingestBytes(
         const ocrRecord = parseTranscript(ocrText);
         merged = mergeRecords(merged.record, ocrRecord, "text", "ocr");
       } else {
-        warnings.push("The scan could not be turned into text.");
+        warnings.push("The picture could not be turned into text.");
       }
     } else if (formCount === 0) {
       warnings.push("No fillable fields were found. The text of the form was used instead.");
     }
-    if (pdf.pages > 10 && formCount === 0) {
-      warnings.push("Only the first 10 pages are read when a PDF has to be scanned.");
+    if (pdf.pages > 10 && textLayerEmpty) {
+      warnings.push("Only the first 10 pages are read when a PDF has to be read as a picture.");
     }
-    const petition = recordToPetition(merged.record, "Uploaded petition");
+    const petition = recordToPetition(merged.record, "Uploaded petition", { trackReads: true });
+    if (petition.formRecognized === false) {
+      warnings.unshift("We could not recognize this as form PO-0100.");
+    }
     return {
       ok: true,
       petitionLabel: petition.practiceLabel,
@@ -135,6 +149,8 @@ export async function ingestBytes(
         missing: missingCoreLabels(merged.record),
         warnings,
         method: methodOf(merged.readings),
+        recognized: petition.formRecognized !== false,
+        readCount: keyFieldCount(merged.record),
       },
     };
   } catch (error) {

@@ -137,7 +137,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "protected-activity",
     title: "The story may include protected activity",
     severity: "worth-checking",
-    when: "An incident mentions a lawsuit, a court filing, a police report, a property dispute, or filming in public.",
+    when: "An incident mentions a lawsuit, a court filing, calling the police, child support, custody, a property dispute, or filming in public.",
     formSection: "Incidents",
     indianaRule:
       "The harassment definition in the instructions says harassment does not include statutorily or constitutionally protected activity. The court may ask whether that part of the story is protected activity. This check does not decide that.",
@@ -492,6 +492,26 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     indianaRule:
       "The form’s lifetime-order lines are for a respondent who must register as a lifetime sex or violent offender. The form asks for the cause number, court, and date of conviction. The court may ask for those facts.",
     citations: [C.lifetimeBox, C.chargesNotRequired],
+  },
+  {
+    ruleId: "form-not-recognized",
+    title: "This file was not recognized as form PO-0100",
+    severity: "info",
+    when: "Fewer than five key answers were read from the uploaded file.",
+    formSection: "People",
+    indianaRule:
+      "The check looks for the July 2026 PO-0100 layout: the county line, the party names, paragraph 1, the relationship lines, and the incident lines in paragraph 8. If those lines are not readable, the file is not scored as a listed denial reason.",
+    citations: [C.groundsBoxes],
+  },
+  {
+    ruleId: "field-not-read",
+    title: "A part of the form was not read",
+    severity: "info",
+    when: "A listed denial reason would depend on a line the upload did not contain.",
+    formSection: "People",
+    indianaRule:
+      "A missing date, place, or act is a problem only when that line was on the form and left blank. A line the file did not include is marked not read.",
+    citations: [C.vagueDenial],
   },
 ];
 

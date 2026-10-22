@@ -8,6 +8,8 @@ It is not legal advice, not a court, and not a filing system. It does not save w
 
 ## Run locally
 
+Node 22 or newer (`engines` and `.nvmrc`). Node 20 fails part of the test suite.
+
 ```bash
 npm install
 npm test
@@ -20,7 +22,7 @@ Open http://127.0.0.1:4179
 
 ## What you can do in the app
 
-- Check a finished petition. The file stays in the browser (15 MB, 20 pages). Fillable PDFs are read from form fields. Printed PDFs are read from the text layer. Photos and scans use on-device English OCR. HEIC is rejected. You correct the read-out before the check.
+- Check a finished petition. The file stays in the browser (15 MB, 20 pages). The reader follows the July 2026 PO-0100 layout on a typed PDF, a printed-then-scanned PDF, and a flat export. Fillable fields are used when a PDF actually has them. Photos and scans use on-device English OCR, and a PDF that already has a text layer is not sent through OCR. If fewer than five key answers are read, the file is not scored as a listed denial reason. HEIC is rejected. You correct the read-out before the check.
 - Walk through the petition sections instead: people, relationship, grounds, incidents, requests, county, and how you know the facts.
 - Open four made-up practice petitions, or download the sample PDFs on the upload page. Dana’s story is one stalking incident and is flagged.
 - Read each flag in plain language, with the Indiana rule, a short quote, and a citation.

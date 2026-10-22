@@ -73,16 +73,17 @@ const NON_DATE =
   /\b(?:several occasions|many times|multiple times|at least [a-z0-9]+ times|\d+ times|months before|weeks before|years before|before i filed|ongoing|over time|various dates|different dates|repeatedly|every day|all the time|for months|for years)\b/i;
 
 const PROTECTED_ACTIVITY =
-  /\b(?:lawsuits?|sued|suing|court filings?|filed (?:a |the )?(?:lawsuit|case|petition)|police reports?|reported (?:him|her|them|it) to the police|property disputes?|boundary disputes?|filmed in public|filming in public|recording in public)\b/i;
+  /\b(?:lawsuits?|sued|suing|court filings?|filed (?:a |the )?(?:lawsuit|case|petition|for divorce|divorce)|police reports?|reported (?:him|her|them|it) to (?:the )?police|called (?:the )?police|(?:the )?police were called|went to the police|property disputes?|boundary disputes?|filmed in public|filming in public|recording in public|child support|custody|went to court|filed in court)\b/i;
 
 const ACT_CUES: Record<ActType, RegExp> = {
   "attempted-harm":
     /\b(?:tried to|attempted to|swung|lunged|went to hit|started to hit)\b/i,
   "threatened-harm":
-    /\b(?:threats?|threatened|threatening|said (?:he|she|they) would|told me (?:he|she|they) would)\b/i,
+    /\b(?:threats?|threatened|threatening|said (?:he|she|they) would|told me (?:he|she|they) would|harm(?:ed|s|ing)?|follow(?:ed|ing|s)?)\b/i,
   "caused-harm":
-    /\b(?:hits?|hitting|punches|punched|punching|punch|pushes|pushed|pushing|push|slaps|slapped|slapping|slap|shoves|shoved|shoving|shove|grabs|grabbed|grabbing|grab|chokes|choked|choking|choke|strangles|strangled|strangling|strangle|kicks|kicked|kicking|kick|injured|injuries|injury|bruised|bruises|bruise|hurts|hurting|hurt|threw|thrown|throwing|bled|bleeding)\b/i,
-  "fear-of-harm": FEAR,
+    /\b(?:hits?|hitting|punches|punched|punching|punch|pushes|pushed|pushing|push|slaps|slapped|slapping|slap|shoves|shoved|shoving|shove|grabs|grabbed|grabbing|grab|chokes|choked|choking|choke|strangles|strangled|strangling|strangle|kicks|kicked|kicking|kick|injured|injuries|injury|bruised|bruises|bruise|hurts|hurting|hurt|threw|thrown|throwing|bled|bleeding|harm(?:ed|s|ing)?)\b/i,
+  "fear-of-harm":
+    /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|harm(?:ed|s|ing)?|threat(?:en(?:ed|ing|s)?)?|follow(?:ed|ing|s)?)\b/i,
   "forced-sex": /\b(?:sexual|rapes|raped|rape|forced me|molested|molesting|molest)\b/i,
   stalking:
     /\b(?:follows|followed|following|follow|texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|emails|emailed|emailing|email|showed up|waited|drove by|parked|watched|watching|stood close)\b/i,
@@ -93,7 +94,7 @@ const ACT_CUES: Record<ActType, RegExp> = {
 };
 
 const HARM =
-  /\b(?:hit|punch|push|slap|shove|grab|choke|strangl|kick|threw|injur|bruis|bleed|afraid|fear|frighten|threat|unsafe|scared|terrified|petrified|hurt|weapon|gun|knife|animal|pet|dog|cat|forced|rape|sexual|block)\w*/i;
+  /\b(?:hits?|punched|punches|punching|punch|pushed|pushes|pushing|push|slapped|slaps|slapping|slap|shoved|shoves|shoving|shove|grabbed|grabs|grabbing|grab|choked|chokes|choking|choke|strangled|strangles|strangling|strangle|kicked|kicks|kicking|kick|threw|thrown|injur(?:y|ies|ed|ing)|bruis(?:e|es|ed|ing)|bleed(?:ing)?|bled|afraid|fear(?:ful|ed)?|frighten(?:ed|ing)?|threat(?:en(?:ed|ing|s)?)?|unsafe|scared|terrified|petrified|hurts?|hurting|hurt|harm(?:ed|s|ing)?|weapons?|guns?|knives|knife|animals?|pets?|dogs?|cats?|forced|raped|rapes|rape|sexual|blocked|blocks|blocking|block)\b/i;
 
 const SECONDHAND =
   /\b(?:i was told|someone told me|i heard that|i did not see|i didn't see|i was not there|i wasn't there|secondhand|neighbor saw|my friend saw|my friend told me|i found out later)\b/i;

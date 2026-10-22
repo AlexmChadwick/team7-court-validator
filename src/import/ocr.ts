@@ -26,6 +26,7 @@ export async function recognizeImage(
           langPath: "/tesseract",
           workerBlobURL: false,
           gzip: true,
+          cacheMethod: "none",
           logger,
         }
       : {

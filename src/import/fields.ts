@@ -198,6 +198,27 @@ export function emptyRecord(): FieldRecord {
   return { values: {}, present: new Set() };
 }
 
+/** Non-empty answers that show this file is the July 2026 PO-0100, not a random PDF. */
+export function keyFieldCount(record: FieldRecord): number {
+  let count = 0;
+  for (const name of ["PetitionerName", "RespondentName", "RespondentAge", "County"]) {
+    if ((record.values[name] ?? "").trim()) count += 1;
+  }
+  if (GROUND_FIELDS.some((field) => record.values[field.name] === "yes")) count += 1;
+  if (RELATION_FIELDS.some((field) => record.values[field.name] === "yes")) count += 1;
+  for (let slot = 1; slot <= MAX_PDF_INCIDENTS; slot += 1) {
+    if ((record.values[`Inc${slot}Date`] ?? "").trim()) count += 1;
+    if ((record.values[`Inc${slot}Place`] ?? "").trim()) count += 1;
+    if ((record.values[`Inc${slot}What`] ?? "").trim()) count += 1;
+  }
+  if (["VenuePetitioner", "VenueRespondent", "VenueAct"].some((name) => record.values[name] === "yes")) {
+    count += 1;
+  }
+  return count;
+}
+
+export const RECOGNITION_MIN = 5;
+
 export function petitionToRecord(petition: Petition): FieldRecord {
   const values: Record<string, string> = {
     PetitionerName: stored(petition.petitionerName),
@@ -286,34 +307,453 @@ export function parseTranscript(text: string): FieldRecord {
   return { values, present };
 }
 
-/** Official PO-0100 wording, for a printed or flattened copy that has no AcroForm. */
+function normalizeFormText(text: string): string {
+  return text
+    .replace(/\{[Xx]\]/g, "[X]")
+    .replace(/\[[Xx]\]/g, "[X]")
+    .replace(/\([Xx]\)/g, "[X]")
+    .replace(/\|/g, "I")
+    .replace(/\b0JA-PO-0100\b/gi, "OJA-PO-0100");
+}
+
+function blankish(value: string): boolean {
+  return value.replace(/[_\s.,;:|/\\-]+/g, "").length === 0;
+}
+
+/** Underscore noise from a scan comes back as many one- and two-letter tokens. */
+function isOcrSoup(line: string): boolean {
+  const words = line.match(/\p{L}+/gu) ?? [];
+  if (words.length < 6) return false;
+  const short = words.filter((word) => word.length <= 2).length;
+  return short / words.length >= 0.7;
+}
+
+function usablePeople(text: string): string {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  const letters = cleaned.match(/\p{L}/gu) ?? [];
+  if (letters.length < 3 || isOcrSoup(cleaned)) return "";
+  return cleaned;
+}
+
+function stripChrome(line: string): string {
+  return line
+    .replace(/\s+\d{1,2}\s+OJA-PO-0100\b.*$/i, "")
+    .replace(/\s+OJA-PO-0100\b.*$/i, "")
+    .replace(/\s+Rev\.\s*by OJA\b.*$/i, "")
+    .replace(/\s+---\s*page\s+\d+\s*---\s*$/i, "")
+    .trim();
+}
+
+function isHeaderLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (/^---\s*page\s+\d+\s*---$/i.test(trimmed)) return true;
+  if (/^(?:\d{1,2}\s+)?OJA-PO-0100\b/i.test(trimmed)) return true;
+  if (/^Rev\.\s*by OJA/i.test(trimmed)) return true;
+  if (/^\d{1,2}$/.test(trimmed)) return true;
+  return false;
+}
+
+function isChecked(window: string): boolean {
+  if (/\[X\]/.test(window)) return true;
+  if (/[✓✔√]/.test(window)) return true;
+  if (/_+[Xx]|[Xx]_+/.test(window)) return true;
+  if (/(?:^|\s)[Xx](?:\s|$)/.test(window)) return true;
+  return false;
+}
+
+function boxState(text: string, index: number): "yes" | "no" | "missing" {
+  const before = text.slice(Math.max(0, index - 220), index);
+  const lines = before.split("\n");
+  const current = lines[lines.length - 1] ?? "";
+  const prev = lines[lines.length - 2] ?? "";
+  const scope = /[Xx✓✔√_]|\[X\]/.test(current) ? current : `${prev}\n${current}`;
+  if (isChecked(scope)) return "yes";
+  if (/_/.test(scope)) return "no";
+  return "missing";
+}
+
+function applyBox(
+  text: string,
+  pattern: RegExp,
+  name: string,
+  values: Record<string, string>,
+  present: Set<string>,
+): void {
+  if (present.has(name)) return;
+  const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
+  const expression = new RegExp(pattern.source, flags);
+  let found: "yes" | "no" | "missing" = "missing";
+  for (const match of text.matchAll(expression)) {
+    const state = boxState(text, match.index ?? 0);
+    if (state === "yes") {
+      found = "yes";
+      break;
+    }
+    if (state === "no") found = "no";
+  }
+  if (found === "missing") return;
+  values[name] = found;
+  present.add(name);
+}
+
+function setText(
+  name: string,
+  raw: string,
+  values: Record<string, string>,
+  present: Set<string>,
+): void {
+  if (present.has(name)) return;
+  const cleaned = raw.replace(/\s+/g, " ").trim();
+  values[name] = blankish(cleaned) ? "" : cleaned;
+  present.add(name);
+}
+
+function titleCounty(raw: string): string {
+  const cleaned = raw.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+  if (!cleaned || blankish(cleaned)) return "";
+  return cleaned
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+    .replace(/\bOf\b/g, "of");
+}
+
+function cleanName(line: string): string {
+  let text = line
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[\s(,]+/g, "")
+    .replace(/[,\s]+$/g, "")
+    .trim();
+  const opens = (text.match(/\(/g) ?? []).length;
+  const closes = (text.match(/\)/g) ?? []).length;
+  if (closes > opens) text = text.replace(/\)+$/g, "").trim();
+  if (!text || blankish(text)) return "";
+  if (/^(?:vs\.?|petitioner|respondent|state of indiana|county of|case no)$/i.test(text)) return "";
+  if (/^(?:petitioner|respondent)\b/i.test(text) && text.length < 48) return "";
+  return text;
+}
+
+function lineBefore(lines: string[], label: RegExp): string {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    if (!label.test(line)) continue;
+    const sameLine = line.split(label)[0] ?? "";
+    const inline = cleanName(sameLine);
+    if (inline) return inline;
+    for (let earlier = index - 1; earlier >= 0; earlier -= 1) {
+      const candidate = lines[earlier] ?? "";
+      if (isHeaderLine(candidate)) continue;
+      if (/_{3,}/.test(candidate)) return "";
+      const name = cleanName(candidate);
+      if (!name) continue;
+      if (/^vs\.?$/i.test(name)) continue;
+      if (/COUNTY OF|STATE OF|CASE NO|PETITION FOR|IMPORTANT|DIVISION|SS:/i.test(candidate)) continue;
+      return name;
+    }
+  }
+  return "";
+}
+
+function splitWhen(raw: string): { date: string; time: string } {
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (blankish(text)) return { date: "", time: "" };
+  const match = text.match(
+    /^(.*?)(?:,\s*)?((?:about|around|approximately|approx\.?)?\s*\d{1,2}(?::\d{2})?\s*(?:a\.m\.|p\.m\.|am|pm))\s*$/i,
+  );
+  if (!match) return { date: text, time: "" };
+  return {
+    date: (match[1] ?? "").replace(/,\s*$/, "").trim(),
+    time: (match[2] ?? "").trim(),
+  };
+}
+
+function inferPresence(people: string, petitioner: string): string {
+  if (!people.trim()) return "";
+  const tokens = petitioner.split(/[^\p{L}]+/u).filter((part) => part.length > 2);
+  const haystack = people.toLowerCase();
+  if (tokens.some((part) => haystack.includes(part.toLowerCase()))) return "i-was-there";
+  return "someone-else";
+}
+
+interface IncidentBucket {
+  date: string;
+  place: string[];
+  what: string[];
+  people: string[];
+}
+
+function parseIncidents(
+  lines: string[],
+  petitioner: string,
+  values: Record<string, string>,
+  present: Set<string>,
+): void {
+  const buckets = new Map<number, IncidentBucket>();
+  let slot = 0;
+  let mode: "idle" | "place" | "what" | "people" = "idle";
+  const ensure = (next: number): IncidentBucket => {
+    const existing = buckets.get(next);
+    if (existing) return existing;
+    const created: IncidentBucket = { date: "", place: [], what: [], people: [] };
+    buckets.set(next, created);
+    return created;
+  };
+    for (const raw of lines) {
+      if (isHeaderLine(raw)) continue;
+      const line = stripChrome(raw.trim());
+      if (!line || isHeaderLine(line)) continue;
+      if (/Continued on Attachment/i.test(line)) {
+        mode = "idle";
+        continue;
+      }
+    const dateMatch = line.match(/^Date of\s+\S*ncident\s*(?:#\s*(\d))?\s*:\s*(.*)$/i);
+    if (dateMatch) {
+      const explicit = dateMatch[1] ? Number(dateMatch[1]) : 0;
+      const next = explicit || slot + 1;
+      if (next >= 1 && next <= MAX_PDF_INCIDENTS) {
+        slot = next;
+        ensure(slot).date = dateMatch[2] ?? "";
+        mode = "idle";
+      }
+      continue;
+    }
+    if (!slot || !buckets.has(slot)) continue;
+    const bucket = ensure(slot);
+    const placeMatch = line.match(/^Place of\s+\S*ncident\s*(?:#\s*\d\s*)?:\s*(.*)$/i);
+    if (placeMatch) {
+      bucket.place = placeMatch[1] ? [placeMatch[1]] : [];
+      mode = "place";
+      continue;
+    }
+    const whatMatch = line.match(/^Description of\s+\S*ncident\s*:\s*(.*)$/i);
+    if (whatMatch) {
+      bucket.what = whatMatch[1] ? [whatMatch[1]] : [];
+      mode = "what";
+      continue;
+    }
+    if (/must include your own name if you were present/i.test(line)) {
+      const after = line.split(/must include your own name if you were present\s*:?\s*/i)[1] ?? "";
+      bucket.people = after.trim() ? [after.trim()] : [];
+      mode = "people";
+      continue;
+    }
+    if (/^List the names of all/i.test(line) || /^I am asking the Court/i.test(line) || /^\d+\.\s+I am asking/i.test(line)) {
+      mode = "idle";
+      continue;
+    }
+    if (mode === "idle" || blankish(line) || isOcrSoup(line)) continue;
+    if (mode === "place") bucket.place.push(line);
+    else if (mode === "what") bucket.what.push(line);
+    else bucket.people.push(line);
+  }
+  for (const [index, bucket] of buckets) {
+    const when = splitWhen(bucket.date);
+    const place = bucket.place.join(" ").replace(/\s+/g, " ").trim();
+    const whatJoined = bucket.what.join(" ").replace(/\s+/g, " ").trim();
+    const peopleJoined = bucket.people.join(" ").replace(/\s+/g, " ").trim();
+    const what = isOcrSoup(whatJoined) ? "" : whatJoined;
+    const people = usablePeople(peopleJoined);
+    setText(`Inc${index}Date`, when.date, values, present);
+    if (when.time) setText(`Inc${index}Time`, when.time, values, present);
+    else if (!present.has(`Inc${index}Time`)) {
+      values[`Inc${index}Time`] = "";
+      present.add(`Inc${index}Time`);
+    }
+    setText(`Inc${index}Place`, place, values, present);
+    setText(`Inc${index}What`, what, values, present);
+    setText(`Inc${index}People`, people, values, present);
+    if (!present.has(`Inc${index}Presence`)) {
+      const presence = inferPresence(blankish(people) ? "" : people, petitioner);
+      if (presence) {
+        values[`Inc${index}Presence`] = presence;
+        present.add(`Inc${index}Presence`);
+      }
+    }
+  }
+}
+
+function parseCountyAndNames(lines: string[], values: Record<string, string>, present: Set<string>): string {
+  const joined = lines.join("\n");
+  const countyMatch = joined.match(/COUNTY OF\s+([^\n)]+)/i);
+  if (countyMatch?.[1]) setText("County", titleCounty(countyMatch[1]), values, present);
+  const petitioner = lineBefore(lines, /Petitioner\s*\(\s*Your Name\s*\)/i);
+  if (petitioner || lines.some((line) => /Petitioner\s*\(\s*Your Name\s*\)/i.test(line))) {
+    setText("PetitionerName", petitioner, values, present);
+  }
+  const respondent = lineBefore(lines, /Respondent\s*\([^)\n]*Person to be/i);
+  if (respondent || lines.some((line) => /Respondent\s*\([^)\n]*Person to be/i.test(line))) {
+    setText("RespondentName", respondent, values, present);
+  }
+  return petitioner;
+}
+
+function parseAgeAddressAndCases(text: string, values: Record<string, string>, present: Set<string>): void {
+  const age = text.match(/How old is the Respondent\??\s*([^\n]{0,80})/i);
+  if (age?.[1]) {
+    const beforeYears = age[1].replace(/\byears?\s*old\b[\s\S]*$/i, "");
+    const digits = beforeYears.match(/\d{1,3}/);
+    setText("RespondentAge", digits && !blankish(beforeYears) ? digits[0] : "", values, present);
+  }
+  const caseStart = text.search(/Case Name/i);
+  if (caseStart >= 0) {
+    const rest = text.slice(caseStart);
+    const end = rest.search(/Continued on Attachment|If you and Respondent attend|same school/i);
+    const block = (end > 0 ? rest.slice(0, end) : rest.slice(0, 500))
+      .split("\n")
+      .slice(1)
+      .filter((line) => !isHeaderLine(line) && !blankish(line))
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!present.has("OtherCase")) {
+      if (!block || /^none\b/i.test(block)) {
+        values.OtherCase = "no";
+        present.add("OtherCase");
+      } else {
+        values.OtherCase = "yes";
+        values.OtherCaseNote = block.slice(0, 500);
+        present.add("OtherCase");
+        present.add("OtherCaseNote");
+      }
+    }
+  }
+  const schoolStart = text.search(/same school/i);
+  if (schoolStart >= 0 && !present.has("SameSchool")) {
+    const rest = text.slice(schoolStart);
+    const end = rest.search(/\n\s*5\.\s|\nThis case is filed/i);
+    const block = (end > 0 ? rest.slice(0, end) : rest.slice(0, 300))
+      .split("\n")
+      .slice(1)
+      .map((line) => stripChrome(line))
+      .filter(
+        (line) =>
+          line.length > 0 &&
+          !isHeaderLine(line) &&
+          !blankish(line) &&
+          !/school corporation|please list the school|attend the same school|^corporation\.?$/i.test(line),
+      )
+      .join(" ")
+      .trim();
+    values.SameSchool = block ? "yes" : "no";
+    present.add("SameSchool");
+  }
+  if (!present.has("PublicAddressComfort")) {
+    const start = text.search(/public mailing address/i);
+    if (start >= 0) {
+      const rest = text.slice(start, start + 900);
+      const end = rest.search(/This address will not be kept secret|The Respondent has committed the following|\n\s*7\.\s/i);
+      const block = (end > 0 ? rest.slice(0, end) : rest)
+        .split("\n")
+        .slice(1)
+        .map((line) => stripChrome(line))
+        .filter((line) => {
+          if (!line || isHeaderLine(line) || blankish(line)) return false;
+          if (/\bP\.?O\.?\s*Box\b/i.test(line)) return true;
+          return !/confidential|PO-0104|kept secret|Attorney General|Address Confidentiality/i.test(line);
+        })
+        .join(" ");
+      if (/\bnot comfortable\b/i.test(block)) {
+        values.PublicAddressComfort = "no";
+        present.add("PublicAddressComfort");
+      } else if (/\bP\.?O\.?\s*Box\b/i.test(block) || /\d{2,}\s+[A-Za-z]/.test(block)) {
+        values.PublicAddressComfort = "yes";
+        present.add("PublicAddressComfort");
+      }
+    }
+  }
+}
+
+function parseKnowledge(text: string, values: Record<string, string>, present: Set<string>): void {
+  if (present.has("Knowledge")) return;
+  const personal = boxState(text, text.search(/on the basis of my own personal knowledge/i));
+  const beliefIndex = text.search(/informed and believe that the facts/i);
+  const belief = beliefIndex >= 0 ? boxState(text, beliefIndex) : "missing";
+  if (personal === "yes" && belief === "yes") {
+    values.Knowledge = "both";
+    present.add("Knowledge");
+  } else if (personal === "yes") {
+    values.Knowledge = "personal";
+    present.add("Knowledge");
+  } else if (belief === "yes") {
+    values.Knowledge = "information-belief";
+    present.add("Knowledge");
+  }
+}
+
+const CHECK_BOXES: { name: string; pattern: RegExp }[] = [
+  { name: "GroundDomestic", pattern: /victim of domestic or family violence/i },
+  { name: "GroundSexOffense", pattern: /victim of a sex offense/i },
+  { name: "GroundStalking", pattern: /victim of stalking/i },
+  { name: "GroundHarassment", pattern: /victim of repeated acts of harassment/i },
+  { name: "RelSpouse", pattern: /the Respondent is my spouse/i },
+  { name: "RelFormerSpouse", pattern: /the Respondent used to be my spouse/i },
+  { name: "RelResided", pattern: /resided together in an intimate relationship/i },
+  { name: "RelChild", pattern: /have a child in common/i },
+  { name: "RelDating", pattern: /are dating, or have dated/i },
+  { name: "RelSexual", pattern: /engaged in a sexual\s+relationship/i },
+  { name: "RelBlood", pattern: /related by blood or adoption/i },
+  { name: "RelMarriage", pattern: /related by marriage/i },
+  { name: "RelGuardian", pattern: /the Respondent is, or used to be, my guardian/i },
+  { name: "RelWard", pattern: /the Respondent is, or used to be, my ward/i },
+  { name: "RelCustodian", pattern: /the Respondent is, or used to be, my custodian/i },
+  { name: "RelFoster", pattern: /the Respondent is, or used to be, my foster parent/i },
+  { name: "RelMinorChild", pattern: /minor child of a person in one of the types of relationships/i },
+  { name: "RelAdopted", pattern: /adopted the child of the respondent/i },
+  { name: "RelNotFamily", pattern: /has committed stalking against me|has committed a sex offense against me|has committed repeated acts of harassment against me/i },
+  { name: "ActAttemptedHarm", pattern: /the Respondent attempted to cause physical harm to me/i },
+  { name: "ActThreatenedHarm", pattern: /the Respondent threatened to cause physical harm to me/i },
+  { name: "ActCausedHarm", pattern: /the Respondent did cause physical harm to me/i },
+  { name: "ActFear", pattern: /the Respondent placed me in fear of physical harm/i },
+  { name: "ActForcedSex", pattern: /involuntarily engage in sexual activity/i },
+  { name: "ActStalking", pattern: /the Respondent committed stalking against me/i },
+  { name: "ActSexOffense", pattern: /the Respondent committed a sex offense against me/i },
+  { name: "ActAnimal", pattern: /act of animal cruelty/i },
+  { name: "ActHarassment", pattern: /the Respondent committed repeated acts of harassment against me/i },
+  { name: "VenueRespondent", pattern: /the Respondent lives in this county/i },
+  { name: "VenueAct", pattern: /happened in this county/i },
+  { name: "VenuePetitioner", pattern: /I live in this county/i },
+  { name: "ReliefNoViolenceMe", pattern: /Prohibit the Respondent from committing, or threatening to commit, acts of[\s\S]{0,120}?against me/i },
+  { name: "ReliefNoViolenceFamily", pattern: /against my family or household members, whose names/i },
+  { name: "ReliefNoTracking", pattern: /using a tracking device/i },
+  { name: "ReliefNoContact", pattern: /harassing, annoying, telephoning, contacting/i },
+  { name: "ReliefStayAwayMe", pattern: /stay away from my residence/i },
+  { name: "ReliefStayAwayFamily", pattern: /stay away from the following location/i },
+  { name: "ReliefIndefinite", pattern: /effective indefinitely/i },
+  { name: "ReliefEvict", pattern: /Evict the Respondent from my residence/i },
+  { name: "ReliefPossessionHome", pattern: /The residence located at/i },
+  { name: "ReliefPossessionVehicle", pattern: /automobile\/other motor vehicle/i },
+  { name: "ReliefPossessionItems", pattern: /Other necessary personal items/i },
+  { name: "ReliefProtectAnimal", pattern: /disposing of the animal/i },
+  { name: "ReliefExclusiveAnimal", pattern: /exclusive possession, care, custody/i },
+  { name: "ReliefOtherSafety", pattern: /additional relief necessary to provide for my safety/i },
+  { name: "ReliefParentingArrangements", pattern: /arrangements for parenting time/i },
+  { name: "ReliefParentingSupervised", pattern: /parenting time be supervised/i },
+  { name: "ReliefParentingDeny", pattern: /Deny the Respondent parenting time/i },
+  { name: "ReliefAttorneyFees", pattern: /pay my attorney fees/i },
+  { name: "ReliefRent", pattern: /pay rent for my residence/i },
+  { name: "ReliefMortgage", pattern: /payment on a mortgage/i },
+  { name: "ReliefChildSupport", pattern: /pay child support/i },
+  { name: "ReliefMaintenance", pattern: /pay support\/maintenance/i },
+  { name: "ReliefReimburse", pattern: /reimburse me for expenses/i },
+  { name: "ReliefOtherCosts", pattern: /Other costs or fees I have/i },
+  { name: "ReliefNoFirearms", pattern: /using or possessing a firearm/i },
+  { name: "ReliefSurrenderWeapons", pattern: /surrender the following firearm/i },
+  { name: "ReliefPhoneNumber", pattern: /wireless service provider to transfer/i },
+];
+
+/** Official PO-0100 (rev. 07/2026) wording, including a flat or scanned copy with no AcroForm. */
 export function parseLooseAnchors(
   text: string,
   values: Record<string, string> = {},
   present: Set<string> = new Set(),
 ): FieldRecord {
-  const marked = (pattern: RegExp, name: string) => {
-    if (present.has(name)) return;
-    if (pattern.test(text)) {
-      values[name] = "yes";
-      present.add(name);
-    }
-  };
-  marked(/\[(?:X|x)\][^\n]{0,90}victim of domestic or family violence/i, "GroundDomestic");
-  marked(/\[(?:X|x)\][^\n]{0,90}victim of a sex offense/i, "GroundSexOffense");
-  marked(/\[(?:X|x)\][^\n]{0,90}victim of stalking/i, "GroundStalking");
-  marked(/\[(?:X|x)\][^\n]{0,90}repeated acts of harassment/i, "GroundHarassment");
-  marked(/\[(?:X|x)\][^\n]{0,80}Respondent is my spouse/i, "RelSpouse");
-  const date = text.match(/Date of Incident\s+1?:\s*(.+)/i) ?? text.match(/Date of Incident:\s*(.+)/i);
-  if (date && !present.has("Inc1Date")) {
-    values.Inc1Date = date[1].trim();
-    present.add("Inc1Date");
-  }
-  const place = text.match(/Place of Incident\s+1?:\s*(.+)/i) ?? text.match(/Place of Incident:\s*(.+)/i);
-  if (place && !present.has("Inc1Place")) {
-    values.Inc1Place = place[1].trim();
-    present.add("Inc1Place");
-  }
+  const normalized = normalizeFormText(text);
+  const lines = normalized.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0);
+  const petitioner = parseCountyAndNames(lines, values, present);
+  for (const box of CHECK_BOXES) applyBox(normalized, box.pattern, box.name, values, present);
+  parseAgeAddressAndCases(normalized, values, present);
+  parseIncidents(lines, values.PetitionerName || petitioner, values, present);
+  parseKnowledge(normalized, values, present);
   return { values, present };
 }
 
@@ -341,7 +781,15 @@ function incidentHasContent(incident: Incident): boolean {
   );
 }
 
-export function recordToPetition(record: FieldRecord, label = "Uploaded petition"): Petition {
+export interface RecordToPetitionOptions {
+  trackReads?: boolean;
+}
+
+export function recordToPetition(
+  record: FieldRecord,
+  label = "Uploaded petition",
+  options: RecordToPetitionOptions = {},
+): Petition {
   const value = (name: string) => record.values[name] ?? "";
   const relationship = RELATION_FIELDS.find((field) => yes(value(field.name)))?.id ?? "";
   const grounds = GROUND_FIELDS.filter((field) => yes(value(field.name))).map((field) => field.id);
@@ -385,6 +833,11 @@ export function recordToPetition(record: FieldRecord, label = "Uploaded petition
   petition.knowledge = asKnowledge(value("Knowledge"));
   petition.willUseCorrectLegalName = yes(value("CorrectLegalName"));
   petition.indefiniteOrderReady = yes(value("IndefiniteReady"));
+  if (options.trackReads) {
+    petition.readFieldNames = [...record.present];
+    petition.formRecognized = keyFieldCount(record) >= RECOGNITION_MIN;
+    if (petition.respondentName.trim().length >= 2) petition.willUseCorrectLegalName = true;
+  }
   return petition;
 }
 

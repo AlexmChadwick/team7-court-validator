@@ -144,6 +144,65 @@ function incidentLabel(index: number): string {
   return `Incident ${index + 1}`;
 }
 
+const GROUND_READS = ["GroundDomestic", "GroundSexOffense", "GroundStalking", "GroundHarassment"];
+const ACT_READS = [
+  "ActAttemptedHarm",
+  "ActThreatenedHarm",
+  "ActCausedHarm",
+  "ActFear",
+  "ActForcedSex",
+  "ActStalking",
+  "ActSexOffense",
+  "ActAnimal",
+  "ActHarassment",
+];
+const RELATION_READS = [
+  "RelSpouse",
+  "RelFormerSpouse",
+  "RelResided",
+  "RelChild",
+  "RelDating",
+  "RelSexual",
+  "RelBlood",
+  "RelMarriage",
+  "RelGuardian",
+  "RelWard",
+  "RelCustodian",
+  "RelFoster",
+  "RelMinorChild",
+  "RelAdopted",
+  "RelNotFamily",
+];
+const VENUE_READS = ["VenuePetitioner", "VenueRespondent", "VenueAct", "VenueUnsure"];
+const INCIDENT_READS = [1, 2, 3].flatMap((slot) => [
+  `Inc${slot}Date`,
+  `Inc${slot}Place`,
+  `Inc${slot}What`,
+]);
+
+function readNames(petition: Petition): Set<string> | null {
+  if (!petition.readFieldNames) return null;
+  return new Set(petition.readFieldNames);
+}
+
+function allowDenial(
+  read: Set<string> | null,
+  names: readonly string[],
+  note: string,
+  notes: string[],
+): boolean {
+  if (!read) return true;
+  if (names.some((name) => read.has(name))) return true;
+  notes.push(note);
+  return false;
+}
+
+function incidentSlot(incident: Incident, index: number): number {
+  const match = /^upload-(\d+)$/.exec(incident.id);
+  if (match?.[1]) return Number(match[1]);
+  return index + 1;
+}
+
 function actNames(acts: readonly ActType[]): string {
   return acts
     .map((act) => ACT_OPTIONS.find((option) => option.id === act)?.label ?? act)
@@ -151,12 +210,24 @@ function actNames(acts: readonly ActType[]): string {
 }
 
 export function review(petition: Petition): Flag[] {
+  if (petition.formRecognized === false) {
+    return [
+      makeFlag(
+        "form-not-recognized",
+        "We could not recognize this as form PO-0100. Too little of the July 2026 form was readable, so this file is not scored as a listed denial reason. Use the guided questions instead.",
+        "Start the questions and answer them in your own words. You can also upload a clearer copy of the official form.",
+      ),
+    ];
+  }
+
   const flags: Flag[] = [];
+  const unreadNotes: string[] = [];
+  const read = readNames(petition);
   const incidents = counted(petition);
   const narrative = combinedNarrative(incidents);
 
   if (petition.grounds.length === 0 && petition.acts.length === 0) {
-    flags.push(
+    if (allowDenial(read, [...GROUND_READS, ...ACT_READS], "paragraph 1 and the act lines", unreadNotes)) flags.push(
       makeFlag(
         "no-ground",
         "Nothing is checked for why you are asking for protection. The form starts with four choices: domestic or family violence, a sex offense, stalking, or repeated harassment.",
@@ -185,7 +256,7 @@ export function review(petition: Petition): Flag[] {
 
   if (domesticSelected(petition) && !familyMarked) {
     if (petition.relationship === "not-family" && !otherQualifying) {
-      flags.push(
+      if (allowDenial(read, RELATION_READS, "the relationship lines", unreadNotes)) flags.push(
         makeFlag(
           "missing-family-relationship",
           "You checked domestic or family violence, and you also said the respondent is not a family or household member. The instructions list that mismatch as a common reason an ex parte order is denied. The court may ask about the relationship.",
@@ -226,7 +297,7 @@ export function review(petition: Petition): Flag[] {
   }
 
   if (stalkingSelected(petition) && incidents.length < 2) {
-    flags.push(
+    if (allowDenial(read, INCIDENT_READS, "the incident lines", unreadNotes)) flags.push(
       makeFlag(
         "stalking-under-two",
         incidents.length === 0
@@ -339,7 +410,7 @@ export function review(petition: Petition): Flag[] {
   }
 
   if (incidents.length === 0) {
-    flags.push(
+    if (allowDenial(read, INCIDENT_READS, "the incident lines", unreadNotes)) flags.push(
       makeFlag(
         "no-incident-facts",
         "Paragraph 8 is where the court reads what happened. This practice petition does not yet describe an incident with a date, a place, or a short account.",
@@ -356,8 +427,9 @@ export function review(petition: Petition): Flag[] {
     const placeQuality = classifyPlace(incident.place);
     const actQuality = classifyActs(incident.description);
 
+    const slot = incidentSlot(incident, index);
     if (dateQuality === "missing") {
-      flags.push(
+      if (allowDenial(read, [`Inc${slot}Date`], `${label} date`, unreadNotes)) flags.push(
         makeFlag(
           "vague-time",
           `${label} does not give a date. The instructions list a missing time as a reason an ex parte order may be denied.`,
@@ -386,7 +458,7 @@ export function review(petition: Petition): Flag[] {
     }
 
     if (placeQuality === "missing") {
-      flags.push(
+      if (allowDenial(read, [`Inc${slot}Place`], `${label} place`, unreadNotes)) flags.push(
         makeFlag(
           "vague-place",
           `${label} does not name a place the court can understand. The instructions list a missing place as a reason an ex parte order may be denied.`,
@@ -406,7 +478,7 @@ export function review(petition: Petition): Flag[] {
     }
 
     if (actQuality === "missing" || actQuality === "vague") {
-      flags.push(
+      if (allowDenial(read, [`Inc${slot}What`], `${label} description`, unreadNotes)) flags.push(
         makeFlag(
           "vague-acts",
           `${label} does not yet describe the acts in a clear way. Words like “abusive,” “threatened me,” or “harassed me,” with no detail, are the kind of gap the instructions call vague.`,
@@ -468,7 +540,7 @@ export function review(petition: Petition): Flag[] {
     );
   }
 
-  const dated = incidents.filter((incident) => classifyDate(incident.date) !== "missing");
+  const dated = incidents.filter((incident) => classifyDate(incident.date) === "specific");
   if (dated.length >= 2) {
     const counts = new Map<string, number>();
     for (const incident of dated) {
@@ -524,7 +596,14 @@ export function review(petition: Petition): Flag[] {
   const missingAffidavit = secondhandBits.filter((incident) => !incident.affidavit);
 
   if (solelySecondhand && !anyAffidavit && (incidents.length > 0 || petition.knowledge === "information-belief")) {
-    flags.push(
+    if (
+      allowDenial(
+        read,
+        ["Knowledge", "Inc1Presence", "Inc2Presence", "Inc3Presence", "Inc1People", "Inc2People", "Inc3People"],
+        "who saw the incident",
+        unreadNotes,
+      )
+    ) flags.push(
       makeFlag(
         "secondhand-no-affidavit",
         "This practice petition says the facts come from what someone else saw or told you, and no sworn affidavit is marked. The instructions list that missing affidavit as a common reason an ex parte order is denied.",
@@ -564,7 +643,7 @@ export function review(petition: Petition): Flag[] {
     petition.venueRespondentLives ||
     petition.venueActHappened;
   if (!anyVenue && !petition.venueUnsure) {
-    flags.push(
+    if (allowDenial(read, VENUE_READS, "the county lines in paragraph 5", unreadNotes)) flags.push(
       makeFlag(
         "venue-not-met",
         "None of the three county reasons is marked: you live in the filing county, the respondent lives there, or an incident happened there. The instructions list residency requirements as a common denial reason. The court may ask which county can hear the case.",
@@ -727,6 +806,17 @@ export function review(petition: Petition): Flag[] {
         "school-notice",
         "You and the respondent go to the same school. The instructions say to list the school and the school corporation so the school can be notified.",
         "Write the school name on paragraph 4 of the real form.",
+      ),
+    );
+  }
+
+  if (unreadNotes.length > 0) {
+    const unique = [...new Set(unreadNotes)];
+    flags.push(
+      makeFlag(
+        "field-not-read",
+        `These parts were not read from the file, so they are marked not read instead of a listed denial reason: ${unique.join("; ")}.`,
+        "Fill those answers in the guided questions, or upload a copy where those lines are readable.",
       ),
     );
   }

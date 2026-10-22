@@ -6,7 +6,7 @@ import { applyRedactions } from "@nationaldesignstudio/rampart-edge/redactor";
 import { describe, expect, it } from "vitest";
 import { danaPetition } from "../domain/samples";
 import { PUBLIC_ALLOWLIST, PUBLIC_PHRASES } from "./allowlist";
-import { maskKnownNames, petitionNarrative } from "./narrative";
+import { maskKnownNames, petitionNarrative, scrubLeftovers } from "./narrative";
 import { shieldPhrases } from "./shield";
 
 const MODEL_DIR = join(process.cwd(), "public/models/rampart-edge");
@@ -54,6 +54,18 @@ describe("on-device redaction", () => {
       "[REDACTED]'s practice petition",
     );
     expect(maskKnownNames("Hotline 1-800-332-7385", ["Dana Morales"])).toContain("1-800-332-7385");
+  });
+
+  it("hides third-party names, street names, and a broken redaction fragment", () => {
+    const scrubbed = scrubLeftovers(
+      "Ari Example met Bo Placeholder on Notreal Avenue near Example Street. ([REDACTED], Marion County",
+    );
+    expect(scrubbed).not.toContain("Ari Example");
+    expect(scrubbed).not.toContain("Bo Placeholder");
+    expect(scrubbed).not.toContain("Notreal Avenue");
+    expect(scrubbed).not.toContain("Example Street");
+    expect(scrubbed).not.toContain("([REDACTED],");
+    expect(scrubbed).toContain("Marion County");
   });
 
   it("keeps the statewide hotline and redacts another phone", async () => {

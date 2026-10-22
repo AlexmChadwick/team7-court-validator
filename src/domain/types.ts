@@ -101,6 +101,10 @@ export interface Petition {
   otherCaseNote: string;
   sameSchool: YesNoUnsure;
   knowledge: KnowledgeBasis;
+  /** Names of fields found on an uploaded form. Absent when answers were typed in the guided check. */
+  readFieldNames?: string[];
+  /** False when an upload did not look like PO-0100. Absent for the guided check. */
+  formRecognized?: boolean;
 }
 
 export interface Citation {

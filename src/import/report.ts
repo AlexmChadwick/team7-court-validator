@@ -6,4 +6,6 @@ export interface ImportReport {
   missing: string[];
   warnings: string[];
   method: "form-field" | "text" | "ocr" | "mixed";
+  recognized: boolean;
+  readCount: number;
 }

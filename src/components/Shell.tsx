@@ -23,10 +23,10 @@ export function Shell() {
       >
         Skip to content
       </a>
-      <p className="no-print bg-navy px-4 py-2 text-center text-sm text-white">
-        Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
-      </p>
       <header className="no-print border-b border-ink/20 bg-white">
+        <p className="bg-navy px-4 py-2 text-center text-sm text-white">
+          Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
+        </p>
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <NavLink to="/" className="text-xl font-semibold text-navy no-underline">
             Court Document Validator

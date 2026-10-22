@@ -14,6 +14,8 @@ import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
 import { CLARITY_NOTICE } from "../clarity/review";
 import { IN_APP_NAVIGATE_OPTIONS } from "../lib/safety";
+import { presenceLabel } from "../domain/labels";
+import type { Presence } from "../domain/types";
 import { usePetition } from "../state/store";
 
 const STEP_WIDTH = [
@@ -43,6 +45,16 @@ function sourceLabel(source: string): string {
   if (source === "text") return "Text";
   if (source === "ocr") return "OCR";
   return "Not found";
+}
+
+function displayRead(value: string, source: string): string {
+  if (!value.trim() || source === "missing") return "Not found";
+  if (value === "i-was-there" || value === "someone-else" || value === "unsure") {
+    return presenceLabel(value as Presence);
+  }
+  if (value === "yes") return "Yes";
+  if (value === "no") return "No";
+  return value;
 }
 
 function confidenceLabel(confidence: string): string {
@@ -77,7 +89,7 @@ export function ReviewPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-      <nav aria-label="Form sections" className="no-print lg:sticky lg:top-36 lg:self-start">
+      <nav aria-label="Practice check steps" className="no-print lg:sticky lg:top-36 lg:self-start">
         <ol className="flex flex-wrap gap-2 lg:grid">
           {STEPS.map((item, itemIndex) => (
             <li key={item.id}>
@@ -117,6 +129,18 @@ export function ReviewPage() {
         >
           {current.title}
         </h1>
+        {petition.formRecognized === false ? (
+          <div className="border-l-4 border-clay bg-white p-4" role="status">
+            <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
+            <p className="mt-2 leading-relaxed">
+              Too little of the July 2026 form was readable, so it will not be scored as a listed denial
+              reason. Use the questions on this page, or start them over with a blank practice petition.
+            </p>
+            <Button type="button" className="mt-3" onClick={startFresh}>
+              Answer the questions instead
+            </Button>
+          </div>
+        ) : null}
         {importReport ? (
           <section className="border border-ink/15 bg-white p-4" aria-labelledby="read-heading">
             <h2 id="read-heading" className="text-2xl font-semibold text-navy">
@@ -143,7 +167,12 @@ export function ReviewPage() {
                 </ul>
               </div>
             ) : null}
-            <div className="mt-3 max-h-80 overflow-auto border border-ink/10">
+            <div
+              className="mt-3 max-h-80 overflow-auto border border-ink/10"
+              tabIndex={0}
+              role="region"
+              aria-label="Fields read from the file"
+            >
               <table className="w-full border-collapse text-left text-sm">
                 <caption className="sr-only">Fields read from the file</caption>
                 <thead className="bg-sand">
@@ -157,13 +186,12 @@ export function ReviewPage() {
                 <tbody>
                   {importReport.readings
                     .filter((field) => field.value.trim() !== "" || field.source === "missing")
-                    .slice(0, 40)
                     .map((field) => (
                       <tr key={field.name} className="border-t border-ink/10 align-top">
                         <th className="p-2 font-medium" scope="row">
                           {field.label}
                         </th>
-                        <td className="p-2">{field.value || "Not found"}</td>
+                        <td className="p-2">{displayRead(field.value, field.source)}</td>
                         <td className="p-2">{sourceLabel(field.source)}</td>
                         <td className="p-2">{confidenceLabel(field.confidence)}</td>
                       </tr>

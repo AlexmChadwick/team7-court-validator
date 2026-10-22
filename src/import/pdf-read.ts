@@ -1,3 +1,4 @@
+import { PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField } from "pdf-lib";
 import { parseTranscript, type FieldRecord } from "./fields";
 
 export interface PdfRead {
@@ -25,6 +26,98 @@ async function closePdf(pdf: object): Promise<void> {
   const closable = pdf as { destroy?: () => Promise<void>; cleanup?: () => Promise<void> };
   if (typeof closable.destroy === "function") await closable.destroy();
   else if (typeof closable.cleanup === "function") await closable.cleanup();
+}
+
+interface PositionedText {
+  str: string;
+  transform: number[];
+}
+
+function linesFromItems(items: PositionedText[]): string[] {
+  const positioned = items
+    .filter((item) => item.str.trim().length > 0)
+    .map((item) => ({
+      str: item.str,
+      x: item.transform[4] ?? 0,
+      y: item.transform[5] ?? 0,
+    }));
+  positioned.sort((a, b) => b.y - a.y || a.x - b.x);
+  const grouped: { y: number; parts: { x: number; str: string }[] }[] = [];
+  for (const item of positioned) {
+    const last = grouped[grouped.length - 1];
+    if (last && Math.abs(last.y - item.y) <= 2) {
+      last.parts.push({ x: item.x, str: item.str });
+    } else {
+      grouped.push({ y: item.y, parts: [{ x: item.x, str: item.str }] });
+    }
+  }
+  return grouped.map((line) =>
+    line.parts
+      .sort((a, b) => a.x - b.x)
+      .map((part) => part.str)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+async function readAcroForm(data: Uint8Array): Promise<FieldRecord> {
+  const values: Record<string, string> = {};
+  const present = new Set<string>();
+  try {
+    const doc = await PDFDocument.load(data, { ignoreEncryption: true, updateMetadata: false });
+    for (const field of doc.getForm().getFields()) {
+      const name = field.getName();
+      let value = "";
+      if (field instanceof PDFTextField) value = field.getText() ?? "";
+      else if (field instanceof PDFCheckBox) value = field.isChecked() ? "yes" : "no";
+      else if (field instanceof PDFDropdown || field instanceof PDFOptionList) value = field.getSelected().join(" ");
+      else if (field instanceof PDFRadioGroup) value = field.getSelected() ?? "";
+      values[name] = value.trim();
+      present.add(name);
+    }
+  } catch {
+    return { values, present };
+  }
+  return { values, present };
+}
+
+async function rasterizeInNode(data: Uint8Array): Promise<Blob[]> {
+  if (typeof process === "undefined" || !process.versions?.node) return [];
+  try {
+    const fs = await import(/* @vite-ignore */ "node:fs");
+    const os = await import(/* @vite-ignore */ "node:os");
+    const path = await import(/* @vite-ignore */ "node:path");
+    const child = await import(/* @vite-ignore */ "node:child_process");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "po-ocr-"));
+    try {
+      const input = path.join(dir, "in.pdf");
+      fs.writeFileSync(input, data);
+      const rendered = child.spawnSync("pdftoppm", [
+        "-png",
+        "-r",
+        "120",
+        "-f",
+        "1",
+        "-l",
+        "8",
+        input,
+        path.join(dir, "page"),
+      ]);
+      if (rendered.status !== 0) return [];
+      const files = fs.readdirSync(dir).filter((name) => name.endsWith(".png")).sort();
+      return files.map((name) => {
+        const bytes = fs.readFileSync(path.join(dir, name));
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        return new Blob([copy]);
+      });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  } catch {
+    return [];
+  }
 }
 
 async function loadPdfjs() {
@@ -62,18 +155,20 @@ export async function readPdf(data: Uint8Array): Promise<PdfRead> {
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
+    const pageItems: PositionedText[] = [];
     for (const item of content.items) {
       if (!("str" in item)) continue;
-      const str = item.str.trim();
-      if (!str) continue;
-      lines.push(str);
+      pageItems.push({ str: item.str, transform: item.transform });
     }
+    lines.push(...linesFromItems(pageItems));
+    lines.push(`--- page ${pageNumber} ---`);
   }
   const plainText = lines.join("\n");
   const pages = pdf.numPages;
   await closePdf(pdf);
+  const formFields = present.size > 0 ? { values, present } : await readAcroForm(data);
   return {
-    fields: { values, present },
+    fields: formFields,
     text: parseTranscript(plainText),
     plainText,
     pages,
@@ -81,7 +176,7 @@ export async function readPdf(data: Uint8Array): Promise<PdfRead> {
 }
 
 export async function rasterizePdf(data: Uint8Array, onPage: (page: number, total: number) => void): Promise<Blob[]> {
-  if (typeof document === "undefined") return [];
+  if (typeof document === "undefined") return rasterizeInNode(data);
   const pdfjs = await loadPdfjs();
   const pdf = await pdfjs.getDocument({ data: copyBytes(data), useSystemFonts: true }).promise;
   const blobs: Blob[] = [];

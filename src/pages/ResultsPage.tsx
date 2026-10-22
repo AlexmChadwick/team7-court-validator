@@ -15,7 +15,7 @@ import {
   requestClarityReview,
   type ClaritySuggestion,
 } from "../clarity/review";
-import { maskKnownNames, petitionNarrative } from "../redact/narrative";
+import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 
 function CitationList({ citations }: { citations: Citation[] }) {
@@ -69,7 +69,8 @@ interface HiddenCopy {
 type ClarityState =
   | { status: "loading" }
   | { status: "ready"; suggestions: ClaritySuggestion[]; disclaimer: string }
-  | { status: "unavailable"; retryAfterSeconds: number | null };
+  | { status: "unavailable"; retryAfterSeconds: number | null }
+  | { status: "skipped"; message: string };
 
 const linkClass =
   "inline-flex min-h-11 items-center justify-center border border-navy bg-white px-4 font-semibold text-navy";
@@ -86,8 +87,8 @@ function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | 
 
 export function ResultsPage() {
   usePageTitle("Results");
-  const { petition, setStep } = usePetition();
-  const headingRef = useFocusHeading(petition.practiceLabel);
+  const { petition, setStep, startFresh } = usePetition();
+  const headingRef = useFocusHeading(petition.practiceLabel, true);
   const flags = useMemo(() => review(petition), [petition]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [hideDetails, setHideDetails] = useState(true);
@@ -115,7 +116,11 @@ export function ResultsPage() {
         ];
         const many = await redactMany(pieces);
         if (cancelled) return;
-        const safeNarrative = maskKnownNames(narrative.text, names);
+        const incidentText = petition.incidents
+          .map((incident) => incident.description.trim())
+          .filter((description) => description.length > 0)
+          .join(" ");
+        const safeNarrative = scrubLeftovers(maskKnownNames(narrative.text, names));
         const byId: HiddenCopy["byId"] = {};
         snapshot.forEach((flag, index) => {
           const plainLanguage = many.texts[1 + index * 2];
@@ -136,7 +141,21 @@ export function ResultsPage() {
           ),
           mode: many.mode,
         });
-        const clarityReview = await requestClarityReview(safeNarrative);
+        if (incidentText.length < 20 || incidentText === "Uploaded petition") {
+          setClarity({
+            status: "skipped",
+            message: "Clarity review was not sent. There is not enough incident text to review.",
+          });
+          return;
+        }
+        if (narrative.mode !== "model") {
+          setClarity({
+            status: "skipped",
+            message: "Clarity review was not sent. The on-device redaction model did not load.",
+          });
+          return;
+        }
+        const clarityReview = await requestClarityReview(safeNarrative, { cache: true });
         if (cancelled) return;
         setClarity(
           clarityReview.status === "ok"
@@ -204,6 +223,18 @@ export function ResultsPage() {
             Only structured checks ran. The on-device language model did not load, so some names
             may remain.
           </p>
+        ) : null}
+        {petition.formRecognized === false ? (
+          <div className="mt-4 border-l-4 border-clay bg-white p-4" role="status">
+            <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
+            <p className="mt-2 leading-relaxed">
+              Too little of the July 2026 form was readable, so nothing here is scored as a listed
+              denial reason. Answer the questions instead, or upload a clearer copy.
+            </p>
+            <Button type="button" className="mt-3" onClick={startFresh}>
+              Answer the questions instead
+            </Button>
+          </div>
         ) : null}
         {hideFailed ? (
           <p className="mt-2 text-sm" role="status">
@@ -305,7 +336,11 @@ export function ResultsPage() {
           })}
         </ol>
 
-        <section className="border border-ink/15 bg-white p-4 lg:sticky lg:top-4" aria-labelledby="clarity-heading">
+        <section
+          className="border border-ink/15 bg-white p-4 lg:sticky lg:top-4"
+          aria-labelledby="clarity-heading"
+          aria-label="Clarity review"
+        >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             Clarity review
           </h2>
@@ -322,6 +357,7 @@ export function ResultsPage() {
           {clarity.status === "unavailable" ? (
             <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
           ) : null}
+          {clarity.status === "skipped" ? <p className="mt-3 text-sm">{clarity.message}</p> : null}
           {clarity.status === "ready" && clarity.suggestions.length === 0 ? (
             <p className="mt-3 text-sm">No clarity issues were found.</p>
           ) : null}

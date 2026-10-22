@@ -219,7 +219,11 @@ export interface ClarityRequestOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   now?: () => number;
+  /** Remember a successful or failed call for this exact text. Tests leave this off. */
+  cache?: boolean;
 }
+
+const clarityCache = new Map<string, ClarityReviewResult>();
 
 /**
  * Posts only the string it is given. Callers must pass Rampart-redacted text.
@@ -229,6 +233,10 @@ export async function requestClarityReview(
   redactedText: string,
   options: ClarityRequestOptions = {},
 ): Promise<ClarityReviewResult> {
+  if (options.cache) {
+    const cached = clarityCache.get(redactedText);
+    if (cached) return cached;
+  }
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? CLARITY_TIMEOUT_MS;
   const now = options.now ?? Date.now;
@@ -241,10 +249,13 @@ export async function requestClarityReview(
       body: JSON.stringify(clarityRequestBody(redactedText)),
       signal: controller.signal,
     });
-    return await readClarityResponse(response, now());
+    const result = await readClarityResponse(response, now());
+    if (options.cache) clarityCache.set(redactedText, result);
+    return result;
   } catch (error) {
-    if (isAbortError(error)) return unavailable("timeout");
-    return unavailable("error");
+    const result = isAbortError(error) ? unavailable("timeout") : unavailable("error");
+    if (options.cache) clarityCache.set(redactedText, result);
+    return result;
   } finally {
     clearTimeout(timer);
   }

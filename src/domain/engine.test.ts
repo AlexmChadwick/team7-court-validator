@@ -11,6 +11,7 @@ import {
   classifyPlace,
   describesAct,
   hasFear,
+  hasHarmWords,
   hasProtectedActivity,
 } from "./text";
 
@@ -79,6 +80,22 @@ describe("classifiers", () => {
     expect(hasProtectedActivity("This started as a property dispute over the driveway.")).toBe(true);
     expect(hasProtectedActivity("He was filming in public outside the courthouse.")).toBe(true);
     expect(hasProtectedActivity("Taylor followed me while filming me on a phone.")).toBe(false);
+    expect(hasProtectedActivity("I called the police and then filed for divorce.")).toBe(true);
+    expect(hasProtectedActivity("The child support case and the custody filing are separate.")).toBe(true);
+    expect(hasProtectedActivity("The Court may set a hearing.")).toBe(false);
+  });
+
+  it("does not treat the word Petitioner as harm", () => {
+    expect(hasHarmWords("The Petitioner asked for help.")).toBe(false);
+    expect(hasHarmWords("He threatened me.")).toBe(true);
+    expect(hasHarmWords("He hurt my pet.")).toBe(true);
+  });
+
+  it("counts harm, a threat, and following as a described act", () => {
+    expect(describesAct("caused-harm", "He harmed me in the kitchen.")).toBe(true);
+    expect(describesAct("caused-harm", "He was abusive and threatened me.")).toBe(false);
+    expect(describesAct("fear-of-harm", "He followed me and said he would harm me.")).toBe(true);
+    expect(describesAct("threatened-harm", "He followed me for two blocks.")).toBe(true);
   });
 });
 

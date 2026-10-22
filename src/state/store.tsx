@@ -29,6 +29,14 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null);
 
+function dropReadState(petition: Petition): Petition {
+  if (petition.formRecognized === undefined && petition.readFieldNames === undefined) return petition;
+  const next = { ...petition };
+  delete next.formRecognized;
+  delete next.readFieldNames;
+  return next;
+}
+
 function readInitial(): { petition: Petition; step: number } {
   if (typeof window === "undefined") {
     return { petition: emptyPetition(), step: 0 };
@@ -59,32 +67,34 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
       petition,
       step,
       importReport,
-      update: (patch) => setPetition((current) => ({ ...current, ...patch })),
+      update: (patch) => setPetition((current) => dropReadState({ ...current, ...patch })),
       setStep: (next) => setStepState(next),
       updateIncident: (id, patch) =>
-        setPetition((current) => ({
-          ...current,
-          incidents: current.incidents.map((incident) =>
-            incident.id === id ? { ...incident, ...patch } : incident,
-          ),
-        })),
+        setPetition((current) =>
+          dropReadState({
+            ...current,
+            incidents: current.incidents.map((incident) =>
+              incident.id === id ? { ...incident, ...patch } : incident,
+            ),
+          }),
+        ),
       addIncident: () =>
         setPetition((current) => {
           if (current.incidents.length >= 8) return current;
-          return {
+          return dropReadState({
             ...current,
             incidents: [...current.incidents, blankIncident(`inc-${crypto.randomUUID()}`)],
-          };
+          });
         }),
       removeIncident: (id) =>
         setPetition((current) => {
           if (current.incidents.length === 1) {
-            return { ...current, incidents: [blankIncident(id)] };
+            return dropReadState({ ...current, incidents: [blankIncident(id)] });
           }
-          return {
+          return dropReadState({
             ...current,
             incidents: current.incidents.filter((incident) => incident.id !== id),
-          };
+          });
         }),
       openSample: (id, dest) => {
         const sample = getSample(id);
