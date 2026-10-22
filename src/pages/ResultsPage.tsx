@@ -6,6 +6,7 @@ import { severityLabel } from "../domain/labels";
 import type { Severity } from "../domain/types";
 import { Button } from "../components/ui/button";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
+import { SourceQuote } from "../components/SourceQuote";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
 
@@ -39,7 +40,7 @@ function CitationItem({ citation }: { citation: Citation }) {
       <cite className="block font-semibold not-italic">
         {citation.document}, {citation.location}
       </cite>
-      <q className="mt-1 block leading-relaxed text-[#3d3832]">“{citation.quote}”</q>
+      <SourceQuote className="mt-1 block leading-relaxed text-[#3d3832]" quote={citation.quote} />
     </div>
   );
 }
@@ -85,6 +86,7 @@ export function ResultsPage() {
         <Button onClick={() => window.print()}>Print checklist or save as PDF</Button>
         <Link
           to="/check"
+          replace
           className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink/20 bg-white px-4 font-semibold"
           onClick={() => setStep(0)}
         >
@@ -92,6 +94,7 @@ export function ResultsPage() {
         </Link>
         <Link
           to="/help"
+          replace
           className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink/20 bg-white px-4 font-semibold"
         >
           Talk with an advocate

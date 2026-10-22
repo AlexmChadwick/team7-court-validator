@@ -1,4 +1,4 @@
-# Court Document Validator — static site, non-root nginx.
+# Court Document Validator: static site, non-root nginx.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

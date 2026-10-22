@@ -12,6 +12,7 @@ import {
 } from "./review-steps";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
+import { IN_APP_NAVIGATE_OPTIONS } from "../lib/safety";
 import { usePetition } from "../state/store";
 
 const STEP_WIDTH = [
@@ -84,7 +85,7 @@ export function ReviewPage() {
         onSubmit={(event) => {
           event.preventDefault();
           if (index === STEPS.length - 1) {
-            navigate("/results");
+            navigate("/results", IN_APP_NAVIGATE_OPTIONS);
             return;
           }
           go(index + 1);

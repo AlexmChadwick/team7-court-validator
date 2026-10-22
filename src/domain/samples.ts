@@ -160,7 +160,7 @@ export interface SamplePetition {
 export const SAMPLES: SamplePetition[] = [
   {
     id: "dana",
-    title: "Dana — one stalking incident",
+    title: "Dana: one stalking incident",
     person: "Dana Morales",
     summary:
       "A synthetic stalking petition. One specific incident, no family relationship, Marion County.",
@@ -169,7 +169,7 @@ export const SAMPLES: SamplePetition[] = [
   },
   {
     id: "riley",
-    title: "Riley — vague domestic-violence story",
+    title: "Riley: vague domestic-violence story",
     person: "Riley Santos",
     summary:
       "A synthetic petition with a missing relationship, no date or place, a secondhand account, and no county.",
@@ -178,7 +178,7 @@ export const SAMPLES: SamplePetition[] = [
   },
   {
     id: "casey",
-    title: "Casey — harassment only",
+    title: "Casey: harassment only",
     person: "Casey Nguyen",
     summary:
       "Two described incidents of unwanted contact, harassment checked, and a request about firearms.",
@@ -188,7 +188,7 @@ export const SAMPLES: SamplePetition[] = [
   },
   {
     id: "morgan",
-    title: "Morgan — fuller domestic-violence story",
+    title: "Morgan: fuller domestic-violence story",
     person: "Morgan Ellis",
     summary:
       "A spouse, two incidents with dates, places, and acts, filed in the county where Morgan lives.",

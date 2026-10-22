@@ -118,7 +118,7 @@ export const C = {
     document: PO0102,
     location: "p. 3",
     quote:
-      "“Harassment” is defined by Indiana law (Ind. Code § 34-6-2-51.5) as: “Conduct directed toward a victim that includes but is not limited to repeated or continuing impermissible contact that would cause a reasonable person to suffer emotional distress and that actually causes the victim to suffer emotional distress.”",
+      "“Harassment” is defined by Indiana law (Ind. Code § 34-6-2-51.5) as: “Conduct directed toward a victim that includes but is not limited to repeated or continuing impermissible contact that would cause a reasonable person to suffer emotional distress and that actually causes the victim to suffer emotional distress. Harassment does not include statutorily or constitutionally protected activity, such as lawful picketing pursuant to labor disputes or lawful employer-related activities pursuant to labor disputes.”",
   },
   harassmentDefineDesk: {
     document: DESK,

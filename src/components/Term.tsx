@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { getTerm } from "../domain/glossary";
+import { SourceQuote } from "./SourceQuote";
 
 export function Term({ id, children }: { id: string; children: string }) {
   const term = getTerm(id);
@@ -25,7 +26,7 @@ export function Term({ id, children }: { id: string; children: string }) {
           <cite className="mt-2 block text-xs not-italic text-[#3d3832]">
             {term.citation.document}, {term.citation.location}
           </cite>
-          <q className="mt-1 block text-xs leading-relaxed text-[#3d3832]">“{term.citation.quote}”</q>
+          <SourceQuote className="mt-1 block text-xs leading-relaxed text-[#3d3832]" quote={term.citation.quote} />
         </span>
       ) : null}
     </span>

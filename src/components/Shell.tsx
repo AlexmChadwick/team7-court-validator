@@ -1,7 +1,8 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { Button } from "./ui/button";
-import { usePetition } from "../state/store";
+import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { cn } from "../lib/cn";
+import { usePetition } from "../state/store";
+import { Button } from "./ui/button";
 
 const LINKS = [
   { to: "/check", label: "Practice check" },
@@ -12,6 +13,7 @@ const LINKS = [
 
 export function Shell() {
   const { quickExit } = usePetition();
+  useQuickExitKeyboard(quickExit);
   return (
     <div className="min-h-screen">
       <a
@@ -30,18 +32,25 @@ export function Shell() {
               Court Document Validator
             </NavLink>
           </div>
-          <Button variant="exit" onClick={quickExit} aria-describedby="exit-hint">
-            Quick exit
-          </Button>
+          <div className="flex flex-col items-stretch gap-1 sm:items-end">
+            <Button variant="exit" onClick={quickExit} aria-describedby="exit-hint">
+              Quick exit
+            </Button>
+            <p className="text-center text-xs font-medium text-[#3d3832] sm:text-right">
+              Press Esc to leave quickly.
+            </p>
+          </div>
         </div>
         <p id="exit-hint" className="sr-only">
-          Leaves this page immediately and clears the practice answers in this tab.
+          Leaves this page immediately and clears the practice answers in this tab. Press Escape to
+          leave quickly.
         </p>
         <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pb-3">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
+              replace
               className={({ isActive }) =>
                 cn(
                   "rounded-full px-3 py-2 text-sm font-semibold min-h-11 inline-flex items-center",

@@ -55,7 +55,7 @@ export function HomePage() {
           <h2 className="font-serif text-2xl">When you are unsure</h2>
           <p className="mt-2 text-sm leading-relaxed">
             Stop and talk with a domestic-violence advocate or call the statewide hotline. The{" "}
-            <Link className="font-semibold text-pine underline" to="/help">
+            <Link className="font-semibold text-pine underline" to="/help" replace>
               Get help
             </Link>{" "}
             page lists the numbers printed by the courts.

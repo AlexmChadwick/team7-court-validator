@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import type { Incident, Petition } from "../domain/types";
 import { blankIncident, emptyPetition } from "../domain/petition";
 import { getSample } from "../domain/samples";
+import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
 
 interface StoreValue {
   petition: Petition;
@@ -80,24 +81,31 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         if (!sample) return;
         setPetition(sample);
         setStepState(dest === "results" ? 7 : 0);
-        navigate({
-          pathname: dest === "results" ? "/results" : "/check",
-          search: `?sample=${id}`,
-        });
+        navigate(
+          {
+            pathname: dest === "results" ? "/results" : "/check",
+            search: `?sample=${id}`,
+          },
+          IN_APP_NAVIGATE_OPTIONS,
+        );
       },
       startFresh: () => {
         setPetition(emptyPetition());
         setStepState(0);
-        navigate({ pathname: "/check", search: "" });
+        navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
         setPetition(emptyPetition());
         setStepState(0);
-        document.body.replaceChildren();
-        const note = document.createElement("p");
-        note.textContent = "Leaving this page.";
-        document.body.append(note);
-        window.location.replace("https://www.weather.gov/");
+        executeQuickExit({
+          clearBody: () => document.body.replaceChildren(),
+          showLeavingNote: () => {
+            const note = document.createElement("p");
+            note.textContent = "Leaving this page.";
+            document.body.append(note);
+          },
+          replaceLocation: (url) => window.location.replace(url),
+        });
       },
     }),
     [navigate, petition, step],

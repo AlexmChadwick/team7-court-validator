@@ -1,0 +1,44 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  IN_APP_NAVIGATE_OPTIONS,
+  QUICK_EXIT_URL,
+  executeQuickExit,
+  isQuickExitBlockedByDialog,
+  shouldTriggerQuickExitOnKeydown,
+} from "./safety";
+
+describe("quick exit", () => {
+  it("replaces the location with the weather service URL", () => {
+    const replaceLocation = vi.fn();
+    executeQuickExit({
+      clearBody: vi.fn(),
+      showLeavingNote: vi.fn(),
+      replaceLocation,
+    });
+    expect(replaceLocation).toHaveBeenCalledOnce();
+    expect(replaceLocation).toHaveBeenCalledWith(QUICK_EXIT_URL);
+  });
+
+  it("triggers on Escape when no dialog is open", () => {
+    const root = {
+      querySelector: () => null,
+    };
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape" }, root)).toBe(true);
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Enter" }, root)).toBe(false);
+  });
+
+  it("does not trigger on Escape when a dialog is open", () => {
+    const dialog = {} as Element;
+    const root = {
+      querySelector: (selector: string) => (selector === "dialog[open]" ? dialog : null),
+    };
+    expect(isQuickExitBlockedByDialog(root)).toBe(true);
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape" }, root)).toBe(false);
+  });
+});
+
+describe("in-app navigation", () => {
+  it("uses history replace so back does not walk through each app page", () => {
+    expect(IN_APP_NAVIGATE_OPTIONS.replace).toBe(true);
+  });
+});

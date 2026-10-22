@@ -23,7 +23,7 @@ export function HelpPage() {
         </Button>
         <p className="mt-2 text-sm text-[#3d3832]">
           Quick exit leaves this page right away and clears the practice answers in this tab. It
-          opens the National Weather Service site.
+          opens the National Weather Service site. Press Esc to leave quickly.
         </p>
       </div>
       <ul className="grid gap-4">

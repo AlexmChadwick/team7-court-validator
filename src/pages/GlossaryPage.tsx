@@ -1,4 +1,5 @@
 import { GLOSSARY } from "../domain/glossary";
+import { SourceQuote } from "../components/SourceQuote";
 import { usePageTitle } from "../lib/a11y";
 
 export function GlossaryPage() {
@@ -20,13 +21,16 @@ export function GlossaryPage() {
           <cite className="mt-1 block text-sm font-semibold not-italic">
             {term.citation.document}, {term.citation.location}
           </cite>
-          <q className="mt-1 block text-sm leading-relaxed text-[#3d3832]">“{term.citation.quote}”</q>
+          <SourceQuote className="mt-1 block text-sm leading-relaxed text-[#3d3832]" quote={term.citation.quote} />
           {term.also ? (
             <>
               <cite className="mt-3 block text-sm font-semibold not-italic">
                 {term.also.document}, {term.also.location}
               </cite>
-              <q className="mt-1 block text-sm leading-relaxed text-[#3d3832]">“{term.also.quote}”</q>
+              <SourceQuote
+                className="mt-1 block text-sm leading-relaxed text-[#3d3832]"
+                quote={term.also.quote}
+              />
             </>
           ) : null}
         </section>
