@@ -1,0 +1,36 @@
+import { GLOSSARY } from "../domain/glossary";
+import { usePageTitle } from "../lib/a11y";
+
+export function GlossaryPage() {
+  usePageTitle("Word list");
+  return (
+    <article className="grid max-w-3xl gap-5">
+      <header>
+        <h1 className="font-serif text-4xl">Words on the form</h1>
+        <p className="mt-3 leading-relaxed">
+          These are plain-language meanings for the practice check. Each one quotes the court
+          form, the instructions, or the protection-order deskbook. They are not legal advice.
+        </p>
+      </header>
+      {GLOSSARY.map((term) => (
+        <section key={term.id} id={term.id} className="rounded-2xl bg-card p-5 shadow-card">
+          <h2 className="font-serif text-2xl">{term.term}</h2>
+          <p className="mt-2 leading-relaxed">{term.plain}</p>
+          <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d3832]">Source</h3>
+          <cite className="mt-1 block text-sm font-semibold not-italic">
+            {term.citation.document}, {term.citation.location}
+          </cite>
+          <q className="mt-1 block text-sm leading-relaxed text-[#3d3832]">“{term.citation.quote}”</q>
+          {term.also ? (
+            <>
+              <cite className="mt-3 block text-sm font-semibold not-italic">
+                {term.also.document}, {term.also.location}
+              </cite>
+              <q className="mt-1 block text-sm leading-relaxed text-[#3d3832]">“{term.also.quote}”</q>
+            </>
+          ) : null}
+        </section>
+      ))}
+    </article>
+  );
+}

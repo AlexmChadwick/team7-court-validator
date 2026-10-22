@@ -1,0 +1,53 @@
+import { RESOURCES } from "../content/resources";
+import { usePageTitle } from "../lib/a11y";
+import { Button } from "../components/ui/button";
+import { usePetition } from "../state/store";
+
+export function HelpPage() {
+  usePageTitle("Get help");
+  const { quickExit } = usePetition();
+  return (
+    <article className="grid max-w-3xl gap-6">
+      <header>
+        <h1 className="font-serif text-4xl">Get help from a person</h1>
+        <p className="mt-3 leading-relaxed">
+          This website cannot tell you what to file, and it cannot keep you safe. If you are not
+          sure, talk with an advocate. The deskbook says that is the better practice, and that
+          those conversations are confidential. The clerk, the court, and court staff cannot give
+          legal advice.
+        </p>
+      </header>
+      <div className="no-print">
+        <Button variant="exit" onClick={quickExit}>
+          Quick exit
+        </Button>
+        <p className="mt-2 text-sm text-[#3d3832]">
+          Quick exit leaves this page right away and clears the practice answers in this tab. It
+          opens the National Weather Service site.
+        </p>
+      </div>
+      <ul className="grid gap-4">
+        {RESOURCES.map((resource) => (
+          <li key={resource.name} className="rounded-2xl bg-card p-5 shadow-card">
+            <h2 className="font-serif text-2xl">{resource.name}</h2>
+            <p className="mt-2 leading-relaxed">{resource.detail}</p>
+            {resource.href ? (
+              <a className="mt-2 inline-block font-semibold text-pine underline" href={resource.href}>
+                {resource.href}
+              </a>
+            ) : null}
+            <p className="mt-2 text-xs text-[#3d3832]">{resource.source}</p>
+          </li>
+        ))}
+      </ul>
+      <section className="rounded-2xl border border-ink/10 p-5">
+        <h2 className="font-serif text-2xl">What this page will not do</h2>
+        <p className="mt-2">
+          It will not message an advocate for you, store your story, or tell you the outcome of a
+          case. If a link and a phone number disagree, use the number printed on the current court
+          form or the program’s own site.
+        </p>
+      </section>
+    </article>
+  );
+}

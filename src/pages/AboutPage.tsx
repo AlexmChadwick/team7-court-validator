@@ -1,0 +1,117 @@
+import { RULE_CATALOG } from "../domain/catalog";
+import { severityLabel } from "../domain/labels";
+import { usePageTitle } from "../lib/a11y";
+
+export function AboutPage() {
+  usePageTitle("About");
+  return (
+    <article className="grid max-w-3xl gap-8">
+      <header>
+        <p className="text-sm font-semibold uppercase tracking-wide text-pine">
+          Northeastern University · AI for Impact · Team 7
+        </p>
+        <h1 className="mt-2 font-serif text-4xl">About this prototype</h1>
+        <p className="mt-3 leading-relaxed">
+          The Court Document Validator is a class prototype for the Indiana Supreme Court Office of
+          Judicial Administration. It is a pre-filing checker for a self-represented person who has
+          finished a Petition for an Order for Protection, form PO-0100, and wants to look for gaps
+          before e-filing. It is not the court, not a lawyer, and not a filing system.
+        </p>
+      </header>
+
+      <section>
+        <h2 className="font-serif text-3xl">What a flag means</h2>
+        <p className="mt-2 leading-relaxed">
+          A red “listed denial reason” matches a gap the instruction booklet names, or a definition
+          that booklet quotes, such as stalking’s two-incident course of conduct. “Worth checking”
+          means the court may ask. “Good to know” is a procedure note, such as a hearing within 30
+          days. None of these is a prediction. Where the sources are thin, the words stay at “the
+          court may ask.”
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-3xl">Why the flags wait until the end</h2>
+        <p className="mt-2 leading-relaxed">
+          Bargas-Avila and Oberholzer, in “Online Form Validation: Don’t Show Errors Right Away”
+          (INTERACT 2003), found that showing every problem after a person finishes a form worked
+          better than interrupting them while they typed. Pop-up errors during typing performed
+          worse. This prototype follows that pattern: you complete the practice petition, then you
+          see the whole list. Definitions open in place, on the page, instead of in a popup. A
+          Quick exit button, a privacy notice, and a hand-off to an advocate wrap the flow for
+          safety.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-3xl">Privacy</h2>
+        <p className="mt-2 leading-relaxed">
+          Answers live in memory in this browser tab. The app does not use local storage, cookies,
+          or analytics, and it does not send what you type anywhere. Quick exit clears that memory
+          and replaces the page. Do not type real identifying details. The built-in practice
+          stories can be reopened from a link. Your edits are not saved.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-3xl">Sources</h2>
+        <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+          <li>PO-0100, Petition for an Order for Protection, revised by the Office of Judicial Administration 07/2026.</li>
+          <li>PO-0102, Instructions for Petitions for Orders of Protection, revised by the Indiana Office of Court Services 05/25. The denial list is on pages 7–8.</li>
+          <li>PO-0104, Confidential Form, revised 7/19.</li>
+          <li>Indiana Protection Order Deskbook, Indiana Office of Court Services. Stalking’s “2 or more incidents” is on page 21. “The facts dictate the decision” is on page 43. Harassment and ex parte orders are on page 29.</li>
+          <li>Indiana Code § 34-26-5-9(b), which says a court may not issue an ex parte order on harassment alone.</li>
+        </ul>
+        <p className="mt-3 text-sm leading-relaxed">
+          The class upload folder was not in this workspace. Every rule quotes the official
+          publications those files describe. Quotes are short excerpts, not the full documents.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-3xl">Rules in this check</h2>
+        <div className="mt-3 overflow-x-auto rounded-2xl border border-ink/10">
+          <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+            <caption className="sr-only">Rule catalog with severity and citation</caption>
+            <thead className="bg-sand">
+              <tr>
+                <th className="p-3 font-semibold">Rule</th>
+                <th className="p-3 font-semibold">Level</th>
+                <th className="p-3 font-semibold">When it appears</th>
+                <th className="p-3 font-semibold">Citation</th>
+              </tr>
+            </thead>
+            <tbody>
+              {RULE_CATALOG.map((rule) => (
+                <tr key={rule.ruleId} className="border-t border-ink/10 align-top">
+                  <th className="p-3 font-semibold" scope="row">
+                    {rule.title}
+                  </th>
+                  <td className="p-3">{severityLabel(rule.severity)}</td>
+                  <td className="p-3">{rule.when}</td>
+                  <td className="p-3">
+                    {rule.citations[0].document.split(",")[0]}, {rule.citations[0].location}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-3xl">Limits</h2>
+        <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed">
+          <li>It does not read an uploaded PDF of a finished petition. You answer questions that follow the form.</li>
+          <li>The vague-act check uses a short word list. That list is a heuristic. The legal citation is the instructions’ sentence about vague time, place, or acts.</li>
+          <li>PO-0102 lists “employment requirements” as a denial reason. Indiana Code § 34-26-5-4, as the deskbook states it, names three places and no job test. This tool checks those three places and does not invent an employment rule.</li>
+          <li>PO-0102 cites Ind. Code § 34-6-2-51.5 for harassment. The deskbook cites Indiana Code § 35-45-10-2. Both quotes are shown. The tool does not pick a winner.</li>
+          <li>A missing calendar date is treated as the listed “time” gap. A missing clock time, when a date is present, is only “worth checking,” because the form blank says “Date of Incident.”</li>
+          <li>It does not cover a petition filed for a child (PO-0101) or a workplace-violence order.</li>
+          <li>There is no Spanish version. A partial translation would be less safe than none.</li>
+          <li>It does not decide credibility, a preponderance of the evidence, or whether relief should be granted.</li>
+        </ul>
+      </section>
+    </article>
+  );
+}

@@ -1,0 +1,351 @@
+import type { Incident, Petition } from "./types";
+import { emptyPetition } from "./petition";
+import {
+  caseyPetition,
+  danaPetition,
+  morganPetition,
+  rileyPetition,
+} from "./samples";
+
+export interface EvalCase {
+  id: string;
+  note: string;
+  petition: Petition;
+  /** When set, the rule ids must match exactly. */
+  exact?: string[];
+  includes?: string[];
+  excludes?: string[];
+}
+
+function withChanges(base: Petition, patch: Partial<Petition>): Petition {
+  return { ...structuredClone(base), ...patch };
+}
+
+function mapIncidents(
+  base: Petition,
+  map: (incident: Incident, index: number) => Incident,
+): Petition {
+  const next = structuredClone(base);
+  next.incidents = next.incidents.map(map);
+  return next;
+}
+
+const fearlessFollow =
+  "He followed me from the store entrance to the bus stop and waited beside me until the bus arrived.";
+
+const textingOnly =
+  "Sam texted me more than thirty times after I asked him to stop, then texted again the next morning from the sidewalk outside the library.";
+
+export const EVAL_CASES: EvalCase[] = [
+  {
+    id: "empty",
+    note: "Blank practice petition",
+    petition: emptyPetition(),
+    exact: [
+      "no-ground",
+      "no-incident-facts",
+      "venue-not-met",
+      "respondent-name-missing",
+      "correct-legal-name",
+      "public-address-skipped",
+      "age-missing",
+    ],
+  },
+  {
+    id: "dana",
+    note: "One stalking incident is flagged",
+    petition: structuredClone(danaPetition),
+    exact: ["stalking-under-two", "ex-parte-not-automatic"],
+  },
+  {
+    id: "riley",
+    note: "Vague domestic-violence petition hits the listed denial gaps",
+    petition: structuredClone(rileyPetition),
+    exact: [
+      "missing-family-relationship",
+      "vague-time",
+      "vague-place",
+      "vague-acts",
+      "secondhand-no-affidavit",
+      "venue-not-met",
+      "ex-parte-not-automatic",
+    ],
+  },
+  {
+    id: "casey",
+    note: "Harassment-only petition does not get an ex parte order",
+    petition: structuredClone(caseyPetition),
+    exact: ["harassment-no-ex-parte", "facts-dictate", "hearing-only-relief"],
+  },
+  {
+    id: "morgan",
+    note: "A fuller petition has no listed denial flag",
+    petition: structuredClone(morganPetition),
+    exact: ["ex-parte-not-automatic"],
+    excludes: ["stalking-under-two", "missing-family-relationship", "vague-acts", "venue-not-met"],
+  },
+  {
+    id: "paragraph-1-blank",
+    note: "Acts checked without paragraph 1",
+    petition: withChanges(morganPetition, { grounds: [], acts: ["caused-harm"] }),
+    includes: ["paragraph1-unchecked"],
+    excludes: ["no-ground"],
+  },
+  {
+    id: "relationship-skipped",
+    note: "Domestic violence with the relationship left blank",
+    petition: withChanges(morganPetition, { relationship: "", relationshipDetail: "" }),
+    includes: ["relationship-skipped"],
+    excludes: ["missing-family-relationship"],
+  },
+  {
+    id: "relationship-other-ground",
+    note: "Domestic violence plus stalking, no family line",
+    petition: withChanges(morganPetition, {
+      relationship: "not-family",
+      grounds: ["domestic", "stalking"],
+      acts: ["caused-harm", "stalking"],
+    }),
+    includes: ["relationship-other-ground"],
+    excludes: ["missing-family-relationship", "stalking-under-two"],
+  },
+  {
+    id: "relationship-detail",
+    note: "Blood relationship without the blank filled in",
+    petition: withChanges(morganPetition, {
+      relationship: "blood-adoption",
+      relationshipDetail: "",
+    }),
+    includes: ["relationship-detail"],
+  },
+  {
+    id: "stalking-two-incidents",
+    note: "Two stalking incidents are not an under-two flag",
+    petition: withChanges(morganPetition, {
+      relationship: "not-family",
+      grounds: ["stalking"],
+      acts: ["stalking"],
+    }),
+    includes: ["ex-parte-not-automatic"],
+    excludes: ["stalking-under-two", "missing-family-relationship"],
+  },
+  {
+    id: "stalking-fear",
+    note: "Two stalking incidents with no feeling words",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident, index) => ({
+        ...incident,
+        date: index === 0 ? "May 1, 2026" : "May 4, 2026",
+        description: fearlessFollow,
+      })),
+      {
+        relationship: "not-family",
+        grounds: ["stalking"],
+        acts: ["stalking"],
+      },
+    ),
+    includes: ["stalking-fear"],
+    excludes: ["stalking-under-two"],
+  },
+  {
+    id: "harassment-once",
+    note: "One harassment incident",
+    petition: withChanges(morganPetition, {
+      relationship: "not-family",
+      grounds: ["harassment"],
+      acts: ["repeated-harassment"],
+      incidents: [structuredClone(morganPetition.incidents[0])],
+      relief: ["no-contact"],
+    }),
+    includes: ["harassment-not-repeated", "harassment-no-ex-parte"],
+    excludes: ["ex-parte-not-automatic", "facts-dictate"],
+  },
+  {
+    id: "harassment-plus-domestic",
+    note: "Harassment plus domestic violence can still be ex parte on the other ground",
+    petition: withChanges(morganPetition, {
+      grounds: ["domestic", "harassment"],
+      acts: ["caused-harm", "repeated-harassment"],
+    }),
+    includes: ["ex-parte-not-automatic"],
+    excludes: ["harassment-no-ex-parte"],
+  },
+  {
+    id: "dv-acts-unclear",
+    note: "Domestic violence box with only texting described",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident) => ({
+        ...incident,
+        description: textingOnly,
+      })),
+      { grounds: ["domestic"], acts: [] },
+    ),
+    includes: ["dv-acts-unclear"],
+  },
+  {
+    id: "partial-date",
+    note: "Month and year without a day",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, date: "March 2026" } : incident,
+    ),
+    includes: ["partial-date"],
+    excludes: ["vague-time"],
+  },
+  {
+    id: "clock-time",
+    note: "A full date with no time of day",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, timeOfDay: "" } : incident,
+    ),
+    includes: ["clock-time"],
+  },
+  {
+    id: "thin-place",
+    note: "Place is only “home”",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, place: "home" } : incident,
+    ),
+    includes: ["thin-place"],
+    excludes: ["vague-place"],
+  },
+  {
+    id: "thin-acts",
+    note: "A short but concrete act",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, description: "He hit me at the park." } : incident,
+    ),
+    includes: ["thin-acts"],
+    excludes: ["vague-acts"],
+  },
+  {
+    id: "secondhand-with-affidavit",
+    note: "A secondhand incident with an affidavit is not the denial flag",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, presence: "someone-else", affidavit: true, peoplePresent: "a neighbor" }
+        : incident,
+    ),
+    includes: ["witness-must-attend"],
+    excludes: ["secondhand-no-affidavit"],
+  },
+  {
+    id: "secondhand-unsure",
+    note: "Unsure whether the petitioner was present",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, presence: "unsure", affidavit: false } : incident,
+    ),
+    includes: ["secondhand-unsure"],
+    excludes: ["secondhand-no-affidavit"],
+  },
+  {
+    id: "witnesses-blank",
+    note: "Present, but no names listed",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, peoplePresent: "" } : incident,
+    ),
+    includes: ["witnesses-blank"],
+  },
+  {
+    id: "duplicate-incident",
+    note: "The same date and description twice",
+    petition: mapIncidents(morganPetition, (incident) => ({
+      ...incident,
+      date: "April 2, 2026",
+      description: morganPetition.incidents[0].description,
+    })),
+    includes: ["duplicate-incident"],
+  },
+  {
+    id: "venue-unsure",
+    note: "Not sure which county fact applies",
+    petition: withChanges(morganPetition, {
+      venuePetitionerLives: false,
+      venueRespondentLives: false,
+      venueActHappened: false,
+      venueUnsure: true,
+    }),
+    includes: ["venue-unsure"],
+    excludes: ["venue-not-met"],
+  },
+  {
+    id: "name-the-county",
+    note: "Lives in the county, county name blank",
+    petition: withChanges(morganPetition, { county: "" }),
+    includes: ["name-the-county"],
+    excludes: ["venue-not-met"],
+  },
+  {
+    id: "prompt-hearing",
+    note: "Eviction request still needs a hearing within 30 days",
+    petition: withChanges(morganPetition, {
+      relief: ["no-contact", "evict"],
+    }),
+    includes: ["prompt-hearing-relief"],
+  },
+  {
+    id: "public-address",
+    note: "Petitioner is not comfortable with a public address",
+    petition: withChanges(morganPetition, { publicAddressComfort: "no" }),
+    includes: ["public-address"],
+  },
+  {
+    id: "age-unclear",
+    note: "Age is not a number",
+    petition: withChanges(morganPetition, { respondentAge: "old" }),
+    includes: ["age-unclear"],
+    excludes: ["age-missing", "juvenile-respondent"],
+  },
+  {
+    id: "juvenile",
+    note: "Respondent under 18",
+    petition: withChanges(morganPetition, { respondentAge: "16" }),
+    includes: ["juvenile-respondent"],
+  },
+  {
+    id: "too-many-protected",
+    note: "More than nine protected people",
+    petition: withChanges(morganPetition, { protectedPeopleCount: "12" }),
+    includes: ["too-many-protected"],
+  },
+  {
+    id: "related-case-missing",
+    note: "Another case with no details",
+    petition: withChanges(morganPetition, { otherCase: "yes", otherCaseNote: "" }),
+    includes: ["related-case-missing"],
+    excludes: ["related-case-listed"],
+  },
+  {
+    id: "related-case-listed",
+    note: "Another case with a note",
+    petition: withChanges(morganPetition, {
+      otherCase: "yes",
+      otherCaseNote: "A divorce case in Monroe County",
+    }),
+    includes: ["related-case-listed"],
+    excludes: ["related-case-missing"],
+  },
+  {
+    id: "school",
+    note: "Same school",
+    petition: withChanges(morganPetition, { sameSchool: "yes" }),
+    includes: ["school-notice"],
+  },
+  {
+    id: "sex-offense-info",
+    note: "Sex offense does not require a filed criminal case",
+    petition: withChanges(morganPetition, {
+      grounds: ["domestic", "sex-offense"],
+      acts: ["caused-harm", "sex-offense"],
+    }),
+    includes: ["sex-offense-no-charges-required"],
+  },
+  {
+    id: "indefinite-order",
+    note: "Lifetime order without conviction details ready",
+    petition: withChanges(morganPetition, {
+      relief: ["no-contact", "indefinite"],
+      indefiniteOrderReady: false,
+    }),
+    includes: ["indefinite-order"],
+  },
+];

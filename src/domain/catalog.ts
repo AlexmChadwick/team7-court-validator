@@ -1,0 +1,464 @@
+import { C } from "./citations";
+import type { RuleCatalogEntry } from "./types";
+
+const onlyTruth =
+  "Only add what really happened. The petition says you affirm the facts under penalties for perjury.";
+
+export const TRUTH_NOTE = onlyTruth;
+
+export const RULE_CATALOG: RuleCatalogEntry[] = [
+  {
+    ruleId: "no-ground",
+    title: "No ground is checked",
+    severity: "likely-denial",
+    when: "Paragraph 1 is blank and paragraph 7 is blank.",
+    formSection: "Grounds",
+    indianaRule:
+      "The instructions say a person asks for protection as a victim of domestic or family violence, stalking, a sex offense, or repeated harassment. The same instructions list a mismatch with those definitions as a common reason an ex parte order is denied.",
+    citations: [C.whoCanFile, C.factsDenial, C.groundsBoxes],
+  },
+  {
+    ruleId: "paragraph1-unchecked",
+    title: "Paragraph 1 is still blank",
+    severity: "worth-checking",
+    when: "Some acts in paragraph 7 are checked, but paragraph 1 is not.",
+    formSection: "Grounds",
+    indianaRule:
+      "The petition starts by asking which ground applies. The deskbook says the court reads the facts, not only the boxes, and may deny a petition that does not allege a qualifying ground.",
+    citations: [C.groundsBoxes, C.factsDictate, C.deskNoQualifying],
+  },
+  {
+    ruleId: "missing-family-relationship",
+    title: "No family or household relationship is marked",
+    severity: "likely-denial",
+    when: "Domestic or family violence is the only ground, and the relationship answer is “not a family or household member.”",
+    formSection: "Relationship",
+    indianaRule:
+      "The instructions list this as a common reason an ex parte petition is denied. Domestic or family violence, as the instructions define it, is committed by a family or household member. Stalking, a sex offense, and harassment do not require that relationship.",
+    citations: [C.familyDenial, C.dvDefine, C.deskFamily, C.notFamilyBoxes],
+  },
+  {
+    ruleId: "relationship-skipped",
+    title: "The relationship question is blank",
+    severity: "worth-checking",
+    when: "Domestic or family violence is the only ground, and no relationship line is selected.",
+    formSection: "Relationship",
+    indianaRule:
+      "The court may ask whether the respondent is a family or household member. The instructions list a missing fit with that definition as a common denial reason for an ex parte order.",
+    citations: [C.familyDenial, C.beSpecific, C.dvDefine],
+  },
+  {
+    ruleId: "relationship-other-ground",
+    title: "Family relationship is not marked, and another ground is",
+    severity: "info",
+    when: "Domestic or family violence is checked along with stalking, a sex offense, or harassment, and no family relationship is marked.",
+    formSection: "Relationship",
+    indianaRule:
+      "The deskbook says stalking or a sex offense can support a petition whether or not the people are family or household members. It also says the facts, not the boxes, decide whether the story is stalking or harassment. The court may ask which ground the facts support.",
+    citations: [C.stalkingNoRelationship, C.deskFamily, C.factsDictate, C.deskJurisdiction],
+  },
+  {
+    ruleId: "relationship-detail",
+    title: "The “respondent is my ___” line is blank",
+    severity: "worth-checking",
+    when: "Blood, adoption, or marriage is selected and the blank for how you are related is empty.",
+    formSection: "Relationship",
+    indianaRule:
+      "The form asks you to write how you are related. The instructions say to be specific.",
+    citations: [C.relationshipBlank, C.beSpecific],
+  },
+  {
+    ruleId: "stalking-under-two",
+    title: "Stalking is checked, with fewer than two incidents",
+    severity: "likely-denial",
+    when: "Stalking is checked and fewer than two incidents are described.",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions and the deskbook say stalking is a course of conduct, and a course of conduct means two or more incidents. The instructions list a mismatch with the stalking definition as a common reason an ex parte order is denied. The deskbook also says the facts dictate the decision, rather than the box that was checked.",
+    citations: [C.stalkingDefine, C.stalkingDefineFull, C.deskStalkingCount, C.deskStalkingAgain, C.factsDenial, C.factsDictate],
+  },
+  {
+    ruleId: "stalking-fear",
+    title: "The stalking description does not say how you felt",
+    severity: "worth-checking",
+    when: "Stalking is checked, at least one incident is described, and none of the descriptions say you felt terrorized, frightened, intimidated, or threatened.",
+    formSection: "Incidents",
+    indianaRule:
+      "The definition quoted in the instructions has two feeling parts: a reasonable person would feel terrorized, frightened, intimidated, or threatened, and the victim actually felt that way. The court may ask about that. This check does not decide whether the feeling was proved.",
+    citations: [C.stalkingDefineFull, C.deskStalkingCount],
+  },
+  {
+    ruleId: "harassment-not-repeated",
+    title: "Harassment is checked, with fewer than two incidents",
+    severity: "worth-checking",
+    when: "Harassment is checked and fewer than two incidents are described.",
+    formSection: "Incidents",
+    indianaRule:
+      "The form’s own box says “repeated acts of harassment.” The deskbook says “repeated” has been defined as “more than once.” The court may ask whether the contact happened more than once. The denial list on page 7 names the definitions of domestic or family violence, stalking, and a sex offense; it does not use the word harassment in that bullet, so this check does not call a single incident a listed denial reason.",
+    citations: [C.repeatedActsBox, C.harassmentRepeated, C.harassmentDefinePo, C.harassmentDefineDesk],
+  },
+  {
+    ruleId: "harassment-no-ex-parte",
+    title: "No immediate order if harassment is the only ground",
+    severity: "worth-checking",
+    when: "Harassment is the only ground and the only act checked.",
+    formSection: "Relief",
+    indianaRule:
+      "The statute says the court may not issue an ex parte order when the petition is about harassment. The court may issue an order after notice and a hearing, and it must hold that hearing not later than 30 days after filing. The form says the same thing in the signature section.",
+    citations: [
+      C.harassmentExParteStatute,
+      C.harassmentExParteDesk,
+      C.harassmentExParteForm,
+      C.harassmentHearingInstructions,
+      C.immediateNote,
+    ],
+  },
+  {
+    ruleId: "facts-dictate",
+    title: "The court reads the story, not only the box",
+    severity: "info",
+    when: "Harassment is checked, stalking is not, at least two incidents are described, and a description says you felt frightened or threatened.",
+    formSection: "Grounds",
+    indianaRule:
+      "The deskbook says many people filing without a lawyer may not know the difference between harassment and stalking, so the court reviews the petition to make sure the facts dictate the decision. This tool does not pick a box.",
+    citations: [C.factsDictate, C.deskStalkingAgain, C.harassmentDefineDesk],
+  },
+  {
+    ruleId: "dv-acts-unclear",
+    title: "The domestic-violence acts are not described",
+    severity: "worth-checking",
+    when: "Domestic or family violence is the only ground, no harm, threat, fear, forced sexual act, or animal-cruelty box is checked, and the descriptions do not use those kinds of words.",
+    formSection: "Grounds",
+    indianaRule:
+      "The instructions define domestic or family violence as physical harm, a threat of physical harm, fear of physical harm, a forced sexual act, or cruelty to an animal meant to frighten a family or household member. The court may ask which of those acts happened. The word list this tool uses is a reading aid, not a statute.",
+    citations: [C.dvDefine, C.factsDenial],
+  },
+  {
+    ruleId: "no-incident-facts",
+    title: "No incident is described",
+    severity: "likely-denial",
+    when: "No incident has a date, a place, or a description of at least a few words.",
+    formSection: "Incidents",
+    indianaRule:
+      "Paragraph 8 asks what happened, including dates, places, and witnesses. The instructions list vague allegations, and allegations that do not meet the legal definitions, as common reasons an ex parte order is denied.",
+    citations: [C.describeIncidents, C.vagueDenial, C.factsDenial],
+  },
+  {
+    ruleId: "vague-time",
+    title: "An incident has no date",
+    severity: "likely-denial",
+    when: "A described incident has a blank or “unknown” date.",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions list allegations that lack a clear time as a common denial reason. The form’s blank is labeled “Date of Incident.”",
+    citations: [C.vagueDenial, C.describeIncidents],
+  },
+  {
+    ruleId: "partial-date",
+    title: "A date may be too general",
+    severity: "worth-checking",
+    when: "A date is filled in but has no day, such as a month and year only.",
+    formSection: "Incidents",
+    indianaRule:
+      "The court may ask for a clearer time. The instructions say allegations can be denied when they lack a clear and understandable time.",
+    citations: [C.vagueDenial, C.describeIncidents],
+  },
+  {
+    ruleId: "clock-time",
+    title: "The time of day is blank",
+    severity: "worth-checking",
+    when: "An incident has a specific date and no time of day.",
+    formSection: "Incidents",
+    indianaRule:
+      "The form blank asks for the date. The denial list also uses the word “time.” The court may ask what time of day it happened. A missing clock time is not, by itself, treated here as the listed denial reason when a date is present.",
+    citations: [C.vagueDenial, C.describeIncidents],
+  },
+  {
+    ruleId: "vague-place",
+    title: "An incident has no place",
+    severity: "likely-denial",
+    when: "A described incident has a blank place, or a place like “around” or “somewhere.”",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions list allegations that lack a clear place as a common denial reason. Paragraph 8 has a “Place of Incident” blank.",
+    citations: [C.vagueDenial, C.describeIncidents],
+  },
+  {
+    ruleId: "thin-place",
+    title: "A place is only a word like “home”",
+    severity: "worth-checking",
+    when: "The place is a single general word, such as home, work, or school.",
+    formSection: "Incidents",
+    indianaRule:
+      "The court may ask where it happened. A city, street, or landmark makes the place understandable. Do not write a confidential address on the public petition if you do not want the respondent to see it.",
+    citations: [C.vagueDenial, C.describeIncidents, C.publicAddress],
+  },
+  {
+    ruleId: "vague-acts",
+    title: "What happened is too vague",
+    severity: "likely-denial",
+    when: "A description is very short, or it uses only general words such as “abusive” or “threatened me,” without a concrete act.",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions list allegations that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a heuristic. It is not in the statute.",
+    citations: [C.vagueDenial, C.beSpecific, C.describeIncidents],
+  },
+  {
+    ruleId: "thin-acts",
+    title: "What happened could be more specific",
+    severity: "worth-checking",
+    when: "A description names an act but is still very short, or it is longer and still does not name a concrete act.",
+    formSection: "Incidents",
+    indianaRule:
+      "The court may ask what was said or done. The instructions say to be specific about the acts.",
+    citations: [C.vagueDenial, C.beSpecific],
+  },
+  {
+    ruleId: "secondhand-no-affidavit",
+    title: "The story is from someone else, with no affidavit",
+    severity: "likely-denial",
+    when: "The petition is based only on what someone else saw or said, and no affidavit is marked.",
+    formSection: "Knowledge",
+    indianaRule:
+      "The instructions list a missing sworn affidavit as a common reason an ex parte order is denied when you rely solely on what another person saw or told you. The petition’s signature section says the same thing.",
+    citations: [C.affidavitDenial, C.affidavitAttach, C.perjuryAffidavit],
+  },
+  {
+    ruleId: "secondhand-unsure",
+    title: "Part of the story may be secondhand",
+    severity: "worth-checking",
+    when: "You are not sure you were there, the wording sounds secondhand, or only some incidents were seen by someone else and no affidavit is marked.",
+    formSection: "Knowledge",
+    indianaRule:
+      "The court may ask who saw the acts. If a part of the petition rests on what someone else saw, the instructions say to attach that person’s affidavit.",
+    citations: [C.affidavitAttach, C.perjuryAffidavit],
+  },
+  {
+    ruleId: "witness-must-attend",
+    title: "An affidavit is not the only step",
+    severity: "info",
+    when: "You marked that a sworn affidavit will be attached.",
+    formSection: "Knowledge",
+    indianaRule:
+      "The instructions say the people with personal knowledge also have to come to court and testify if a hearing is set.",
+    citations: [C.affidavitAppear],
+  },
+  {
+    ruleId: "witnesses-blank",
+    title: "The witness line is blank",
+    severity: "worth-checking",
+    when: "You say you were present and the “people who were present” line is empty.",
+    formSection: "Incidents",
+    indianaRule:
+      "The form says to list everyone who was present, including your own name if you were there.",
+    citations: [C.peoplePresent, C.describeIncidents],
+  },
+  {
+    ruleId: "duplicate-incident",
+    title: "Two incidents look the same",
+    severity: "worth-checking",
+    when: "Two incidents use the same date and the same description.",
+    formSection: "Incidents",
+    indianaRule:
+      "The court may ask whether these were two incidents or one incident typed twice. For stalking, the deskbook says a course of conduct means 2 or more incidents.",
+    citations: [C.deskStalkingCount, C.describeIncidents],
+  },
+  {
+    ruleId: "venue-not-met",
+    title: "None of the three county reasons is marked",
+    severity: "likely-denial",
+    when: "You did not mark that you live in the filing county, that the respondent lives there, or that an incident happened there, and you did not mark “not sure.”",
+    formSection: "County",
+    indianaRule:
+      "The instructions list Indiana residency or employment requirements as a common denial reason. The statute, as the deskbook states it, says the petition must be filed in the county where you live now or for a short time, where the respondent lives, or where the act happened. There is no minimum time you must have lived there. These sources do not spell out a separate employment test, so this check looks only at those three places.",
+    citations: [C.residencyDenial, C.venue, C.venueBoxes, C.noMinimum, C.noMinimumForm],
+  },
+  {
+    ruleId: "venue-unsure",
+    title: "County reason is marked “not sure”",
+    severity: "worth-checking",
+    when: "None of the three county boxes is checked, and “not sure” is.",
+    formSection: "County",
+    indianaRule:
+      "The court may ask which of the three places connects the case to the county. There is no minimum time you must have lived in the county.",
+    citations: [C.venue, C.venueBoxes, C.noMinimum, C.residencyDenial],
+  },
+  {
+    ruleId: "name-the-county",
+    title: "The county name is blank",
+    severity: "worth-checking",
+    when: "A venue box is checked and no county is selected.",
+    formSection: "County",
+    indianaRule:
+      "The instructions say to fill in the name of the county where the case will be filed. Paragraph 5 then says why that county.",
+    citations: [C.venueBoxes, C.venue],
+  },
+  {
+    ruleId: "ex-parte-not-automatic",
+    title: "An immediate order is not automatic",
+    severity: "info",
+    when: "The petition is not harassment-only. Filing the form asks for an ex parte order.",
+    formSection: "Relief",
+    indianaRule:
+      "The instructions say ex parte orders are not issued just because someone asks. A judge looks at whether the petition meets the legal requirements. Ex parte means the judge has heard only one side.",
+    citations: [C.exParteNotAuto, C.exParteRare, C.exParteMeaning],
+  },
+  {
+    ruleId: "hearing-only-relief",
+    title: "Some requests can wait until a hearing",
+    severity: "info",
+    when: "Parenting time, money, firearms, or a phone number is requested.",
+    formSection: "Relief",
+    indianaRule:
+      "The instructions say a judge can order those things only after a hearing. The form says that if you ask for them, you must also ask for a hearing within 30 days.",
+    citations: [C.hearingOnly, C.firearmsHearing, C.phoneHearing, C.formHearingPromise],
+  },
+  {
+    ruleId: "prompt-hearing-relief",
+    title: "A hearing within 30 days still has to be set",
+    severity: "info",
+    when: "You ask to evict the respondent, to get the home, car, or personal items, or to protect an animal.",
+    formSection: "Relief",
+    indianaRule:
+      "The instructions say a judge may order that relief right away, and must still hold a hearing within 30 days.",
+    citations: [C.promptHearing, C.evictHearing, C.formHearingPromise],
+  },
+  {
+    ruleId: "correct-legal-name",
+    title: "The real petition needs the respondent’s correct name",
+    severity: "info",
+    when: "The acknowledgment box is not checked.",
+    formSection: "People",
+    indianaRule:
+      "The instructions say you must have the respondent’s correct name in order to file. This practice copy should not contain a real person’s name.",
+    citations: [C.correctName, C.oneRespondent],
+  },
+  {
+    ruleId: "respondent-name-missing",
+    title: "The practice name for the respondent is blank",
+    severity: "worth-checking",
+    when: "The respondent name field is empty.",
+    formSection: "People",
+    indianaRule:
+      "The instructions say a case needs the respondent’s correct name. On this practice copy, a made-up name is enough. On the real form, use the legal name.",
+    citations: [C.correctName, C.oneRespondent],
+  },
+  {
+    ruleId: "public-address-skipped",
+    title: "The public-address question is blank",
+    severity: "worth-checking",
+    when: "You have not said whether the address on the real petition is one you can live with being public.",
+    formSection: "People",
+    indianaRule:
+      "The petition is a public document. The address on paragraph 6 is not secret. Home address, date of birth, and Social Security number belong on the confidential form, PO-0104.",
+    citations: [C.publicDoc, C.publicAddress, C.confidentialForm],
+  },
+  {
+    ruleId: "public-address",
+    title: "The petition address is public",
+    severity: "info",
+    when: "You said the address on the petition is not one you want public, or you are not sure.",
+    formSection: "People",
+    indianaRule:
+      "Use a mailing address you feel comfortable having public. The confidential form keeps a different address for the court, clerk, and law enforcement. The Address Confidentiality Program is described in the instructions. The instruction booklet and the deskbook print different phone numbers for that program.",
+    citations: [C.publicAddress, C.publicDoc, C.confidentialForm, C.confidentialAccess, C.acpPhone, C.acpPhoneDesk, C.acpEmail],
+  },
+  {
+    ruleId: "age-missing",
+    title: "The respondent’s age is blank",
+    severity: "worth-checking",
+    when: "Paragraph 3 is empty.",
+    formSection: "People",
+    indianaRule:
+      "The form asks how old the respondent is. If the respondent is under 18 and still lives at home, the instructions say a hearing may be moved to juvenile court.",
+    citations: [C.respondentAge, C.juvenile],
+  },
+  {
+    ruleId: "age-unclear",
+    title: "The age is not a number",
+    severity: "info",
+    when: "The age field is filled with something other than a number of years.",
+    formSection: "People",
+    indianaRule:
+      "The form asks “How old is the Respondent?” in years. The court may ask for a number.",
+    citations: [C.respondentAge],
+  },
+  {
+    ruleId: "juvenile-respondent",
+    title: "The respondent is under 18",
+    severity: "info",
+    when: "The age entered is under 18.",
+    formSection: "People",
+    indianaRule:
+      "The instructions say any court of record can hear the petition if the respondent is under 18 and not emancipated. If a hearing is set, the case may be transferred to juvenile court.",
+    citations: [C.juvenile, C.respondentAge],
+  },
+  {
+    ruleId: "too-many-protected",
+    title: "More than nine other people are named",
+    severity: "info",
+    when: "The count of other protected people is greater than 9.",
+    formSection: "People",
+    indianaRule:
+      "The instructions say the law-enforcement registry allows 9 protected household members on one order. A second petition is needed for more people.",
+    citations: [C.ninePeople, C.onlyYouProtected],
+  },
+  {
+    ruleId: "related-case-missing",
+    title: "Another case is mentioned, without details",
+    severity: "worth-checking",
+    when: "You said there is another court case and the note is blank.",
+    formSection: "County",
+    indianaRule:
+      "Paragraph 4 asks for other cases. The deskbook says that if a court already has a related case, the protection-order petition must be filed in that court. The court may ask for the case name, number, and county.",
+    citations: [C.continuingJurisdiction, C.school],
+  },
+  {
+    ruleId: "related-case-listed",
+    title: "Bring the other case information",
+    severity: "info",
+    when: "You said there is another court case and wrote a note.",
+    formSection: "County",
+    indianaRule:
+      "The court may ask whether that case means this petition has to be filed in the same court. This tool cannot tell you which court is the right one.",
+    citations: [C.continuingJurisdiction, C.school],
+  },
+  {
+    ruleId: "school-notice",
+    title: "The school may need to be listed",
+    severity: "info",
+    when: "You and the respondent attend the same school.",
+    formSection: "County",
+    indianaRule:
+      "The instructions say to note the school and the school corporation on paragraph 4 so the school can be notified.",
+    citations: [C.school],
+  },
+  {
+    ruleId: "sex-offense-no-charges-required",
+    title: "A sex-offense petition does not require a criminal case",
+    severity: "info",
+    when: "A sex offense is checked.",
+    formSection: "Grounds",
+    indianaRule:
+      "The instructions say criminal charges do not have to be filed before you ask for an order based on stalking or a sex offense. They also say a victim should seek help from police or the sheriff and the prosecutor.",
+    citations: [C.chargesNotRequired],
+  },
+  {
+    ruleId: "indefinite-order",
+    title: "A lifetime order asks for conviction information",
+    severity: "worth-checking",
+    when: "You ask for an indefinite order and have not marked that the cause number, court, and conviction date will go on the real form.",
+    formSection: "Relief",
+    indianaRule:
+      "The form’s lifetime-order lines are for a respondent who must register as a lifetime sex or violent offender. The form asks for the cause number, court, and date of conviction. The court may ask for those facts.",
+    citations: [C.lifetimeBox, C.chargesNotRequired],
+  },
+];
+
+export function catalogById(ruleId: string): RuleCatalogEntry {
+  const entry = RULE_CATALOG.find((rule) => rule.ruleId === ruleId);
+  if (!entry) {
+    throw new Error(`Unknown rule: ${ruleId}`);
+  }
+  return entry;
+}
