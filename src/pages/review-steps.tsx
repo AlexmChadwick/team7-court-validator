@@ -93,6 +93,17 @@ export function PeopleStep({
         value={petition.protectedPeopleCount}
         onChange={(protectedPeopleCount) => update({ protectedPeopleCount })}
       />
+      <Note>
+        A parent or guardian filing for a child uses a different form, PO-0101, not this PO-0100
+        practice check. This tool does not build PO-0101. The form is listed on the{" "}
+        <a
+          className="font-semibold text-pine underline"
+          href="https://www.in.gov/courts/iocs/publications/po-forms/"
+        >
+          Indiana Courts protection order forms page
+        </a>
+        .
+      </Note>
     </div>
   );
 }

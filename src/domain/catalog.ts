@@ -38,6 +38,16 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     citations: [C.familyDenial, C.dvDefine, C.deskFamily, C.notFamilyBoxes],
   },
   {
+    ruleId: "family-acts-nonfamily",
+    title: "A family-only act is checked for someone who is not family",
+    severity: "worth-checking",
+    when: "The respondent is not a family or household member, a domestic-violence act is checked (such as placing you in fear of physical harm), and the domestic-violence ground is not checked.",
+    formSection: "Grounds",
+    indianaRule:
+      "The instructions define those acts as domestic or family violence committed by a family or household member. They also list a mismatch with that definition as a common reason an ex parte order is denied. Stalking, a sex offense, and harassment do not require that relationship. The court may ask which ground the checked act belongs to.",
+    citations: [C.dvDefine, C.familyDenial, C.notFamilyBoxes],
+  },
+  {
     ruleId: "relationship-skipped",
     title: "The relationship question is blank",
     severity: "worth-checking",
@@ -101,7 +111,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "harassment-no-ex-parte",
     title: "No immediate order if harassment is the only ground",
     severity: "worth-checking",
-    when: "Harassment is the only ground and the only act checked.",
+    when: "Harassment is the only ground checked in paragraph 1. Act boxes do not decide this.",
     formSection: "Relief",
     indianaRule:
       "The statute says the court may not issue an ex parte order when the petition is about harassment. The court may issue an order after notice and a hearing, and it must hold that hearing not later than 30 days after filing. The form says the same thing in the signature section.",
@@ -124,10 +134,20 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     citations: [C.factsDictate, C.deskStalkingAgain, C.harassmentDefineDesk],
   },
   {
+    ruleId: "protected-activity",
+    title: "The story may include protected activity",
+    severity: "worth-checking",
+    when: "An incident mentions a lawsuit, a court filing, a police report, a property dispute, or filming in public.",
+    formSection: "Incidents",
+    indianaRule:
+      "The harassment definition in the instructions says harassment does not include statutorily or constitutionally protected activity. The court may ask whether that part of the story is protected activity. This check does not decide that.",
+    citations: [C.harassmentDefinePo],
+  },
+  {
     ruleId: "dv-acts-unclear",
     title: "The domestic-violence acts are not described",
     severity: "worth-checking",
-    when: "Domestic or family violence is the only ground, no harm, threat, fear, forced sexual act, or animal-cruelty box is checked, and the descriptions do not use those kinds of words.",
+    when: "Domestic or family violence is checked, whether or not another ground is also checked, no harm, threat, fear, forced sexual act, or animal-cruelty box is checked, and the descriptions do not use those kinds of words.",
     formSection: "Grounds",
     indianaRule:
       "The instructions define domestic or family violence as physical harm, a threat of physical harm, fear of physical harm, a forced sexual act, or cruelty to an animal meant to frighten a family or household member. The court may ask which of those acts happened. The word list this tool uses is a reading aid, not a statute.",
@@ -147,7 +167,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "vague-time",
     title: "An incident has no date",
     severity: "likely-denial",
-    when: "A described incident has a blank or “unknown” date.",
+    when: "A described incident has a blank date, “unknown,” or words that are not a date, such as “several occasions,” “at least twelve times,” or “months before I filed.”",
     formSection: "Incidents",
     indianaRule:
       "The instructions list allegations that lack a clear time as a common denial reason. The form’s blank is labeled “Date of Incident.”",
@@ -207,11 +227,21 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "thin-acts",
     title: "What happened could be more specific",
     severity: "worth-checking",
-    when: "A description names an act but is still very short, or it is longer and still does not name a concrete act.",
+    when: "One note for the whole petition when a description is long enough to read and still names no concrete act. A concrete act, such as hit, follow, or text, is not flagged for being short.",
     formSection: "Incidents",
     indianaRule:
-      "The court may ask what was said or done. The instructions say to be specific about the acts.",
+      "The court may ask what was said or done. The instructions say to be specific about the acts. This is one note for the petition, not a separate note for every incident.",
     citations: [C.vagueDenial, C.beSpecific],
+  },
+  {
+    ruleId: "acts-not-described",
+    title: "A checked act is not in the story",
+    severity: "worth-checking",
+    when: "An act box is checked, at least one incident is described, and no incident describes that act.",
+    formSection: "Incidents",
+    indianaRule:
+      "Paragraph 8 asks you to describe what happened in each incident. The instructions say to be specific, and they list a vague description of the acts as a common reason an ex parte order is denied. The court may ask what happened that matches the checked box.",
+    citations: [C.describeIncidents, C.beSpecific, C.vagueDenial],
   },
   {
     ruleId: "secondhand-no-affidavit",
@@ -264,6 +294,16 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     citations: [C.deskStalkingCount, C.describeIncidents],
   },
   {
+    ruleId: "same-day-incidents",
+    title: "Most incidents are on one date",
+    severity: "worth-checking",
+    when: "At least two incidents have a date, and more than half of those dates are the same day.",
+    formSection: "Incidents",
+    indianaRule:
+      "Paragraph 8 asks for the date of each incident. The deskbook says a course of conduct means 2 or more incidents. These sources do not say whether two events on one date count as one incident or as two. The court may ask which it is.",
+    citations: [C.describeIncidents, C.deskStalkingCount],
+  },
+  {
     ruleId: "venue-not-met",
     title: "None of the three county reasons is marked",
     severity: "likely-denial",
@@ -297,7 +337,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "ex-parte-not-automatic",
     title: "An immediate order is not automatic",
     severity: "info",
-    when: "The petition is not harassment-only. Filing the form asks for an ex parte order.",
+    when: "Harassment is not the only ground, and the petition asks for an order a judge may consider right away. It does not appear when every request waits for a hearing, such as parenting time, money, firearms, or a phone number.",
     formSection: "Relief",
     indianaRule:
       "The instructions say ex parte orders are not issued just because someone asks. A judge looks at whether the petition meets the legal requirements. Ex parte means the judge has heard only one side.",

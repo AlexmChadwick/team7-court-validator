@@ -1,4 +1,4 @@
-import type { Incident } from "./types";
+import type { ActType, Incident } from "./types";
 
 const DATE_MISSING = new Set([
   "",
@@ -64,13 +64,36 @@ const VAGUE_PHRASES = [
 ];
 
 const SPECIFIC_ACT =
-  /\b(?:hit|hits|hitting|punch(?:ed|ing)?|slap(?:ped|ping)?|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|chok(?:e|ed|ing)|strangl(?:e|ed|ing)|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|broke|broken|gun|knife|weapon|pinned|blocked|trapped|spied|posted|drove|driving)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close)\b/i;
+  /\b(?:hit|hits|hitting|punch(?:ed|ing)?|slap(?:ped|ping)?|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|chok(?:e|ed|ing)|strangl(?:e|ed|ing)|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|broke|broken|smash(?:ed|ing)?|gun|knife|weapon|pinned|blocked|trapped|spied|posted|drove|driving|yelled|screamed|shouted|knocked|banged|slammed)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close|threatened to|said (?:he|she|they) would|drove by)\b/i;
 
 const FEAR =
-  /\b(?:frightened|frightening|afraid|scared|fearful|terrified|terrorized|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for)\b/i;
+  /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe)\b/i;
+
+const NON_DATE =
+  /\b(?:several occasions|many times|multiple times|at least [a-z0-9]+ times|\d+ times|months before|weeks before|years before|before i filed|ongoing|over time|various dates|different dates|repeatedly|every day|all the time|for months|for years)\b/i;
+
+const PROTECTED_ACTIVITY =
+  /\b(?:lawsuits?|sued|suing|court filings?|filed (?:a |the )?(?:lawsuit|case|petition)|police reports?|reported (?:him|her|them|it) to the police|property disputes?|boundary disputes?|filmed in public|filming in public|recording in public)\b/i;
+
+const ACT_CUES: Record<ActType, RegExp> = {
+  "attempted-harm":
+    /\b(?:tried to|attempted to|swung|lunged|went to hit|started to hit)\b/i,
+  "threatened-harm":
+    /\b(?:threats?|threatened|threatening|said (?:he|she|they) would|told me (?:he|she|they) would)\b/i,
+  "caused-harm":
+    /\b(?:hits?|hitting|punches|punched|punching|punch|pushes|pushed|pushing|push|slaps|slapped|slapping|slap|shoves|shoved|shoving|shove|grabs|grabbed|grabbing|grab|chokes|choked|choking|choke|strangles|strangled|strangling|strangle|kicks|kicked|kicking|kick|injured|injuries|injury|bruised|bruises|bruise|hurts|hurting|hurt|threw|thrown|throwing|bled|bleeding)\b/i,
+  "fear-of-harm": FEAR,
+  "forced-sex": /\b(?:sexual|rapes|raped|rape|forced me|molested|molesting|molest)\b/i,
+  stalking:
+    /\b(?:follows|followed|following|follow|texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|emails|emailed|emailing|email|showed up|waited|drove by|parked|watched|watching|stood close)\b/i,
+  "sex-offense": /\b(?:sexual|rapes|raped|rape|molested|molesting|molest|groomed|grooming|groom)\b/i,
+  "animal-cruelty": /\b(?:animals|animal|pets|pet|dogs|dog|cats|cat|horses|horse)\b/i,
+  "repeated-harassment":
+    /\b(?:texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|emails|emailed|emailing|email|contacts|contacted|contacting|contact|harassed|harassing|harassment|harass|follows|followed|following|follow|showed up|posted|knocks|knocked|knocking)\b/i,
+};
 
 const HARM =
-  /\b(?:hit|punch|push|slap|shove|grab|choke|strangl|kick|threw|injur|bruis|bleed|afraid|fear|frighten|threat|hurt|weapon|gun|knife|animal|pet|dog|cat|forced|rape|sexual|block)\w*/i;
+  /\b(?:hit|punch|push|slap|shove|grab|choke|strangl|kick|threw|injur|bruis|bleed|afraid|fear|frighten|threat|unsafe|scared|terrified|petrified|hurt|weapon|gun|knife|animal|pet|dog|cat|forced|rape|sexual|block)\w*/i;
 
 const SECONDHAND =
   /\b(?:i was told|someone told me|i heard that|i did not see|i didn't see|i was not there|i wasn't there|secondhand|neighbor saw|my friend saw|my friend told me|i found out later)\b/i;
@@ -85,16 +108,21 @@ export function wordCount(value: string): number {
   return text.split(" ").length;
 }
 
+function hasMonth(value: string): boolean {
+  return /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/.test(value);
+}
+
 export function classifyDate(raw: string): "missing" | "partial" | "specific" {
   const s = normalize(raw);
-  if (DATE_MISSING.has(s)) return "missing";
+  if (!s || DATE_MISSING.has(s)) return "missing";
   if (/\d{1,2}[/.\\-]\d{1,2}[/.\\-]\d{2,4}/.test(s)) return "specific";
   if (/\b(?:yesterday|today|last night|this morning)\b/.test(s)) return "specific";
-  const month =
-    /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/.test(s);
+  const month = hasMonth(s);
   const day = /\b\d{1,2}\b/.test(s);
   if (month && day) return "specific";
-  return "partial";
+  if (NON_DATE.test(s)) return "missing";
+  if (month || /\b(?:19|20)\d{2}\b/.test(s)) return "partial";
+  return "missing";
 }
 
 export function classifyPlace(raw: string): "missing" | "thin" | "ok" {
@@ -129,10 +157,18 @@ export function classifyActs(
   const specific = hasSpecificAct(text);
   const lower = text.toLowerCase();
   const vague = VAGUE_PHRASES.some((phrase) => lower.includes(phrase));
-  if (!specific && words.length < 8) return "vague";
-  if (!specific && vague && words.length < 40) return "vague";
-  if (words.length < 12 || !specific) return "thin";
-  return "ok";
+  if (specific) return "ok";
+  if (words.length < 12 || (vague && words.length < 40)) return "vague";
+  if (words.length >= 40) return "ok";
+  return "thin";
+}
+
+export function describesAct(act: ActType, description: string): boolean {
+  return ACT_CUES[act].test(description);
+}
+
+export function hasProtectedActivity(text: string): boolean {
+  return PROTECTED_ACTIVITY.test(text);
 }
 
 export function incidentCounts(incident: Incident): boolean {

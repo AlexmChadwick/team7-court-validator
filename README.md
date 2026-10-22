@@ -39,7 +39,7 @@ The published PO-0100 from in.gov has no AcroForm fields. A file fills at most t
 npm test
 ```
 
-Vitest runs the rule engine, the PDF field mapping, the sample uploads (including a flattened Dana PDF and a Dana scan), redaction, and the clarity-request body. Dana must be flagged for fewer than two stalking incidents. Morgan’s fuller petition must not be flagged as a listed denial reason. Every catalog rule has to fire at least once, and every flag must carry a source quote.
+Vitest runs the rule engine, the PDF field mapping, the sample uploads (including a flattened Dana PDF and a Dana scan), redaction, and the clarity-request body. Dana must be flagged for fewer than two stalking incidents. Morgan’s fuller petition must not be flagged as a listed denial reason. Every catalog rule has to fire at least once, and every flag must carry a source quote. A short concrete act is not marked thin. Words that are not a date, such as “several occasions,” count as a missing date.
 
 ## Content Security Policy
 

@@ -7,12 +7,15 @@ import type {
   Petition,
   Severity,
 } from "./types";
+import { ACT_OPTIONS } from "./labels";
 import {
   classifyActs,
   classifyDate,
   classifyPlace,
+  describesAct,
   hasFear,
   hasHarmWords,
+  hasProtectedActivity,
   hasSecondhandCue,
   incidentCounts,
   normalize,
@@ -83,12 +86,11 @@ function hasGround(petition: Petition, ground: Ground): boolean {
 }
 
 function harassmentOnly(petition: Petition): boolean {
-  const harassment =
-    hasGround(petition, "harassment") ||
-    petition.acts.includes("repeated-harassment");
-  const otherGround = petition.grounds.some((ground) => ground !== "harassment");
-  const otherAct = petition.acts.some((act) => act !== "repeated-harassment");
-  return harassment && !otherGround && !otherAct;
+  return petition.grounds.length > 0 && petition.grounds.every((ground) => ground === "harassment");
+}
+
+function requestsImmediateOrder(petition: Petition): boolean {
+  return petition.relief.some((id) => !HEARING_ONLY.has(id));
 }
 
 function stalkingSelected(petition: Petition): boolean {
@@ -140,6 +142,12 @@ function makeFlag(
 
 function incidentLabel(index: number): string {
   return `Incident ${index + 1}`;
+}
+
+function actNames(acts: readonly ActType[]): string {
+  return acts
+    .map((act) => ACT_OPTIONS.find((option) => option.id === act)?.label ?? act)
+    .join("; ");
 }
 
 export function review(petition: Petition): Flag[] {
@@ -261,12 +269,30 @@ export function review(petition: Petition): Flag[] {
         "You can still file and ask for a hearing. Do not expect an order the same day based on harassment alone. If the facts also include domestic or family violence, stalking, or a sex offense, the deskbook says the court looks at those other facts too.",
       ),
     );
-  } else if (petition.grounds.length > 0 || petition.acts.length > 0) {
+  } else if (
+    (petition.grounds.length > 0 || petition.acts.length > 0) &&
+    requestsImmediateOrder(petition)
+  ) {
     flags.push(
       makeFlag(
         "ex-parte-not-automatic",
-        "By its own words, the petition asks the judge to issue an order right away, after hearing only your side. The instructions say that does not happen just because someone asks. A judge reads the facts.",
+        "This practice petition asks for an order a judge may consider right away, after hearing only your side. The instructions say that does not happen just because someone asks. A judge reads the facts.",
         "Fill in dates, places, and what happened. Bring any evidence you have if a hearing is set. This practice check is not that evidence.",
+      ),
+    );
+  }
+
+  const familyOnlyActs = petition.acts.filter((act) => HARM_ACTS.includes(act));
+  if (
+    petition.relationship === "not-family" &&
+    !domesticSelected(petition) &&
+    familyOnlyActs.length > 0
+  ) {
+    flags.push(
+      makeFlag(
+        "family-acts-nonfamily",
+        `These acts are checked, and the respondent is not a family or household member: ${actNames(familyOnlyActs)}. The instructions define those acts as domestic or family violence by a family or household member. The domestic-violence ground does not have to be checked for the court to ask about that. Stalking, a sex offense, and harassment do not require that relationship.`,
+        "If a family or household line is true, check it and the domestic-violence ground. If none of those lines is true, talk with an advocate about which ground fits. Uncheck an act that did not happen.",
       ),
     );
   }
@@ -289,9 +315,6 @@ export function review(petition: Petition): Flag[] {
   const harmActChecked = petition.acts.some((act) => HARM_ACTS.includes(act));
   if (
     domesticSelected(petition) &&
-    !hasGround(petition, "stalking") &&
-    !hasGround(petition, "harassment") &&
-    !hasGround(petition, "sex-offense") &&
     !harmActChecked &&
     incidents.length > 0 &&
     !hasHarmWords(narrative)
@@ -325,6 +348,7 @@ export function review(petition: Petition): Flag[] {
     );
   }
 
+  const thinLabels: string[] = [];
   petition.incidents.forEach((incident, index) => {
     if (!incidentCounts(incident)) return;
     const label = incidentLabel(index);
@@ -391,14 +415,7 @@ export function review(petition: Petition): Flag[] {
         ),
       );
     } else if (actQuality === "thin") {
-      flags.push(
-        makeFlag(
-          "thin-acts",
-          `${label} names an act, and the description is still very short. The court may ask what happened next and what was said.`,
-          "Add a few sentences: what led up to it, what the person did, and how it ended.",
-          incident.id,
-        ),
-      );
+      thinLabels.push(label);
     }
 
     if (
@@ -415,6 +432,60 @@ export function review(petition: Petition): Flag[] {
       );
     }
   });
+
+  if (thinLabels.length > 0) {
+    flags.push(
+      makeFlag(
+        "thin-acts",
+        `${thinLabels.join(", ")} ${thinLabels.length === 1 ? "describes" : "describe"} what happened without a concrete act. The court may ask what was done or said. This is one note for the whole petition.`,
+        "Name the act in ordinary words: what the person did, what was said, and what happened next.",
+      ),
+    );
+  }
+
+  if (incidents.length > 0 && petition.acts.length > 0) {
+    const undescribed = petition.acts.filter(
+      (act) => !incidents.some((incident) => describesAct(act, incident.description)),
+    );
+    if (undescribed.length > 0) {
+      flags.push(
+        makeFlag(
+          "acts-not-described",
+          `These act boxes are checked, and no incident describes them: ${actNames(undescribed)}. The court may ask what happened that matches each box.`,
+          "Either describe that act in an incident, with a date and a place, or uncheck the box if it did not happen.",
+        ),
+      );
+    }
+  }
+
+  if (hasProtectedActivity(narrative)) {
+    flags.push(
+      makeFlag(
+        "protected-activity",
+        "The story mentions a lawsuit, a court filing, a police report, a property dispute, or filming in public. The harassment definition quoted in the instructions says harassment does not include statutorily or constitutionally protected activity. The court may ask whether that part of the story is protected activity. This tool does not decide that.",
+        "Write what the person did to you, separate from a case, a report, or a dispute about property. If you are unsure, show the story to an advocate before you file.",
+      ),
+    );
+  }
+
+  const dated = incidents.filter((incident) => classifyDate(incident.date) !== "missing");
+  if (dated.length >= 2) {
+    const counts = new Map<string, number>();
+    for (const incident of dated) {
+      const key = normalize(incident.date);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const top = Math.max(...counts.values());
+    if (top > dated.length / 2) {
+      flags.push(
+        makeFlag(
+          "same-day-incidents",
+          "Most of the incidents are on the same date. The court may ask whether they were separate incidents or one event described more than once.",
+          "If they were different events on that date, say what made each one separate. If it was one event, describe it once.",
+        ),
+      );
+    }
+  }
 
   const seen = new Map<string, string[]>();
   incidents.forEach((incident, index) => {

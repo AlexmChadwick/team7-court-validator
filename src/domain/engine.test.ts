@@ -4,7 +4,15 @@ import { INDIANA_COUNTIES } from "./counties";
 import { EVAL_CASES } from "./eval-set";
 import { review, ruleIds } from "./engine";
 import { GLOSSARY } from "./glossary";
-import { classifyActs, classifyDate, classifyPlace } from "./text";
+import { morganPetition } from "./samples";
+import {
+  classifyActs,
+  classifyDate,
+  classifyPlace,
+  describesAct,
+  hasFear,
+  hasProtectedActivity,
+} from "./text";
 
 function setOf(ids: string[]): Set<string> {
   return new Set(ids);
@@ -23,6 +31,13 @@ describe("classifiers", () => {
     expect(classifyDate("unknown")).toBe("missing");
   });
 
+  it("treats words that are not a calendar date as missing", () => {
+    expect(classifyDate("several occasions")).toBe("missing");
+    expect(classifyDate("at least twelve times")).toBe("missing");
+    expect(classifyDate("months before I filed")).toBe("missing");
+    expect(classifyDate("March 3, 2026")).toBe("specific");
+  });
+
   it("separates a missing place from a thin place", () => {
     expect(classifyPlace("around")).toBe("missing");
     expect(classifyPlace("home")).toBe("thin");
@@ -31,12 +46,39 @@ describe("classifiers", () => {
 
   it("flags vague wording and keeps a concrete sentence", () => {
     expect(classifyActs("He was abusive and threatened me.")).toBe("vague");
-    expect(classifyActs("He hit me at the park.")).toBe("thin");
+    expect(classifyActs("He hit me at the park.")).toBe("ok");
+    expect(
+      classifyActs(
+        "He kept coming around and making me feel bad about everything that had been going on between us lately.",
+      ),
+    ).toBe("thin");
     expect(
       classifyActs(
         "He followed me from the library doors to the bus stop and stood close behind me for several minutes. I was frightened and asked him to leave me alone.",
       ),
     ).toBe("ok");
+  });
+
+  it("counts feeling words that are not only frightened or afraid", () => {
+    expect(hasFear("I felt unsafe the whole walk home.")).toBe(true);
+    expect(hasFear("I was terrified and did not go outside.")).toBe(true);
+    expect(hasFear("I felt fearful after he yelled.")).toBe(true);
+    expect(hasFear("He followed me from the store to the bus.")).toBe(false);
+  });
+
+  it("matches a checked act only when the story describes it", () => {
+    expect(describesAct("threatened-harm", "He was abusive and threatened me.")).toBe(true);
+    expect(describesAct("caused-harm", "He was abusive and threatened me.")).toBe(false);
+    expect(describesAct("caused-harm", "Sam pushed me into the wall and slapped my face.")).toBe(true);
+    expect(describesAct("stalking", "He followed me to the bus stop.")).toBe(true);
+  });
+
+  it("notices protected activity without treating a phone video of a person as filming in public", () => {
+    expect(hasProtectedActivity("He filed a lawsuit about the fence.")).toBe(true);
+    expect(hasProtectedActivity("I made a police report the next day.")).toBe(true);
+    expect(hasProtectedActivity("This started as a property dispute over the driveway.")).toBe(true);
+    expect(hasProtectedActivity("He was filming in public outside the courthouse.")).toBe(true);
+    expect(hasProtectedActivity("Taylor followed me while filming me on a phone.")).toBe(false);
   });
 });
 
@@ -100,6 +142,42 @@ describe("citations", () => {
       expect(term.plain.length).toBeGreaterThan(40);
       expect(term.citation.quote.length).toBeGreaterThan(12);
       expect(term.citation.document.length).toBeGreaterThan(8);
+    }
+  });
+});
+
+describe("thin acts", () => {
+  it("uses one card when more than one incident is thin", () => {
+    const petition = structuredClone(morganPetition);
+    const thin =
+      "He kept coming around and making me feel bad about everything that had been going on between us lately.";
+    petition.incidents = petition.incidents.map((incident) => ({
+      ...incident,
+      description: thin,
+    }));
+    const flags = review(petition).filter((flag) => flag.ruleId === "thin-acts");
+    expect(flags).toHaveLength(1);
+    expect(flags[0]?.plainLanguage).toContain("Incident 1");
+    expect(flags[0]?.plainLanguage).toContain("Incident 2");
+    expect(flags[0]?.plainLanguage).toContain("one note for the whole petition");
+  });
+});
+
+describe("checker copy", () => {
+  it("does not use an em dash in rule titles, notes, or flag text", () => {
+    const dash = /[—–]/;
+    for (const rule of RULE_CATALOG) {
+      expect(rule.title).not.toMatch(dash);
+      expect(rule.when).not.toMatch(dash);
+      expect(rule.indianaRule).not.toMatch(dash);
+    }
+    for (const item of EVAL_CASES) {
+      for (const flag of review(item.petition)) {
+        expect(flag.title).not.toMatch(dash);
+        expect(flag.plainLanguage).not.toMatch(dash);
+        expect(flag.whatYouCanAdd).not.toMatch(dash);
+        expect(flag.indianaRule).not.toMatch(dash);
+      }
     }
   });
 });

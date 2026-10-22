@@ -141,7 +141,22 @@ export function AboutPage() {
           <li>PO-0102 lists “employment requirements” as a denial reason. Indiana Code § 34-26-5-4, as the deskbook states it, names three places and no job test. This tool checks those three places and does not invent an employment rule.</li>
           <li>PO-0102 cites Ind. Code § 34-6-2-51.5 for harassment. The deskbook cites Indiana Code § 35-45-10-2. Both quotes are shown. The tool does not pick a winner.</li>
           <li>A missing calendar date is treated as the listed “time” gap. A missing clock time, when a date is present, is only “worth checking,” because the form blank says “Date of Incident.”</li>
-          <li>It does not cover a petition filed for a child (PO-0101) or a workplace-violence order.</li>
+          <li>
+            A parent or guardian filing for a child uses a different form, PO-0101, not PO-0100.
+            This tool does not build PO-0101. The form is listed on the{" "}
+            <a
+              className="font-semibold text-pine underline"
+              href="https://www.in.gov/courts/iocs/publications/po-forms/"
+            >
+              Indiana Courts protection order forms page
+            </a>
+            . It also does not cover a workplace-violence order.
+          </li>
+          <li>
+            It does not flag an incident for being old, or for being far apart from another
+            incident. The instruction booklet and the deskbook excerpts quoted here do not state a
+            deadline or a spacing rule, so this tool does not invent one.
+          </li>
           <li>There is no Spanish version. A partial translation would be less safe than none.</li>
           <li>It does not decide credibility, a preponderance of the evidence, or whether relief should be granted.</li>
         </ul>

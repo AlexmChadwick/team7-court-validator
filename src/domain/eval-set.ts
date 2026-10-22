@@ -36,6 +36,9 @@ const fearlessFollow =
 const textingOnly =
   "Sam texted me more than thirty times after I asked him to stop, then texted again the next morning from the sidewalk outside the library.";
 
+const thinStory =
+  "He kept coming around and making me feel bad about everything that had been going on between us lately.";
+
 export const EVAL_CASES: EvalCase[] = [
   {
     id: "empty",
@@ -210,9 +213,9 @@ export const EVAL_CASES: EvalCase[] = [
   },
   {
     id: "thin-acts",
-    note: "A short but concrete act",
+    note: "A readable description with no concrete act",
     petition: mapIncidents(morganPetition, (incident, index) =>
-      index === 0 ? { ...incident, description: "He hit me at the park." } : incident,
+      index === 0 ? { ...incident, description: thinStory } : incident,
     ),
     includes: ["thin-acts"],
     excludes: ["vague-acts"],
@@ -253,7 +256,7 @@ export const EVAL_CASES: EvalCase[] = [
       date: "April 2, 2026",
       description: morganPetition.incidents[0].description,
     })),
-    includes: ["duplicate-incident"],
+    includes: ["duplicate-incident", "same-day-incidents"],
   },
   {
     id: "venue-unsure",
@@ -347,5 +350,115 @@ export const EVAL_CASES: EvalCase[] = [
       indefiniteOrderReady: false,
     }),
     includes: ["indefinite-order"],
+  },
+  {
+    id: "family-acts-nonfamily",
+    note: "Fear of harm is checked, the respondent is not family, and domestic violence is not the ground",
+    petition: withChanges(morganPetition, {
+      relationship: "not-family",
+      grounds: ["harassment"],
+      acts: ["repeated-harassment", "fear-of-harm"],
+    }),
+    includes: ["family-acts-nonfamily", "harassment-no-ex-parte"],
+    excludes: ["missing-family-relationship", "ex-parte-not-automatic"],
+  },
+  {
+    id: "harassment-act-not-ground",
+    note: "A harassment act box does not make the petition harassment-only",
+    petition: withChanges(morganPetition, {
+      relationship: "not-family",
+      grounds: ["stalking"],
+      acts: ["stalking", "repeated-harassment"],
+    }),
+    excludes: ["harassment-no-ex-parte"],
+  },
+  {
+    id: "harassment-hearing-only",
+    note: "Harassment is the only ground, and nothing a judge can consider right away is requested",
+    petition: withChanges(morganPetition, {
+      relationship: "not-family",
+      grounds: ["harassment"],
+      acts: ["repeated-harassment"],
+      relief: ["no-firearms"],
+    }),
+    includes: ["harassment-no-ex-parte", "hearing-only-relief"],
+    excludes: ["ex-parte-not-automatic"],
+  },
+  {
+    id: "hearing-only-no-ex-parte",
+    note: "A money request does not ask for an immediate order",
+    petition: withChanges(morganPetition, { relief: ["child-support"] }),
+    includes: ["hearing-only-relief"],
+    excludes: ["ex-parte-not-automatic"],
+  },
+  {
+    id: "dv-acts-with-other-ground",
+    note: "Domestic violence plus harassment still checks whether a domestic-violence act is described",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident) => ({
+        ...incident,
+        description: textingOnly,
+      })),
+      { grounds: ["domestic", "harassment"], acts: ["repeated-harassment"] },
+    ),
+    includes: ["dv-acts-unclear"],
+    excludes: ["harassment-no-ex-parte"],
+  },
+  {
+    id: "acts-not-described",
+    note: "Animal cruelty is checked and no incident mentions an animal",
+    petition: withChanges(morganPetition, {
+      acts: ["caused-harm", "fear-of-harm", "animal-cruelty"],
+    }),
+    includes: ["acts-not-described"],
+  },
+  {
+    id: "non-date",
+    note: "“Several occasions” is not a date",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, date: "several occasions" } : incident,
+    ),
+    includes: ["vague-time"],
+    excludes: ["partial-date"],
+  },
+  {
+    id: "same-day",
+    note: "Two different events on one date",
+    petition: mapIncidents(morganPetition, (incident) => ({
+      ...incident,
+      date: "April 2, 2026",
+    })),
+    includes: ["same-day-incidents"],
+    excludes: ["duplicate-incident"],
+  },
+  {
+    id: "protected-activity",
+    note: "A lawsuit in the story is worth checking against the harassment definition",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? {
+            ...incident,
+            description: `${incident.description} He also filed a lawsuit about the apartment.`,
+          }
+        : incident,
+    ),
+    includes: ["protected-activity"],
+  },
+  {
+    id: "stalking-unsafe",
+    note: "“I felt unsafe” is enough for the stalking feeling words",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident, index) => ({
+        ...incident,
+        date: index === 0 ? "May 1, 2026" : "May 4, 2026",
+        description: `${fearlessFollow} I felt unsafe.`,
+      })),
+      {
+        relationship: "not-family",
+        grounds: ["stalking"],
+        acts: ["stalking"],
+      },
+    ),
+    excludes: ["stalking-fear", "thin-acts", "vague-acts"],
   },
 ];
