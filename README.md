@@ -6,6 +6,82 @@ It is a **pre-filing practice check** for a self-represented person who has fini
 
 It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
+## System design
+
+```mermaid
+flowchart TD
+  U(["Person with a finished PO-0100"])
+
+  subgraph DEV["Browser: stays on this device"]
+    direction TB
+    UP["Upload PDF, JPG, or PNG<br/>up to 15 MB, 20 pages"]
+    Q["Or answer the questions by hand"]
+    S["Built-in fictional samples"]
+    PDF["pdf.js text layer<br/>pdf-lib fillable fields"]
+    OCR["tesseract.js OCR<br/>photos and scans"]
+    PARSE["PO-0100 recognizer and parser"]
+    CONF["Confirm step<br/>you fix the read-out"]
+    RULES["Rule engine<br/>fixed rules with citations"]
+    RES["Results<br/>plain-language flags"]
+    RED["Rampart Edge redaction<br/>on-device ONNX model"]
+    QE["Quick Exit<br/>clears the tab, opens weather.gov"]
+    KEEP["Never leaves the device:<br/>the file, unredacted text, flags"]
+  end
+
+  subgraph VPS["Hostinger VPS"]
+    direction TB
+    T["Traefik<br/>HTTPS and routing"]
+    NG["po-checker nginx<br/>static site, strict CSP"]
+    RV["po-review container<br/>rate limits, 8,000 char cap, regex scrub"]
+    CC["Claude Code CLI<br/>Opus 5.5, no tools"]
+  end
+
+  API["Anthropic API"]
+
+  U --> UP
+  U --> Q
+  U --> S
+  UP -->|"PDF"| PDF
+  UP -->|"photo"| OCR
+  PDF -->|"no text layer"| OCR
+  PDF --> PARSE
+  OCR --> PARSE
+  PARSE --> CONF
+  Q --> CONF
+  S --> CONF
+  CONF --> RULES
+  RULES --> RES
+  RES -->|"narrative only"| RED
+  RED -->|"POST /api/review<br/>redacted text only"| T
+  T -->|"all other paths"| NG
+  T -->|"/api/review"| RV
+  NG -.->|"app code, models, OCR data"| UP
+  RV --> CC
+  CC --> API
+  RV -.->|"clarity suggestions"| RES
+
+  classDef local fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+  classDef remote fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+  classDef ext fill:#fff3e0,stroke:#ef6c00,color:#e65100
+  classDef keep fill:#ffffff,stroke:#2e7d32,stroke-dasharray:4 3,color:#1b5e20
+  class UP,Q,S,PDF,OCR,PARSE,CONF,RULES,RES,RED,QE local
+  class T,NG,RV,CC remote
+  class API ext
+  class KEEP keep
+  style DEV fill:#f7fbf7,stroke:#2e7d32
+  style VPS fill:#f5f9ff,stroke:#1565c0
+```
+
+How it works:
+
+- Everything in the green box runs in your browser. The site is static files, and the file you upload is read on your device. It is never uploaded.
+- PDFs are read with pdf.js (text layer) and pdf-lib (fillable fields, if any). Photos, and PDFs with no text layer, go through tesseract.js OCR. The OCR worker, engine, and English data are served from this site, and the OCR data is not cached in the browser.
+- The parser looks for the PO-0100 (Rev. 07/2026) layout. You check and fix what it read, then the rule engine runs fixed rules and shows plain-language flags with a quote and a citation. No AI is involved in the flags.
+- Only one thing leaves the device: the petition narrative, after the on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]`. It is sent to `POST /api/review` on the same site for clarity suggestions. If the redaction model does not load, or there is less than 20 characters of incident text, nothing is sent.
+- On the server, Traefik sends `/api/review` to the `po-review` container and every other path to the `po-checker` nginx container. Traefik caps the body at 32 KB and the request rate. `po-review` checks the origin, allows 8,000 characters, 10 calls per IP per hour, and 200 per day, runs one more regex scrub, then calls Claude Code (Opus 5.5) with every tool turned off and a fresh temporary folder that is deleted after each call.
+- Nothing is saved: no accounts, no database, no browser storage, and no access log on the review service. Quick Exit clears the tab and opens weather.gov.
+- The Content Security Policy only allows this site (`connect-src 'self'`), plus `'wasm-unsafe-eval'` and `worker-src 'self'` for the on-device OCR and redaction models.
+
 ## Run locally
 
 Node 22 or newer (`engines` and `.nvmrc`). Node 20 fails part of the test suite.
