@@ -4,3 +4,5 @@ dist
 agent-tools
 *.log
 coverage
+review-service
+.env

@@ -17,7 +17,16 @@ export default defineConfig({
       },
     ],
   },
-  server: { host: "0.0.0.0", port: 4179, strictPort: true },
+  server: {
+    host: "0.0.0.0",
+    port: 4179,
+    strictPort: true,
+    // Dev only: send the clarity review to a local review-service (see review-service/README.md).
+    // `vite preview` and the production build do not use this.
+    proxy: {
+      "/api/review": { target: process.env.REVIEW_URL ?? "http://127.0.0.1:8787" },
+    },
+  },
   preview: { host: "0.0.0.0", port: 4179, strictPort: true },
   optimizeDeps: {
     exclude: ["@nationaldesignstudio/rampart-edge", "onnxruntime-web"],

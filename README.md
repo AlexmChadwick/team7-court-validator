@@ -81,6 +81,7 @@ How it works:
 - On the server, Traefik sends `/api/review` to the `po-review` container and every other path to the `po-checker` nginx container. Traefik caps the body at 32 KB and the request rate. `po-review` checks the origin, allows 8,000 characters, 10 calls per IP per hour, and 200 per day, runs one more regex scrub, then calls Claude Code (Opus 5.5) with every tool turned off and a fresh temporary folder that is deleted after each call.
 - Nothing is saved: no accounts, no database, no browser storage, and no access log on the review service. Quick Exit clears the tab and opens weather.gov.
 - The Content Security Policy only allows this site (`connect-src 'self'`), plus `'wasm-unsafe-eval'` and `worker-src 'self'` for the on-device OCR and redaction models.
+- The `po-review` code, Dockerfile, and compose files are in [`review-service/`](review-service/README.md).
 
 ## Run locally
 
@@ -96,11 +97,13 @@ Open http://127.0.0.1:4179
 
 `npm run build` type-checks and writes the static site to `dist/`. `npm run preview` serves that build on the same port.
 
+The rule checks work without a backend. For the AI clarity review, run the review service too: follow [`review-service/README.md`](review-service/README.md) (Docker and your own Claude or Anthropic credential), then `npm run dev`. In dev, Vite forwards `/api/review` to http://127.0.0.1:8787. Without the service, the clarity section says the review is unavailable.
+
 ## What you can do in the app
 
 - Check a finished petition. The file stays in the browser (15 MB, 20 pages). The reader follows the July 2026 PO-0100 layout on a typed PDF, a printed-then-scanned PDF, and a flat export. Fillable fields are used when a PDF actually has them. Photos and scans use on-device English OCR, and a PDF that already has a text layer is not sent through OCR. If fewer than five key answers are read, the file is not scored as a listed denial reason. HEIC is rejected. You correct the read-out before the check.
 - Walk through the petition sections instead: people, relationship, grounds, incidents, requests, county, and how you know the facts.
-- Open four made-up practice petitions, or download the sample PDFs on the upload page. Dana’s story is one stalking incident and is flagged.
+- Try the five fictional sample PDFs on the upload page, each filled in on the real PO-0100 form: Dana (stalking with one incident, flagged), Riley (vague story with no date, place, or county), Casey (harassment only, plus a firearm request), Morgan (the complete example), and a scanned copy of Dana's form that is read with OCR. The same four people are also built in as practice petitions you can open without a file.
 - Read each flag in plain language, with the Indiana rule, a short quote, and a citation.
 - Hide personal details on the results page (on by default). The on-device Rampart Edge model replaces names and other identifiers with `[REDACTED]`. “Make a redacted copy to show an advocate” prints that view. Hotline numbers and public agency names stay visible.
 - After the rule check, a redacted narrative is sent to the same site at `POST /api/review` for clarity suggestions. That section is labeled as AI suggestions about clarity, not legal advice. If the call fails, times out, or is capped, the page says the clarity review is unavailable and the rule checks are complete.

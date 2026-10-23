@@ -1,0 +1,21 @@
+# Local development. Runs the review API on http://127.0.0.1:8787 (your computer only).
+# The credential comes from .env (copy .env.example). For the production setup with
+# Traefik and a mounted credential file, see compose.prod.example.yml.
+services:
+  po-review:
+    build: .
+    image: po-review:local
+    container_name: po-review
+    env_file: .env
+    ports:
+      - "127.0.0.1:${REVIEW_PORT:-8787}:8080"
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=256m,mode=1777,uid=10001,gid=10001
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1.0
+    pids_limit: 128

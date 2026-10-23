@@ -5,3 +5,13 @@ dist
 .vite
 coverage
 agent-tools
+
+# review-service secrets (never commit)
+.env
+*.env
+!.env.example
+review-service/claude-home/
+review-service/credential
+review-service/secrets/
+review-service/claude
+__pycache__/

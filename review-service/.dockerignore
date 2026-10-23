@@ -1,0 +1,10 @@
+claude-home
+claude
+.env
+*.env
+!.env.example
+credential
+secrets
+*.bak
+*.log
+__pycache__

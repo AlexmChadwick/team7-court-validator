@@ -1,0 +1,18 @@
+# po-review: clarity-review API that wraps Claude Code in headless mode.
+# The Claude Code CLI is downloaded at build time (pinned version, SHA-256 checked).
+# No credential is baked into the image. It is passed at run time (see README.md).
+FROM python:3.13-slim AS fetch
+ARG CLAUDE_VERSION=2.1.307
+ARG TARGETARCH=amd64
+COPY fetch_claude.py /fetch_claude.py
+RUN python3 /fetch_claude.py "$CLAUDE_VERSION" "$TARGETARCH" /claude && chmod 0555 /claude
+
+FROM python:3.13-slim
+RUN useradd -u 10001 -M -d /tmp/home -s /usr/sbin/nologin review
+COPY --from=fetch /claude /usr/local/bin/claude
+COPY server.py /app/server.py
+RUN chmod 0555 /usr/local/bin/claude /app/server.py
+USER 10001:10001
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+EXPOSE 8080
+CMD ["python3", "/app/server.py"]

@@ -1,0 +1,50 @@
+# Production example: the review API behind Traefik on the same domain as the static site.
+# Deployment-specific values come from the environment:
+#   PO_DOMAIN       public host name of the site, for example po-checker.example.org
+#   CRED_PATH       file on the server that holds the credential (one line), owned by uid 10001, mode 600
+#   TRAEFIK_NETWORK Docker network Traefik shares with the site container
+# Run with: PO_DOMAIN=... CRED_PATH=... TRAEFIK_NETWORK=... docker compose -f compose.prod.example.yml up -d --build
+services:
+  po-review:
+    build: .
+    image: po-review:local
+    container_name: po-review
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=256m,mode=1777,uid=10001,gid=10001
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    environment:
+      REVIEW_PROVIDER: claude_code_oauth
+      REVIEW_MODEL: claude-opus-5-5
+      PER_IP_PER_HOUR: "10"
+      DAILY_CAP: "200"
+      CONCURRENCY: "2"
+      TIMEOUT_S: "90"
+      ALLOWED_ORIGIN: "https://${PO_DOMAIN:?set PO_DOMAIN}"
+    volumes:
+      - ${CRED_PATH:?set CRED_PATH}:/run/po-review/credential:ro
+    networks: [web]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:?set TRAEFIK_NETWORK}"
+      - "traefik.http.routers.po-review.rule=Host(`${PO_DOMAIN}`) && PathPrefix(`/api/review`)"
+      - "traefik.http.routers.po-review.priority=1000"
+      - "traefik.http.routers.po-review.entrypoints=websecure"
+      - "traefik.http.routers.po-review.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.po-review.middlewares=po-review-rl,po-review-body"
+      - "traefik.http.middlewares.po-review-rl.ratelimit.average=2"
+      - "traefik.http.middlewares.po-review-rl.ratelimit.period=1m"
+      - "traefik.http.middlewares.po-review-rl.ratelimit.burst=5"
+      - "traefik.http.middlewares.po-review-body.buffering.maxRequestBodyBytes=32768"
+      - "traefik.http.services.po-review.loadbalancer.server.port=8080"
+networks:
+  web:
+    name: ${TRAEFIK_NETWORK}
+    external: true
