@@ -1,6 +1,7 @@
 import { RESOURCES } from "../content/resources";
 import { usePageTitle } from "../lib/a11y";
 import { Button } from "../components/ui/button";
+import { PhoneText } from "../components/PhoneText";
 import { usePetition } from "../state/store";
 
 export function HelpPage() {
@@ -30,9 +31,11 @@ export function HelpPage() {
         {RESOURCES.map((resource) => (
           <li key={resource.name} className="border border-ink/15 bg-white p-4">
             <h2 className="text-xl font-semibold text-navy">{resource.name}</h2>
-            <p className="mt-2 leading-relaxed">{resource.detail}</p>
+            <p className="mt-2 leading-relaxed">
+              <PhoneText text={resource.detail} />
+            </p>
             {resource.href ? (
-              <a className="mt-2 inline-block font-semibold text-pine underline" href={resource.href}>
+              <a className="mt-2 inline-block break-all py-2 font-semibold text-pine underline" href={resource.href}>
                 {resource.href}
               </a>
             ) : null}

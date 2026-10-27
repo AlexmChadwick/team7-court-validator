@@ -285,8 +285,20 @@ export function MapPage() {
           ref={mapEl}
           role="region"
           aria-label="Map of Indiana resources. A full list follows below the map."
-          className="h-[30rem] w-full md:h-[36rem] border border-ink/30 bg-sand"
+          className="h-[min(30rem,65dvh)] w-full border border-ink/30 bg-sand md:h-[36rem]"
         />
+        {draft.lat.trim() && draft.lng.trim() && inIndiana(Number(draft.lat), Number(draft.lng)) ? (
+          <div role="status" className="flex flex-wrap items-center gap-3 border-l-4 border-pine bg-white p-3 text-sm">
+            <span>Spot chosen. The new pin on the map shows it. Next, fill in the form below.</span>
+            <button
+              type="button"
+              className="min-h-11 border border-navy px-3 font-semibold text-navy hover:bg-sand"
+              onClick={() => document.getElementById("m-name")?.focus()}
+            >
+              Go to the form
+            </button>
+          </div>
+        ) : null}
         <ul className="flex flex-wrap gap-3 text-sm" aria-label="Map key">
           {CATEGORIES.map((c) => (
             <li key={c} className="flex items-center gap-1">
@@ -323,13 +335,13 @@ export function MapPage() {
                 </p>
               ) : null}
               {p.notes ? <p className="mt-1 text-sm">{p.notes}</p> : null}
-              <div className="mt-2 flex flex-wrap gap-3 text-sm">
+              <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
                 {p.website ? (
-                  <a className="font-semibold text-pine underline" href={p.website} target="_blank" rel="noopener noreferrer">
+                  <a className="inline-flex min-h-11 items-center font-semibold text-pine underline" href={p.website} target="_blank" rel="noopener noreferrer">
                     Website<span className="sr-only"> for {p.name} (opens in a new tab)</span>
                   </a>
                 ) : null}
-                <button type="button" className="font-semibold text-pine underline" onClick={() => focusPoint(p)}>
+                <button type="button" className="inline-flex min-h-11 items-center font-semibold text-pine underline" onClick={() => focusPoint(p)}>
                   Show on map<span className="sr-only">: {p.name}</span>
                 </button>
               </div>
@@ -438,7 +450,7 @@ export function MapPage() {
           <fieldset className="grid gap-2 border border-ink/20 p-3">
             <legend className="px-1 font-semibold text-navy">Where is it?</legend>
             <p id="m-point-hint" className="text-sm text-[#3d3832]">
-              Click the spot on the map above, or type the latitude and longitude. A new pin shows what you picked.
+              Tap or click the spot on the map above, or type the latitude and longitude. A new pin shows what you picked.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1">
@@ -463,7 +475,7 @@ export function MapPage() {
                 <input
                   id="m-lng"
                   className={inputClass}
-                  inputMode="decimal"
+                  inputMode="text"
                   value={draft.lng}
                   onChange={(e) => set("lng", e.target.value)}
                   aria-invalid={Boolean(err("point"))}
@@ -479,11 +491,11 @@ export function MapPage() {
             ) : null}
           </fieldset>
           <div className="grid gap-1">
-            <label className="flex items-start gap-3">
+            <label className="flex min-h-11 items-start gap-3">
               <input
                 id="m-home"
                 type="checkbox"
-                className="mt-1 h-5 w-5"
+                className="mt-1 size-5 shrink-0"
                 checked={draft.notAResidence}
                 onChange={(e) => set("notAResidence", e.target.checked)}
                 aria-invalid={Boolean(err("notAResidence"))}

@@ -88,7 +88,7 @@ export function ReviewPage() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
       <nav aria-label="Practice check steps" className="no-print lg:sticky lg:top-36 lg:self-start">
         <ol className="flex flex-wrap gap-2 lg:grid">
           {STEPS.map((item, itemIndex) => (

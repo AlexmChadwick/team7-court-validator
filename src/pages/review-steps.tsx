@@ -350,7 +350,7 @@ export function CountyStep({
         </label>
         <select
           id="county"
-          className="mt-2 w-full rounded-xl border border-ink/20 bg-white px-3 py-3 min-h-11"
+          className="mt-2 min-h-11 w-full rounded-xl border border-ink/20 bg-white px-3 py-3"
           value={petition.county}
           onChange={(event) => update({ county: event.target.value })}
         >

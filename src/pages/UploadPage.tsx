@@ -41,7 +41,7 @@ export function UploadPage() {
     <article className="grid max-w-3xl gap-6">
       <header>
         <p className="text-sm font-semibold uppercase tracking-wide text-pine">Primary path</p>
-        <h1 className="mt-2 text-4xl font-semibold text-navy">Check my finished petition</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-navy sm:text-4xl">Check my finished petition</h1>
         <p className="mt-3 leading-relaxed">
           Open a finished PO-0100. The file stays in this browser. It is not uploaded and it is not
           saved.
@@ -62,13 +62,13 @@ export function UploadPage() {
           Petition file
         </label>
         <p id={`${inputId}-hint`} className="mt-1 text-sm text-[#3d4551]">
-          Choose a fillable PDF, a printed PDF, or a photo of the form.
+          Choose a fillable PDF, a printed PDF, or a photo of the form. On a phone you can pick a photo from your library or take one now.
         </p>
         <input
           id={inputId}
           className="mt-2 block w-full border border-ink/30 bg-white px-3 py-3 text-base"
           type="file"
-          accept="application/pdf,.pdf,image/png,image/jpeg,.jpg,.jpeg,image/heic,.heic"
+          accept="application/pdf,.pdf,image/png,image/jpeg,.jpg,.jpeg"
           aria-describedby={`${inputId}-hint`}
           disabled={busy}
           onChange={(event) => {
@@ -97,10 +97,10 @@ export function UploadPage() {
           These are filled-in copies of the real PO-0100 form. The people and facts are made up for
           class. They are not real cases. Download one, then choose it above.
         </p>
-        <ul className="mt-3 grid gap-2 text-sm">
+        <ul className="mt-3 grid gap-1 text-sm">
           {UPLOAD_SAMPLES.map((sample) => (
             <li key={sample.href}>
-              <a className="font-semibold text-pine underline" href={sample.href} download>
+              <a className="inline-flex min-h-11 items-center font-semibold text-pine underline" href={sample.href} download>
                 {sample.label}
               </a>
             </li>

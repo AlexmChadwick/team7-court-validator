@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 const control =
-  "mt-2 w-full rounded border border-ink/40 bg-white px-3 py-2 text-base text-ink";
+  "mt-2 min-h-11 w-full rounded border border-ink/40 bg-white px-3 py-2 text-base text-ink";
 
 export function TextField({
   id,
