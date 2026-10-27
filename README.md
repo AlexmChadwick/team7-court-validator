@@ -198,6 +198,8 @@ npm test                                                  # frontend, Vitest (ne
 (cd map-service && python3 -m unittest discover -s tests)      # map service
 ```
 
+Mobile layout check: with `npm run preview` running, `npm run check:mobile` opens every page at 360, 390, 768 and landscape-phone sizes with a touch browser and fails if any page scrolls sideways. It needs `playwright-core` and a Chromium (`npm i --no-save playwright-core`, then `npx playwright install chromium`, or set `CHROME_PATH`). Pass a URL to check a deployed copy.
+
 The Python tests use only the standard library. They stub the model, so they need no credential and no network.
 
 Vitest runs the rule engine, the PDF field mapping, the sample uploads (including a flattened Dana PDF and a Dana scan), redaction, and the clarity-request body. Dana must be flagged for fewer than two stalking incidents. Morgan’s fuller petition must not be flagged as a listed denial reason. Every catalog rule has to fire at least once, and every flag must carry a source quote. The assistant tests cover the saved FAQ, crisis wording, personal-detail blocking, link safety, and the fallback when the service fails. The map tests cover the GeoJSON reader, the form checks, and the fallback list. A short concrete act is not marked thin. Words that are not a date, such as “several occasions,” count as a missing date.
