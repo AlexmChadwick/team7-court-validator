@@ -7,6 +7,7 @@ import { HomePage } from "./pages/HomePage";
 import { ResultsPage } from "./pages/ResultsPage";
 import { UploadPage } from "./pages/UploadPage";
 import { ReviewPage } from "./pages/ReviewPage";
+import { MapPage } from "./pages/MapPage";
 import { PetitionProvider } from "./state/store";
 
 export function App() {
@@ -20,6 +21,7 @@ export function App() {
             <Route path="check" element={<ReviewPage />} />
             <Route path="results" element={<ResultsPage />} />
             <Route path="help" element={<HelpPage />} />
+            <Route path="map" element={<MapPage />} />
             <Route path="words" element={<GlossaryPage />} />
             <Route path="about" element={<AboutPage />} />
             <Route path="*" element={<HomePage />} />

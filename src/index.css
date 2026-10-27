@@ -68,3 +68,34 @@ body {
 .screen-filter-hidden {
   display: none;
 }
+
+/* Resource map pins: plain divs, so the page needs no marker images and no inline styles. */
+.po-pin {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #1b1b1b;
+}
+.po-pin-court {
+  background: #162e51;
+}
+.po-pin-legal_aid {
+  background: #2e6b3a;
+}
+.po-pin-advocacy {
+  background: #a5421f;
+}
+.po-pin-other {
+  background: #6b5b00;
+}
+.po-pin-new {
+  background: #ffffff;
+  border-color: #0b5cab;
+  box-shadow: 0 0 0 2px #0b5cab;
+}
+.po-map-popup a {
+  color: #1f5d3a;
+  text-decoration: underline;
+}
