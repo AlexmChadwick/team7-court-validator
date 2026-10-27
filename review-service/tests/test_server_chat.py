@@ -1,0 +1,121 @@
+"""Route-level tests for POST /api/chat with the model call stubbed out."""
+import http.client, json, os, sys, threading, unittest
+os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
+os.environ["CHAT_PER_IP_PER_HOUR"] = "3"
+os.environ["CHAT_DAILY_CAP"] = "100"
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import server
+from http.server import ThreadingHTTPServer
+
+CALLS = []
+REPLY = {"answer": "A protection order is a court order that can limit contact. A lawyer or advocate can tell you more.",
+         "source_ids": ["po_self_service"], "in_scope": True, "urgent": False}
+
+
+def fake_run_claude(system_prompt, schema, prompt, token, model, timeout):
+    CALLS.append(prompt)
+    return REPLY
+
+
+class ChatRoute(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.orig = (server.run_claude, server.read_token)
+        server.run_claude = fake_run_claude
+        server.read_token = lambda: "test-token"
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        server.run_claude, server.read_token = cls.orig
+
+    def setUp(self):
+        CALLS.clear()
+        server.chat_limits.hits.clear(); server.chat_limits.day.update(day=None, count=0)
+
+    def post(self, body, headers=None, raw=None, ip="203.0.113.5"):
+        c = http.client.HTTPConnection("127.0.0.1", self.port)
+        h = {"Content-Type": "application/json", "X-Forwarded-For": ip}
+        h.update(headers or {})
+        c.request("POST", "/api/chat", raw if raw is not None else json.dumps(body), h)
+        r = c.getresponse(); d = json.loads(r.read() or b"{}")
+        return r.status, d
+
+    def msg(self, text="What is a protection order?"):
+        return {"messages": [{"role": "user", "content": text}]}
+
+    def test_ok(self):
+        s, d = self.post(self.msg())
+        self.assertEqual(s, 200); self.assertEqual(d["status"], "ok")
+        self.assertEqual(d["links"][0]["url"], "https://www.in.gov/courts/selfservice/protection-orders/")
+        self.assertIn("Not legal advice", d["notice"])
+
+    def test_pii_never_reaches_model(self):
+        self.post(self.msg("my number is 317-555-0111 and email a@b.co"))
+        self.assertTrue(CALLS); self.assertNotIn("555-0111", CALLS[0]); self.assertNotIn("a@b.co", CALLS[0])
+
+    def test_bad_origin(self):
+        s, d = self.post(self.msg(), {"Origin": "https://evil.example"})
+        self.assertEqual((s, d["reason"]), (403, "bad_origin")); self.assertFalse(CALLS)
+
+    def test_good_origin(self):
+        s, _ = self.post(self.msg(), {"Origin": "https://site.example"})
+        self.assertEqual(s, 200)
+
+    def test_content_type(self):
+        s, d = self.post(None, {"Content-Type": "text/plain"}, raw="{}")
+        self.assertEqual(s, 415)
+
+    def test_bad_json_and_shape(self):
+        self.assertEqual(self.post(None, raw="{nope")[0], 400)
+        self.assertEqual(self.post({"messages": []})[0], 400)
+        self.assertEqual(self.post({"messages": [{"role": "assistant", "content": "x"}]})[0], 400)
+        self.assertFalse(CALLS)
+
+    def test_oversize_message_and_body(self):
+        self.assertEqual(self.post(self.msg("a" * 700))[0], 413)
+        self.assertEqual(self.post(None, raw=json.dumps({"messages": [], "pad": "a" * 9000}))[0], 413)
+        self.assertFalse(CALLS)
+
+    def test_rate_limit_per_ip_and_fallback_body(self):
+        for _ in range(3):
+            self.assertEqual(self.post(self.msg(), ip="198.51.100.9")[0], 200)
+        s, d = self.post(self.msg(), ip="198.51.100.9")
+        self.assertEqual(s, 429); self.assertEqual(d["fallback"], "faq"); self.assertEqual(d["status"], "unavailable")
+        self.assertEqual(self.post(self.msg(), ip="198.51.100.10")[0], 200)
+
+    def test_model_failure_is_a_fallback_not_a_crash(self):
+        global REPLY
+        old = REPLY
+        try:
+            REPLY = {"answer": "Go to https://evil.example", "source_ids": [], "in_scope": True, "urgent": False}
+            s, d = self.post(self.msg())
+            self.assertEqual((s, d["status"], d["fallback"]), (503, "unavailable", "faq"))
+        finally:
+            REPLY = old
+
+    def test_not_configured(self):
+        server.read_token = lambda: None
+        try:
+            s, d = self.post(self.msg())
+            self.assertEqual((s, d["reason"], d["fallback"]), (503, "not_configured", "faq"))
+        finally:
+            server.read_token = lambda: "test-token"
+
+    def test_health(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port)
+        c.request("GET", "/api/chat/health"); r = c.getresponse(); d = json.loads(r.read())
+        self.assertEqual(r.status, 200); self.assertTrue(d["configured"]); self.assertEqual(d["limits"]["max_message_chars"], 600)
+
+    def test_review_route_still_works(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port)
+        c.request("POST", "/api/review", json.dumps({"text": "short"}), {"Content-Type": "application/json"})
+        r = c.getresponse(); d = json.loads(r.read())
+        self.assertEqual((r.status, d["reason"]), (400, "too_short"))
+
+
+if __name__ == "__main__":
+    unittest.main()

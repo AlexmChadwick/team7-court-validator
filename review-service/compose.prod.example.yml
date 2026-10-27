@@ -16,8 +16,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs:
       - /tmp:size=256m,mode=1777,uid=10001,gid=10001
-    mem_limit: 768m
-    memswap_limit: 768m
+    mem_limit: 1280m
+    memswap_limit: 1280m
     cpus: 1.0
     pids_limit: 128
     environment:
@@ -25,8 +25,11 @@ services:
       REVIEW_MODEL: claude-opus-5-5
       PER_IP_PER_HOUR: "10"
       DAILY_CAP: "200"
-      CONCURRENCY: "2"
+      CONCURRENCY: "3"
       TIMEOUT_S: "90"
+      CHAT_PER_IP_PER_HOUR: "30"
+      CHAT_DAILY_CAP: "400"
+      CHAT_TIMEOUT_S: "60"
       ALLOWED_ORIGIN: "https://${PO_DOMAIN:?set PO_DOMAIN}"
     volumes:
       - ${CRED_PATH:?set CRED_PATH}:/run/po-review/credential:ro
@@ -43,6 +46,17 @@ services:
       - "traefik.http.middlewares.po-review-rl.ratelimit.period=1m"
       - "traefik.http.middlewares.po-review-rl.ratelimit.burst=5"
       - "traefik.http.middlewares.po-review-body.buffering.maxRequestBodyBytes=32768"
+      # Chat assistant: same container, its own router, smaller body cap.
+      - "traefik.http.routers.po-chat.rule=Host(`${PO_DOMAIN}`) && PathPrefix(`/api/chat`)"
+      - "traefik.http.routers.po-chat.priority=1000"
+      - "traefik.http.routers.po-chat.entrypoints=websecure"
+      - "traefik.http.routers.po-chat.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.po-chat.middlewares=po-chat-rl,po-chat-body"
+      - "traefik.http.routers.po-chat.service=po-review"
+      - "traefik.http.middlewares.po-chat-rl.ratelimit.average=10"
+      - "traefik.http.middlewares.po-chat-rl.ratelimit.period=1m"
+      - "traefik.http.middlewares.po-chat-rl.ratelimit.burst=6"
+      - "traefik.http.middlewares.po-chat-body.buffering.maxRequestBodyBytes=8192"
       - "traefik.http.services.po-review.loadbalancer.server.port=8080"
 networks:
   web:

@@ -10,8 +10,8 @@ RUN python3 /fetch_claude.py "$CLAUDE_VERSION" "$TARGETARCH" /claude && chmod 05
 FROM python:3.13-slim
 RUN useradd -u 10001 -M -d /tmp/home -s /usr/sbin/nologin review
 COPY --from=fetch /claude /usr/local/bin/claude
-COPY server.py /app/server.py
-RUN chmod 0555 /usr/local/bin/claude /app/server.py
+COPY server.py chat.py /app/
+RUN chmod 0555 /usr/local/bin/claude /app/server.py /app/chat.py
 USER 10001:10001
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 EXPOSE 8080
