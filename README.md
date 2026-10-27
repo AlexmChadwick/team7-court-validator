@@ -6,13 +6,15 @@ It is a **pre-filing practice check** for a self-represented person who has fini
 
 It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
+Two more parts sit beside the checker: a **virtual assistant** (a chat window at the bottom right of every page that answers general questions in plain language and points to official sources) and a **public resource map** at `/map` where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
+
 ## System design
 
 ```mermaid
 flowchart TD
-  U(["Person with a finished PO-0100"])
+  U(["Visitor"])
 
-  subgraph DEV["Browser: stays on this device"]
+  subgraph DEV["Browser"]
     direction TB
     UP["Upload PDF, JPG, or PNG<br/>up to 15 MB, 20 pages"]
     Q["Or answer the questions by hand"]
@@ -26,21 +28,30 @@ flowchart TD
     RED["Rampart Edge redaction<br/>on-device ONNX model"]
     QE["Quick Exit<br/>clears the tab, opens weather.gov"]
     KEEP["Never leaves the device:<br/>the file, unredacted text, flags"]
+    CW["Chat widget<br/>typed questions only<br/>FAQ fallback if offline"]
+    MP["Map page<br/>Leaflet, bundled"]
   end
 
   subgraph VPS["Hostinger VPS"]
     direction TB
-    T["Traefik<br/>HTTPS and routing"]
+    T["Traefik<br/>HTTPS, routing, rate limits, body caps"]
     NG["po-checker nginx<br/>static site, strict CSP"]
-    RV["po-review container<br/>rate limits, 8,000 char cap, regex scrub"]
-    CC["Claude Code CLI<br/>Opus 5.5, no tools"]
+    RV["po-review container<br/>/api/review and /api/chat<br/>caps, regex scrub, output checks"]
+    CC["Claude Code CLI<br/>no tools"]
+    MS["po-map container<br/>points, submissions, tile cache"]
+    DB[("SQLite on a volume<br/>pending and approved places")]
+    TOK["Admin token file<br/>server only"]
+    ADM["Organizer<br/>approve, reject, delete"]
   end
 
   API["Anthropic API"]
+  OSM["OpenStreetMap tile servers"]
 
   U --> UP
   U --> Q
   U --> S
+  U --> CW
+  U --> MP
   UP -->|"PDF"| PDF
   UP -->|"photo"| OCR
   PDF -->|"no text layer"| OCR
@@ -53,20 +64,28 @@ flowchart TD
   RULES --> RES
   RES -->|"narrative only"| RED
   RED -->|"POST /api/review<br/>redacted text only"| T
+  CW -->|"POST /api/chat<br/>last 8 messages"| T
+  MP -->|"GET points.geojson, tiles<br/>POST /api/map/submit"| T
   T -->|"all other paths"| NG
-  T -->|"/api/review"| RV
+  T -->|"/api/review, /api/chat"| RV
+  T -->|"/api/map"| MS
   NG -.->|"app code, models, OCR data"| UP
   RV --> CC
   CC --> API
-  RV -.->|"clarity suggestions"| RES
+  RV -.->|"suggestions, answers"| RES
+  RV -.->|"answers"| CW
+  MS --> DB
+  MS -->|"tile cache misses only<br/>site User-Agent, no visitor IP"| OSM
+  ADM -->|"Bearer token over HTTPS<br/>or docker exec CLI"| MS
+  TOK -.-> MS
 
   classDef local fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
   classDef remote fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
   classDef ext fill:#fff3e0,stroke:#ef6c00,color:#e65100
   classDef keep fill:#ffffff,stroke:#2e7d32,stroke-dasharray:4 3,color:#1b5e20
-  class UP,Q,S,PDF,OCR,PARSE,CONF,RULES,RES,RED,QE local
-  class T,NG,RV,CC remote
-  class API ext
+  class UP,Q,S,PDF,OCR,PARSE,CONF,RULES,RES,RED,QE,CW,MP local
+  class T,NG,RV,CC,MS,DB,TOK,ADM remote
+  class API,OSM ext
   class KEEP keep
   style DEV fill:#f7fbf7,stroke:#2e7d32
   style VPS fill:#f5f9ff,stroke:#1565c0
@@ -83,6 +102,23 @@ How it works:
 - The Content Security Policy only allows this site (`connect-src 'self'`), plus `'wasm-unsafe-eval'` and `worker-src 'self'` for the on-device OCR and redaction models.
 - The `po-review` code, Dockerfile, and compose files are in [`review-service/`](review-service/README.md).
 
+**Virtual assistant (`/api/chat`)**
+
+- The chat window is on every page. The question you type is sent to the same `po-review` service, which asks Claude with every tool turned off. Before you send, the page blocks text that looks like a name, address, phone number, or case number, and says so. The window always shows a notice that messages go to an AI service.
+- The model never writes a web address or a phone number. It picks from a fixed list of verified official sources (Indiana Courts forms, the self-service legal center, the National Domestic Violence Hotline, this site's own pages), and the server turns those picks into links. A reply is rejected if it contains a link, a phone number that is not on the list, or a promise about what a judge will do. It does not give legal advice and says so when asked for it.
+- It answers only about Indiana protection orders, the PO-0100 steps, this checker, and where to get help. Other topics get a polite redirect. Text in a question that tries to change its rules is treated as part of the question, not as an instruction.
+- Limits: 8 messages, 600 characters each, 3,000 total, 30 questions per IP per hour, 400 a day for the whole site, and a Traefik rate limit and 8 KB body cap. Message text is never logged and never stored.
+- If the service is down, out of budget, or has no credential, the window still answers common questions from a saved FAQ in the page (`src/chat/faq.ts`) and says it is a saved answer. If someone writes that they are in danger, the answer starts with 911 and the hotline, with or without the AI.
+- The window is not a modal dialog and does not bind Esc, so Quick Exit still works on every page.
+
+**Resource map (`/map`)**
+
+- The map is Leaflet (bundled, no CDN) over OpenStreetMap. The page asks this site for tiles at `/api/map/tiles/{z}/{x}/{y}.png`. The `po-map` container fetches each tile from OpenStreetMap once, with an identifying User-Agent, keeps it for 7 days, limits itself to Indiana and zoom 5 to 16, and caps its own upstream requests. Visitors' browsers never contact OpenStreetMap, which keeps `connect-src 'self'` and `img-src 'self' data:` unchanged and follows the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+- The map starts with a short list of verified courts, legal aid offices, and advocacy groups (`map-service/seed.json`), each with the official page it was checked against. Confidential shelter addresses are left off on purpose.
+- Anyone can suggest a place. A suggestion is checked on the page and again on the server, then held as pending. It cannot appear until an organizer approves it. Only organizations and public places are allowed: the form requires a confirmation, rejects home-like wording, emails, and links in text, accepts only an `https://` website and a point inside Indiana, and has a hidden honeypot field. Limits: 3 suggestions per IP per hour, 8 per day, 200 pending at once, 4 KB per request. The service stores no IP addresses and keeps no access log.
+- Public data: `GET /api/map/points.geojson` returns the seeds plus approved places as open GeoJSON.
+- Moderation is by an admin token that exists only as a file on the server. See [`map-service/README.md`](map-service/README.md).
+
 ## Run locally
 
 Node 22 or newer (`engines` and `.nvmrc`). Node 20 fails part of the test suite.
@@ -97,7 +133,45 @@ Open http://127.0.0.1:4179
 
 `npm run build` type-checks and writes the static site to `dist/`. `npm run preview` serves that build on the same port.
 
-The rule checks work without a backend. For the AI clarity review, run the review service too: follow [`review-service/README.md`](review-service/README.md) (Docker and your own Claude or Anthropic credential), then `npm run dev`. In dev, Vite forwards `/api/review` to http://127.0.0.1:8787. Without the service, the clarity section says the review is unavailable.
+The rule checks work without a backend. The other three features each need a small service:
+
+| Feature | Service | Dev port | Vite forwards | Guide |
+| --- | --- | --- | --- | --- |
+| AI clarity review | review-service | 8787 | `/api/review` | [`review-service/README.md`](review-service/README.md) |
+| Virtual assistant | review-service (same one) | 8787 | `/api/chat` | [`review-service/README.md`](review-service/README.md) |
+| Resource map | map-service | 8788 | `/api/map` | [`map-service/README.md`](map-service/README.md) |
+
+Without a service, the page says that feature is unavailable and everything else keeps working. The assistant falls back to its saved FAQ, and the map shows the bundled seed list but cannot take suggestions.
+
+### Run everything with Docker Compose
+
+You need Docker and your own Claude or Anthropic credential for the review and the assistant (the map needs no credential).
+
+```bash
+# 1. review service and assistant (port 8787). Put your own credential in .env first.
+cd review-service && cp .env.example .env     # edit .env
+docker compose up --build -d && cd ..
+
+# 2. map service (port 8788). Pick any local admin token.
+cd map-service && cp .env.example .env        # set ADMIN_TOKEN= to a long random string
+docker compose up --build -d && cd ..
+
+# 3. the site, with the dev proxy
+npm install
+npm run dev                                   # http://127.0.0.1:4179
+```
+
+The dev proxy is `server.proxy` in `vite.config.ts`: `/api/review` and `/api/chat` go to `REVIEW_URL` (default `http://127.0.0.1:8787`) and `/api/map` goes to `MAP_URL` (default `http://127.0.0.1:8788`). Change them like this: `REVIEW_URL=http://host:8787 MAP_URL=http://host:8788 npm run dev`. The production build and `npm run preview` do not use the proxy. If you open the dev site from another address, add that origin to `ALLOWED_ORIGIN` in each service's `.env`.
+
+Quick checks once the services are up:
+
+```bash
+curl -s http://127.0.0.1:8787/api/chat/health          # "configured": true when a credential is found
+curl -s http://127.0.0.1:8788/api/map/health
+curl -s http://127.0.0.1:8788/api/map/points.geojson | head -c 300
+```
+
+To approve a place you suggested while testing, see "Approve, reject, or delete" in [`map-service/README.md`](map-service/README.md). The map's tile cache needs internet access from the map container.
 
 ## What you can do in the app
 
@@ -110,6 +184,8 @@ The rule checks work without a backend. For the AI clarity review, run the revie
 - Open definitions in place. They are not pop-ups.
 - Use **Quick exit** to leave immediately. It clears the answers and the uploaded file in the tab and opens the National Weather Service.
 - Print the results, or use the browser’s “Save as PDF.”
+- Ask the assistant a general question (bottom right on every page): what a protection order is, how the PO-0100 steps go, what the checker does and does not do, where the official forms and free legal help are. Starter questions are one tap. It tells you not to type personal details.
+- Open the **Resource map** to find Indiana courts, legal aid, and advocacy groups, filter by type, and suggest a place that is missing. Suggestions are reviewed before they show.
 - Read Get help for advocate and court links that appear in the court materials or on the Indiana Judicial Branch site.
 
 The published PO-0100 from in.gov has no AcroForm fields. A file fills at most three incidents. The question path holds eight.
@@ -117,10 +193,14 @@ The published PO-0100 from in.gov has no AcroForm fields. A file fills at most t
 ## Tests
 
 ```bash
-npm test
+npm test                                                  # frontend, Vitest (needs Node 22)
+(cd review-service && python3 -m unittest discover -s tests)   # review and chat service
+(cd map-service && python3 -m unittest discover -s tests)      # map service
 ```
 
-Vitest runs the rule engine, the PDF field mapping, the sample uploads (including a flattened Dana PDF and a Dana scan), redaction, and the clarity-request body. Dana must be flagged for fewer than two stalking incidents. Morgan’s fuller petition must not be flagged as a listed denial reason. Every catalog rule has to fire at least once, and every flag must carry a source quote. A short concrete act is not marked thin. Words that are not a date, such as “several occasions,” count as a missing date.
+The Python tests use only the standard library. They stub the model, so they need no credential and no network.
+
+Vitest runs the rule engine, the PDF field mapping, the sample uploads (including a flattened Dana PDF and a Dana scan), redaction, and the clarity-request body. Dana must be flagged for fewer than two stalking incidents. Morgan’s fuller petition must not be flagged as a listed denial reason. Every catalog rule has to fire at least once, and every flag must carry a source quote. The assistant tests cover the saved FAQ, crisis wording, personal-detail blocking, link safety, and the fallback when the service fails. The map tests cover the GeoJSON reader, the form checks, and the fallback list. A short concrete act is not marked thin. Words that are not a date, such as “several occasions,” count as a missing date.
 
 ## Content Security Policy
 
@@ -128,9 +208,9 @@ Vitest runs the rule engine, the PDF field mapping, the sample uploads (includin
 
 - `script-src 'self' 'wasm-unsafe-eval'` so on-device OCR and Rampart can compile WebAssembly
 - `worker-src 'self'` for those workers (no blob workers)
-- `connect-src 'self'` so the page can fetch same-origin models, traineddata, and `POST /api/review`
+- `connect-src 'self'` so the page can fetch same-origin models, traineddata, `POST /api/review`, `POST /api/chat`, and the `/api/map` routes
 
-No third-party hosts, fonts, or CDNs. The dev server does not send this header. The Docker image does.
+No third-party hosts, fonts, or CDNs. Map tiles come through this site, not from OpenStreetMap directly. The map and the chat window use no inline `style` attributes in the HTML, so `style-src 'self'` stays as it is. The dev server does not send this header. The Docker image does.
 
 ## On-device files
 
@@ -152,7 +232,7 @@ Open http://127.0.0.1:8080
 
 ## Deploy by copying
 
-A production build is a static folder plus whatever serves `POST /api/review` on the same origin. You can also copy `dist.tar.gz` (the contents of `dist/`) and the `Dockerfile` onto a server.
+A production build is a static folder plus whatever serves `/api/review`, `/api/chat`, and `/api/map` on the same origin. You can also copy `dist.tar.gz` (the contents of `dist/`) and the `Dockerfile` onto a server.
 
 ```bash
 npm ci
@@ -161,7 +241,7 @@ npm run build
 tar -czf dist.tar.gz -C dist .
 ```
 
-Serve the files with any static host that can apply the headers in `nginx.conf`, or build the image above. The container listens on **8080**. The clarity route is not inside this static image. Until that route exists, the results page shows that the clarity review is unavailable.
+Serve the files with any static host that can apply the headers in `nginx.conf`, or build the image above. The container listens on **8080**. The `/api/review`, `/api/chat`, and `/api/map` routes are not inside this static image. Without them, the clarity section and the assistant say they are unavailable (the assistant falls back to its saved answers) and the map shows its bundled list. Production compose examples for the two services are in `review-service/compose.prod.example.yml` and `map-service/compose.prod.example.yml`.
 
 ## Sources the rules quote
 
@@ -172,6 +252,8 @@ Serve the files with any static host that can apply the headers in `nginx.conf`,
 - Indiana Code § 34-26-5-9(b)
 
 Official forms: https://www.in.gov/courts/iocs/publications/po-forms/
+
+Map data: © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), map library Leaflet (BSD-2-Clause). Each place on the starter map lists the official page it was checked against in `map-service/seed.json`.
 
 Rampart Edge: https://github.com/nationaldesignstudio/rampart-edge (CC0).
 
