@@ -15,3 +15,7 @@ review-service/credential
 review-service/secrets/
 review-service/claude
 __pycache__/
+
+# map-service local data and secrets (never commit)
+map-service/data/
+map-service/secrets/

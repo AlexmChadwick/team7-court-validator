@@ -1,0 +1,23 @@
+# Local development. Runs the map API on http://127.0.0.1:8788 (your computer only).
+# Data (submissions, tile cache) lives in the named volume po-map-data.
+services:
+  po-map:
+    build: .
+    image: po-map:local
+    container_name: po-map
+    env_file: .env
+    ports:
+      - "127.0.0.1:${MAP_PORT:-8788}:8080"
+    read_only: true
+    user: "10002:10002"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=16m,mode=1777,uid=10002,gid=10002
+    volumes:
+      - po-map-data:/data
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+volumes:
+  po-map-data:
