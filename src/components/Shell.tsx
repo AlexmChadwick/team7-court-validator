@@ -2,12 +2,14 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
+import { ChatWidget } from "./ChatWidget";
 import { Button } from "./ui/button";
 
 const LINKS = [
   { to: "/upload", label: "Check a file" },
   { to: "/check", label: "Practice check" },
   { to: "/help", label: "Get help" },
+  { to: "/map", label: "Resource map" },
   { to: "/words", label: "Word list" },
   { to: "/about", label: "About" },
 ];
@@ -75,6 +77,7 @@ export function Shell() {
           <p>Team 7 · Northeastern AI for Impact · Practice tool for Indiana form PO-0100.</p>
         </div>
       </footer>
+      <ChatWidget />
     </div>
   );
 }
