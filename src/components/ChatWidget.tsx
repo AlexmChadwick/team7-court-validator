@@ -11,6 +11,11 @@ import {
 import type { ChatLink } from "../chat/faq";
 import { STARTER_QUESTIONS } from "../chat/faq";
 import { cn } from "../lib/cn";
+import { usePetition } from "../state/store";
+import { Button } from "./ui/button";
+
+// Phones, and short landscape screens, get a full-screen sheet instead of a floating box.
+const SHEET_QUERY = "(max-width: 639px), (max-height: 500px) and (pointer: coarse)";
 
 interface Entry extends ChatTurn {
   id: number;
@@ -96,14 +101,51 @@ export function ChatWidget() {
   const abortRef = useRef<AbortController | null>(null);
   const panelId = useId();
   const hintId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  const { quickExit } = usePetition();
 
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [entries, busy, open]);
 
+  // Do not pop the phone keyboard open on its own. It would hide the starter questions.
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (open && !window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
+  }, [open]);
+
+  // On a phone: lock the page behind the sheet, and keep the sheet inside the visible area
+  // when the on-screen keyboard is up.
+  useEffect(() => {
+    if (!open) return;
+    const sheet = window.matchMedia(SHEET_QUERY);
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const panel = panelRef.current;
+    function sync() {
+      if (!panel) return;
+      if (sheet.matches) {
+        root.style.overflow = "hidden";
+        if (vv) {
+          panel.style.setProperty("--chat-top", `${Math.round(vv.offsetTop)}px`);
+          panel.style.setProperty("--chat-height", `${Math.round(vv.height)}px`);
+        }
+      } else {
+        root.style.overflow = "";
+        panel.style.removeProperty("--chat-top");
+        panel.style.removeProperty("--chat-height");
+      }
+    }
+    sync();
+    vv?.addEventListener("resize", sync);
+    vv?.addEventListener("scroll", sync);
+    sheet.addEventListener("change", sync);
+    return () => {
+      vv?.removeEventListener("resize", sync);
+      vv?.removeEventListener("scroll", sync);
+      sheet.removeEventListener("change", sync);
+      root.style.overflow = "";
+    };
   }, [open]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -151,38 +193,47 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="no-print fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2">
+    <div data-open={open} className="chat-launch no-print fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2">
       {open ? (
         <section
           id={panelId}
+          ref={panelRef}
           aria-label="Virtual assistant"
-          className="flex h-[min(34rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col border-2 border-navy bg-paper shadow-lg"
+          className="chat-sheet flex h-[min(34rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col border-2 border-navy bg-paper shadow-lg"
         >
-          <header className="flex items-start justify-between gap-2 bg-navy px-3 py-2 text-white">
-            <div>
+          <header className="flex items-center justify-between gap-2 bg-navy px-3 py-2 text-white">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold">Ask a question</h2>
               <p className="text-xs">
                 Danger now? Call{" "}
-                <a className="font-semibold underline" href="tel:911">
+                <a className="font-semibold underline max-sm:-my-3.5 max-sm:inline-block max-sm:px-1 max-sm:py-3.5" href="tel:911">
                   911
                 </a>
                 .
               </p>
             </div>
-            <div className="flex gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               {entries.length > 0 ? (
                 <button
                   type="button"
                   onClick={reset}
-                  className="min-h-9 border border-white px-2 text-xs font-semibold hover:bg-white hover:text-navy"
+                  className="hidden min-h-9 border border-white px-2 text-xs font-semibold hover:bg-white hover:text-navy sm:block"
                 >
                   Clear chat
                 </button>
               ) : null}
+              <Button
+                type="button"
+                variant="exit"
+                onClick={quickExit}
+                className="min-h-11 px-3 text-sm sm:hidden"
+              >
+                Quick exit
+              </Button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="min-h-9 border border-white px-2 text-xs font-semibold hover:bg-white hover:text-navy"
+                className="min-h-11 border border-white px-3 text-sm font-semibold hover:bg-white hover:text-navy sm:min-h-9 sm:px-2 sm:text-xs"
               >
                 Close
               </button>
@@ -210,7 +261,7 @@ export function ChatWidget() {
                       type="button"
                       disabled={busy}
                       onClick={() => void send(q)}
-                      className="border border-pine bg-white px-2 py-1 text-left text-xs font-semibold text-pine hover:bg-sand disabled:opacity-50"
+                      className="min-h-11 border border-pine bg-white px-3 py-1 text-left text-sm font-semibold text-pine hover:bg-sand disabled:opacity-50 sm:min-h-0 sm:px-2 sm:text-xs"
                     >
                       {q}
                     </button>
@@ -241,7 +292,7 @@ export function ChatWidget() {
               maxLength={CHAT_MAX_MESSAGE_CHARS}
               placeholder="Type a general question"
               aria-describedby={hintId}
-              className="w-full resize-none border border-ink/40 p-2 text-sm"
+              className="w-full resize-none border border-ink/40 p-2 text-base sm:text-sm"
             />
             <p id={hintId} className={cn("mt-1 text-xs", tooPersonal ? "font-semibold text-clay" : "text-[#3d4551]")}>
               {tooPersonal
@@ -252,13 +303,24 @@ export function ChatWidget() {
               <span className="text-xs text-[#3d4551]">
                 {input.length}/{CHAT_MAX_MESSAGE_CHARS}
               </span>
-              <button
-                type="submit"
-                disabled={!canSend}
-                className="min-h-10 bg-pine px-4 text-sm font-semibold text-white hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Send
-              </button>
+              <div className="flex items-center gap-2">
+                {entries.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={reset}
+                    className="min-h-11 border border-navy px-3 text-sm font-semibold text-navy hover:bg-sand sm:hidden"
+                  >
+                    Clear chat
+                  </button>
+                ) : null}
+                <button
+                  type="submit"
+                  disabled={!canSend}
+                  className="min-h-11 bg-pine px-5 text-sm font-semibold text-white hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:px-4"
+                >
+                  Send
+                </button>
+              </div>
             </div>
           </form>
         </section>
@@ -268,9 +330,16 @@ export function ChatWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className="min-h-12 border-2 border-navy bg-pine px-4 text-base font-semibold text-white shadow-lg hover:bg-navy"
+        aria-label={open ? "Hide assistant" : "Ask a question"}
+        className="chat-toggle min-h-12 min-w-12 border-2 border-navy bg-pine px-4 text-base font-semibold text-white shadow-lg hover:bg-navy"
       >
-        {open ? "Hide assistant" : "Ask a question"}
+        <span aria-hidden="true">
+          {open ? "Hide assistant" : (
+            <>
+              Ask<span className="hidden sm:inline"> a question</span>
+            </>
+          )}
+        </span>
       </button>
     </div>
   );

@@ -10,63 +10,73 @@ html {
   scroll-behavior: smooth;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #f0f0f0;
-  color: #1b1b1b;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 1.0625rem;
-  line-height: 1.55;
+/* A grid with no column list gets one column that may shrink. Without this, one wide child
+   (a long link, a table) widens the whole page on a phone. Tailwind column classes still win. */
+@layer components {
+  .pad-x {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-:focus-visible {
-  outline: 3px solid #0b5cab;
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
+/* Keep focused headings clear of the sticky bar on phones. */
+@media (max-width: 639px) {
   html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    scroll-padding-top: 5rem;
   }
 }
 
-@media print {
-  body {
-    background: white;
-    color: black;
-    font-size: 11pt;
+/* Pointer-friendly sizes on touch screens. */
+@media (pointer: coarse), (max-width: 639px) {
+  .leaflet-container.leaflet-touch .leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+    font-size: 22px;
   }
-  .no-print {
-    display: none !important;
+  .leaflet-container .leaflet-popup-close-button {
+    width: 44px;
+    height: 44px;
+    font-size: 26px;
+    line-height: 44px;
+    padding: 0;
+    text-align: center;
   }
-  .print-only {
-    display: block !important;
-  }
-  a {
-    color: black;
-    text-decoration: none;
-  }
-  .flag-card {
-    break-inside: avoid;
-    border: 1px solid #222 !important;
-  }
-  .screen-filter-hidden,
-  details.more-sources,
-  details.more-sources > * {
-    display: block !important;
+  .leaflet-container .leaflet-control-attribution a {
+    display: inline-block;
+    padding: 12px 2px;
+    margin: -12px 0;
   }
 }
 
-.screen-filter-hidden {
-  display: none;
+/* Chat panel: a full-screen sheet on phones and on short landscape screens. */
+@media (max-width: 639px), (max-height: 500px) and (max-width: 1100px) {
+  .chat-sheet {
+    position: fixed;
+    z-index: 50;
+    left: 0;
+    right: 0;
+    top: var(--chat-top, 0px);
+    height: var(--chat-height, 100dvh);
+    width: auto;
+    border-width: 0;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    overscroll-behavior: contain;
+  }
+  .chat-launch[data-open="true"] .chat-toggle {
+    display: none;
+  }
+}
+.chat-launch {
+  margin-bottom: env(safe-area-inset-bottom);
+  margin-right: env(safe-area-inset-right);
 }
 
 /* Resource map pins: plain divs, so the page needs no marker images and no inline styles. */
@@ -77,6 +87,12 @@ body {
   border: 3px solid #ffffff;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #1b1b1b;
+}
+/* A larger invisible touch target around each pin. */
+.leaflet-marker-icon.po-pin::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
 }
 .po-pin-court {
   background: #162e51;
@@ -98,4 +114,15 @@ body {
 .po-map-popup a {
   color: #1f5d3a;
   text-decoration: underline;
+}
+
+/* Tablets and touch laptops: keep chat controls finger-sized when the panel floats. */
+@media (pointer: coarse), (max-width: 1023px) {
+  .chat-sheet button,
+  .chat-sheet a {
+    min-height: 44px;
+  }
+  .chat-sheet textarea {
+    font-size: 16px;
+  }
 }

@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
@@ -17,54 +18,84 @@ const LINKS = [
 export function Shell() {
   const { quickExit } = usePetition();
   useQuickExitKeyboard(quickExit);
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  // A new page closes the phone menu.
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+  const current = LINKS.find((l) => l.to === location.pathname);
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="min-h-screen min-h-dvh bg-paper text-ink">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <header className="no-print border-b border-ink/20 bg-white">
-        <p className="bg-navy px-4 py-2 text-center text-sm text-white">
-          Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
-        </p>
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <NavLink to="/" className="text-xl font-semibold text-navy no-underline">
+      <p className="no-print pad-x bg-navy py-2 text-center text-sm text-white">
+        Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
+      </p>
+      {/* On a phone this bar stays at the top of the screen so Quick exit is always in reach. */}
+      <header className="no-print sticky top-0 z-30 border-b border-ink/20 bg-white sm:static sm:border-b-0">
+        <div className="pad-x mx-auto flex max-w-5xl items-center justify-between gap-3 py-2 sm:py-3">
+          <NavLink
+            to="/"
+            className="flex min-h-11 min-w-0 items-center text-lg font-semibold leading-tight text-navy no-underline sm:text-xl"
+          >
             Court Document Validator
           </NavLink>
-          <div className="flex flex-col items-stretch gap-1 sm:items-end">
+          <div className="flex shrink-0 flex-col items-stretch gap-1 sm:items-end">
             <Button variant="exit" onClick={quickExit} aria-describedby="exit-hint">
               Quick exit
             </Button>
-            <p id="exit-hint" className="text-center text-xs text-[#3d4551] sm:text-right">
+            <p id="exit-hint" className="hidden text-right text-xs text-[#3d4551] sm:block">
               Press Esc to leave quickly. Leaves this page and clears answers in this tab.
             </p>
           </div>
         </div>
-        <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap gap-x-1 px-4">
-          {LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              replace
-              className={({ isActive }) =>
-                cn(
-                  "inline-flex min-h-11 items-center border-b-4 px-3 text-sm font-semibold",
-                  isActive ? "border-pine text-navy" : "border-transparent text-ink",
-                )
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
       </header>
-      <main id="main" className="mx-auto max-w-5xl px-4 py-6">
+      <nav aria-label="Main" className="no-print border-b border-ink/20 bg-white">
+        <div className="pad-x mx-auto max-w-5xl">
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center justify-between py-2 text-left text-base font-semibold text-navy sm:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="main-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <span>Menu{current ? `: ${current.label}` : ""}</span>
+            <span aria-hidden="true">{menuOpen ? "Close" : "Open"}</span>
+          </button>
+          <div
+            id="main-menu"
+            className={cn(
+              "flex-col gap-x-1 pb-2 sm:flex sm:flex-row sm:flex-wrap sm:pb-0",
+              menuOpen ? "flex" : "hidden",
+            )}
+          >
+            {LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                replace
+                className={({ isActive }) =>
+                  cn(
+                    "inline-flex min-h-11 items-center border-b-4 px-3 text-base font-semibold sm:text-sm",
+                    isActive ? "border-pine text-navy" : "border-transparent text-ink",
+                  )
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      </nav>
+      <main id="main" className="pad-x mx-auto max-w-5xl py-6">
         <Outlet />
       </main>
       <footer className="no-print border-t border-ink/20 bg-white">
-        <div className="mx-auto grid max-w-5xl gap-2 px-4 py-6 text-sm leading-relaxed text-[#3d4551]">
+        {/* Extra room at the bottom on a phone so the chat button never sits on the last line. */}
+        <div className="pad-x mx-auto grid max-w-5xl gap-2 pb-24 pt-6 text-sm leading-relaxed text-[#3d4551] sm:pb-6">
           <p>
             This is not legal advice and not an official court website. A judge decides every
             petition.
