@@ -101,7 +101,9 @@ function nearestSubject(before: string): "first" | "third" | "none" {
 
 function sentences(text: string): string[] {
   return text
-    .split(/(?<=[.;!?])\s+|\n+/)
+    // No lookbehind: Safari before 16.4 cannot parse it, and this file is in the main bundle.
+    .replace(/([.;!?])\s+/g, "$1\n")
+    .split(/\n+/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
 }
