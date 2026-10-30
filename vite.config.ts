@@ -35,5 +35,10 @@ export default defineConfig({
     exclude: ["@nationaldesignstudio/rampart-edge", "onnxruntime-web"],
   },
   worker: { format: "es" },
-  build: { sourcemap: false },
+  build: {
+    sourcemap: false,
+    // Safari 15 is the oldest Safari we support (macOS 12). esbuild lowers newer syntax such as class
+    // static blocks for it. Runtime APIs are covered by src/lib/compat.ts. Workers use the same target.
+    target: ["es2020", "safari15", "chrome87", "firefox78", "edge88"],
+  },
 });

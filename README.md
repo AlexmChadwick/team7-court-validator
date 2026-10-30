@@ -218,7 +218,13 @@ No third-party hosts, fonts, or CDNs. Map tiles come through this site, not from
 
 - `public/models/rampart-edge/` holds `onnx/model_q4.onnx` and `vocab.txt` (Rampart Edge, CC0). The app sets `modelBaseUrl` to that path and does not fall back to Hugging Face.
 - `public/tesseract/` holds the OCR worker, core, and `eng.traineddata.gz`.
-- `public/pdf.worker.min.mjs` is the pdf.js legacy worker.
+- The pdf.js worker is built from `src/import/pdf-worker.ts` (the pdf.js legacy worker plus `src/lib/compat.ts`) and served from `/assets/`.
+
+## Browser support
+
+- Reading and checking a typed or fillable PDF works in Safari 15.0 and later (macOS 12), and in current Chrome, Edge, and Firefox. The build targets Safari 15, and `src/lib/compat.ts` adds the few newer functions pdf.js 6 needs (such as `Promise.withResolvers`) in the page and in the pdf.js worker, only when the browser lacks them.
+- OCR of photos and scanned PDFs, and the plain-language review with on-device redaction, need Safari 16.4 or later (WebAssembly SIMD and `'wasm-unsafe-eval'`). On older Safari they say so, and the rule checks still work. The CSP was not loosened for this.
+- If a file cannot be read, the real error is written to the browser console only. It is not sent anywhere.
 - `public/samples/` holds the practice files: fictional people typed onto the official PO-0100 (Rev. 07/2026), plus a scanned copy of Dana’s. Rebuild them with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, and pdftoppm). `scripts/official/po0100-blank.docx` is the blank official form.
 
 ## Docker

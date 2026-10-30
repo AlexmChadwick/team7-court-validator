@@ -11,6 +11,7 @@ import {
 import type { ImportReport } from "./report";
 import { detectKind, limitMessage, MAX_PAGES, type FileKind } from "./limits";
 import { rasterizePdf, readPdf } from "./pdf-read";
+import { isOlderBrowser } from "../lib/compat";
 
 export interface ImportSuccess {
   ok: true;
@@ -47,6 +48,29 @@ function isPasswordError(error: unknown): boolean {
   const name = "name" in error ? String(error.name) : "";
   const message = "message" in error ? String(error.message) : "";
   return name === "PasswordException" || /password/i.test(message);
+}
+
+export const DAMAGED_FILE_MESSAGE =
+  "This file could not be read. It may be damaged. Try another copy, or answer the questions instead.";
+
+export const OLD_BROWSER_MESSAGE =
+  "This file could not be read in this browser. The browser may be out of date. Update Safari (or your browser), or open this page in a current Chrome or Firefox. You can also answer the questions instead.";
+
+function isDamagedPdfError(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("name" in error)) return false;
+  const name = String(error.name);
+  return name === "InvalidPDFException" || name === "FormatError";
+}
+
+export const OCR_UNSUPPORTED_MESSAGE =
+  "Reading scans and photos needs a newer browser (Safari 16.4 or later, or a current Chrome or Firefox). Use a PDF with typed text, or answer the questions instead.";
+
+export function readFailureMessage(error: unknown, olderBrowser: boolean = isOlderBrowser()): string {
+  if (error && typeof error === "object" && "name" in error && error.name === "OcrUnsupportedError") {
+    return OCR_UNSUPPORTED_MESSAGE;
+  }
+  if (!isDamagedPdfError(error) && olderBrowser) return OLD_BROWSER_MESSAGE;
+  return DAMAGED_FILE_MESSAGE;
 }
 
 async function ocrBlobs(blobs: Blob[], hooks: IngestHooks): Promise<string> {
@@ -160,10 +184,9 @@ export async function ingestBytes(
         message: "This PDF is password protected. Remove the password and try again. The file stays on this device.",
       };
     }
-    return {
-      ok: false,
-      message: "This file could not be read. It may be damaged. Try another copy, or answer the questions instead.",
-    };
+    // Local debugging only. The error stays in this browser's console and is not sent anywhere.
+    console.error("[po-checker] file read failed", error);
+    return { ok: false, message: readFailureMessage(error) };
   }
 }
 

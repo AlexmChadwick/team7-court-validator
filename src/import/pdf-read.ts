@@ -123,7 +123,9 @@ async function rasterizeInNode(data: Uint8Array): Promise<Blob[]> {
 async function loadPdfjs() {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   if (typeof window !== "undefined") {
-    pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+    // Vite builds src/import/pdf-worker.ts (pdf.js worker plus src/lib/compat.ts) to a same-origin file.
+    const { default: workerUrl } = await import("./pdf-worker?worker&url");
+    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   } else {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
       "../../node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",

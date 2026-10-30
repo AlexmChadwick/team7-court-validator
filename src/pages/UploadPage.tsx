@@ -4,6 +4,7 @@ import { CLARITY_NOTICE } from "../clarity/review";
 import { usePageTitle } from "../lib/a11y";
 import { UPLOAD_SAMPLES } from "../domain/samples";
 import { usePetition } from "../state/store";
+import { isOlderBrowser } from "../lib/compat";
 
 
 export function UploadPage() {
@@ -29,8 +30,14 @@ export function UploadPage() {
         return;
       }
       acceptUpload(result.petition, result.report);
-    } catch {
-      setError("This file could not be read. It may be damaged.");
+    } catch (caught) {
+      // Local debugging only. Nothing is sent anywhere.
+      console.error("[po-checker] file read failed", caught);
+      setError(
+        isOlderBrowser()
+          ? "This file could not be read in this browser. The browser may be out of date. Update Safari (or your browser), or open this page in a current Chrome or Firefox."
+          : "This file could not be read. It may be damaged.",
+      );
       setStatus("");
     } finally {
       setBusy(false);
