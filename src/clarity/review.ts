@@ -1,7 +1,29 @@
+export const AI_CATEGORIES = [
+  "when",
+  "where",
+  "what",
+  "witness",
+  "vague",
+  "inconsistency",
+  "boxes-mismatch",
+] as const;
+
+export type AiCategory = (typeof AI_CATEGORIES)[number];
+
+export type AiSeverity = "likely-issue" | "worth-checking";
+
+export type AiSource = "PO-0102" | "e-filing tutorial" | "clarity";
+
 export interface ClaritySuggestion {
   issue: string;
   why: string;
   questionToAskYourself: string;
+  /** "likely-issue" when the instructions plainly ask for something missing. */
+  severity: AiSeverity;
+  /** 1-based incident number, or 0 for the whole draft. */
+  incident: number;
+  category: AiCategory;
+  source: AiSource;
 }
 
 export interface ClarityOk {
@@ -45,11 +67,11 @@ export type ClarityReviewResult = ClarityOk | ClarityUnavailable;
 export const CLARITY_UNAVAILABLE = "Clarity review unavailable; rule checks above are complete.";
 
 export const CLARITY_NOTICE =
-  "A redacted copy of what you wrote is sent to an AI reviewer for clarity suggestions. It is not legal advice.";
+  "A redacted copy of what you wrote and the boxes you checked is sent to an AI reviewer. It is not legal advice.";
 
 export const CLARITY_TIMEOUT_MS = 90_000;
 
-const MAX_SUGGESTIONS = 6;
+const MAX_SUGGESTIONS = 8;
 const MAX_FIELD_CHARS = 500;
 
 const KNOWN_REASONS = new Set<string>([
@@ -110,7 +132,17 @@ function parseSuggestion(item: unknown): ClaritySuggestion | null {
   const why = plainField(row.why);
   const questionToAskYourself = plainField(row.question_to_ask_yourself);
   if (!issue || !why || !questionToAskYourself) return null;
-  return { issue, why, questionToAskYourself };
+  const severity: AiSeverity = row.severity === "likely-issue" ? "likely-issue" : "worth-checking";
+  const incident =
+    typeof row.incident === "number" && Number.isInteger(row.incident) && row.incident >= 0 && row.incident <= 20
+      ? row.incident
+      : 0;
+  const category = (AI_CATEGORIES as readonly unknown[]).includes(row.category)
+    ? (row.category as AiCategory)
+    : "vague";
+  const source: AiSource =
+    row.source === "PO-0102" || row.source === "e-filing tutorial" ? row.source : "clarity";
+  return { issue, why, questionToAskYourself, severity, incident, category, source };
 }
 
 function parseOk(body: JsonRecord): ClarityOk | null {

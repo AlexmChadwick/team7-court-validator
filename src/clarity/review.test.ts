@@ -78,14 +78,66 @@ describe("clarity review client", () => {
           issue: "The dates are vague",
           why: "A reader can't tell when each event happened.",
           questionToAskYourself: "About what date did each visit happen?",
+          severity: "worth-checking",
+          incident: 0,
+          category: "vague",
+          source: "clarity",
         },
         {
           issue: "Drop this <b>tag</b>",
           why: "A place is missing.",
           questionToAskYourself: "Where did this happen?",
+          severity: "worth-checking",
+          incident: 0,
+          category: "vague",
+          source: "clarity",
         },
       ],
       disclaimer: DISCLAIMER,
+    });
+  });
+
+  it("reads structured findings and normalizes unknown values", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(200, {
+        status: "ok",
+        model: "m",
+        suggestions: [
+          {
+            severity: "likely-issue",
+            incident: 2,
+            category: "witness",
+            issue: "Nobody listed as present",
+            why: "Incident 2 lists no one.",
+            question_to_ask_yourself: "Who, if anyone, was there?",
+            source: "e-filing tutorial",
+          },
+          {
+            severity: "likely-denial",
+            incident: -1,
+            category: "legal",
+            issue: "Odd values",
+            why: "Values are outside the schema.",
+            question_to_ask_yourself: "What happened?",
+            source: "statute",
+          },
+        ],
+        disclaimer: DISCLAIMER,
+      }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    if (result.status !== "ok") throw new Error("expected ok");
+    expect(result.suggestions[0]).toMatchObject({
+      severity: "likely-issue",
+      incident: 2,
+      category: "witness",
+      source: "e-filing tutorial",
+    });
+    expect(result.suggestions[1]).toMatchObject({
+      severity: "worth-checking",
+      incident: 0,
+      category: "vague",
+      source: "clarity",
     });
   });
 
@@ -258,6 +310,10 @@ describe("clarity review client", () => {
           issue: "Who saw it is unclear",
           why: "The description does not name a witness.",
           questionToAskYourself: "Who was there?",
+          severity: "worth-checking",
+          incident: 0,
+          category: "vague",
+          source: "clarity",
         },
       ]);
     }

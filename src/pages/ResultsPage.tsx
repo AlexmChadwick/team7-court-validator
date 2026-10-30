@@ -15,6 +15,7 @@ import {
   requestClarityReview,
   type ClaritySuggestion,
 } from "../clarity/review";
+import { AI_SOURCE_LINKS, aiReviewText, mergeAiFindings } from "../clarity/findings";
 import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 
@@ -45,7 +46,7 @@ function CitationList({ citations }: { citations: Citation[] }) {
 function CitationItem({ citation }: { citation: Citation }) {
   return (
     <div>
-      <cite className="block font-semibold not-italic">
+      <cite className="block font-semibold not-italic [overflow-wrap:anywhere]">
         {citation.document}, {citation.location}
       </cite>
       <SourceQuote className="mt-1 block leading-relaxed text-[#3d4551]" quote={citation.quote} />
@@ -98,6 +99,13 @@ export function ResultsPage() {
   const likely = flags.filter((flag) => flag.severity === "likely-denial").length;
   const check = flags.filter((flag) => flag.severity === "worth-checking").length;
   const info = flags.filter((flag) => flag.severity === "info").length;
+  const ai = useMemo(
+    () =>
+      clarity.status === "ready"
+        ? mergeAiFindings(flags, clarity.suggestions, petition)
+        : { shown: [], duplicates: 0 },
+    [clarity, flags, petition],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -155,7 +163,9 @@ export function ResultsPage() {
           });
           return;
         }
-        const clarityReview = await requestClarityReview(safeNarrative, { cache: true });
+        const clarityReview = await requestClarityReview(aiReviewText(petition, safeNarrative), {
+          cache: true,
+        });
         if (cancelled) return;
         setClarity(
           clarityReview.status === "ok"
@@ -324,13 +334,53 @@ export function ResultsPage() {
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed">{flag.indianaRule}</p>
                 <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
-                  What you can add
+                  What the instructions ask for
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed">{shownFlag(flag, "whatYouCanAdd")}</p>
+                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
+                  A question to ask yourself
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed">{flag.question}</p>
                 <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
                   Source
                 </h3>
                 <CitationList citations={flag.citations} />
+              </li>
+            );
+          })}
+          {ai.shown.map((finding, index) => {
+            const source = AI_SOURCE_LINKS[finding.source];
+            return (
+              <li
+                key={`ai-${finding.incident}-${finding.category}-${index}`}
+                className={cn(
+                  "flag-card border border-dashed border-ink/30 border-l-4 border-l-navy bg-white p-4",
+                  filter !== "all" && filter !== "worth-checking" && "screen-filter-hidden",
+                )}
+              >
+                <p className="text-xs font-bold uppercase tracking-wide text-navy">
+                  AI suggestion · {finding.severity === "likely-issue" ? "Missing detail" : "Worth checking"} ·{" "}
+                  {finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"}
+                </p>
+                <h2 className="mt-1 text-xl font-semibold text-navy">{finding.issue}</h2>
+                <p className="mt-2 leading-relaxed">{finding.why}</p>
+                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
+                  A question to ask yourself
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed">{finding.questionToAskYourself}</p>
+                <p className="mt-3 text-sm text-[#3d4551]">
+                  {source ? (
+                    <>
+                      Based on:{" "}
+                      <a className="underline" href={source.url} target="_blank" rel="noreferrer">
+                        {source.label}
+                      </a>
+                      .{" "}
+                    </>
+                  ) : null}
+                  An AI wrote this from the redacted text. It can be wrong, and it is not legal advice.
+                  Only answer with what is true.
+                </p>
               </li>
             );
           })}
@@ -339,40 +389,35 @@ export function ResultsPage() {
         <section
           className="border border-ink/15 bg-white p-4 lg:sticky lg:top-4"
           aria-labelledby="clarity-heading"
-          aria-label="Clarity review"
+          aria-label="AI review"
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
-            Clarity review
+            AI review
           </h2>
-          <p className="mt-2 text-sm font-semibold">AI suggestions about clarity, not legal advice</p>
+          <p className="mt-2 text-sm font-semibold">AI suggestions, not legal advice</p>
           <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">
-            A redacted copy of what you wrote is sent to an AI reviewer for clarity suggestions. It
-            is not legal advice.
+            A redacted copy of what you wrote and the boxes you checked is sent to an AI reviewer. It
+            looks for missing when, where, what, and who was there, unclear wording, and boxes that
+            do not match the story. It is not legal advice.
           </p>
           {clarity.status === "loading" ? (
             <p className="mt-3 text-sm" role="status" aria-live="polite">
-              Checking the redacted narrative for clarity. This can take up to 90 seconds.
+              Checking the redacted text. This can take up to 90 seconds.
             </p>
           ) : null}
           {clarity.status === "unavailable" ? (
             <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
           ) : null}
           {clarity.status === "skipped" ? <p className="mt-3 text-sm">{clarity.message}</p> : null}
-          {clarity.status === "ready" && clarity.suggestions.length === 0 ? (
-            <p className="mt-3 text-sm">No clarity issues were found.</p>
-          ) : null}
-          {clarity.status === "ready" && clarity.suggestions.length > 0 ? (
-            <ul className="mt-3 grid gap-3">
-              {clarity.suggestions.map((suggestion, index) => (
-                <li key={`${suggestion.issue}-${index}`} className="border-t border-ink/10 pt-3">
-                  <h3 className="text-sm font-semibold">{suggestion.issue}</h3>
-                  <p className="mt-1 text-sm leading-relaxed">{suggestion.why}</p>
-                  <p className="mt-1 text-sm leading-relaxed">
-                    A question to ask yourself: {suggestion.questionToAskYourself}
-                  </p>
-                </li>
-              ))}
-            </ul>
+          {clarity.status === "ready" ? (
+            <p className="mt-3 text-sm" role="status">
+              {ai.shown.length === 0
+                ? "No AI suggestions beyond the rule checks."
+                : `${ai.shown.length} AI ${ai.shown.length === 1 ? "suggestion is" : "suggestions are"} listed with the checklist, labeled AI suggestion.`}
+              {ai.duplicates > 0
+                ? ` ${ai.duplicates} ${ai.duplicates === 1 ? "repeat was" : "repeats were"} left out because a rule check already covers ${ai.duplicates === 1 ? "it" : "them"}.`
+                : ""}
+            </p>
           ) : null}
           {clarity.status === "ready" ? (
             <p className="mt-3 text-sm leading-relaxed text-[#3d4551]">{clarity.disclaimer}</p>
