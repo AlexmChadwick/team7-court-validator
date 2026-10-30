@@ -61,6 +61,58 @@ function linesFromItems(items: PositionedText[]): string[] {
   );
 }
 
+interface AnnotationLike {
+  subtype?: string;
+  rect?: number[];
+  contentsObj?: { str?: string };
+  contents?: string;
+  textContent?: string[];
+  fieldType?: string;
+  fieldValue?: unknown;
+  checkBox?: boolean;
+  radioButton?: boolean;
+  exportValue?: string;
+  buttonValue?: string;
+}
+
+/**
+ * Text typed onto a flat PDF in Acrobat (Fill & Sign, Add Text, or a form field
+ * Acrobat added) lives in annotations, not in the page text. Each one is placed
+ * at its rectangle so it lines up with the form line it was typed on.
+ */
+export function annotationText(annotations: readonly AnnotationLike[]): PositionedText[] {
+  const out: PositionedText[] = [];
+  for (const annotation of annotations) {
+    const rect = annotation.rect;
+    if (!rect || rect.length < 4) continue;
+    const [x1 = 0, y1 = 0, , y2 = 0] = rect;
+    let text = "";
+    if (annotation.subtype === "FreeText") {
+      text =
+        (annotation.textContent?.join("\n") ?? "") ||
+        annotation.contentsObj?.str ||
+        annotation.contents ||
+        "";
+    } else if (annotation.subtype === "Widget" && annotation.fieldType === "Tx") {
+      text = typeof annotation.fieldValue === "string" ? annotation.fieldValue : "";
+    } else if (annotation.subtype === "Widget" && annotation.fieldType === "Btn" && (annotation.checkBox || annotation.radioButton)) {
+      const value = annotation.fieldValue;
+      const on = annotation.radioButton
+        ? value !== undefined && value !== null && value === annotation.buttonValue
+        : value !== undefined && value !== null && value !== "Off" && value !== false && value !== "";
+      text = on ? "X" : "";
+    }
+    const parts = text.split(/\r?\n/).filter((part) => part.trim().length > 0);
+    if (parts.length === 0) continue;
+    const step = Math.max(8, (y2 - y1) / parts.length);
+    parts.forEach((part, index) => {
+      const y = parts.length === 1 ? y1 + Math.min(3, (y2 - y1) / 4) : y2 - step * (index + 1) + 2;
+      out.push({ str: part, transform: [1, 0, 0, 1, x1, y] });
+    });
+  }
+  return out;
+}
+
 async function readAcroForm(data: Uint8Array): Promise<FieldRecord> {
   const values: Record<string, string> = {};
   const present = new Set<string>();
@@ -161,6 +213,12 @@ export async function readPdf(data: Uint8Array): Promise<PdfRead> {
     for (const item of content.items) {
       if (!("str" in item)) continue;
       pageItems.push({ str: item.str, transform: item.transform });
+    }
+    try {
+      const annotations = (await page.getAnnotations()) as AnnotationLike[];
+      pageItems.push(...annotationText(annotations));
+    } catch {
+      // A page with unreadable annotations still has its printed text.
     }
     lines.push(...linesFromItems(pageItems));
     lines.push(`--- page ${pageNumber} ---`);

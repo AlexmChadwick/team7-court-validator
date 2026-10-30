@@ -39,7 +39,12 @@ describe("built-in samples on the official PO-0100", () => {
     expect(result.report.warnings.join(" ")).toMatch(/text of the form/i);
     expect(ids(result.petition)).not.toContain("form-not-recognized");
     expect(ids(result.petition)).not.toContain("field-not-read");
-    expect(ids(result.petition)).toEqual(ids(petition));
+    // The sample PDFs are unsigned practice copies, so the upload also reads a blank
+    // signature block. Riley's caption court line is blank on purpose.
+    const uploadOnly = ["sign-and-date", ...(file === "riley.pdf" ? ["court-county"] : [])];
+    expect(ids(result.petition)).toEqual([...ids(petition), ...uploadOnly].sort());
+    expect(result.petition.formDetails?.signDate).toBe("(practice sample, not signed)");
+    expect(result.petition.formDetails?.signName).toBe("");
     expect(result.petition.petitionerName).toBe(petition.petitionerName);
     expect(result.petition.respondentName).toBe(petition.respondentName);
     expect(result.petition.county).toBe(petition.county);
@@ -50,7 +55,7 @@ describe("built-in samples on the official PO-0100", () => {
     expect(result.report.method).toBe("ocr");
     expect(result.report.recognized).toBe(true);
     expect(result.report.warnings.join(" ")).toMatch(/OCR/i);
-    expect(ids(result.petition)).toEqual(ids(danaPetition));
+    expect(ids(result.petition)).toEqual([...ids(danaPetition), "sign-and-date"].sort());
   }, 300000);
 
   it("rejects a corrupt PDF and a random file without throwing", async () => {

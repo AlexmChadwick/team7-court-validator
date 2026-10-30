@@ -2,6 +2,7 @@ import { catalogById, TRUTH_NOTE } from "./catalog";
 import type {
   ActType,
   Flag,
+  ReliefId,
   Ground,
   Incident,
   Petition,
@@ -19,7 +20,10 @@ import {
   hasSecondhandCue,
   incidentCounts,
   normalize,
+  parseIncidentDate,
 } from "./text";
+import { questionFor } from "./questions";
+import { INDIANA_COUNTIES } from "./counties";
 
 const HARM_ACTS: readonly ActType[] = [
   "attempted-harm",
@@ -64,6 +68,7 @@ const SECTION_ORDER = [
   "Relief",
   "County",
   "Knowledge",
+  "Filing",
 ];
 
 function severityRank(severity: Severity): number {
@@ -137,6 +142,7 @@ function makeFlag(
     citations: rule.citations,
     whatYouCanAdd: `${whatYouCanAdd} ${TRUTH_NOTE}`,
     formSection: rule.formSection,
+    question: questionFor(rule.ruleId),
   };
 }
 
@@ -180,6 +186,67 @@ const INCIDENT_READS = [1, 2, 3].flatMap((slot) => [
   `Inc${slot}What`,
 ]);
 
+const RELIEF_READS = [
+  "ReliefNoViolenceMe",
+  "ReliefNoViolenceFamily",
+  "ReliefNoTracking",
+  "ReliefNoContact",
+  "ReliefStayAwayMe",
+  "ReliefStayAwayFamily",
+  "ReliefEvict",
+  "ReliefPossessionHome",
+  "ReliefPossessionVehicle",
+  "ReliefPossessionItems",
+];
+
+const FAMILY_RELIEF: readonly ReliefId[] = ["no-violence-family", "stay-away-family"];
+const CHILD_RELIEF: readonly ReliefId[] = [
+  "parenting-arrangements",
+  "parenting-supervised",
+  "parenting-deny",
+  "child-support",
+];
+
+/** Relief lines whose blank asks for names or a description, in plain words. */
+const RELIEF_DETAIL_LABELS: Partial<Record<ReliefId, string>> = {
+  "no-violence-family": "the names of the family or household members",
+  "stay-away-family": "the places frequented by family or household members",
+  "possession-vehicle": "the vehicle description",
+  "possession-items": "the personal items",
+  "protect-animal": "the animals to protect",
+  "exclusive-animal": "the animals",
+  "other-safety": "the other relief requested",
+  "surrender-weapons": "the firearms or weapons list",
+  "phone-number": "the telephone number and user",
+};
+
+const OLD_INCIDENT_DAYS = 180;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface ReviewOptions {
+  /** Today’s date, for the incident-age checks. Defaults to the current date. */
+  today?: Date;
+}
+
+function startOfDayUtc(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function comparableName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\/s\//g, " ")
+    .replace(/[^a-z\s]/g, " ")
+    .split(/\s+/)
+    .filter((part) => part.length > 1)
+    .sort()
+    .join(" ");
+}
+
+function countyKey(value: string): string {
+  return value.toLowerCase().replace(/\bcounty\b/g, "").replace(/[^a-z]/g, "");
+}
+
 function readNames(petition: Petition): Set<string> | null {
   if (!petition.readFieldNames) return null;
   return new Set(petition.readFieldNames);
@@ -209,7 +276,7 @@ function actNames(acts: readonly ActType[]): string {
     .join("; ");
 }
 
-export function review(petition: Petition): Flag[] {
+export function review(petition: Petition, options: ReviewOptions = {}): Flag[] {
   if (petition.formRecognized === false) {
     return [
       makeFlag(
@@ -240,6 +307,20 @@ export function review(petition: Petition): Flag[] {
         "paragraph1-unchecked",
         "Some acts are checked later on the form, and paragraph 1 is still blank. The court may ask which ground you are using.",
         "Read the four lines in paragraph 1 and check the ones that match the facts.",
+      ),
+    );
+  }
+
+  if (
+    petition.grounds.length > 0 &&
+    petition.acts.length === 0 &&
+    (read === null || ACT_READS.some((name) => read.has(name)))
+  ) {
+    flags.push(
+      makeFlag(
+        "acts-unchecked",
+        "A ground is checked in paragraph 1, and none of the acts in paragraph 7 is checked. The form asks which acts the respondent committed.",
+        "The court’s instructions ask you to check each act in paragraph 7 that matches what happened, and only those.",
       ),
     );
   }
@@ -446,12 +527,15 @@ export function review(petition: Petition): Flag[] {
           incident.id,
         ),
       );
-    } else if (incident.timeOfDay.trim().length === 0) {
+    } else if (
+      incident.timeOfDay.trim().length === 0 &&
+      (read === null || read.has(`Inc${slot}Time`))
+    ) {
       flags.push(
         makeFlag(
           "clock-time",
-          `${label} has a date and no time of day. The court may ask whether it was morning, afternoon, or night.`,
-          "Add a time of day if you remember it, even if it is approximate, such as “about 6 p.m.”",
+          `${label} has a date and no time of day. The official PO-0100 has no separate time line, so the court reads the time, if any, in the description. The court may ask whether it was morning, afternoon, or night.`,
+          "If you remember the time of day, the description is where it goes. If you do not remember, leave it out.",
           incident.id,
         ),
       );
@@ -491,14 +575,16 @@ export function review(petition: Petition): Flag[] {
     }
 
     if (
-      incident.presence === "i-was-there" &&
-      incident.peoplePresent.trim().length === 0
+      incident.peoplePresent.trim().length === 0 &&
+      (read === null || read.has(`Inc${slot}People`))
     ) {
       flags.push(
         makeFlag(
           "witnesses-blank",
-          `${label} says you were there, and the line for people present is blank. The form says to include your own name if you were present.`,
-          "List yourself and anyone else who was there. Practice names are fine on this copy.",
+          incident.presence === "i-was-there"
+            ? `${label} says you were there, and the line for people present is blank. The form says to include your own name if you were present.`
+            : `${label} has a blank line for people present. The court’s instructions ask who was present for each incident, and the e-filing tutorial asks for at least one witness per incident, including yourself if you were there.`,
+          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Practice names are fine on this copy.",
           incident.id,
         ),
       );
@@ -724,7 +810,9 @@ export function review(petition: Petition): Flag[] {
     flags.push(
       makeFlag(
         "public-address-skipped",
-        "The question about a public mailing address is blank. The petition is a public document, and a copy may be sent to the respondent.",
+        read
+          ? "Paragraph 6, the public mailing address, looks blank. The e-filing tutorial says that without an attorney you must enter a public mailing address, and that it will not be kept secret."
+          : "The question about a public mailing address is blank. The petition is a public document, and a copy may be sent to the respondent.",
         "Decide on a mailing address you can live with other people seeing. Put home address, date of birth, and Social Security number on the confidential form, not here.",
       ),
     );
@@ -806,6 +894,169 @@ export function review(petition: Petition): Flag[] {
         "school-notice",
         "You and the respondent go to the same school. The instructions say to list the school and the school corporation so the school can be notified.",
         "Write the school name on paragraph 4 of the real form.",
+      ),
+    );
+  }
+
+  const today = startOfDayUtc(options.today ?? new Date());
+  const datedTimes = incidents
+    .map((incident, index) => ({ index, date: parseIncidentDate(incident.date) }))
+    .filter((item): item is { index: number; date: Date } => item.date !== null);
+  const future = datedTimes.filter((item) => item.date.getTime() > today);
+  if (future.length > 0) {
+    flags.push(
+      makeFlag(
+        "future-date",
+        `${future.map((item) => incidentLabel(item.index)).join(", ")} ${future.length === 1 ? "has a date" : "have dates"} after today. The court may ask whether the date is a typo.`,
+        "The court’s instructions ask for the date each incident happened. Check that each date is written the way you meant it.",
+      ),
+    );
+  }
+  const past = datedTimes.filter((item) => item.date.getTime() <= today);
+  if (past.length > 0 && past.length === datedTimes.length) {
+    const newest = Math.max(...past.map((item) => item.date.getTime()));
+    const days = Math.floor((today - newest) / DAY_MS);
+    if (days > OLD_INCIDENT_DAYS) {
+      flags.push(
+        makeFlag(
+          "old-incidents",
+          `The most recent dated incident is about ${Math.round(days / 30)} months old. The instructions say an ex parte order is granted only in exceptional circumstances. The court may ask how the most recent incident relates to your safety now. This tool uses its own 180-day threshold; the sources do not set a cutoff.`,
+          "The court’s instructions ask for each incident, with its date. If something more recent happened, it belongs in paragraph 8 like the others. If nothing more recent happened, do not add anything.",
+        ),
+      );
+    }
+  }
+
+  if (petition.relief.length === 0 && (read === null || RELIEF_READS.some((name) => read.has(name)))) {
+    flags.push(
+      makeFlag(
+        "relief-none",
+        "Nothing is checked in paragraph 9. Paragraph 9 is where the petition asks the court for specific orders, such as no contact or staying away.",
+        "The court’s instructions ask you to check each order you want the court to consider.",
+      ),
+    );
+  }
+
+  const details = petition.formDetails;
+  const reliefDetails = details?.reliefDetails ?? {};
+  const blankDetails = petition.relief.filter((id) => {
+    const label = RELIEF_DETAIL_LABELS[id];
+    const text = reliefDetails[id];
+    return label !== undefined && text !== undefined && text.trim().length === 0;
+  });
+  if (blankDetails.length > 0) {
+    flags.push(
+      makeFlag(
+        "relief-detail-blank",
+        `These relief lines are checked, and the blank under them looks empty: ${blankDetails.map((id) => RELIEF_DETAIL_LABELS[id]).join("; ")}. The court may ask what the order should cover.`,
+        "The form asks for those details on the lines under each checked request. If a line was checked by mistake, it can be unchecked.",
+      ),
+    );
+  }
+
+  const familyRelief = petition.relief.some((id) => FAMILY_RELIEF.includes(id));
+  const countText = petition.protectedPeopleCount.trim();
+  const otherPeople = countText === "" ? null : Number(countText);
+  const namesText = reliefDetails["no-violence-family"];
+  const namesWritten = namesText !== undefined && namesText.trim().length > 0;
+  if (familyRelief && otherPeople === 0 && !namesWritten) {
+    flags.push(
+      makeFlag(
+        "household-members",
+        "A family or household relief line is checked, and no other protected person is counted. The instructions say that if no other family or household member is named in paragraph 9, you are the only person protected.",
+        "The court’s instructions ask for the names of each family or household member you want protected, in paragraph 9 and on the Confidential Form.",
+      ),
+    );
+  } else if (
+    otherPeople !== null &&
+    Number.isFinite(otherPeople) &&
+    otherPeople > 0 &&
+    !familyRelief &&
+    (read === null || read.has("ReliefNoViolenceFamily"))
+  ) {
+    flags.push(
+      makeFlag(
+        "household-members",
+        `You counted ${otherPeople} other ${otherPeople === 1 ? "person" : "people"} to protect, and neither family or household relief line in paragraph 9 is checked. The instructions say people not named in paragraph 9 are not protected by the order.`,
+        "The court’s instructions ask you to name the family or household members you want protected in paragraph 9 and on the Confidential Form.",
+      ),
+    );
+  }
+
+  const childRelief = petition.relief.filter((id) => CHILD_RELIEF.includes(id));
+  if (childRelief.length > 0 && petition.relationship === "not-family") {
+    flags.push(
+      makeFlag(
+        "relief-children-mismatch",
+        "Parenting time or child support is checked, and the respondent is marked as not a family or household member. Those lines on the form refer to “our minor child(ren).” The court may ask how they fit together.",
+        "Check that the relationship line in paragraph 2 and the child-related requests in paragraph 9 both say what you meant.",
+      ),
+    );
+  }
+
+  if (details) {
+    const dateText = details.signDate;
+    const nameText = details.signName;
+    const missingParts: string[] = [];
+    if (dateText !== undefined && !/\d/.test(dateText)) missingParts.push("the date");
+    if (nameText !== undefined && nameText.trim().length === 0) missingParts.push("your typed or printed name");
+    if (missingParts.length > 0) {
+      flags.push(
+        makeFlag(
+          "sign-and-date",
+          `The signature block is missing ${missingParts.join(" and ")}. The instructions say to sign and date the petition. This tool cannot read a handwritten signature, so it checks only the typed lines.`,
+          "The court’s instructions ask you to sign and date the petition. On e-filing, a signature is “/s/” followed by your typed name.",
+        ),
+      );
+    }
+    if (
+      nameText !== undefined &&
+      nameText.trim().length > 0 &&
+      petition.petitionerName.trim().length > 0 &&
+      comparableName(nameText) !== comparableName(petition.petitionerName)
+    ) {
+      flags.push(
+        makeFlag(
+          "name-mismatch",
+          "The printed name in the signature block is not written the same way as the petitioner name at the top of the form. The court may ask whether they are the same person.",
+          "The court’s instructions ask for your name at the top. Check that both places show your name the same way.",
+        ),
+      );
+    }
+
+    const court = details.courtName;
+    if (court !== undefined) {
+      const county = petition.county.trim();
+      const problems: string[] = [];
+      if (court.trim().length === 0) problems.push("the court name is blank");
+      if (county && !INDIANA_COUNTIES.some((name) => countyKey(name) === countyKey(county))) {
+        problems.push(`“${county}” is not one of Indiana’s 92 counties`);
+      } else if (county && court.trim()) {
+        const courtCounty = INDIANA_COUNTIES.find((name) =>
+          new RegExp(`\\b${name.replace(/\s+/g, "\\s+")}\\b`, "i").test(court),
+        );
+        if (courtCounty && countyKey(courtCounty) !== countyKey(county)) {
+          problems.push(`the court says ${courtCounty} and the county line says ${county}`);
+        }
+      }
+      if (problems.length > 0) {
+        flags.push(
+          makeFlag(
+            "court-county",
+            `At the top of the form, ${problems.join(", and ")}. The instructions say to fill in the county where the case will be filed and the court name.`,
+            "The court’s instructions ask for the county and the court name at the top of the petition. The clerk can tell you the court name for that county.",
+          ),
+        );
+      }
+    }
+  }
+
+  if (incidents.length > 0 || petition.grounds.length > 0) {
+    flags.push(
+      makeFlag(
+        "confidential-form",
+        "The instructions say the Confidential Form (PO-0104) is filed with the petition, and the Notice of Exclusion is filed with the Confidential Form. The respondent’s date of birth or Social Security number and a current address, if you know them, go on the Confidential Form. The instructions say they help with service and with the national registry.",
+        "The court’s instructions ask for those forms at the time of filing. Paragraph 6 of the petition is public, so it takes a mailing address you are comfortable sharing.",
       ),
     );
   }

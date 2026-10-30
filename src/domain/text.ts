@@ -72,8 +72,52 @@ const FEAR =
 const NON_DATE =
   /\b(?:several occasions|many times|multiple times|at least [a-z0-9]+ times|\d+ times|months before|weeks before|years before|before i filed|ongoing|over time|various dates|different dates|repeatedly|every day|all the time|for months|for years)\b/i;
 
-const PROTECTED_ACTIVITY =
-  /\b(?:lawsuits?|sued|suing|court filings?|filed (?:a |the )?(?:lawsuit|case|petition|for divorce|divorce)|police reports?|reported (?:him|her|them|it) to (?:the )?police|called (?:the )?police|(?:the )?police were called|went to the police|property disputes?|boundary disputes?|filmed in public|filming in public|recording in public|child support|custody|went to court|filed in court)\b/i;
+/**
+ * Protected activity is about what the Respondent did: suing, filing a case,
+ * reporting to the police, filming in public, or a property dispute.
+ * The Petitioner calling the police or filing their own case is not the
+ * Respondent's protected activity, so first-person clauses are skipped.
+ */
+const PROTECTED_NEUTRAL =
+  /\b(?:property disputes?|boundary disputes?|filmed in public|filming in public|recording in public)\b/i;
+
+const PROTECTED_LEGAL =
+  /\b(?:lawsuits?|sued|sues|suing|court filings?|filed (?:a |the )?(?:lawsuit|case|petition|motion|complaint|for divorce|divorce|for custody|for child support)|(?:child support|custody) (?:case|filing|petition|hearing|motion)s?|took me to court|went to court|filed in court|asked (?:the|a) (?:court|judge) for)\b/i;
+
+const PROTECTED_POLICE =
+  /\b(?:called (?:the )?(?:police|cops|911)|police reports?|reported (?:me|us|it) to (?:the )?police|went to the police|made a (?:police )?report|filed a (?:police )?report)\b/i;
+
+const SUBJECT =
+  /\b(i|we|he|she|they|respondent|his (?:lawyer|attorney)|her (?:lawyer|attorney)|their (?:lawyer|attorney))\b/gi;
+
+const AGAINST_ME = /\b(?:on me|against me|about me|reported me|sued me|took me)\b/i;
+
+function nearestSubject(before: string): "first" | "third" | "none" {
+  let last = "";
+  for (const match of before.matchAll(SUBJECT)) last = (match[1] ?? "").toLowerCase();
+  if (!last) return "none";
+  return last === "i" || last === "we" ? "first" : "third";
+}
+
+function sentences(text: string): string[] {
+  return text
+    .split(/(?<=[.;!?])\s+|\n+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+function protectedInSentence(sentence: string): boolean {
+  if (PROTECTED_NEUTRAL.test(sentence)) return true;
+  const legal = PROTECTED_LEGAL.exec(sentence);
+  if (legal && nearestSubject(sentence.slice(0, legal.index)) !== "first") return true;
+  const police = PROTECTED_POLICE.exec(sentence);
+  if (police) {
+    const subject = nearestSubject(sentence.slice(0, police.index));
+    if (subject === "third") return true;
+    if (subject === "none" && AGAINST_ME.test(sentence)) return true;
+  }
+  return false;
+}
 
 const ACT_CUES: Record<ActType, RegExp> = {
   "attempted-harm":
@@ -169,7 +213,7 @@ export function describesAct(act: ActType, description: string): boolean {
 }
 
 export function hasProtectedActivity(text: string): boolean {
-  return PROTECTED_ACTIVITY.test(text);
+  return sentences(text).some(protectedInSentence);
 }
 
 export function incidentCounts(incident: Incident): boolean {
@@ -178,4 +222,34 @@ export function incidentCounts(incident: Incident): boolean {
     classifyDate(incident.date) !== "missing" ||
     classifyPlace(incident.place) !== "missing"
   );
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * Reads a specific calendar date such as "September 12, 2026", "9/12/2026",
+ * or "2026-09-12". Returns null for partial or relative dates.
+ */
+export function parseIncidentDate(raw: string): Date | null {
+  const s = normalize(raw);
+  if (!s) return null;
+  const iso = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/.exec(s);
+  if (iso) return safeDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const slash = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{2}|\d{4})\b/.exec(s);
+  if (slash) {
+    const year = Number(slash[3]);
+    return safeDate(year < 100 ? 2000 + year : year, Number(slash[1]), Number(slash[2]));
+  }
+  const named = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/.exec(s);
+  if (named) return safeDate(Number(named[3]), MONTHS.indexOf(named[1] ?? "") + 1, Number(named[2]));
+  const dayFirst = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b/.exec(s);
+  if (dayFirst) return safeDate(Number(dayFirst[3]), MONTHS.indexOf(dayFirst[2] ?? "") + 1, Number(dayFirst[1]));
+  return null;
+}
+
+function safeDate(year: number, month: number, day: number): Date | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > 2200) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1) return null;
+  return date;
 }

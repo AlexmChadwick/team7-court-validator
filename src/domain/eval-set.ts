@@ -7,6 +7,9 @@ import {
   rileyPetition,
 } from "./samples";
 
+/** Fixed "today" for the evaluation set, so date rules do not drift with the calendar. */
+export const EVAL_TODAY = new Date(2026, 5, 1, 12);
+
 export interface EvalCase {
   id: string;
   note: string;
@@ -52,13 +55,14 @@ export const EVAL_CASES: EvalCase[] = [
       "correct-legal-name",
       "public-address-skipped",
       "age-missing",
+      "relief-none",
     ],
   },
   {
     id: "dana",
     note: "One stalking incident is flagged",
     petition: structuredClone(danaPetition),
-    exact: ["stalking-under-two", "ex-parte-not-automatic"],
+    exact: ["stalking-under-two", "ex-parte-not-automatic", "confidential-form"],
   },
   {
     id: "riley",
@@ -72,6 +76,7 @@ export const EVAL_CASES: EvalCase[] = [
       "secondhand-no-affidavit",
       "venue-not-met",
       "ex-parte-not-automatic",
+      "confidential-form",
     ],
   },
   {
@@ -86,19 +91,20 @@ export const EVAL_CASES: EvalCase[] = [
       "secondhand-no-affidavit",
       "venue-not-met",
       "ex-parte-not-automatic",
+      "confidential-form",
     ],
   },
   {
     id: "casey",
     note: "Harassment-only petition does not get an ex parte order",
     petition: structuredClone(caseyPetition),
-    exact: ["harassment-no-ex-parte", "facts-dictate", "hearing-only-relief"],
+    exact: ["harassment-no-ex-parte", "facts-dictate", "hearing-only-relief", "confidential-form"],
   },
   {
     id: "morgan",
     note: "A fuller petition has no listed denial flag",
     petition: structuredClone(morganPetition),
-    exact: ["ex-parte-not-automatic"],
+    exact: ["ex-parte-not-automatic", "confidential-form"],
     excludes: ["stalking-under-two", "missing-family-relationship", "vague-acts", "venue-not-met"],
   },
   {
@@ -499,5 +505,148 @@ export const EVAL_CASES: EvalCase[] = [
       readFieldNames: ["PetitionerName", "RespondentName", "RespondentAge", "County"],
     },
     exact: ["field-not-read"],
+  },
+  {
+    id: "old-incidents",
+    note: "Every dated incident is more than six months before the review date",
+    petition: mapIncidents(morganPetition, (incident, index) => ({
+      ...incident,
+      date: index === 0 ? "March 2, 2025" : "March 18, 2025",
+    })),
+    includes: ["old-incidents"],
+    excludes: ["future-date"],
+  },
+  {
+    id: "recent-and-old-incidents",
+    note: "One recent incident keeps the older one from reading as stale",
+    petition: mapIncidents(morganPetition, (incident, index) => ({
+      ...incident,
+      date: index === 0 ? "March 2, 2025" : "May 20, 2026",
+    })),
+    excludes: ["old-incidents", "future-date"],
+  },
+  {
+    id: "future-date",
+    note: "An incident date after the review date",
+    petition: mapIncidents(morganPetition, (incident, index) => ({
+      ...incident,
+      date: index === 0 ? "April 2, 2026" : "12/01/2026",
+    })),
+    includes: ["future-date"],
+    excludes: ["old-incidents"],
+  },
+  {
+    id: "relief-none",
+    note: "Nothing checked in paragraph 9",
+    petition: withChanges(morganPetition, { relief: [] }),
+    includes: ["relief-none"],
+  },
+  {
+    id: "relief-detail-blank",
+    note: "A checked vehicle line with an empty description on an upload",
+    petition: withChanges(morganPetition, {
+      relief: [...morganPetition.relief, "possession-vehicle"],
+      formDetails: { reliefDetails: { "possession-vehicle": "" } },
+    }),
+    includes: ["relief-detail-blank"],
+  },
+  {
+    id: "relief-detail-filled",
+    note: "A described vehicle, and a blank residence line, are not flagged",
+    petition: withChanges(morganPetition, {
+      relief: [...morganPetition.relief, "possession-vehicle"],
+      formDetails: { reliefDetails: { "possession-vehicle": "2015 blue sedan" } },
+    }),
+    excludes: ["relief-detail-blank"],
+  },
+  {
+    id: "household-members-unnamed",
+    note: "Family relief checked with nobody else counted or named",
+    petition: withChanges(morganPetition, {
+      relief: [...morganPetition.relief, "no-violence-family"],
+      protectedPeopleCount: "0",
+    }),
+    includes: ["household-members"],
+  },
+  {
+    id: "household-members-named",
+    note: "Family relief checked and the names are written under it",
+    petition: withChanges(morganPetition, {
+      relief: [...morganPetition.relief, "no-violence-family"],
+      protectedPeopleCount: "0",
+      formDetails: { reliefDetails: { "no-violence-family": "A. E., age 7" } },
+    }),
+    excludes: ["household-members", "relief-detail-blank"],
+  },
+  {
+    id: "household-members-counted",
+    note: "Other protected people counted with no family relief line checked",
+    petition: withChanges(morganPetition, { protectedPeopleCount: "2" }),
+    includes: ["household-members"],
+  },
+  {
+    id: "relief-children-mismatch",
+    note: "Child support requested while the respondent is marked not family",
+    petition: withChanges(morganPetition, {
+      relationship: "not-family",
+      relief: [...morganPetition.relief, "child-support"],
+    }),
+    includes: ["relief-children-mismatch"],
+  },
+  {
+    id: "relief-children-family",
+    note: "Child support requested by a spouse is not a mismatch",
+    petition: withChanges(morganPetition, { relief: [...morganPetition.relief, "child-support"] }),
+    excludes: ["relief-children-mismatch"],
+  },
+  {
+    id: "unsigned-upload",
+    note: "An upload with the signature date and printed name blank",
+    petition: withChanges(morganPetition, {
+      formDetails: { signDate: "", signName: "", courtName: "Monroe Circuit" },
+    }),
+    includes: ["sign-and-date"],
+    excludes: ["name-mismatch", "court-county"],
+  },
+  {
+    id: "signed-upload",
+    note: "A dated, printed signature block that matches the caption name",
+    petition: withChanges(morganPetition, {
+      formDetails: { signDate: "10/30/2026", signName: "/s/ Morgan Ellis", courtName: "Monroe Circuit" },
+    }),
+    exact: ["ex-parte-not-automatic", "confidential-form"],
+  },
+  {
+    id: "name-mismatch",
+    note: "The printed name does not match the petitioner name",
+    petition: withChanges(morganPetition, {
+      formDetails: { signDate: "10/30/2026", signName: "Jordan Ellis" },
+    }),
+    includes: ["name-mismatch"],
+    excludes: ["sign-and-date"],
+  },
+  {
+    id: "court-blank",
+    note: "The caption court line is blank on an upload",
+    petition: withChanges(morganPetition, { formDetails: { courtName: "" } }),
+    includes: ["court-county"],
+  },
+  {
+    id: "court-other-county",
+    note: "The caption court names a different county than the county line",
+    petition: withChanges(morganPetition, { formDetails: { courtName: "Lake Superior" } }),
+    includes: ["court-county"],
+  },
+  {
+    id: "county-not-indiana",
+    note: "A county line that is not an Indiana county",
+    petition: withChanges(morganPetition, { county: "Cook", formDetails: { courtName: "Cook Circuit" } }),
+    includes: ["court-county"],
+  },
+  {
+    id: "no-confidential-reminder-when-empty",
+    note: "No reminder before anything is filled in",
+    petition: { ...emptyPetition(), relief: ["no-contact"] },
+    excludes: ["confidential-form"],
   },
 ];

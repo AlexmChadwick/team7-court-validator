@@ -8,6 +8,10 @@ export const PO0104 =
   "PO-0104, Confidential Form (Office of Court Services, rev. 7/19)";
 export const DESK =
   "Indiana Protection Order Deskbook (Indiana Office of Court Services)";
+export const TUTORIAL =
+  "How to Use the Protection Order E-Filing Service Provider (tutorial linked from https://www.in.gov/courts/help/efiling/protection-orders/)";
+export const TRANSCRIPT =
+  "Oct 9, 2026 InnovateUS session with Allen County Magistrates Taylor Beaty and Brian Cook (session transcript)";
 export const IC926 =
   "Indiana Code § 34-26-5-9 (Indiana Civil Protection Order Act)";
 
@@ -455,5 +459,118 @@ export const C = {
     location: "p. 4",
     quote:
       "The following requested relief may be granted immediately by the Judge without a hearing. However, if the petition is based on harassment alone, the relief may be granted ONLY after notice to the Respondent and after a hearing to be held within thirty (30) days.",
+  },
+  tutorialIncident: {
+    document: TUTORIAL,
+    location: "Incidents step",
+    quote:
+      "List each incident separately, and include what happened, when and where it happened, how it happened and who saw it. You must list at least one witness for each incident. A witness is anyone that is present during the time of the incident. You must include yourself if you were present.",
+  },
+  tutorialHousehold: {
+    document: TUTORIAL,
+    location: "Household members step",
+    quote:
+      "Provide the names and information for all the members of your household. This information is used for the protection of those household members and may be used by law enforcement in the event they need to respond to your home.",
+  },
+  tutorialRequired: {
+    document: TUTORIAL,
+    location: "Household members step",
+    quote: "Any field with a \" * \" is required. Provide as much information as possible.",
+  },
+  tutorialRespondent: {
+    document: TUTORIAL,
+    location: "Respondent step",
+    quote:
+      "You MUST have the Respondent's real name. In order to help police enforce the protection order it is helpful to have the Respondent's date of birth, social security number, and current address.",
+  },
+  tutorialReliefFields: {
+    document: TUTORIAL,
+    location: "Relief step",
+    quote:
+      "Select each immediate relief you would like the court to grant. Again, depending on the relief requested, you may be asked to complete additional fields.",
+  },
+  tutorialPublicAddress: {
+    document: TUTORIAL,
+    location: "Public mailing address step",
+    quote:
+      "If you are proceeding without an attorney, you must enter a public mailing address. This address will not be kept secret.",
+  },
+  tutorialSignature: {
+    document: TUTORIAL,
+    location: "Signature step",
+    quote:
+      "An electronic signature is designated by the symbol “/s/” followed by your typed name. This type of signature is allowed when e-filing for a protective order.",
+  },
+  serviceInfo: {
+    document: PO0102,
+    location: "p. 1",
+    quote:
+      "In order to assist law enforcement in enforcing the Order for Protection you should have the Respondent’s date of birth and/or Social Security number and current address. The Respondent’s current address may also be necessary for the Court to grant certain forms of other relief.",
+  },
+  registryNeedsDob: {
+    document: PO0102,
+    location: "p. 1",
+    quote:
+      "Unless the Petitioner provides the Respondent’s date of birth or social security number, the protection order cannot be entered into the national Protection Order Registry.",
+  },
+  serviceAddress: {
+    document: PO0102,
+    location: "p. 8, item 3",
+    quote:
+      "A correct, current address is helpful so that the Respondent can be served with copies of the court’s orders and other papers. If the Respondent is not served with those copies, they may not be held responsible for violating the order.",
+  },
+  confidentialWithPetition: {
+    document: PO0102,
+    location: "p. 5, item 2",
+    quote: "This form must be submitted with the Petition at the time the case is filed.",
+  },
+  noticeOfExclusion: {
+    document: PO0102,
+    location: "p. 5, item 3",
+    quote:
+      "Notice of Exclusion Form. This Notice informs anyone reviewing the Court file that the Confidential Form, a document excluded from public access under Indiana law, has been filed with the Court. This form must be submitted with the Confidential Form at the time the case is filed.",
+  },
+  countyAndCourt: {
+    document: PO0102,
+    location: "p. 8, item 5a",
+    quote: "Fill in the name of the county where the case will be filed and the court name.",
+  },
+  bothNames: {
+    document: PO0102,
+    location: "p. 8, item 5b",
+    quote: "Fill in your name and the Respondent’s full name.",
+  },
+  signAndDate: {
+    document: PO0102,
+    location: "p. 9, item 5h",
+    quote: "Remember to sign and date the Petition.",
+  },
+  signatureBlock: {
+    document: PO0100,
+    location: "p. 8",
+    quote: "DATE: ____ PETITIONER (Signature) ____ PETITIONER (Type or print name)",
+  },
+  familyNamesBlank: {
+    document: PO0100,
+    location: "p. 4, paragraph 9",
+    quote:
+      "Prohibit the Respondent from committing, or threatening to commit, acts of domestic or family violence, stalking, or sex offenses against my family or household members, whose names are:",
+  },
+  childrenRelief: {
+    document: PO0100,
+    location: "p. 6, paragraph 9",
+    quote: "Specify the arrangements for parenting time with our minor child(ren)",
+  },
+  judgesSeeGaps: {
+    document: TRANSCRIPT,
+    location: "14:03:31 (Magistrate Taylor Beaty)",
+    quote:
+      "E-filing, we still would probably across the board deny the vast majority of protective orders because of deficiencies in the actual information provided.",
+  },
+  judgeOneIncident: {
+    document: TRANSCRIPT,
+    location: "14:04:41 to 14:04:53 (Magistrate Brian Cook)",
+    quote:
+      "we have to go under our stalking clause, and stalking is a repeated course of conduct, so two or more incidents. They only listed the one. It's denied.",
   },
 } as const satisfies Record<string, Citation>;

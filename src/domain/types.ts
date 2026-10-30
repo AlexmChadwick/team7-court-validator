@@ -105,6 +105,25 @@ export interface Petition {
   readFieldNames?: string[];
   /** False when an upload did not look like PO-0100. Absent for the guided check. */
   formRecognized?: boolean;
+  /**
+   * Extra lines read from an uploaded PO-0100. A key is present only when that
+   * part of the form was found; an empty string means it was found blank.
+   * Absent for the guided check, so rules that use it never fire there.
+   */
+  formDetails?: FormDetails;
+}
+
+export interface FormDetails {
+  /** The court name from “IN THE ___ COURT” in the caption. */
+  courtName?: string;
+  /** The text after “DATE:” in the signature block. */
+  signDate?: string;
+  /** The typed or printed name above “PETITIONER (Type or print name)”. */
+  signName?: string;
+  /** The text written in paragraph 6, the public mailing address. */
+  publicAddressText?: string;
+  /** Text written in the blank lines under a checked relief line. */
+  reliefDetails?: Partial<Record<ReliefId, string>>;
 }
 
 export interface Citation {
@@ -123,6 +142,8 @@ export interface Flag {
   citations: Citation[];
   whatYouCanAdd: string;
   formSection: string;
+  /** A neutral question for the filer. It never suggests a fact to add. */
+  question: string;
 }
 
 export interface RuleCatalogEntry {
@@ -133,4 +154,6 @@ export interface RuleCatalogEntry {
   formSection: string;
   indianaRule: string;
   citations: Citation[];
+  /** A neutral question for the filer. */
+  question: string;
 }

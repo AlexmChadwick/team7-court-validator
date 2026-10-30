@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RULE_CATALOG } from "./catalog";
 import { INDIANA_COUNTIES } from "./counties";
-import { EVAL_CASES } from "./eval-set";
+import { EVAL_CASES, EVAL_TODAY } from "./eval-set";
 import { review, ruleIds } from "./engine";
 import { GLOSSARY } from "./glossary";
 import { morganPetition } from "./samples";
@@ -76,11 +76,17 @@ describe("classifiers", () => {
 
   it("notices protected activity without treating a phone video of a person as filming in public", () => {
     expect(hasProtectedActivity("He filed a lawsuit about the fence.")).toBe(true);
-    expect(hasProtectedActivity("I made a police report the next day.")).toBe(true);
+    expect(hasProtectedActivity("I made a police report the next day.")).toBe(false);
+    expect(hasProtectedActivity("He made a police report about me the next day.")).toBe(true);
+    expect(hasProtectedActivity("The police were called.")).toBe(false);
+    expect(hasProtectedActivity("He hit me, so I called the police.")).toBe(false);
+    expect(hasProtectedActivity("She called the police on me twice.")).toBe(true);
+    expect(hasProtectedActivity("Someone filed a police report against me.")).toBe(true);
     expect(hasProtectedActivity("This started as a property dispute over the driveway.")).toBe(true);
     expect(hasProtectedActivity("He was filming in public outside the courthouse.")).toBe(true);
     expect(hasProtectedActivity("Taylor followed me while filming me on a phone.")).toBe(false);
-    expect(hasProtectedActivity("I called the police and then filed for divorce.")).toBe(true);
+    expect(hasProtectedActivity("I called the police and then filed for divorce.")).toBe(false);
+    expect(hasProtectedActivity("I called the police and he filed for custody.")).toBe(true);
     expect(hasProtectedActivity("The child support case and the custody filing are separate.")).toBe(true);
     expect(hasProtectedActivity("The Court may set a hearing.")).toBe(false);
   });
@@ -103,7 +109,7 @@ describe("evaluation set", () => {
   it.each(EVAL_CASES.map((item) => [item.id, item] as const))(
     "%s matches the expected flags",
     (_id, item) => {
-      const ids = ruleIds(review(item.petition));
+      const ids = ruleIds(review(item.petition, { today: EVAL_TODAY }));
       if (item.exact) {
         expect(setOf(ids)).toEqual(setOf(item.exact));
       }
@@ -119,7 +125,7 @@ describe("evaluation set", () => {
   it("covers every catalog rule at least once", () => {
     const seen = new Set<string>();
     for (const item of EVAL_CASES) {
-      for (const ruleId of ruleIds(review(item.petition))) {
+      for (const ruleId of ruleIds(review(item.petition, { today: EVAL_TODAY }))) {
         seen.add(ruleId);
       }
     }

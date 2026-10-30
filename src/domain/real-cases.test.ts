@@ -48,20 +48,36 @@ describe("real case rule fixes", () => {
     expect(ruleIds(review(petition))).not.toContain("acts-not-described");
   });
 
-  it("flags a call to the police and a child support filing as protected activity", () => {
+  it("does not treat the petitioner's own police call or court filing as the respondent's protected activity", () => {
+    // Fix (rules-v2): the harassment definition excludes the Respondent's protected
+    // activity. The Petitioner calling the police or filing their own case is not that.
     const called = structuredClone(morganPetition);
     called.incidents[0] = {
       ...called.incidents[0],
       description: `${called.incidents[0]?.description ?? ""} I called the police.`,
     };
-    expect(ruleIds(review(called))).toContain("protected-activity");
+    expect(ruleIds(review(called))).not.toContain("protected-activity");
 
     const support = structuredClone(morganPetition);
     support.incidents[0] = {
       ...support.incidents[0],
       description: `${support.incidents[0]?.description ?? ""} I had already filed for child support and custody.`,
     };
-    expect(ruleIds(review(support))).toContain("protected-activity");
+    expect(ruleIds(review(support))).not.toContain("protected-activity");
+
+    const theyCalled = structuredClone(morganPetition);
+    theyCalled.incidents[0] = {
+      ...theyCalled.incidents[0],
+      description: `${theyCalled.incidents[0]?.description ?? ""} Then he called the police on me.`,
+    };
+    expect(ruleIds(review(theyCalled))).toContain("protected-activity");
+
+    const theyFiled = structuredClone(morganPetition);
+    theyFiled.incidents[0] = {
+      ...theyFiled.incidents[0],
+      description: `${theyFiled.incidents[0]?.description ?? ""} After that she filed for custody.`,
+    };
+    expect(ruleIds(review(theyFiled))).toContain("protected-activity");
 
     const filming = structuredClone(morganPetition);
     filming.grounds = ["harassment"];

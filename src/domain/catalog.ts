@@ -1,4 +1,5 @@
 import { C } from "./citations";
+import { questionFor } from "./questions";
 import type { RuleCatalogEntry } from "./types";
 
 const onlyTruth =
@@ -6,7 +7,7 @@ const onlyTruth =
 
 export const TRUTH_NOTE = onlyTruth;
 
-export const RULE_CATALOG: RuleCatalogEntry[] = [
+const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
   {
     ruleId: "no-ground",
     title: "No ground is checked",
@@ -85,7 +86,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     formSection: "Incidents",
     indianaRule:
       "The instructions and the deskbook say stalking is a course of conduct, and a course of conduct means two or more incidents. The instructions list a mismatch with the stalking definition as a common reason an ex parte order is denied. The deskbook also says the facts dictate the decision, rather than the box that was checked.",
-    citations: [C.stalkingDefine, C.stalkingDefineFull, C.deskStalkingCount, C.deskStalkingAgain, C.factsDenial, C.factsDictate],
+    citations: [C.stalkingDefine, C.stalkingDefineFull, C.deskStalkingCount, C.deskStalkingAgain, C.factsDenial, C.factsDictate, C.judgeOneIncident],
   },
   {
     ruleId: "stalking-fear",
@@ -161,7 +162,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     formSection: "Incidents",
     indianaRule:
       "Paragraph 8 asks what happened, including dates, places, and witnesses. The instructions list vague allegations, and allegations that do not meet the legal definitions, as common reasons an ex parte order is denied.",
-    citations: [C.describeIncidents, C.vagueDenial, C.factsDenial],
+    citations: [C.describeIncidents, C.vagueDenial, C.factsDenial, C.tutorialIncident, C.judgesSeeGaps],
   },
   {
     ruleId: "vague-time",
@@ -171,7 +172,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     formSection: "Incidents",
     indianaRule:
       "The instructions list allegations that lack a clear time as a common denial reason. The form’s blank is labeled “Date of Incident.”",
-    citations: [C.vagueDenial, C.describeIncidents],
+    citations: [C.vagueDenial, C.describeIncidents, C.tutorialIncident],
   },
   {
     ruleId: "partial-date",
@@ -187,7 +188,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "clock-time",
     title: "The time of day is blank",
     severity: "worth-checking",
-    when: "An incident has a specific date and no time of day.",
+    when: "An incident has a specific date and no time of day. On an upload this runs only when the file had its own time line, because the official PO-0100 has no separate time field.",
     formSection: "Incidents",
     indianaRule:
       "The form blank asks for the date. The denial list also uses the word “time.” The court may ask what time of day it happened. A missing clock time is not, by itself, treated here as the listed denial reason when a date is present.",
@@ -201,7 +202,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     formSection: "Incidents",
     indianaRule:
       "The instructions list allegations that lack a clear place as a common denial reason. Paragraph 8 has a “Place of Incident” blank.",
-    citations: [C.vagueDenial, C.describeIncidents],
+    citations: [C.vagueDenial, C.describeIncidents, C.tutorialIncident],
   },
   {
     ruleId: "thin-place",
@@ -221,7 +222,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     formSection: "Incidents",
     indianaRule:
       "The instructions list allegations that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a heuristic. It is not in the statute.",
-    citations: [C.vagueDenial, C.beSpecific, C.describeIncidents],
+    citations: [C.vagueDenial, C.beSpecific, C.describeIncidents, C.tutorialIncident, C.judgesSeeGaps],
   },
   {
     ruleId: "thin-acts",
@@ -277,11 +278,11 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "witnesses-blank",
     title: "The witness line is blank",
     severity: "worth-checking",
-    when: "You say you were present and the “people who were present” line is empty.",
+    when: "The “people who were present” line for an incident is empty. On an upload this runs only when that line was read.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present, including your own name if you were there.",
-    citations: [C.peoplePresent, C.describeIncidents],
+    citations: [C.peoplePresent, C.tutorialIncident, C.describeIncidents],
   },
   {
     ruleId: "duplicate-incident",
@@ -391,7 +392,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     formSection: "People",
     indianaRule:
       "The petition is a public document. The address on paragraph 6 is not secret. Home address, date of birth, and Social Security number belong on the confidential form, PO-0104.",
-    citations: [C.publicDoc, C.publicAddress, C.confidentialForm],
+    citations: [C.publicDoc, C.publicAddress, C.tutorialPublicAddress, C.confidentialForm],
   },
   {
     ruleId: "public-address",
@@ -513,7 +514,122 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
       "A missing date, place, or act is a problem only when that line was on the form and left blank. A line the file did not include is marked not read.",
     citations: [C.vagueDenial],
   },
+  {
+    ruleId: "old-incidents",
+    title: "The newest incident is more than six months old",
+    severity: "worth-checking",
+    when: "Every incident with a full date is more than 180 days before today. The 180 days is this tool’s own threshold, not a rule from the sources.",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions say an ex parte order is rare and granted in exceptional circumstances, and that the court reads the time, place, and acts of each incident. None of the sources sets a cutoff date. The court may ask how the most recent incident relates to the request now.",
+    citations: [C.exParteRare, C.exParteMeaning, C.vagueDenial],
+  },
+  {
+    ruleId: "future-date",
+    title: "A date is after today",
+    severity: "worth-checking",
+    when: "An incident date reads as a calendar date later than today.",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions list a vague time as a reason an ex parte order may be denied. A date in the future may be a typo the court asks about.",
+    citations: [C.vagueDenial, C.describeIncidents],
+  },
+  {
+    ruleId: "acts-unchecked",
+    title: "Paragraph 7 is blank",
+    severity: "worth-checking",
+    when: "A ground in paragraph 1 is checked, and none of the acts in paragraph 7 is checked. On an upload this runs only when the act lines were read.",
+    formSection: "Grounds",
+    indianaRule:
+      "The petition asks you to check each act the respondent committed. The instructions say to read each item carefully and be specific. The court may ask which acts the ground rests on.",
+    citations: [C.groundsBoxes, C.beSpecific, C.factsDenial],
+  },
+  {
+    ruleId: "relief-none",
+    title: "No relief is checked in paragraph 9",
+    severity: "worth-checking",
+    when: "Nothing is checked in paragraph 9. On an upload this runs only when the relief lines were read.",
+    formSection: "Relief",
+    indianaRule:
+      "Paragraph 9 is where the petition asks the court for specific orders. The e-filing tutorial says to select each relief you would like the court to grant.",
+    citations: [C.tutorialReliefFields, C.immediateNote],
+  },
+  {
+    ruleId: "relief-detail-blank",
+    title: "A checked relief line has a blank to fill in",
+    severity: "worth-checking",
+    when: "An uploaded form has a relief line checked, and the blank under it (names, places, a vehicle, items, animals, weapons, a phone number, or other relief) was read and is empty.",
+    formSection: "Relief",
+    indianaRule:
+      "Several relief lines on PO-0100 end with a blank for names, places, or a description. The e-filing tutorial says some relief asks for more fields. The instructions say people not named in paragraph 9 are not protected.",
+    citations: [C.tutorialReliefFields, C.familyNamesBlank, C.onlyYouProtected],
+  },
+  {
+    ruleId: "household-members",
+    title: "Protected family members and paragraph 9 do not line up",
+    severity: "worth-checking",
+    when: "A family or household relief line is checked and no other protected person is counted, or other protected people are counted and no family or household relief line is checked.",
+    formSection: "Relief",
+    indianaRule:
+      "The instructions say that if you do not list other family or household members in paragraph 9, and also on the Confidential Form, you will be the only person protected. The e-filing tutorial asks for the names and information of household members.",
+    citations: [C.onlyYouProtected, C.tutorialHousehold, C.tutorialRequired, C.ninePeople],
+  },
+  {
+    ruleId: "relief-children-mismatch",
+    title: "Child-related relief with no family relationship marked",
+    severity: "worth-checking",
+    when: "Parenting time or child support is checked, and the respondent is marked as not a family or household member.",
+    formSection: "Relief",
+    indianaRule:
+      "The parenting time and child support lines on PO-0100 refer to “our minor child(ren).” The court may ask how that fits the relationship marked in paragraph 2.",
+    citations: [C.childrenRelief, C.hearingOnly],
+  },
+  {
+    ruleId: "sign-and-date",
+    title: "The signature block looks incomplete",
+    severity: "worth-checking",
+    when: "An uploaded form’s signature block was read, and the date has no calendar date or the printed name line is blank. A handwritten signature cannot be read, so this checks only the typed lines.",
+    formSection: "Filing",
+    indianaRule:
+      "The instructions say to sign and date the petition. When e-filing, the tutorial says an electronic signature is “/s/” followed by your typed name.",
+    citations: [C.signAndDate, C.signatureBlock, C.tutorialSignature],
+  },
+  {
+    ruleId: "name-mismatch",
+    title: "Your name is written two different ways",
+    severity: "worth-checking",
+    when: "The printed name in the signature block does not match the petitioner name at the top of an uploaded form.",
+    formSection: "People",
+    indianaRule:
+      "The instructions say to fill in your name and the respondent’s full name at the top of the petition. The signature block repeats your printed name.",
+    citations: [C.bothNames, C.signatureBlock],
+  },
+  {
+    ruleId: "court-county",
+    title: "The court or county at the top does not line up",
+    severity: "worth-checking",
+    when: "On an uploaded form, the court name in the caption is blank, names a different county than “COUNTY OF,” or the county is not one of Indiana’s 92 counties.",
+    formSection: "County",
+    indianaRule:
+      "The instructions say to fill in the name of the county where the case will be filed and the court name.",
+    citations: [C.countyAndCourt, C.venue],
+  },
+  {
+    ruleId: "confidential-form",
+    title: "Reminder: the Confidential Form and Notice of Exclusion",
+    severity: "info",
+    when: "Shown for every recognized petition, as a filing reminder.",
+    formSection: "Filing",
+    indianaRule:
+      "The instructions say the Confidential Form must be submitted with the petition, and the Notice of Exclusion with the Confidential Form. They also say the respondent’s date of birth or Social Security number and a current address help with service and with the national registry. Those details go on the Confidential Form, not the public petition.",
+    citations: [C.confidentialWithPetition, C.noticeOfExclusion, C.serviceInfo, C.registryNeedsDob, C.serviceAddress, C.tutorialRespondent],
+  },
 ];
+
+export const RULE_CATALOG: RuleCatalogEntry[] = ENTRIES.map((entry) => ({
+  ...entry,
+  question: questionFor(entry.ruleId),
+}));
 
 export function catalogById(ruleId: string): RuleCatalogEntry {
   const entry = RULE_CATALOG.find((rule) => rule.ruleId === ruleId);

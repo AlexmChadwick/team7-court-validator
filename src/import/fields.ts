@@ -1,6 +1,7 @@
 import { blankIncident, emptyPetition } from "../domain/petition";
 import type {
   ActType,
+  FormDetails,
   Ground,
   Incident,
   Petition,
@@ -132,8 +133,88 @@ function incidentFields(index: number) {
   ] as const;
 }
 
+/** Parts of the official form read only from an uploaded file, never from the guided path. */
+const DETAIL_RELIEF: { name: string; id: ReliefId; label: string; box: RegExp; anchor: RegExp; nameLineOnly?: boolean }[] = [
+  {
+    name: "DetailNoViolenceFamily",
+    id: "no-violence-family",
+    label: "Family or household member names under the no violence line",
+    box: /against my family or\s+household members, whose names/i,
+    anchor: /household members, whose names are:/i,
+  },
+  {
+    name: "DetailStayAwayFamily",
+    id: "stay-away-family",
+    label: "Family location under the stay away line",
+    box: /stay away from the following location/i,
+    anchor: /which may include a residence,\s*school,\s*or place of\s*employment:/i,
+  },
+  {
+    name: "DetailVehicle",
+    id: "possession-vehicle",
+    label: "Vehicle description",
+    box: /motor vehicle described as/i,
+    anchor: /motor vehicle described as:/i,
+  },
+  {
+    name: "DetailPersonalItems",
+    id: "possession-items",
+    label: "Personal items description",
+    box: /personal items, described as/i,
+    anchor: /personal items, described as:/i,
+  },
+  {
+    name: "DetailProtectAnimal",
+    id: "protect-animal",
+    label: "Animal named under the animal protection line",
+    box: /disposing of the animal/i,
+    anchor: /Animal 1\s+Name:/i,
+    nameLineOnly: true,
+  },
+  {
+    name: "DetailExclusiveAnimal",
+    id: "exclusive-animal",
+    label: "Animal named under the exclusive possession line",
+    box: /exclusive possession, care, custody/i,
+    anchor: /Animal 1\s+Name:/i,
+    nameLineOnly: true,
+  },
+  {
+    name: "DetailOtherSafety",
+    id: "other-safety",
+    label: "Other safety relief written out",
+    box: /additional relief necessary to provide for my safety/i,
+    anchor: /family or\s+household members:/i,
+  },
+  {
+    name: "DetailSurrenderWeapons",
+    id: "surrender-weapons",
+    label: "Weapons listed for surrender",
+    box: /surrender the following firearm/i,
+    anchor: /attach an additional sheet of paper if necessary\)\s*:/i,
+  },
+  {
+    name: "DetailPhoneNumber",
+    id: "phone-number",
+    label: "Telephone number to transfer",
+    box: /wireless service provider to transfer/i,
+    anchor: /Telephone Number and User:/i,
+    nameLineOnly: true,
+  },
+];
+
+const DETAIL_FIELDS = [
+  { name: "CourtName", label: "Court named in the caption" },
+  { name: "SignDate", label: "Date next to the signature" },
+  { name: "SignName", label: "Printed name in the signature block" },
+  ...DETAIL_RELIEF.map((detail) => ({ name: detail.name, label: detail.label })),
+];
+
+const DETAIL_NAMES = new Set(DETAIL_FIELDS.map((field) => field.name));
+
 export const ALL_FIELD_NAMES: string[] = [
   ...TEXT_FIELDS.map((field) => field.name),
+  ...DETAIL_FIELDS.map((field) => field.name),
   ...Array.from({ length: MAX_PDF_INCIDENTS }, (_, index) => incidentFields(index).map((field) => field.name)).flat(),
   ...GROUND_FIELDS.map((field) => field.name),
   ...RELATION_FIELDS.map((field) => field.name),
@@ -146,6 +227,7 @@ const LABEL_TO_NAME = new Map<string, string>();
 const NAME_TO_LABEL = new Map<string, string>();
 for (const field of [
   ...TEXT_FIELDS,
+  ...DETAIL_FIELDS,
   ...GROUND_FIELDS,
   ...RELATION_FIELDS,
   ...ACT_FIELDS,
@@ -760,7 +842,67 @@ export function parseLooseAnchors(
   parseAgeAddressAndCases(normalized, values, present);
   parseIncidents(lines, values.PetitionerName || petitioner, values, present);
   parseKnowledge(normalized, values, present);
+  parseFormDetails(normalized, lines, values, present);
   return { values, present };
+}
+
+const DETAIL_STOP =
+  /^(?:[a-z]\.\s*)?(?:\[X\]\s*|_*[Xx✓✔]_*\s+|_{2,}\s*)?(?:Prohibit|Order|Evict|Require|Deny|The residence|An automobile|Other necessary|Specify|Please complete|NOTE|Example|Animal \d|Age\/Type|Additional|Wireless|Current Account|Telephone|Continued|Size|Color)/i;
+
+/** Text written after a form anchor, up to the next form line. Underscores are blank lines. */
+function textAfter(text: string, from: number, nameLineOnly = false): string {
+  const rest = text.slice(from, from + 900);
+  const rows = rest.split("\n");
+  const kept: string[] = [];
+  for (let index = 0; index < rows.length && index < 7; index += 1) {
+    const raw = stripChrome(rows[index] ?? "").trim();
+    if (index > 0) {
+      if (!raw) continue;
+      if (isHeaderLine(raw)) continue;
+      if (DETAIL_STOP.test(raw)) break;
+    }
+    kept.push(raw);
+    if (nameLineOnly) break;
+  }
+  return kept
+    .join(" ")
+    .replace(/_+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s;:.,]+|[\s;:.,]+$/g, "")
+    .trim();
+}
+
+/** Caption court, signature block, and the blank lines under relief requests. */
+function parseFormDetails(text: string, lines: string[], values: Record<string, string>, present: Set<string>): void {
+  const caption = lines.slice(0, 20).join("\n").match(/\bIN THE\s+([^\n]*?)\s*COURT(?![A-Za-z])/);
+  if (caption) setText("CourtName", (caption[1] ?? "").replace(/_+/g, " "), values, present);
+  const dateMatches = [...text.matchAll(/\bDATE:[ \t]*([^\n]*)/g)];
+  const lastDate = dateMatches[dateMatches.length - 1];
+  if (lastDate) {
+    const raw = (lastDate[1] ?? "").replace(/PETITIONER.*$/i, "").replace(/_+/g, " ");
+    setText("SignDate", raw, values, present);
+  }
+  const nameIndex = lines.findIndex((line) => /PETITIONER\s*\(\s*Type or print name\s*\)/i.test(line));
+  if (nameIndex >= 0) {
+    const inline = (lines[nameIndex] ?? "").split(/PETITIONER\s*\(/i)[0] ?? "";
+    let name = blankish(inline) ? "" : inline;
+    for (let earlier = nameIndex - 1; !name && earlier >= Math.max(0, nameIndex - 3); earlier -= 1) {
+      const candidate = lines[earlier] ?? "";
+      if (/PETITIONER\s*\(\s*Signature/i.test(candidate)) break;
+      if (isHeaderLine(candidate) || blankish(candidate)) continue;
+      name = candidate.replace(/_+/g, " ");
+    }
+    setText("SignName", name, values, present);
+  }
+  for (const detail of DETAIL_RELIEF) {
+    const boxAt = text.search(detail.box);
+    if (boxAt < 0) continue;
+    const after = text.slice(boxAt);
+    const anchor = after.match(detail.anchor);
+    if (!anchor || anchor.index === undefined || anchor.index > 1500) continue;
+    const start = boxAt + anchor.index + anchor[0].length;
+    setText(detail.name, textAfter(text, start, detail.nameLineOnly), values, present);
+  }
 }
 
 function asYesNo(value: string | undefined): YesNoUnsure {
@@ -839,6 +981,15 @@ export function recordToPetition(
   petition.knowledge = asKnowledge(value("Knowledge"));
   petition.willUseCorrectLegalName = yes(value("CorrectLegalName"));
   petition.indefiniteOrderReady = yes(value("IndefiniteReady"));
+  const details: FormDetails = {};
+  if (record.present.has("CourtName")) details.courtName = restored(value("CourtName"));
+  if (record.present.has("SignDate")) details.signDate = restored(value("SignDate"));
+  if (record.present.has("SignName")) details.signName = restored(value("SignName"));
+  for (const detail of DETAIL_RELIEF) {
+    if (!record.present.has(detail.name)) continue;
+    details.reliefDetails = { ...details.reliefDetails, [detail.id]: restored(value(detail.name)) };
+  }
+  if (Object.keys(details).length > 0) petition.formDetails = details;
   if (options.trackReads) {
     petition.readFieldNames = [...record.present];
     petition.formRecognized = keyFieldCount(record) >= RECOGNITION_MIN;
@@ -881,7 +1032,10 @@ export function mergeRecords(primary: FieldRecord, secondary: FieldRecord, prima
     const primaryHas = primary.present.has(name);
     const secondaryHas = secondary.present.has(name);
     const primaryValue = primary.values[name] ?? "";
-    const useSecondary = secondaryHas && (!primaryHas || primaryValue.trim() === "") && (secondary.values[name] ?? "").trim() !== "";
+    // A blank read of a form detail (court, signature, relief lines) still counts as read.
+    const keepBlank = DETAIL_NAMES.has(name) && !primaryHas;
+    const useSecondary =
+      secondaryHas && (!primaryHas || primaryValue.trim() === "") && ((secondary.values[name] ?? "").trim() !== "" || keepBlank);
     if (useSecondary) {
       values[name] = secondary.values[name] ?? "";
       present.add(name);
