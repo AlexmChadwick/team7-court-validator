@@ -185,6 +185,16 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     citations: [C.vagueDenial, C.describeIncidents],
   },
   {
+    ruleId: "invalid-date",
+    title: "A date is not on the calendar",
+    severity: "worth-checking",
+    when: "An incident has a numeric or written date whose month or day is not possible on the calendar.",
+    formSection: "Incidents",
+    indianaRule:
+      "The court may ask about a date that does not exist on the calendar. The instructions say allegations can be denied when they lack a clear and understandable time.",
+    citations: [C.vagueDenial, C.describeIncidents],
+  },
+  {
     ruleId: "clock-time",
     title: "The time of day is blank",
     severity: "worth-checking",

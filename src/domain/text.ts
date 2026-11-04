@@ -171,14 +171,19 @@ function hasMonth(value: string): boolean {
   return /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/.test(value);
 }
 
-export function classifyDate(raw: string): "missing" | "partial" | "specific" {
+export function classifyDate(raw: string): "missing" | "partial" | "specific" | "invalid" {
   const s = normalize(raw);
   if (!s || DATE_MISSING.has(s)) return "missing";
-  if (/\d{1,2}[/.\\-]\d{1,2}[/.\\-]\d{2,4}/.test(s)) return "specific";
-  if (/\b(?:yesterday|today|last night|this morning)\b/.test(s)) return "specific";
+  if (/\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\\-]\d{1,2}[/.\\-]\d{2,4})\b/.test(s)) {
+    return parseIncidentDate(s) ? "specific" : "invalid";
+  }
+  if (/\b(?:yesterday|today|last night|last week|this morning|a few days ago)\b/.test(s)) return "partial";
   const month = hasMonth(s);
   const day = /\b\d{1,2}\b/.test(s);
-  if (month && day) return /\b(?:19|20)\d{2}\b/.test(s) ? "specific" : "partial";
+  if (month && day && /\b(?:19|20)\d{2}\b/.test(s)) {
+    return parseIncidentDate(s) ? "specific" : "invalid";
+  }
+  if (month && day) return "partial";
   if (NON_DATE.test(s)) return "missing";
   if (month || /\b(?:19|20)\d{2}\b/.test(s)) return "partial";
   return "missing";
@@ -257,7 +262,7 @@ export function parseIncidentDate(raw: string): Date | null {
   if (!s) return null;
   const iso = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/.exec(s);
   if (iso) return safeDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
-  const slash = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{2}|\d{4})\b/.exec(s);
+  const slash = /\b(\d{1,2})[/.\\-](\d{1,2})[/.\\-](\d{2}|\d{4})\b/.exec(s);
   if (slash) {
     const year = Number(slash[3]);
     return safeDate(year < 100 ? 2000 + year : year, Number(slash[1]), Number(slash[2]));

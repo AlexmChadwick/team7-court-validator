@@ -21,10 +21,10 @@ function setOf(ids: string[]): Set<string> {
 }
 
 describe("classifiers", () => {
-  it("treats a month, day, and year as a specific date", () => {
+  it("treats a month, day, and year as specific and a relative date as partial", () => {
     expect(classifyDate("March 3, 2026")).toBe("specific");
     expect(classifyDate("3/3/2026")).toBe("specific");
-    expect(classifyDate("yesterday")).toBe("specific");
+    expect(classifyDate("yesterday")).toBe("partial");
   });
 
   it("treats a month and year as partial and a blank as missing", () => {

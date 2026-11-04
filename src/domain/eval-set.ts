@@ -216,6 +216,15 @@ export const EVAL_CASES: EvalCase[] = [
     excludes: ["vague-time"],
   },
   {
+    id: "invalid-date",
+    note: "A numeric date that is not on the calendar",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, date: "02/30/2026" } : incident,
+    ),
+    includes: ["invalid-date"],
+    excludes: ["partial-date", "future-date"],
+  },
+  {
     id: "clock-time",
     note: "A full date with no time of day",
     petition: mapIncidents(morganPetition, (incident, index) =>

@@ -532,6 +532,15 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
           incident.id,
         ),
       );
+    } else if (dateQuality === "invalid") {
+      flags.push(
+        makeFlag(
+          "invalid-date",
+          `${label} has a date that is not on the calendar (“${incident.date.trim()}”).`,
+          "Is the month, day, and year written the way you meant them?",
+          incident.id,
+        ),
+      );
     } else if (dateQuality === "partial") {
       flags.push(
         makeFlag(

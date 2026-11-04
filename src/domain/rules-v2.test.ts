@@ -3,7 +3,7 @@ import { RULE_CATALOG } from "./catalog";
 import { review, ruleIds } from "./engine";
 import { RULE_QUESTIONS } from "./questions";
 import { morganPetition } from "./samples";
-import { parseIncidentDate } from "./text";
+import { classifyDate, parseIncidentDate } from "./text";
 import type { Petition } from "./types";
 
 const TODAY = new Date(2026, 9, 30, 12);
@@ -60,6 +60,20 @@ describe("incident dates", () => {
     expect(parseIncidentDate("2 April 2026")?.toISOString().slice(0, 10)).toBe("2026-04-02");
     expect(parseIncidentDate("last spring")).toBeNull();
     expect(parseIncidentDate("2/30/2026")).toBeNull();
+  });
+
+  it.each(["02/30/2026", "13/01/2026", "04/31/2026"])("flags the impossible date %s", (date) => {
+    expect(classifyDate(date)).toBe("invalid");
+    const flags = review(withDates([date]), { today: TODAY });
+    expect(ruleIds(flags)).toContain("invalid-date");
+    expect(ruleIds(flags)).not.toContain("partial-date");
+  });
+
+  it.each(["yesterday", "last week", "a few days ago"])("treats the relative date %s as partial", (date) => {
+    expect(classifyDate(date)).toBe("partial");
+    const flags = review(withDates([date]), { today: TODAY });
+    expect(ruleIds(flags)).toContain("partial-date");
+    expect(ruleIds(flags)).not.toContain("invalid-date");
   });
 
   it("flags only when every dated incident is over 180 days old", () => {

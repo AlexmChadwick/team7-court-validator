@@ -21,6 +21,7 @@ export const RULE_QUESTIONS: Record<string, string> = {
   "no-incident-facts": "Does paragraph 8 describe at least one incident?",
   "vague-time": "Does this incident say when it happened?",
   "partial-date": "Does this date give the month, the day, and the year?",
+  "invalid-date": "Is the month, day, and year written the way you meant them?",
   "clock-time": "Does the description say what time of day it was, if you remember it?",
   "vague-place": "Does this incident say where it happened?",
   "thin-place": "Would a reader know which place this is?",
