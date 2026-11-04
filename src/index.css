@@ -119,6 +119,12 @@ html {
   margin-bottom: env(safe-area-inset-bottom);
   margin-right: env(safe-area-inset-right);
 }
+/* A 600-character word or link must wrap, not widen the sheet. break-word covers Safari 15.0-15.3. */
+.chat-bubble {
+  min-width: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
 .chat-launch.map-chat-launch {
   right: auto;
   left: max(1rem, env(safe-area-inset-left));
