@@ -111,6 +111,26 @@ class Api(unittest.TestCase):
                 self.assertNotIn("\u2014", p[k]); self.assertNotIn("<", p[k])
             self.assertIn(p["category"], server.CATEGORIES)
 
+    def test_seed_entries_cite_their_sources(self):
+        seeds = server.load_seed()
+        self.assertEqual(len({p["id"] for p in seeds}), len(seeds))
+        for p in seeds:
+            self.assertRegex(p["verified_at"], r"^\d{4}-\d{2}-\d{2}$")
+            self.assertIsInstance(p["verified_from"], list)
+            self.assertTrue(p["verified_from"])
+            for url in p["verified_from"]:
+                self.assertTrue(url.startswith("https://"), url)
+            self.assertLessEqual(len(p["notes"]), 260)  # the page cuts notes at 260 characters
+            if "recheck" in p:
+                self.assertTrue(p["recheck"].strip())
+
+    def test_geojson_marks_seed_check_date_and_recheck(self):
+        _, d, _ = self.call("GET", "/api/map/points.geojson")
+        by_id = {f["id"]: f["properties"] for f in d["features"]}
+        for p in server.load_seed():
+            self.assertEqual(by_id[p["id"]]["checked_at"], p["verified_at"])
+            self.assertEqual(by_id[p["id"]]["recheck"], bool(p.get("recheck")))
+
     def test_submit_pending_until_approved(self):
         s, d, _ = self.call("POST", "/api/map/submit", good(), {"Origin": "https://site.example"})
         self.assertEqual(s, 202); sid = d["id"]

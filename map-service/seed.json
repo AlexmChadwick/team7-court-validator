@@ -11,7 +11,10 @@
     "lat": 39.7908577,
     "lng": -86.1943454,
     "verified_at": "2026-10-27",
-    "verified_from": "https://icadvinc.org/who-we-are/contact"
+    "verified_from": [
+      "https://icadvinc.org/who-we-are/contact"
+    ],
+    "recheck": "On 2026-11-04 the ICADV site answered with a bot check, so this entry could not be rechecked. Indy.gov still lists ICADV as a protective order advocate in Marion County."
   },
   {
     "id": "seed-ils-indy",
@@ -21,11 +24,14 @@
     "address": "1200 Madison Ave, Suite 300, Indianapolis, IN 46225",
     "website": "https://www.indianalegalservices.org/",
     "phone": "317-631-9410",
-    "notes": "Nonprofit law firm that gives free civil legal help to people who qualify. Online intake and a statewide intake line (844-243-8570).",
+    "notes": "Free civil legal help, mainly for people with low income. Apply online, or by phone at 1-844-243-8570, Monday to Thursday, 10 a.m. to 2 p.m. Eastern. Office open 8:30 a.m. to 4:30 p.m., Monday to Friday.",
     "lat": 39.7514332,
     "lng": -86.1548843,
-    "verified_at": "2026-10-27",
-    "verified_from": "https://www.indianalegalservices.org/locations/"
+    "verified_at": "2026-11-04",
+    "verified_from": [
+      "https://www.indianalegalservices.org/locations/",
+      "https://www.indianalegalservices.org/applyonline/"
+    ]
   },
   {
     "id": "seed-julian-center",
@@ -39,7 +45,11 @@
     "lat": 39.7935403,
     "lng": -86.1572304,
     "verified_at": "2026-10-27",
-    "verified_from": "https://www.juliancenter.org/contact-us/"
+    "verified_from": [
+      "https://www.juliancenter.org/contact-us/",
+      "https://www.indy.gov/activity/file-a-protective-order"
+    ],
+    "recheck": "On 2026-11-04 the Julian Center site answered with a bot check, so the address and phone could not be rechecked. Indy.gov still lists the Julian Center as a protective order advocate in Marion County."
   },
   {
     "id": "seed-marion-clerk",
@@ -47,27 +57,47 @@
     "category": "court",
     "city": "Indianapolis",
     "address": "200 E Washington St, Suite W122, Indianapolis, IN 46204",
-    "website": "https://www.indy.gov/ACTIVITY/FILE-A-PROTECTIVE-ORDER",
+    "website": "https://www.indy.gov/activity/file-a-protective-order",
     "phone": "",
     "notes": "Clerk staff help the public file protective orders in room W122, 8:00 a.m. to 4:30 p.m., Monday to Friday. The page says there is no cost to file.",
     "lat": 39.7679704,
     "lng": -86.1535362,
-    "verified_at": "2026-10-27",
-    "verified_from": "https://www.indy.gov/ACTIVITY/FILE-A-PROTECTIVE-ORDER"
+    "verified_at": "2026-11-04",
+    "verified_from": [
+      "https://www.indy.gov/activity/file-a-protective-order"
+    ]
+  },
+  {
+    "id": "seed-marion-cjc",
+    "name": "Marion County Clerk's Office, protective orders (Community Justice Campus)",
+    "category": "court",
+    "city": "Indianapolis",
+    "address": "675 Justice Way, Indianapolis, IN 46203",
+    "website": "https://www.indy.gov/activity/file-a-protective-order",
+    "phone": "",
+    "notes": "Clerk staff help the public file protective orders here, 8:00 a.m. to 4:30 p.m., Monday to Friday. The page says there is no cost to file. The pin is on Justice Way, not on a specific door.",
+    "lat": 39.7550409,
+    "lng": -86.1144189,
+    "verified_at": "2026-11-04",
+    "verified_from": [
+      "https://www.indy.gov/activity/file-a-protective-order"
+    ]
   },
   {
     "id": "seed-allen-superior",
-    "name": "Allen Superior Court, Small Claims Division (protection orders)",
+    "name": "Allen County Clerk, protection order filing (Allen Superior Court, Small Claims Division)",
     "category": "court",
     "city": "Fort Wayne",
     "address": "1 W Superior St, Fort Wayne, IN 46802",
     "website": "https://allencountyclerk.in.gov/protection-orders/protective-order-information/",
     "phone": "260-449-3444",
-    "notes": "The Allen County Clerk lists this office for in-person protection order filing. Call 260-449-3444 to book help with the forms. No court filing fee for domestic violence, harassment, sexual assault, or stalking orders.",
+    "notes": "First-floor Clerk's office for in-person filing, 8:00 a.m. to 4:00 p.m., Monday to Friday. Call 260-449-3444 to book help with the forms. No court filing fee for orders about family violence, harassment, sexual assault, or stalking.",
     "lat": 41.082069,
     "lng": -85.1407697,
-    "verified_at": "2026-10-27",
-    "verified_from": "https://allencountyclerk.in.gov/protection-orders/protective-order-information/"
+    "verified_at": "2026-11-04",
+    "verified_from": [
+      "https://allencountyclerk.in.gov/protection-orders/protective-order-information/"
+    ]
   },
   {
     "id": "seed-ywca-nein",
@@ -77,11 +107,13 @@
     "address": "1313 W Washington Center Rd, Fort Wayne, IN 46825",
     "website": "https://ywcanein.org/",
     "phone": "800-441-4073",
-    "notes": "Domestic violence and sexual assault services. 24-hour crisis line at 800-441-4073. Listed as an advocate agency for protection orders in Allen County.",
+    "notes": "Domestic violence and sexual assault services. Crisis line at 800-441-4073. The page says help is there no matter the time of day. Main office 260-424-4908.",
     "lat": 41.1313364,
     "lng": -85.1564233,
-    "verified_at": "2026-10-27",
-    "verified_from": "https://ywcanein.org/contact-us-2/"
+    "verified_at": "2026-11-04",
+    "verified_from": [
+      "https://ywcanein.org/contact-us-2/"
+    ]
   },
   {
     "id": "seed-middle-way",
@@ -91,24 +123,30 @@
     "address": "338 S Washington St, Bloomington, IN 47401",
     "website": "https://middlewayhouse.org/",
     "phone": "812-336-0846",
-    "notes": "Domestic violence advocacy and services in Monroe County and nearby. 24-hour crisis line at 812-336-0846. Office hours 9 a.m. to 5 p.m., Monday to Friday.",
+    "notes": "Domestic violence advocacy and services in southern Indiana, with outreach offices in Owen, Greene, and Martin counties. 24/7 help and crisis line at 812-336-0846. Office hours 9 a.m. to 5 p.m., Monday to Friday.",
     "lat": 39.1644286,
     "lng": -86.5322628,
-    "verified_at": "2026-10-27",
-    "verified_from": "https://middlewayhouse.org/donate/"
+    "verified_at": "2026-11-04",
+    "verified_from": [
+      "https://middlewayhouse.org/",
+      "https://middlewayhouse.org/donate/"
+    ]
   },
   {
     "id": "seed-vanderburgh-courts",
-    "name": "Vanderburgh County Circuit and Superior Courts (Civic Center Courts Building)",
+    "name": "Vanderburgh Superior Court, Protective Order Assistance Office",
     "category": "court",
     "city": "Evansville",
-    "address": "825 Sycamore St, Evansville, IN 47708",
-    "website": "https://www.evansvillegov.org/county/department/index.php?structureid=269",
-    "phone": "",
-    "notes": "Courts building for Vanderburgh County. Check with the clerk or a local advocate for how protection orders are filed in this county.",
+    "address": "825 Sycamore St, Room 108, Evansville, IN 47708",
+    "website": "https://www.evansvillegov.org/county/topic/index.php?topicid=1044&structureid=269",
+    "phone": "812-435-5000",
+    "notes": "In the Civic Center Courts Building. Intake staff give out protective order forms, help people without a lawyer fill them out in domestic violence, sexual assault, or stalking cases, and explain the court process. Court hours 8 a.m. to 4 p.m., weekdays.",
     "lat": 37.9746518,
     "lng": -87.5671783,
-    "verified_at": "2026-10-27",
-    "verified_from": "https://www.evansvillegov.org/county/department/index.php?structureid=269"
+    "verified_at": "2026-11-04",
+    "verified_from": [
+      "https://www.evansvillegov.org/county/topic/index.php?topicid=1044&structureid=269",
+      "https://www.evansvillegov.org/county/department/index.php?structureid=269"
+    ]
   }
 ]

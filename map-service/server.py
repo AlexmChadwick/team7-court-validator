@@ -71,8 +71,16 @@ def feature(p, source):
                            "website": p["website"], "phone": p["phone"], "notes": p["notes"], "source": source}}
 
 
+def seed_feature(p):
+    f = feature(p, "verified")
+    # When the site team last confirmed the entry on its official page, and whether a later recheck failed.
+    f["properties"]["checked_at"] = p.get("verified_at", "")
+    f["properties"]["recheck"] = bool(p.get("recheck"))
+    return f
+
+
 def geojson():
-    feats = [feature(p, "verified") for p in load_seed()]
+    feats = [seed_feature(p) for p in load_seed()]
     with _db_lock:
         con = db()
         try:
