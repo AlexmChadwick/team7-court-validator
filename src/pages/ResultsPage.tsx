@@ -89,7 +89,7 @@ const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
 function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
   const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
   return (
-    <div className="mt-3 grid gap-2" role="alert" aria-live="assertive">
+    <div className="mt-3 grid gap-2" role="status">
       <p className="text-sm">{CLARITY_UNAVAILABLE}</p>
       {retry ? <p className="text-sm">{retry}</p> : null}
     </div>
