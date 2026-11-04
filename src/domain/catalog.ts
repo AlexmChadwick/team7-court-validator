@@ -178,7 +178,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "partial-date",
     title: "A date may be too general",
     severity: "worth-checking",
-    when: "A date is filled in but has no day, such as a month and year only.",
+    when: "A date is filled in but has no day or no year, such as a month and year only, or a month and day only.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask for a clearer time. The instructions say allegations can be denied when they lack a clear and understandable time.",
@@ -208,7 +208,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-place",
     title: "A place is only a word like “home”",
     severity: "worth-checking",
-    when: "The place is a single general word, such as home, work, or school.",
+    when: "The place is only a general word or phrase, such as home, work, his house, or the parking lot. The list of general places is this tool’s own heuristic.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask where it happened. A city, street, or landmark makes the place understandable. Do not write a confidential address on the public petition if you do not want the respondent to see it.",

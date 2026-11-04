@@ -522,8 +522,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       flags.push(
         makeFlag(
           "partial-date",
-          `${label} has a date that may be too general (“${incident.date.trim()}”). The court may ask for the day.`,
-          "Add the month, day, and year if you know them. If you do not know the day, say what you do know.",
+          `${label} has a date that may be too general (“${incident.date.trim()}”). The court may ask for the full date.`,
+          "Add the month, day, and year if you know them. If you do not know part of it, say what you do know.",
           incident.id,
         ),
       );
@@ -554,7 +554,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       flags.push(
         makeFlag(
           "thin-place",
-          `${label} says the place was “${incident.place.trim()}.” The court may ask for a city, street, or landmark.`,
+          `${label} says the place was “${incident.place.trim()}.” The court may ask for a city, street, or landmark. This tool spots general places with its own word list.`,
           "Add enough detail to show where it happened without putting a confidential home address on the public form.",
           incident.id,
         ),

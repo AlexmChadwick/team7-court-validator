@@ -20,7 +20,7 @@ export const RULE_QUESTIONS: Record<string, string> = {
   "dv-acts-unclear": "Does any incident say what physical act, threat, or fear happened, in plain words?",
   "no-incident-facts": "Does paragraph 8 describe at least one incident?",
   "vague-time": "Does this incident say when it happened?",
-  "partial-date": "Does this date say the day, or only the month or year?",
+  "partial-date": "Does this date give the month, the day, and the year?",
   "clock-time": "Does the description say what time of day it was, if you remember it?",
   "vague-place": "Does this incident say where it happened?",
   "thin-place": "Would a reader know which place this is?",

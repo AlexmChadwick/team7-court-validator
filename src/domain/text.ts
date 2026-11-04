@@ -47,6 +47,13 @@ const PLACE_THIN = new Set([
   "nearby",
 ]);
 
+/**
+ * A general place with only an article or possessive in front, such as
+ * "his house" or "the parking lot". This list is the tool's own heuristic.
+ */
+const GENERIC_PLACE =
+  /^(?:(?:at|in|on|near|outside|inside)\s+)?(?:(?:my|his|her|their|our|the|a|an)\s+)?(?:house|home|apartment|place|car|truck|work|job|school|room|bedroom|kitchen|yard|driveway|street|parking lot|store|office|porch|garage|outside)$/;
+
 const VAGUE_PHRASES = [
   "was mean",
   "was abusive",
@@ -171,7 +178,7 @@ export function classifyDate(raw: string): "missing" | "partial" | "specific" {
   if (/\b(?:yesterday|today|last night|this morning)\b/.test(s)) return "specific";
   const month = hasMonth(s);
   const day = /\b\d{1,2}\b/.test(s);
-  if (month && day) return "specific";
+  if (month && day) return /\b(?:19|20)\d{2}\b/.test(s) ? "specific" : "partial";
   if (NON_DATE.test(s)) return "missing";
   if (month || /\b(?:19|20)\d{2}\b/.test(s)) return "partial";
   return "missing";
@@ -180,7 +187,7 @@ export function classifyDate(raw: string): "missing" | "partial" | "specific" {
 export function classifyPlace(raw: string): "missing" | "thin" | "ok" {
   const s = normalize(raw);
   if (PLACE_MISSING.has(s)) return "missing";
-  if (PLACE_THIN.has(s) || s.length < 4) return "thin";
+  if (PLACE_THIN.has(s) || GENERIC_PLACE.test(s) || s.length < 4) return "thin";
   return "ok";
 }
 

@@ -572,6 +572,40 @@ export const EVAL_CASES: EvalCase[] = [
     includes: ["secondhand-unsure"],
   },
   {
+    id: "thin-place-possessive",
+    note: "“His house” is a general place with no city or street",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, place: "his house" } : incident,
+    ),
+    includes: ["thin-place"],
+    excludes: ["vague-place"],
+  },
+  {
+    id: "thin-place-parking-lot",
+    note: "“The parking lot” does not say which one",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, place: "the parking lot" } : incident,
+    ),
+    includes: ["thin-place"],
+  },
+  {
+    id: "place-with-city",
+    note: "A general place with a city is not thin",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, place: "his house in Muncie" } : incident,
+    ),
+    excludes: ["thin-place", "vague-place"],
+  },
+  {
+    id: "date-no-year",
+    note: "A month and day with no year is not a full date",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, date: "April 2" } : incident,
+    ),
+    includes: ["partial-date"],
+    excludes: ["vague-time", "future-date", "same-day-incidents"],
+  },
+  {
     id: "unrecognized-upload",
     note: "An upload that is not PO-0100 is not scored as a listed denial",
     petition: { ...emptyPetition(), formRecognized: false, readFieldNames: [] },
