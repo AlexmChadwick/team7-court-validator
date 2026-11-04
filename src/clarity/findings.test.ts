@@ -56,6 +56,16 @@ describe("merging AI findings with rule flags", () => {
     expect(merged.duplicates).toBe(1);
   });
 
+  it("drops an AI date finding when the impossible-date card covers that incident", () => {
+    const petition = structuredClone(morganPetition);
+    petition.incidents[0] = { ...petition.incidents[0]!, date: "02/30/2026" };
+    const flags = review(petition, { today: TODAY });
+    expect(flags.some((flag) => flag.ruleId === "invalid-date")).toBe(true);
+    const merged = mergeAiFindings(flags, [finding({ category: "when", incident: 1 })], petition);
+    expect(merged.shown).toEqual([]);
+    expect(merged.duplicates).toBe(1);
+  });
+
   it("keeps an AI finding about a different incident than the rule card", () => {
     const petition = structuredClone(morganPetition);
     petition.incidents[0] = { ...petition.incidents[0]!, place: "" };
