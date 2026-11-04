@@ -6,9 +6,11 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   EMPTY_DRAFT,
+  filterPoints,
   INDIANA_BOUNDS,
   inIndiana,
   loadPoints,
+  sourceNote,
   submitPoint,
   TILE_URL,
   validateDraft,
@@ -27,10 +29,16 @@ function pinIcon(category: Category | "new") {
   return L.divIcon({ className: `po-pin po-pin-${category}`, iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -12] });
 }
 
+const showButtonId = (p: MapPoint) => `map-show-${p.id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+
 /** Popups are built from DOM nodes with textContent, so nothing a visitor typed can become markup. */
-function popupNode(p: MapPoint): HTMLElement {
+function popupNode(p: MapPoint, onBack: () => void): HTMLElement {
   const root = document.createElement("div");
   root.className = "po-map-popup";
+  // Focus lands here when the popup opens, so a screen reader reads the place right away.
+  root.tabIndex = -1;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", p.name);
   const add = (tag: string, content: string, className = "") => {
     const el = document.createElement(tag);
     el.textContent = content;
@@ -60,11 +68,13 @@ function popupNode(p: MapPoint): HTMLElement {
     root.appendChild(wrap);
   }
   if (p.notes) add("div", p.notes, "mt-1 text-sm");
-  add(
-    "div",
-    p.source === "verified" ? "Checked against an official page by the site team." : "Suggested by a visitor and approved by an organizer. Call to confirm before you go.",
-    "mt-1 text-xs",
-  );
+  add("div", sourceNote(p), "mt-1 text-xs");
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "po-map-popup-back";
+  back.textContent = "Back to the list";
+  back.addEventListener("click", onBack);
+  root.appendChild(back);
   return root;
 }
 
@@ -115,6 +125,9 @@ export function MapPage() {
   const [live, setLive] = useState(true);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Category | "all">("all");
+  const [query, setQuery] = useState("");
+  const [centerError, setCenterError] = useState("");
+  const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<DraftErrors>({});
   const [sending, setSending] = useState(false);
@@ -169,7 +182,7 @@ export function MapPage() {
     };
   }, []);
 
-  const shown = useMemo(() => points.filter((p) => filter === "all" || p.category === filter), [points, filter]);
+  const shown = useMemo(() => filterPoints(points, filter, query), [points, filter, query]);
 
   // draw markers
   useEffect(() => {
@@ -179,8 +192,24 @@ export function MapPage() {
     markersRef.current.clear();
     for (const p of shown) {
       const marker = L.marker([p.lat, p.lng], { icon: pinIcon(p.category), title: p.name, alt: p.name, keyboard: true });
-      marker.bindPopup(() => popupNode(p), { maxWidth: 280 });
+      const backToList = () => {
+        marker.closePopup();
+        document.getElementById(showButtonId(p))?.focus();
+      };
+      marker.bindPopup(() => popupNode(p, backToList), { maxWidth: 280 });
+      marker.on("popupopen", (e: L.PopupEvent) => {
+        e.popup.getElement()?.querySelector<HTMLElement>(".po-map-popup")?.focus({ preventScroll: true });
+      });
+      marker.on("popupclose", () => {
+        // Closing removes the popup, and focus would fall to the top of the page. Put it back on the pin.
+        window.setTimeout(() => {
+          const active = document.activeElement;
+          if (layer.hasLayer(marker) && (!active || active === document.body)) marker.getElement()?.focus();
+        }, 0);
+      });
       marker.addTo(layer);
+      // Leaflet gives keyboard pins role="button". Name each one for screen readers.
+      marker.getElement()?.setAttribute("aria-label", `${p.name}, ${CATEGORY_LABELS[p.category]}, ${p.city}`);
       markersRef.current.set(p.id, marker);
     }
   }, [shown]);
@@ -211,6 +240,19 @@ export function MapPage() {
     map.setView([p.lat, p.lng], Math.max(map.getZoom(), 13));
     marker.openPopup();
     mapEl.current?.scrollIntoView({ block: "center" });
+  }
+
+  /** Keyboard path for placing the pin: move the map with the arrow keys, then use its center. */
+  function placeAtMapCenter() {
+    const map = mapRef.current;
+    if (!map) return;
+    const { lat, lng } = map.getCenter();
+    if (!inIndiana(lat, lng)) {
+      setCenterError("The center of the map is outside Indiana. Move the map and try again.");
+      return;
+    }
+    setCenterError("");
+    setDraft((d) => ({ ...d, lat: lat.toFixed(5), lng: lng.toFixed(5) }));
   }
 
   function set<K extends keyof Draft>(key: K, value: Draft[K]) {
@@ -281,12 +323,29 @@ export function MapPage() {
             The live list could not be loaded, so this map shows the saved list. Suggestions from visitors may be missing.
           </p>
         ) : null}
-        <div
-          ref={mapEl}
-          role="region"
-          aria-label="Map of Indiana resources. A full list follows below the map."
-          className="h-[min(30rem,65dvh)] w-full border border-ink/30 bg-sand md:h-[36rem]"
-        />
+        <p id="map-keys" className="text-sm text-[#3d3832]">
+          Every place on the map is also in the list below. On a keyboard, Tab to the map, then use the arrow keys to
+          move and the plus and minus keys to zoom. Tab again to reach the pins and press Enter to open one. Escape leaves
+          this site, so use the Close button to close a place.
+        </p>
+        <button
+          type="button"
+          className="min-h-11 justify-self-start border border-navy px-3 font-semibold text-navy hover:bg-sand"
+          onClick={() => listHeadingRef.current?.focus()}
+        >
+          Skip the map and go to the list
+        </button>
+        <div className="relative">
+          <div
+            ref={mapEl}
+            role="region"
+            aria-label="Map of Indiana resources. A full list follows below the map."
+            aria-describedby="map-keys"
+            className="h-[min(30rem,65dvh)] w-full border border-ink/30 bg-sand md:h-[36rem]"
+          />
+          {/* Marks the center of the map for "Use the center of the map". */}
+          <div className="po-map-crosshair" aria-hidden="true" />
+        </div>
         {draft.lat.trim() && draft.lng.trim() && inIndiana(Number(draft.lat), Number(draft.lng)) ? (
           <div role="status" className="flex flex-wrap items-center gap-3 border-l-4 border-pine bg-white p-3 text-sm">
             <span>Spot chosen. The new pin on the map shows it. Next, fill in the form below.</span>
@@ -317,10 +376,36 @@ export function MapPage() {
       </section>
 
       <section aria-labelledby="list-heading" className="grid gap-3">
-        <h2 id="list-heading" className="text-xl font-semibold text-navy">
+        <h2 id="list-heading" ref={listHeadingRef} tabIndex={-1} className="text-xl font-semibold text-navy">
           List of places{loading ? "" : ` (${shown.length})`}
         </h2>
+        <div className="grid max-w-md gap-1">
+          <label htmlFor="map-search" className="font-semibold">
+            Search the list
+          </label>
+          <p id="map-search-hint" className="text-sm text-[#3d3832]">
+            Type a city, county, or name. The map shows the same places.
+          </p>
+          <input
+            id="map-search"
+            type="search"
+            className={inputClass}
+            value={query}
+            maxLength={60}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-describedby="map-search-hint"
+            autoComplete="off"
+          />
+        </div>
         {loading ? <p role="status">Loading places...</p> : null}
+        {!loading ? (
+          <p aria-live="polite" className="text-sm">
+            {shown.length === points.length
+              ? `Showing all ${points.length} places.`
+              : `Showing ${shown.length} of ${points.length} places.`}
+            {shown.length === 0 ? " Try another search or choose All places." : ""}
+          </p>
+        ) : null}
         <ul className="grid gap-3 md:grid-cols-2">
           {shown.map((p) => (
             <li key={p.id} className="border border-ink/15 bg-white p-4">
@@ -341,13 +426,17 @@ export function MapPage() {
                     Website<span className="sr-only"> for {p.name} (opens in a new tab)</span>
                   </a>
                 ) : null}
-                <button type="button" className="inline-flex min-h-11 items-center font-semibold text-pine underline" onClick={() => focusPoint(p)}>
-                  Show on map<span className="sr-only">: {p.name}</span>
+                <button
+                  type="button"
+                  id={showButtonId(p)}
+                  className="inline-flex min-h-11 items-center font-semibold text-pine underline"
+                  onClick={() => focusPoint(p)}
+                  aria-label={`Show ${p.name} on the map`}
+                >
+                  Show on map
                 </button>
               </div>
-              <p className="mt-2 text-xs text-[#3d3832]">
-                {p.source === "verified" ? "Checked against an official page." : "Suggested by a visitor, approved by an organizer."}
-              </p>
+              <p className="mt-2 text-xs text-[#3d3832]">{sourceNote(p)}</p>
             </li>
           ))}
         </ul>
@@ -450,8 +539,22 @@ export function MapPage() {
           <fieldset className="grid gap-2 border border-ink/20 p-3">
             <legend className="px-1 font-semibold text-navy">Where is it?</legend>
             <p id="m-point-hint" className="text-sm text-[#3d3832]">
-              Tap or click the spot on the map above, or type the latitude and longitude. A new pin shows what you picked.
+              Tap or click the spot on the map above, or type the latitude and longitude. On a keyboard, move the map
+              until the cross in the middle is on the spot, then use the button below. A new pin shows what you picked.
             </p>
+            <button
+              type="button"
+              className="min-h-11 justify-self-start border border-navy px-3 font-semibold text-navy hover:bg-sand"
+              onClick={placeAtMapCenter}
+              aria-describedby={centerError ? "m-center-err" : undefined}
+            >
+              Use the center of the map
+            </button>
+            {centerError ? (
+              <p id="m-center-err" role="alert" className="text-sm font-semibold text-clay">
+                {centerError}
+              </p>
+            ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1">
                 <label htmlFor="m-lat" className="font-semibold">

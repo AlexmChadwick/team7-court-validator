@@ -141,6 +141,45 @@ test("about and map routes render with all network traffic mocked", async ({ pag
   await expect(page.locator(".leaflet-container")).toBeVisible();
 });
 
+test("map has a keyboard path and a list alternative", async ({ page }) => {
+  await page.goto("/map");
+  await expect(page.getByRole("heading", { name: /^List of places \(\d+\)$/ })).toBeVisible();
+
+  // Skip past the map straight to the list.
+  await page.getByRole("button", { name: "Skip the map and go to the list" }).click();
+  await expect(page.getByRole("heading", { name: /^List of places/ })).toBeFocused();
+
+  // Search narrows the list and says so.
+  const search = page.getByLabel("Search the list");
+  await search.fill("fort wayne");
+  await expect(page.getByText(/^Showing \d+ of \d+ places\.$/)).toBeVisible();
+  const items = page.locator("#list-heading ~ ul > li");
+  expect(await items.count()).toBeGreaterThan(0);
+  for (const text of await items.allInnerTexts()) expect(text).toContain("Fort Wayne");
+  await search.fill("");
+
+  // Pins are named buttons.
+  await expect(page.getByRole("button", { name: /Indiana Legal Services, Indianapolis office, Legal aid, Indianapolis/ })).toHaveCount(1);
+
+  // "Show on map" moves focus into the place's details, and "Back to the list" returns it.
+  const show = page.getByRole("button", { name: "Show Indiana Legal Services, Indianapolis office on the map" });
+  await show.focus();
+  await page.keyboard.press("Enter");
+  const popup = page.locator(".po-map-popup");
+  await expect(popup).toBeFocused();
+  await expect(popup).toContainText("1200 Madison Ave");
+  await expect(popup).toContainText(/Checked against an official page on/);
+  await popup.getByRole("button", { name: "Back to the list" }).click();
+  await expect(show).toBeFocused();
+  await expect(popup).toHaveCount(0);
+
+  // Place the suggestion pin without a mouse.
+  await page.getByRole("button", { name: "Use the center of the map" }).click();
+  await expect(page.getByLabel("Latitude")).toHaveValue(/^\d+\.\d{5}$/);
+  await expect(page.getByLabel("Longitude")).toHaveValue(/^-\d+\.\d{5}$/);
+  await expect(page.getByText(/Spot chosen/)).toBeVisible();
+});
+
 test("core pages fit a phone-sized viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ["/upload", "/about", "/map", "/results?sample=riley"]) {

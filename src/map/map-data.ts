@@ -24,6 +24,10 @@ export interface MapPoint {
   lng: number;
   /** verified: checked against an official page by the site team. community: suggested, then approved. */
   source: "verified" | "community";
+  /** YYYY-MM-DD when the site team last confirmed it on the official page. Empty for community places. */
+  checkedAt: string;
+  /** true when a later recheck could not load the official page. */
+  recheck: boolean;
 }
 
 /** Indiana, a little loose. Matches the server. */
@@ -83,6 +87,8 @@ export function parsePoints(data: unknown): MapPoint[] {
       lat,
       lng,
       source: p.source === "community" ? "community" : "verified",
+      checkedAt: typeof p.checked_at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.checked_at) ? p.checked_at : "",
+      recheck: p.recheck === true,
     });
   }
   return out;
@@ -99,6 +105,8 @@ interface SeedRow {
   notes: string;
   lat: number;
   lng: number;
+  verified_at: string;
+  recheck?: string;
 }
 
 /** The verified list bundled with the site. Shown if the map service cannot be reached. */
@@ -107,9 +115,40 @@ export function bundledPoints(): MapPoint[] {
     features: (seed as SeedRow[]).map((s) => ({
       id: s.id,
       geometry: { type: "Point", coordinates: [s.lng, s.lat] },
-      properties: { ...s, source: "verified" },
+      properties: { ...s, source: "verified", checked_at: s.verified_at, recheck: Boolean(s.recheck) },
     })),
   });
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-11-04" to "November 4, 2026". Plain string work, so no time zone can shift the day. */
+export function formatCheckedDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  if (!m || !month) return "";
+  return `${month} ${Number(m[3])}, ${m[1]}`;
+}
+
+/** One line on where the entry came from, for the list and the popup. */
+export function sourceNote(p: MapPoint): string {
+  if (p.source === "community") return "Suggested by a visitor and approved by an organizer. Call to confirm before you go.";
+  const date = formatCheckedDate(p.checkedAt);
+  const checked = date ? `Checked against an official page on ${date}.` : "Checked against an official page.";
+  return p.recheck ? `${checked} A later recheck could not load that page. Call to confirm before you go.` : checked;
+}
+
+/** Category filter plus a plain text search over name, city, address, and notes. Sorted by city, then name. */
+export function filterPoints(points: MapPoint[], category: Category | "all", query: string): MapPoint[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return points
+    .filter((p) => category === "all" || p.category === category)
+    .filter((p) => {
+      if (words.length === 0) return true;
+      const hay = `${p.name} ${p.city} ${p.address} ${p.notes} ${CATEGORY_LABELS[p.category]}`.toLowerCase();
+      return words.every((w) => hay.includes(w));
+    })
+    .sort((a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name));
 }
 
 export interface LoadedPoints {
