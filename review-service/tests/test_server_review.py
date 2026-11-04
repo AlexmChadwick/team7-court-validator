@@ -64,6 +64,14 @@ class Validate(unittest.TestCase):
 
 
 class Prompt(unittest.TestCase):
+    def test_server_scrub_handles_ocr_spacing_and_line_breaks(self):
+        text = ("Email jane . doe @ example . com, phone 3 1 7  5 5 5\n0 1 9 9, "
+                "SSN 1 2 3 - 4 5 - 6 7 8 9, case 49 D 01 - 2401 - PO - 000123, "
+                "DOB 03 / 14 / 1991")
+        clean = server.scrub(text)
+        for leak in ("jane", "5 5 5", "6 7 8 9", "2401", "1991"):
+            self.assertNotIn(leak, clean)
+
     def test_prompt_grounding_and_rules(self):
         p = server.SYSTEM_PROMPT
         for needle in ("PO-0102", "Be specific.", "List each incident separately, and include what happened, when and where it happened, how it happened and who saw it.",

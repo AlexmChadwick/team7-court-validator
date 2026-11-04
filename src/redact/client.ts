@@ -1,5 +1,6 @@
 import { PUBLIC_ALLOWLIST, PUBLIC_PHRASES } from "./allowlist";
 import { shieldPhrases } from "./shield";
+import { scrubPersonalDetails } from "./personal-details";
 
 export const MODEL_BASE_URL = "/models/rampart-edge/";
 
@@ -73,8 +74,9 @@ function session(): Promise<Session> {
 export async function redactText(text: string): Promise<{ text: string; mode: RedactionMode }> {
   const current = await session();
   const { shielded, restore } = shieldPhrases(text, PUBLIC_PHRASES);
-  const decision = await current.check(shielded);
-  const redacted = current.apply(shielded, spansOf(decision));
+  const validated = scrubPersonalDetails(shielded);
+  const decision = await current.check(validated);
+  const redacted = scrubPersonalDetails(current.apply(validated, spansOf(decision)));
   return { text: restore(redacted), mode: current.mode };
 }
 

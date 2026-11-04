@@ -103,6 +103,7 @@ export function ChatWidget() {
   const panelId = useId();
   const hintId = useId();
   const panelRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const { quickExit } = usePetition();
 
   useEffect(() => {
@@ -153,6 +154,11 @@ export function ChatWidget() {
 
   const tooPersonal = looksLikePersonalDetails(input);
   const canSend = !busy && input.trim().length > 0 && !tooPersonal;
+
+  function close() {
+    setOpen(false);
+    window.setTimeout(() => toggleRef.current?.focus(), 0);
+  }
 
   async function send(text: string) {
     const question = text.trim().slice(0, CHAT_MAX_MESSAGE_CHARS);
@@ -239,7 +245,7 @@ export function ChatWidget() {
               </Button>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={close}
                 className="min-h-11 border border-white px-3 text-sm font-semibold hover:bg-white hover:text-navy sm:min-h-9 sm:px-2 sm:text-xs"
               >
                 Close
@@ -301,7 +307,11 @@ export function ChatWidget() {
               aria-describedby={hintId}
               className="w-full resize-none border border-ink/40 p-2 text-base sm:text-sm"
             />
-            <p id={hintId} className={cn("mt-1 text-xs", tooPersonal ? "font-semibold text-clay" : "text-[#3d4551]")}>
+            <p
+              id={hintId}
+              aria-live="polite"
+              className={cn("mt-1 text-xs", tooPersonal ? "font-semibold text-clay" : "text-[#3d4551]")}
+            >
               {tooPersonal
                 ? "That looks like a name, address, phone number, or case number. Please remove it before you send."
                 : "Please do not type your name, address, phone number, or case number."}
@@ -333,6 +343,7 @@ export function ChatWidget() {
         </section>
       ) : null}
       <button
+        ref={toggleRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}

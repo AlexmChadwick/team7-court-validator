@@ -1,4 +1,5 @@
 import { faqAnswer, isCrisis, SAFETY_ANSWER, type ChatLink } from "./faq";
+import { containsPersonalDetails, scrubPersonalDetails } from "../redact/personal-details";
 
 export type ChatRole = "user" | "assistant";
 
@@ -30,17 +31,8 @@ const MAX_LINKS = 3;
 type JsonRecord = Record<string, unknown>;
 
 /** Spots that look like personal details, so the person can remove them before sending. */
-const PERSONAL_DETAIL_PATTERNS: RegExp[] = [
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/,
-  /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/,
-  /\b\d{3}-\d{2}-\d{4}\b/,
-  /\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Za-z]+\s){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace)\b/i,
-  /\b\d{2}[A-Za-z]\d{2}-\d{4}-[A-Za-z]{2}-\d{1,6}\b/,
-  /\b(?:my name is|i am called|i'm called)\s+[A-Za-z]/i,
-];
-
 export function looksLikePersonalDetails(text: string): boolean {
-  return PERSONAL_DETAIL_PATTERNS.some((p) => p.test(text));
+  return containsPersonalDetails(text);
 }
 
 /** Only https links and same-site paths ever become clickable. */
@@ -60,7 +52,7 @@ export function requestBody(history: ChatTurn[]): { messages: ChatTurn[] } {
   return {
     messages: history.slice(-CHAT_MAX_HISTORY).map((m) => ({
       role: m.role,
-      content: m.content.slice(0, CHAT_MAX_MESSAGE_CHARS),
+      content: scrubPersonalDetails(m.content.slice(0, CHAT_MAX_MESSAGE_CHARS)),
     })),
   };
 }
@@ -68,6 +60,22 @@ export function requestBody(history: ChatTurn[]): { messages: ChatTurn[] } {
 function saved(question: string, note?: string): ChatReply {
   const f = faqAnswer(question);
   return { answer: f.answer, links: f.links, urgent: f.urgent === true, source: "saved", note };
+}
+
+function retryAfterSeconds(response: Response, body: JsonRecord | null): number | null {
+  const header = response.headers.get("Retry-After")?.trim() ?? "";
+  if (/^\d+$/.test(header)) return Number(header);
+  if (body && typeof body.retry_after_s === "number" && Number.isFinite(body.retry_after_s)) {
+    return Math.max(0, Math.ceil(body.retry_after_s));
+  }
+  return null;
+}
+
+function retryNote(seconds: number | null): string {
+  if (seconds === null || seconds <= 0) return "Please wait a little while before trying again.";
+  if (seconds < 60) return `You can try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+  const minutes = Math.ceil(seconds / 60);
+  return `You can try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
 }
 
 function parseOk(body: JsonRecord): ChatReply | null {
@@ -127,14 +135,18 @@ export async function askAssistant(history: ChatTurn[], options: RequestOptions 
       }
     }
     if (res.status === 429) {
-      return saved(last, "You have asked a lot of questions. The assistant needs a break, so here is a saved answer.");
+      const retry = retryAfterSeconds(res, body);
+      return saved(last, `The assistant has reached its request limit. ${retryNote(retry)} Here is a saved answer for now.`);
     }
     if (res.status === 413) {
       return saved(last, "That message was too long for the assistant. Try a shorter question.");
     }
     return saved(last, "The AI assistant is not available right now, so here is a saved answer.");
   } catch {
-    return saved(last, "The AI assistant is not available right now, so here is a saved answer.");
+    if (controller.signal.aborted && !options.signal?.aborted) {
+      return saved(last, "The AI assistant took too long to respond, so here is a saved answer. You can try again.");
+    }
+    return saved(last, "The AI assistant could not connect. Check your connection and try again. Here is a saved answer for now.");
   } finally {
     clearTimeout(timer);
     options.signal?.removeEventListener("abort", onAbort);

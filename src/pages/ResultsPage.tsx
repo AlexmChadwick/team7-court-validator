@@ -89,7 +89,7 @@ const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
 function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
   const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
   return (
-    <div className="mt-3 grid gap-2" role="status">
+    <div className="mt-3 grid gap-2" role="alert" aria-live="assertive">
       <p className="text-sm">{CLARITY_UNAVAILABLE}</p>
       {retry ? <p className="text-sm">{retry}</p> : null}
     </div>
@@ -401,6 +401,7 @@ export function ResultsPage() {
           className="border border-ink/15 bg-white p-4 lg:sticky lg:top-4"
           aria-labelledby="clarity-heading"
           aria-label="AI review"
+          aria-busy={clarity.status === "loading"}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review
@@ -419,7 +420,7 @@ export function ResultsPage() {
           {clarity.status === "unavailable" ? (
             <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
           ) : null}
-          {clarity.status === "skipped" ? <p className="mt-3 text-sm">{clarity.message}</p> : null}
+          {clarity.status === "skipped" ? <p className="mt-3 text-sm" role="status" aria-live="polite">{clarity.message}</p> : null}
           {clarity.status === "ready" ? (
             <p className="mt-3 text-sm" role="status">
               {ai.shown.length === 0

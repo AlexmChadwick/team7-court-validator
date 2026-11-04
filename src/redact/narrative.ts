@@ -15,7 +15,8 @@ export function maskKnownNames(text: string, names: readonly string[]): string {
     ).values(),
   ].sort((a, b) => b.length - a.length);
   return tokens.reduce((current, part) => {
-    const pattern = new RegExp(`\\b${escapeRegExp(part)}\\b`, "gi");
+    const flexible = Array.from(part).map(escapeRegExp).join("\\s*");
+    const pattern = new RegExp(`\\b${flexible}\\b`, "giu");
     return current.replace(pattern, "[REDACTED]");
   }, text);
 }

@@ -89,7 +89,7 @@ type JsonRecord = Record<string, unknown>;
 
 /** The posted body is only the already redacted narrative. */
 export function clarityRequestBody(redactedText: string): { text: string } {
-  return { text: redactedText };
+  return { text: scrubPersonalDetails(redactedText) };
 }
 
 export function clarityRetryNote(seconds: number): string | null {
@@ -292,3 +292,4 @@ export async function requestClarityReview(
     clearTimeout(timer);
   }
 }
+import { scrubPersonalDetails } from "../redact/personal-details";
