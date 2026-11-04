@@ -40,6 +40,8 @@ export const RULE_QUESTIONS: Record<string, string> = {
   "hearing-only-relief": "Are you prepared to attend a hearing for these requests?",
   "prompt-hearing-relief": "Do you know how you will learn the hearing date?",
   "correct-legal-name": "Do you know the respondent’s correct legal name for the real form?",
+  "petitioner-name-missing": "Is your name filled in at the top of the petition?",
+  "party-names-same": "Is each name on the line where it belongs, yours as Petitioner and the other person as Respondent?",
   "respondent-name-missing": "Is the respondent’s name filled in?",
   "public-address-skipped": "Does paragraph 6 have a mailing address you are comfortable making public?",
   "public-address": "Is the address in paragraph 6 one you are comfortable with the respondent seeing?",

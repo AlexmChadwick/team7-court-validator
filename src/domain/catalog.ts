@@ -385,6 +385,26 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     citations: [C.correctName, C.oneRespondent],
   },
   {
+    ruleId: "petitioner-name-missing",
+    title: "Your practice name is blank",
+    severity: "worth-checking",
+    when: "The petitioner name at the top is empty. On an upload this runs only when that line was read.",
+    formSection: "People",
+    indianaRule:
+      "The instructions say to fill in your name and the respondent’s full name at the top of the petition. On this practice copy, a made-up name is enough.",
+    citations: [C.bothNames, C.captionNames],
+  },
+  {
+    ruleId: "party-names-same",
+    title: "The petitioner and respondent names are the same",
+    severity: "worth-checking",
+    when: "The petitioner name and the respondent name are written the same way. Comparing the two names is this tool’s own check.",
+    formSection: "People",
+    indianaRule:
+      "The caption puts your name on the Petitioner line and the person to be restrained on the Respondent line. The instructions say to fill in both names.",
+    citations: [C.captionNames, C.bothNames],
+  },
+  {
     ruleId: "public-address-skipped",
     title: "The public-address question is blank",
     severity: "worth-checking",

@@ -540,6 +540,11 @@ export const C = {
     location: "p. 8, item 5b",
     quote: "Fill in your name and the Respondent’s full name.",
   },
+  captionNames: {
+    document: PO0100,
+    location: "p. 1, caption",
+    quote: "____, Petitioner (Your Name) vs. ____, Respondent (Person to be Restrained)",
+  },
   signAndDate: {
     document: PO0102,
     location: "p. 9, item 5h",

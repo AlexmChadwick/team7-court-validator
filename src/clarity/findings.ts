@@ -47,7 +47,7 @@ export const CATEGORY_RULES: Record<AiCategory, readonly string[]> = {
   what: ["vague-acts", "thin-acts", "no-incident-facts", "acts-not-described"],
   vague: ["vague-acts", "thin-acts"],
   witness: ["witnesses-blank", "secondhand-no-affidavit", "secondhand-unsure"],
-  inconsistency: ["name-mismatch", "relief-children-mismatch", "duplicate-incident", "same-day-incidents"],
+  inconsistency: ["name-mismatch", "party-names-same", "relief-children-mismatch", "duplicate-incident", "same-day-incidents"],
   "boxes-mismatch": [
     "acts-unchecked",
     "acts-not-described",

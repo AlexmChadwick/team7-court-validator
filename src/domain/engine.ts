@@ -802,6 +802,32 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     );
   }
 
+  if (
+    petition.petitionerName.trim().length < 2 &&
+    (read === null || read.has("PetitionerName"))
+  ) {
+    flags.push(
+      makeFlag(
+        "petitioner-name-missing",
+        "Your name at the top of the petition is blank. The instructions say to fill in your name and the respondent’s full name. This practice screen should use a made-up name.",
+        "Type a practice name here. On the real petition, the Petitioner line is for your own name.",
+      ),
+    );
+  }
+
+  if (
+    comparableName(petition.petitionerName).length > 0 &&
+    comparableName(petition.petitionerName) === comparableName(petition.respondentName)
+  ) {
+    flags.push(
+      makeFlag(
+        "party-names-same",
+        "The petitioner name and the respondent name are written the same way. The Petitioner line is for the person asking for protection, and the Respondent line is for the person to be restrained. The court may ask whether a name is on the wrong line. This tool compares the two names with its own check.",
+        "Check that your name is on the Petitioner line and the other person’s name is on the Respondent line.",
+      ),
+    );
+  }
+
   if (!petition.willUseCorrectLegalName) {
     flags.push(
       makeFlag(
