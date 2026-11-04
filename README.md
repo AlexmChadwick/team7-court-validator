@@ -194,9 +194,14 @@ The published PO-0100 from in.gov has no AcroForm fields. A file fills at most t
 
 ```bash
 npm test                                                  # frontend, Vitest (needs Node 22)
+npm run test:e2e                                          # Playwright, Chromium and WebKit
 (cd review-service && python3 -m unittest discover -s tests)   # review and chat service
 (cd map-service && python3 -m unittest discover -s tests)      # map service
 ```
+
+Install the local E2E browsers once with `npx playwright install chromium webkit`. The E2E suite
+starts Vite itself and intercepts every `/api` request, so it never contacts the review, chat, or
+map services.
 
 Mobile layout check: with `npm run preview` running, `npm run check:mobile` opens every page at 360, 390, 768 and landscape-phone sizes with a touch browser and fails if any page scrolls sideways. It needs `playwright-core` and a Chromium (`npm i --no-save playwright-core`, then `npx playwright install chromium`, or set `CHROME_PATH`). Pass a URL to check a deployed copy.
 

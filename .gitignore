@@ -4,6 +4,8 @@ dist
 *.log
 .vite
 coverage
+playwright-report/
+test-results/
 agent-tools
 
 # review-service secrets (never commit)

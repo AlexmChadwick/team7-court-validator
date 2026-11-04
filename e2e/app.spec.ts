@@ -1,0 +1,153 @@
+import { expect, test, type BrowserContext, type Page, type Route } from "@playwright/test";
+import path from "node:path";
+
+const fixtures = path.resolve("test/fixtures/po0100");
+const transparentPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+X9BTAAAAAElFTkSuQmCC",
+  "base64",
+);
+
+async function isolateApis(context: BrowserContext) {
+  await context.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes("/tiles/")) {
+      await route.fulfill({ status: 200, contentType: "image/png", body: transparentPng });
+      return;
+    }
+    await route.abort("blockedbyclient");
+  });
+}
+
+async function upload(page: Page, file: string) {
+  await page.goto("/upload");
+  await page.getByLabel("Petition file").setInputFiles(file);
+  await expect(page).toHaveURL(/\/check$/, { timeout: 150_000 });
+  await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
+}
+
+async function openResults(page: Page) {
+  await page.getByRole("button", { name: /^8\. Review$/ }).click();
+  await page.getByRole("button", { name: "Check this petition" }).click();
+  await expect(page).toHaveURL(/\/results$/);
+  await expect(page.getByRole("group", { name: "Filter flags" })).toBeVisible();
+}
+
+test.beforeEach(async ({ context }) => {
+  await isolateApis(context);
+});
+
+test.describe("local PO-0100 uploads", () => {
+  test("reads the filled typed official form and shows rule flags", async ({ page }) => {
+    await upload(page, path.join(fixtures, "po0100-filled-fictional.pdf"));
+    await expect(page.getByText("Jordan Testcase", { exact: false }).first()).toBeVisible();
+    await openResults(page);
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+    await expect(page.getByText("Not legal advice", { exact: false }).first()).toBeVisible();
+  });
+
+  test("reads the Adobe-authored official form without uploading it", async ({ page }) => {
+    await upload(page, path.join(fixtures, "po0100-blank.pdf"));
+    await expect(page.getByRole("heading", { name: /could not recognize this as form PO-0100/i })).toBeVisible();
+    await expect(page.getByText(/File: po0100-blank\.pdf/)).toBeVisible();
+  });
+
+  test("reads an image-only scan with on-device OCR", async ({ page }) => {
+    await upload(page, path.join(fixtures, "po0100-filled-fictional-scan.pdf"));
+    await expect(page.getByText(/OCR|picture/i).first()).toBeVisible();
+    await expect(page.getByText("Jordan Testcase", { exact: false }).first()).toBeVisible();
+  });
+});
+
+test.describe("AI review failures and safeguards", () => {
+  const successBody = {
+    status: "ok",
+    model: "mock-reviewer",
+    suggestions: [
+      {
+        issue: "Say who saw the second incident",
+        why: "The description does not identify a witness.",
+        question_to_ask_yourself: "Who, if anyone, was there?",
+        severity: "worth-checking",
+        incident: 2,
+        category: "witness",
+        source: "clarity",
+      },
+    ],
+    disclaimer: "Mocked AI output. This is not legal advice.",
+  };
+
+  async function routeReview(page: Page, handler: (route: Route) => Promise<void>) {
+    await page.route("**/api/review", handler);
+    await page.goto("/results?sample=morgan");
+    await expect(page.getByRole("region", { name: "AI review" })).toBeVisible();
+  }
+
+  test("shows a successful mocked AI suggestion", async ({ page }) => {
+    await routeReview(page, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(successBody) }));
+    await expect(page.getByText("Say who saw the second incident")).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText(/not legal advice/i).first()).toBeVisible();
+  });
+
+  test("shows retry time for a mocked 429", async ({ page }) => {
+    await routeReview(page, (route) => route.fulfill({
+      status: 429,
+      headers: { "Retry-After": "75" },
+      contentType: "application/json",
+      body: JSON.stringify({ status: "unavailable", reason: "rate_limited" }),
+    }));
+    await expect(page.getByText(/try this review again in 2 minutes/i)).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText(/rule checks above are complete/i)).toBeVisible();
+  });
+
+  test("keeps rule checks when the review request times out", async ({ page }) => {
+    await routeReview(page, (route) => route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "unavailable", reason: "timeout" }),
+    }));
+    await expect(page.getByText(/rule checks above are complete/i)).toBeVisible({ timeout: 90_000 });
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+  });
+
+  test("keeps rule checks while offline", async ({ page, context }) => {
+    await page.goto("/results?sample=morgan");
+    await context.setOffline(true);
+    await expect(page.getByText(/rule checks above are complete/i)).toBeVisible({ timeout: 90_000 });
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+  });
+});
+
+test("Quick Exit works by click and Escape", async ({ page, context }) => {
+  await context.route("https://www.weather.gov/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
+  );
+  await page.goto("/about");
+  await page.getByRole("button", { name: "Quick exit" }).click();
+  await expect(page).toHaveURL("https://www.weather.gov/");
+
+  await page.goto("/about");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("https://www.weather.gov/");
+});
+
+test("about and map routes render with all network traffic mocked", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { name: /about/i }).first()).toBeVisible();
+  await expect(page.getByText(/not legal advice/i).first()).toBeVisible();
+
+  await page.goto("/map");
+  await expect(page.getByRole("heading", { name: "Resource map" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(/saved list|could not/i);
+  await expect(page.locator(".leaflet-container")).toBeVisible();
+});
+
+test("core pages fit a phone-sized viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/upload", "/about", "/map", "/results?sample=riley"]) {
+    await page.goto(route);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${route} should not scroll sideways`).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+  }
+});
