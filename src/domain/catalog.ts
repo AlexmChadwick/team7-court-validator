@@ -515,16 +515,6 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     citations: [C.vagueDenial],
   },
   {
-    ruleId: "old-incidents",
-    title: "The newest incident is more than six months old",
-    severity: "worth-checking",
-    when: "Every incident with a full date is more than 180 days before today. The 180 days is this tool’s own threshold, not a rule from the sources.",
-    formSection: "Incidents",
-    indianaRule:
-      "The instructions say an ex parte order is rare and granted in exceptional circumstances, and that the court reads the time, place, and acts of each incident. None of the sources sets a cutoff date. The court may ask how the most recent incident relates to the request now.",
-    citations: [C.exParteRare, C.exParteMeaning, C.vagueDenial],
-  },
-  {
     ruleId: "future-date",
     title: "A date is after today",
     severity: "worth-checking",

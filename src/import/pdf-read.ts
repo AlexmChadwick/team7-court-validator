@@ -1,3 +1,4 @@
+import "../lib/compat";
 import { PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField } from "pdf-lib";
 import { parseTranscript, type FieldRecord } from "./fields";
 

@@ -32,7 +32,6 @@ describe("rule metadata", () => {
 
   it("names a source for every new rule", () => {
     const fresh = [
-      "old-incidents",
       "future-date",
       "acts-unchecked",
       "relief-none",
@@ -62,12 +61,8 @@ describe("incident dates", () => {
     expect(parseIncidentDate("2/30/2026")).toBeNull();
   });
 
-  it("flags only when every dated incident is over 180 days old", () => {
-    expect(ruleIds(review(withDates(["March 1, 2026", "April 1, 2026"]), { today: TODAY }))).toContain("old-incidents");
-    expect(ruleIds(review(withDates(["March 1, 2026", "October 1, 2026"]), { today: TODAY }))).not.toContain(
-      "old-incidents",
-    );
-    expect(ruleIds(review(withDates(["May 10, 2026", "May 10, 2026"]), { today: TODAY }))).not.toContain(
+  it("does not invent a cutoff for older incidents", () => {
+    expect(ruleIds(review(withDates(["March 1, 2025", "April 1, 2025"]), { today: TODAY }))).not.toContain(
       "old-incidents",
     );
   });
