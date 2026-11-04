@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   askAssistant,
   CHAT_MAX_MESSAGE_CHARS,
@@ -91,6 +91,7 @@ function Bubble({ entry }: { entry: Entry }) {
 }
 
 export function ChatWidget() {
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState("");
@@ -193,7 +194,13 @@ export function ChatWidget() {
   }
 
   return (
-    <div data-open={open} className="chat-launch no-print fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2">
+    <div
+      data-open={open}
+      className={cn(
+        "chat-launch no-print fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2",
+        pathname === "/map" && "map-chat-launch",
+      )}
+    >
       {open ? (
         <section
           id={panelId}

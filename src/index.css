@@ -27,6 +27,38 @@ html {
   html {
     scroll-padding-top: 5rem;
   }
+
+  .rule-table-wrap {
+    overflow-x: visible;
+  }
+  .rule-table,
+  .rule-table tbody,
+  .rule-table tr,
+  .rule-table th,
+  .rule-table td {
+    display: block;
+    width: 100%;
+  }
+  .rule-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .rule-table tr {
+    padding: 0.75rem;
+  }
+  .rule-table th,
+  .rule-table td {
+    padding: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+  .rule-table td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+  }
 }
 
 /* Pointer-friendly sizes on touch screens. */
@@ -77,6 +109,12 @@ html {
 .chat-launch {
   margin-bottom: env(safe-area-inset-bottom);
   margin-right: env(safe-area-inset-right);
+}
+.chat-launch.map-chat-launch {
+  right: auto;
+  left: max(1rem, env(safe-area-inset-left));
+  align-items: flex-start;
+  margin-right: 0;
 }
 
 /* Resource map pins: plain divs, so the page needs no marker images and no inline styles. */

@@ -103,8 +103,8 @@ export function AboutPage() {
 
       <section>
         <h2 className="text-2xl font-semibold text-navy">Rules in this check</h2>
-        <div className="mt-3 overflow-x-auto border border-ink/15">
-          <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+        <div className="rule-table-wrap mt-3 border border-ink/15">
+          <table className="rule-table w-full border-collapse text-left text-sm">
             <caption className="sr-only">Rule catalog with severity and citation</caption>
             <thead className="bg-sand">
               <tr>
@@ -120,9 +120,9 @@ export function AboutPage() {
                   <th className="p-3 font-semibold" scope="row">
                     {rule.title}
                   </th>
-                  <td className="p-3">{severityLabel(rule.severity)}</td>
-                  <td className="p-3">{rule.when}</td>
-                  <td className="p-3">
+                  <td data-label="Level" className="p-3">{severityLabel(rule.severity)}</td>
+                  <td data-label="When it appears" className="p-3">{rule.when}</td>
+                  <td data-label="Citation" className="p-3">
                     {rule.citations[0].document.split(",")[0]}, {rule.citations[0].location}
                   </td>
                 </tr>
