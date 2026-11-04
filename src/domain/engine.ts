@@ -18,6 +18,7 @@ import {
   hasHarmWords,
   hasProtectedActivity,
   hasSecondhandCue,
+  hasTimeOfDay,
   incidentCounts,
   normalize,
   parseIncidentDate,
@@ -219,6 +220,9 @@ const RELIEF_DETAIL_LABELS: Partial<Record<ReliefId, string>> = {
   "surrender-weapons": "the firearms or weapons list",
   "phone-number": "the telephone number and user",
 };
+
+/** A whole number of years, optionally written as "41 years old" or "about 40". */
+const AGE_IN_YEARS = /^(?:about |around |approximately )?(\d{1,3})(?:\s*(?:years?|yrs?\.?)(?:\s*old)?)?$/i;
 
 const OLD_INCIDENT_DAYS = 180;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -529,6 +533,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       );
     } else if (
       incident.timeOfDay.trim().length === 0 &&
+      !hasTimeOfDay(incident.description) &&
+      !hasTimeOfDay(incident.date) &&
       (read === null || read.has(`Inc${slot}Time`))
     ) {
       flags.push(
@@ -838,7 +844,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         "Write the age in years on the real form if you know it. You do not need a date of birth on the public petition.",
       ),
     );
-  } else if (!/^\d{1,3}$/.test(ageText)) {
+  } else if (!AGE_IN_YEARS.test(ageText)) {
     flags.push(
       makeFlag(
         "age-unclear",
@@ -847,7 +853,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       ),
     );
   } else {
-    const age = Number(ageText);
+    const age = Number(AGE_IN_YEARS.exec(ageText)?.[1]);
     if (age < 18) {
       flags.push(
         makeFlag(

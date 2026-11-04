@@ -13,6 +13,7 @@ import {
   hasFear,
   hasHarmWords,
   hasProtectedActivity,
+  hasTimeOfDay,
 } from "./text";
 
 function setOf(ids: string[]): Set<string> {
@@ -210,5 +211,16 @@ describe("counties", () => {
     expect(new Set(INDIANA_COUNTIES).size).toBe(92);
     expect(INDIANA_COUNTIES).toContain("Marion");
     expect(INDIANA_COUNTIES).toContain("St. Joseph");
+  });
+});
+
+describe("time of day in the text", () => {
+  it("finds a clock time or a part of the day without matching ordinary words", () => {
+    expect(hasTimeOfDay("Around 9 p.m. he knocked.")).toBe(true);
+    expect(hasTimeOfDay("at 6:10 he blocked the door")).toBe(true);
+    expect(hasTimeOfDay("It was 7am.")).toBe(true);
+    expect(hasTimeOfDay("late that night")).toBe(true);
+    expect(hasTimeOfDay("I am afraid of him.")).toBe(false);
+    expect(hasTimeOfDay("He pushed me 2 times.")).toBe(false);
   });
 });

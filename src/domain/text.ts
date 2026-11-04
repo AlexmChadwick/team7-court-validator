@@ -203,6 +203,14 @@ export function hasHarmWords(description: string): boolean {
   return HARM.test(plain(description));
 }
 
+const TIME_OF_DAY =
+  /\b\d{1,2}(?::\d{2})?\s*[ap]\.?m\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight|morning|afternoon|evening|night|overnight|dawn|dusk|sunrise|sunset|lunchtime|bedtime|o'clock)\b/i;
+
+/** True when the text already says a clock time or a part of the day. */
+export function hasTimeOfDay(text: string): boolean {
+  return TIME_OF_DAY.test(plain(text));
+}
+
 export function hasSecondhandCue(description: string): boolean {
   return SECONDHAND.test(plain(description));
 }

@@ -188,7 +188,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "clock-time",
     title: "The time of day is blank",
     severity: "worth-checking",
-    when: "An incident has a specific date and no time of day. On an upload this runs only when the file had its own time line, because the official PO-0100 has no separate time field.",
+    when: "An incident has a specific date and no time of day, and neither the date nor the description mentions a time or a part of the day. On an upload this runs only when the file had its own time line, because the official PO-0100 has no separate time field.",
     formSection: "Incidents",
     indianaRule:
       "The form blank asks for the date. The denial list also uses the word “time.” The court may ask what time of day it happened. A missing clock time is not, by itself, treated here as the listed denial reason when a date is present.",
@@ -418,7 +418,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "age-unclear",
     title: "The age is not a number",
     severity: "info",
-    when: "The age field is filled with something other than a number of years.",
+    when: "The age field is filled with something other than a number of years. “41” and “41 years old” are both a number of years.",
     formSection: "People",
     indianaRule:
       "The form asks “How old is the Respondent?” in years. The court may ask for a number.",

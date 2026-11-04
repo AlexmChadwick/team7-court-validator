@@ -606,6 +606,43 @@ export const EVAL_CASES: EvalCase[] = [
     excludes: ["vague-time", "future-date", "same-day-incidents"],
   },
   {
+    id: "time-in-description",
+    note: "The time of day is written in the description, so the blank time line is not flagged",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? {
+            ...incident,
+            timeOfDay: "",
+            description: `Around 9 p.m. ${incident.description}`,
+          }
+        : incident,
+    ),
+    excludes: ["clock-time"],
+  },
+  {
+    id: "part-of-day-in-description",
+    note: "“Late that night” is a time of day in the description",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, timeOfDay: "", description: `${incident.description} This was late that night.` }
+        : incident,
+    ),
+    excludes: ["clock-time"],
+  },
+  {
+    id: "age-years-old",
+    note: "“41 years old” is a number of years",
+    petition: withChanges(morganPetition, { respondentAge: "41 years old" }),
+    excludes: ["age-unclear", "age-missing", "juvenile-respondent"],
+  },
+  {
+    id: "age-years-old-juvenile",
+    note: "“16 years old” is still under 18",
+    petition: withChanges(morganPetition, { respondentAge: "16 years old" }),
+    includes: ["juvenile-respondent"],
+    excludes: ["age-unclear"],
+  },
+  {
     id: "unrecognized-upload",
     note: "An upload that is not PO-0100 is not scored as a listed denial",
     petition: { ...emptyPetition(), formRecognized: false, readFieldNames: [] },
