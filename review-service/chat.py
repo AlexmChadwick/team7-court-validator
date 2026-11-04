@@ -83,19 +83,39 @@ URGENT_NOTE = ("If you are in danger right now, call 911. You can also reach the
                "Hotline any time at 1-800-799-7233.")
 
 # ---------- PII backstop for chat (server side, on top of the notice in the widget) ----------
+# Name matchers stay case-sensitive so "he called the police" keeps its words. These capitalized
+# words often follow "called" or "named" without being a person's name.
+NOT_A_NAME = (r"(?!(?:I|A|An|The|He|She|They|We|You|It|Him|Her|Them|Me|Us|My|His|Their|Our|Your|Then|When|And|But|"
+              r"Mom|Mother|Dad|Father|Grandma|Grandpa|Police|Officer|Sheriff|CPS|DCS|"
+              r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|"
+              r"August|September|October|November|December)\b)")
+NAME = NOT_A_NAME + r"[A-Z][\w'-]+(?:[ \t]+" + NOT_A_NAME + r"[A-Z][\w'-]+){0,3}\b"
+# lowercase words that are narrative rather than a name or a street name
+NARRATIVE_WORD = (r"(?!(?:the|a|an|my|his|her|their|our|your|he|she|they|we|you|it|him|them|me|us|to|on|in|at|of|by|up|"
+                  r"down|from|into|onto|over|near|off|out|and|or|but|not|also|still|times|minutes|hours|seconds|days|"
+                  r"weeks|months|years|miles|feet|yards|blocks|people|mentioned|listed|spelled|written)\b)")
+
+# "3 Marion County Court" is a courthouse, not a home address
+NOT_A_STREET_WORD = r"(?!(?:County|Superior|Circuit|Juvenile|Supreme|City|Town)\b)"
+
 PII_PATTERNS = [
-    (re.compile(r"[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)+", re.I), "[EMAIL]"),
+    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
+    # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
+    (re.compile(r"[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
     (re.compile(r"(?:\+\s*1[\s().-]*)?\(?\s*(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     (re.compile(r"\b(?:\d\s*){2}[A-Za-z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Za-z]\s*[A-Za-z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
-    (re.compile(r"\b\d{1,6}\s+(?:[NSEWnsew]\.?\s+)?(?:[A-Za-z]+\s){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace)\b\.?", re.I), "[ADDRESS]"),
+    # no re.I here: it would turn "2 times on the drive home" or "drove me to court" into an address
+    (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
+    (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})?\b"), "[ZIP]"),
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*\.?\s*o\s*\.?\s*b\s*\.?|birth\s*date|born)\s*[:#-]?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DATE]"),
     (re.compile(r"\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"), "[DATE]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
-    (re.compile(r"\b(my|his|her|their)\s+(name\s+is|name's|full\s+name\s+is)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+){0,2}"), r"\1 \2 [NAME]"),
-    (re.compile(r"\b(my\s+name\s+is|i\s+am\s+called|i'm\s+called|name\s+is|named|called)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+){0,2}"), r"\1 [NAME]"),
+    (re.compile(r"\b((?i:my|his|her|their))\s+((?i:name\s+is|name's|full\s+name\s+is))\s+" + NAME), r"\1 \2 [NAME]"),
+    (re.compile(r"\b((?i:my\s+name\s+is|my\s+name's))\s+" + NARRATIVE_WORD + r"[a-z][\w'-]+(?:[ \t]+" + NARRATIVE_WORD + r"[a-z][\w'-]+)?\b"), r"\1 [NAME]"),
+    (re.compile(r"\b((?i:i\s+am\s+called|i'm\s+called|name\s+is|named|called))\s+" + NAME), r"\1 [NAME]"),
     (re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"), "[IP]"),
 ]
 

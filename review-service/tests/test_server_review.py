@@ -63,7 +63,35 @@ class Validate(unittest.TestCase):
         self.assertEqual(server.validate({"suggestions": [1, {"issue": ""}]}), [])
 
 
+
+NARRATIVE = (
+    "He called the police and they came at 9.",
+    "A man named my sister as a witness.",
+    "At 3 he drove me to the court and waited outside.",
+    "he was called back to work 2 times on the drive home",
+    "He followed me 2 blocks down the road and grabbed my arm.",
+    "Her name is on the lease, and she saw him break the door.",
+    "He was @ home. Then he left.",
+    "He called Mom and told her I was lying.",
+    "On May 3 Marion County Court issued an order.",
+)
+IDENTIFIERS = (
+    ("My name is Jane Doe", "Jane"), ("my name is jane doe and he left", "jane"),
+    ("A man named Bo Placeholder was there", "Placeholder"), ("Write Jane.Doe@Example.com", "Doe"),
+    ("He waited at 40 W 5th St. for me", "5th"), ("I live at 123 MAPLE STREET", "MAPLE"),
+    ("he parked at 1234 maple st again", "maple"),
+)
+
+
 class Prompt(unittest.TestCase):
+    def test_narrative_words_survive(self):
+        for sentence in NARRATIVE:
+            self.assertEqual(server.scrub(sentence), sentence)
+
+    def test_identifiers_still_removed(self):
+        for text, leak in IDENTIFIERS:
+            self.assertNotIn(leak, server.scrub(text), text)
+
     def test_server_scrub_handles_ocr_spacing_and_line_breaks(self):
         text = ("Email jane . doe @ example . com, phone 3 1 7  5 5 5\n0 1 9 9, "
                 "SSN 1 2 3 - 4 5 - 6 7 8 9, case 49 D 01 - 2401 - PO - 000123, "

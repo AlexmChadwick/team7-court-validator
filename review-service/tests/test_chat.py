@@ -3,6 +3,26 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import chat
 
 
+
+NARRATIVE = (
+    "He called the police and they came at 9.",
+    "A man named my sister as a witness.",
+    "At 3 he drove me to the court and waited outside.",
+    "he was called back to work 2 times on the drive home",
+    "He followed me 2 blocks down the road and grabbed my arm.",
+    "Her name is on the lease, and she saw him break the door.",
+    "He was @ home. Then he left.",
+    "He called Mom and told her I was lying.",
+    "On May 3 Marion County Court issued an order.",
+)
+IDENTIFIERS = (
+    ("My name is Jane Doe", "Jane"), ("my name is jane doe and he left", "jane"),
+    ("A man named Bo Placeholder was there", "Placeholder"), ("Write Jane.Doe@Example.com", "Doe"),
+    ("He waited at 40 W 5th St. for me", "5th"), ("I live at 123 MAPLE STREET", "MAPLE"),
+    ("he parked at 1234 maple st again", "maple"),
+)
+
+
 class Scrub(unittest.TestCase):
     def test_pii_removed(self):
         t = chat.scrub("Email me at jane.doe@example.com or call (317) 555-0199, I live at 123 Main Street, zip 46204. SSN 123-45-6789")
@@ -13,6 +33,14 @@ class Scrub(unittest.TestCase):
         t = chat.scrub("case 49D01-2401-PO-000123 and my name is Jane Q Public")
         self.assertIn("[CASE_NUMBER]", t)
         self.assertNotIn("Jane", t)
+
+    def test_narrative_words_survive(self):
+        for sentence in NARRATIVE:
+            self.assertEqual(chat.scrub(sentence), sentence)
+
+    def test_identifiers_still_removed(self):
+        for text, leak in IDENTIFIERS:
+            self.assertNotIn(leak, chat.scrub(text), text)
 
     def test_ocr_spacing_and_line_breaks(self):
         text = ("Email jane . doe @ example . com, phone 3 1 7  5 5 5\n0 1 9 9, "
