@@ -26,10 +26,48 @@ export function canRunOcr(): boolean {
   }
 }
 
-export async function recognizeImage(
-  image: Blob | File,
-  onProgress: (progress: number) => void,
-): Promise<string> {
+// Tesseract scores an upright page of typed text near 90 and a sideways or upside-down page
+// near 40, so a page under this score is tried again at the other quarter turns.
+export const UPRIGHT_CONFIDENCE = 60;
+// A page with less text than this is treated as blank and is not turned.
+const MIN_TEXT_FOR_TURNING = 20;
+// Sideways or upside-down typed text still scores 30 to 45. Noise, handwriting, or a dark
+// photo scores near 10 at every turn, so turning it only costs time.
+export const TURNABLE_CONFIDENCE = 20;
+// After this many pages that read badly at every turn, the file is hard to read (noise,
+// handwriting, a photo), not turned, so later pages are read once to keep OCR fast.
+export const MAX_FAILED_TURN_SEARCHES = 2;
+export const QUARTER_TURNS = [0, Math.PI, Math.PI / 2, -Math.PI / 2] as const;
+
+export interface OcrPage {
+  text: string;
+  confidence: number;
+  /** Radians the page was turned before it read well. 0 when it was upright. */
+  turned: number;
+}
+
+export interface OcrSession {
+  read(image: Blob | File): Promise<OcrPage>;
+  close(): Promise<void>;
+}
+
+/** Turns to try for one page: the turn that worked on the last page first, then the rest. */
+export function turnOrder(preferred: number): number[] {
+  return [preferred, ...QUARTER_TURNS.filter((turn) => turn !== preferred)];
+}
+
+/** True when trying the other quarter turns cannot help this read. */
+export function readsUpright(page: Pick<OcrPage, "text" | "confidence">): boolean {
+  if (page.confidence >= UPRIGHT_CONFIDENCE) return true;
+  if (page.confidence < TURNABLE_CONFIDENCE) return true;
+  return page.text.replace(/\s+/g, "").length < MIN_TEXT_FOR_TURNING;
+}
+
+/**
+ * One OCR engine for every page of a file. Starting the engine loads the English model,
+ * so reusing it is much faster than starting one per page.
+ */
+export async function openOcrSession(onProgress: (progress: number) => void = () => undefined): Promise<OcrSession> {
   const logger = (message: { status: string; progress?: number }) => {
     if (message.status === "recognizing text" && typeof message.progress === "number") {
       onProgress(message.progress);
@@ -58,12 +96,41 @@ export async function recognizeImage(
           logger,
         },
   );
+  let preferred = 0;
+  let failedSearches = 0;
+  return {
+    async read(image) {
+      const source = browser ? image : Buffer.from(await image.arrayBuffer());
+      let best: OcrPage | null = null;
+      const turns = failedSearches >= MAX_FAILED_TURN_SEARCHES ? [preferred] : turnOrder(preferred);
+      for (const turn of turns) {
+        const result = await worker.recognize(source, { rotateRadians: turn });
+        const page: OcrPage = { text: result.data.text ?? "", confidence: result.data.confidence ?? 0, turned: turn };
+        if (!best || page.confidence > best.confidence) best = page;
+        if (readsUpright(page)) break;
+      }
+      if (!best) return { text: "", confidence: 0, turned: 0 };
+      if (best.confidence >= UPRIGHT_CONFIDENCE) {
+        preferred = best.turned;
+        return best;
+      }
+      if (turns.length > 1 && !readsUpright(best)) failedSearches += 1;
+      return best;
+    },
+    async close() {
+      await worker.terminate();
+    },
+  };
+}
+
+export async function recognizeImage(
+  image: Blob | File,
+  onProgress: (progress: number) => void,
+): Promise<string> {
+  const session = await openOcrSession(onProgress);
   try {
-    const source =
-      typeof window === "undefined" ? Buffer.from(await image.arrayBuffer()) : image;
-    const result = await worker.recognize(source);
-    return result.data.text ?? "";
+    return (await session.read(image)).text;
   } finally {
-    await worker.terminate();
+    await session.close();
   }
 }
