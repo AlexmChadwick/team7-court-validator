@@ -595,6 +595,16 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     citations: [C.tutorialReliefFields, C.familyNamesBlank, C.onlyYouProtected],
   },
   {
+    ruleId: "relief-detail-unchecked",
+    title: "A relief blank is filled in, and its line is not checked",
+    severity: "worth-checking",
+    when: "An uploaded form has words written in the blank under a relief line (names, places, a vehicle, items, animals, weapons, a phone number, or other relief), and the line itself was read as unchecked.",
+    formSection: "Relief",
+    indianaRule:
+      "Paragraph 9 asks you to check each request that applies. The e-filing tutorial says to select each relief you want the court to grant.",
+    citations: [C.reliefCheckAll, C.tutorialReliefFields],
+  },
+  {
     ruleId: "household-members",
     title: "Protected family members and paragraph 9 do not line up",
     severity: "worth-checking",

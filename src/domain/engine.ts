@@ -1012,6 +1012,20 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     );
   }
 
+  const uncheckedDetails = (Object.keys(RELIEF_DETAIL_LABELS) as ReliefId[]).filter((id) => {
+    const text = reliefDetails[id];
+    return text !== undefined && text.trim().length > 0 && !petition.relief.includes(id);
+  });
+  if (uncheckedDetails.length > 0) {
+    flags.push(
+      makeFlag(
+        "relief-detail-unchecked",
+        `Words are written under these relief lines, and the line itself is not checked: ${uncheckedDetails.map((id) => RELIEF_DETAIL_LABELS[id]).join("; ")}. Paragraph 9 asks you to check each request you want the court to consider.`,
+        "If you want the court to consider that request, check its line. If the writing is left over, it can be removed.",
+      ),
+    );
+  }
+
   const familyRelief = petition.relief.some((id) => FAMILY_RELIEF.includes(id));
   const countText = petition.protectedPeopleCount.trim();
   const otherPeople = countText === "" ? null : Number(countText);

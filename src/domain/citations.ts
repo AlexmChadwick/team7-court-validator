@@ -555,6 +555,11 @@ export const C = {
     location: "p. 8",
     quote: "DATE: ____ PETITIONER (Signature) ____ PETITIONER (Type or print name)",
   },
+  reliefCheckAll: {
+    document: PO0100,
+    location: "p. 4, paragraph 9",
+    quote: "I am asking the Court to order the following relief (check all which apply):",
+  },
   familyNamesBlank: {
     document: PO0100,
     location: "p. 4, paragraph 9",

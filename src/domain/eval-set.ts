@@ -769,6 +769,25 @@ export const EVAL_CASES: EvalCase[] = [
     excludes: ["relief-detail-blank"],
   },
   {
+    id: "relief-detail-unchecked",
+    note: "A vehicle is described on an upload, and the vehicle line is not checked",
+    petition: withChanges(morganPetition, {
+      formDetails: {
+        reliefDetails: { "possession-vehicle": "2015 blue sedan", "possession-items": "" },
+      },
+    }),
+    includes: ["relief-detail-unchecked"],
+    excludes: ["relief-detail-blank"],
+  },
+  {
+    id: "family-names-unchecked",
+    note: "Household names are written under the family line, and the line is not checked",
+    petition: withChanges(morganPetition, {
+      formDetails: { reliefDetails: { "no-violence-family": "A. E., age 7" } },
+    }),
+    includes: ["relief-detail-unchecked"],
+  },
+  {
     id: "household-members-unnamed",
     note: "Family relief checked with nobody else counted or named",
     petition: withChanges(morganPetition, {

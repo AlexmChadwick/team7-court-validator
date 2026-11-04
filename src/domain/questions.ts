@@ -62,6 +62,7 @@ export const RULE_QUESTIONS: Record<string, string> = {
   "sign-and-date": "Is the petition signed and dated?",
   "name-mismatch": "Is your name written the same way at the top and in the signature block?",
   "court-county": "Do the court name and the county at the top of the form match where you plan to file?",
+  "relief-detail-unchecked": "Is each relief line with writing under it also checked, if you want the court to consider it?",
   "relief-detail-blank": "Are the blanks under each checked relief line filled in?",
   "household-members": "Are the family or household members you want protected named in paragraph 9?",
   "relief-children-mismatch": "Do the child-related requests match the relationship marked on the form?",

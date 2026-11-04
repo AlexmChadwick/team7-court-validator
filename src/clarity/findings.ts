@@ -55,6 +55,7 @@ export const CATEGORY_RULES: Record<AiCategory, readonly string[]> = {
     "family-acts-nonfamily",
     "missing-family-relationship",
     "relief-children-mismatch",
+    "relief-detail-unchecked",
     "stalking-under-two",
     "harassment-not-repeated",
   ],
