@@ -22,7 +22,8 @@ html {
   }
 }
 
-/* Keep focused headings clear of the sticky bar on phones. */
+/* Keep focused headings clear of the sticky bar on phones. The rule table stacks into cards;
+   AboutPage sets explicit ARIA table roles because display: block drops table semantics in Safari. */
 @media (max-width: 639px) {
   html {
     scroll-padding-top: 5rem;

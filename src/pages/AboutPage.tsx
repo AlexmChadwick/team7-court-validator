@@ -104,25 +104,25 @@ export function AboutPage() {
       <section>
         <h2 className="text-2xl font-semibold text-navy">Rules in this check</h2>
         <div className="rule-table-wrap mt-3 border border-ink/15">
-          <table className="rule-table w-full border-collapse text-left text-sm">
+          <table role="table" className="rule-table w-full border-collapse text-left text-sm">
             <caption className="sr-only">Rule catalog with severity and citation</caption>
-            <thead className="bg-sand">
-              <tr>
-                <th className="p-3 font-semibold">Rule</th>
-                <th className="p-3 font-semibold">Level</th>
-                <th className="p-3 font-semibold">When it appears</th>
-                <th className="p-3 font-semibold">Citation</th>
+            <thead role="rowgroup" className="bg-sand">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="p-3 font-semibold">Rule</th>
+                <th role="columnheader" scope="col" className="p-3 font-semibold">Level</th>
+                <th role="columnheader" scope="col" className="p-3 font-semibold">When it appears</th>
+                <th role="columnheader" scope="col" className="p-3 font-semibold">Citation</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {RULE_CATALOG.map((rule) => (
-                <tr key={rule.ruleId} className="border-t border-ink/10 align-top">
-                  <th className="p-3 font-semibold" scope="row">
+                <tr role="row" key={rule.ruleId} className="border-t border-ink/10 align-top">
+                  <th role="rowheader" className="p-3 font-semibold" scope="row">
                     {rule.title}
                   </th>
-                  <td data-label="Level" className="p-3">{severityLabel(rule.severity)}</td>
-                  <td data-label="When it appears" className="p-3">{rule.when}</td>
-                  <td data-label="Citation" className="p-3">
+                  <td role="cell" data-label="Level" className="p-3">{severityLabel(rule.severity)}</td>
+                  <td role="cell" data-label="When it appears" className="p-3">{rule.when}</td>
+                  <td role="cell" data-label="Citation" className="p-3">
                     {rule.citations[0].document.split(",")[0]}, {rule.citations[0].location}
                   </td>
                 </tr>
