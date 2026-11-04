@@ -64,10 +64,10 @@ const VAGUE_PHRASES = [
 ];
 
 const SPECIFIC_ACT =
-  /\b(?:hit|hits|hitting|punch(?:ed|ing)?|slap(?:ped|ping)?|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|chok(?:e|ed|ing)|strangl(?:e|ed|ing)|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|broke|broken|smash(?:ed|ing)?|gun|knife|weapon|pinned|blocked|trapped|spied|posted|drove|driving|yelled|screamed|shouted|knocked|banged|slammed)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close|threatened to|said (?:he|she|they) would|drove by)\b/i;
+  /\b(?:hit|hits|hitting|punch(?:ed|ing)?|slap(?:ped|ping)?|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|chok(?:e|ed|ing)|strangl(?:e|ed|ing)|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|broke|broken|smash(?:ed|ing)?|gun|knife|weapon|pinned|blocked|trapped|spied|posted|drove|driving|yelled|screamed|shouted|knocked|banged|slammed|beat|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|spat|spit|kill|tracked|tracker|tracking|parked|watched)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close|threatened to|said (?:he|she|they) would|told me (?:he|she|they) would|drove by|pulled my hair|shook me|sat outside|broke into)\b/i;
 
 const FEAR =
-  /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe)\b/i;
+  /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe)\b/i;
 
 const NON_DATE =
   /\b(?:several occasions|many times|multiple times|at least [a-z0-9]+ times|\d+ times|months before|weeks before|years before|before i filed|ongoing|over time|various dates|different dates|repeatedly|every day|all the time|for months|for years)\b/i;
@@ -125,11 +125,11 @@ const ACT_CUES: Record<ActType, RegExp> = {
   "attempted-harm":
     /\b(?:tried to|attempted to|swung|lunged|went to hit|started to hit)\b/i,
   "threatened-harm":
-    /\b(?:threats?|threatened|threatening|said (?:he|she|they) would|told me (?:he|she|they) would|harm(?:ed|s|ing)?|follow(?:ed|ing|s)?)\b/i,
+    /\b(?:threats?|threatened|threatening|said (?:he|she|they) would|told me (?:he|she|they) would|harm(?:ed|s|ing)?|follow(?:ed|ing|s)?|kill)\b/i,
   "caused-harm":
-    /\b(?:hits?|hitting|punches|punched|punching|punch|pushes|pushed|pushing|push|slaps|slapped|slapping|slap|shoves|shoved|shoving|shove|grabs|grabbed|grabbing|grab|chokes|choked|choking|choke|strangles|strangled|strangling|strangle|kicks|kicked|kicking|kick|injured|injuries|injury|bruised|bruises|bruise|hurts|hurting|hurt|threw|thrown|throwing|bled|bleeding|harm(?:ed|s|ing)?)\b/i,
+    /\b(?:hits?|hitting|punches|punched|punching|punch|pushes|pushed|pushing|push|slaps|slapped|slapping|slap|shoves|shoved|shoving|shove|grabs|grabbed|grabbing|grab|chokes|choked|choking|choke|strangles|strangled|strangling|strangle|kicks|kicked|kicking|kick|injured|injuries|injury|bruised|bruises|bruise|hurts|hurting|hurt|threw|thrown|throwing|bled|bleeding|harm(?:ed|s|ing)?|beat|beats|beaten|beating|bit (?:me|my|him|her)|bitten|bite|bites|dragged|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|pulled my hair|shook me)\b/i,
   "fear-of-harm":
-    /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|harm(?:ed|s|ing)?|threat(?:en(?:ed|ing|s)?)?|follow(?:ed|ing|s)?)\b/i,
+    /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe|harm(?:ed|s|ing)?|threat(?:en(?:ed|ing|s)?)?|follow(?:ed|ing|s)?)\b/i,
   "forced-sex": /\b(?:sexual|rapes|raped|rape|forced me|molested|molesting|molest)\b/i,
   stalking:
     /\b(?:follows|followed|following|follow|texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|emails|emailed|emailing|email|showed up|waited|drove by|parked|watched|watching|stood close)\b/i,
@@ -140,10 +140,15 @@ const ACT_CUES: Record<ActType, RegExp> = {
 };
 
 const HARM =
-  /\b(?:hits?|punched|punches|punching|punch|pushed|pushes|pushing|push|slapped|slaps|slapping|slap|shoved|shoves|shoving|shove|grabbed|grabs|grabbing|grab|choked|chokes|choking|choke|strangled|strangles|strangling|strangle|kicked|kicks|kicking|kick|threw|thrown|injur(?:y|ies|ed|ing)|bruis(?:e|es|ed|ing)|bleed(?:ing)?|bled|afraid|fear(?:ful|ed)?|frighten(?:ed|ing)?|threat(?:en(?:ed|ing|s)?)?|unsafe|scared|terrified|petrified|hurts?|hurting|hurt|harm(?:ed|s|ing)?|weapons?|guns?|knives|knife|animals?|pets?|dogs?|cats?|forced|raped|rapes|rape|sexual|blocked|blocks|blocking|block)\b/i;
+  /\b(?:hits?|punched|punches|punching|punch|pushed|pushes|pushing|push|slapped|slaps|slapping|slap|shoved|shoves|shoving|shove|grabbed|grabs|grabbing|grab|choked|chokes|choking|choke|strangled|strangles|strangling|strangle|kicked|kicks|kicking|kick|threw|thrown|injur(?:y|ies|ed|ing)|bruis(?:e|es|ed|ing)|bleed(?:ing)?|bled|afraid|fear(?:ful|ed)?|frighten(?:ed|ing)?|threat(?:en(?:ed|ing|s)?)?|unsafe|scared|terrified|petrified|hurts?|hurting|hurt|harm(?:ed|s|ing)?|weapons?|guns?|knives|knife|animals?|pets?|dogs?|cats?|forced|raped|rapes|rape|sexual|blocked|blocks|blocking|block|beat|beats|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|stabbed|scratched|tackled|elbowed|smothered|headbutted|kill)\b/i;
 
 const SECONDHAND =
   /\b(?:i was told|someone told me|i heard that|i did not see|i didn't see|i was not there|i wasn't there|secondhand|neighbor saw|my friend saw|my friend told me|i found out later)\b/i;
+
+/** Phone keyboards often type a curly apostrophe. The word lists use a straight one. */
+function plain(value: string): string {
+  return value.replace(/[\u2018\u2019]/g, "'");
+}
 
 export function normalize(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -180,19 +185,19 @@ export function classifyPlace(raw: string): "missing" | "thin" | "ok" {
 }
 
 export function hasSpecificAct(description: string): boolean {
-  return SPECIFIC_ACT.test(description);
+  return SPECIFIC_ACT.test(plain(description));
 }
 
 export function hasFear(description: string): boolean {
-  return FEAR.test(description);
+  return FEAR.test(plain(description));
 }
 
 export function hasHarmWords(description: string): boolean {
-  return HARM.test(description);
+  return HARM.test(plain(description));
 }
 
 export function hasSecondhandCue(description: string): boolean {
-  return SECONDHAND.test(description);
+  return SECONDHAND.test(plain(description));
 }
 
 export function classifyActs(
@@ -202,7 +207,7 @@ export function classifyActs(
   if (!text) return "missing";
   const words = text.split(/\s+/);
   const specific = hasSpecificAct(text);
-  const lower = text.toLowerCase();
+  const lower = plain(text).toLowerCase();
   const vague = VAGUE_PHRASES.some((phrase) => lower.includes(phrase));
   if (specific) return "ok";
   if (words.length < 12 || (vague && words.length < 40)) return "vague";
@@ -211,7 +216,7 @@ export function classifyActs(
 }
 
 export function describesAct(act: ActType, description: string): boolean {
-  return ACT_CUES[act].test(description);
+  return ACT_CUES[act].test(plain(description));
 }
 
 export function hasProtectedActivity(text: string): boolean {

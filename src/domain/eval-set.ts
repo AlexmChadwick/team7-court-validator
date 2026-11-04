@@ -482,6 +482,96 @@ export const EVAL_CASES: EvalCase[] = [
     excludes: ["stalking-fear", "thin-acts", "vague-acts"],
   },
   {
+    id: "beat-is-concrete",
+    note: "A short description with a concrete physical act is not vague",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: "He beat me with a belt in the living room." }
+        : incident,
+    ),
+    excludes: ["vague-acts", "thin-acts", "acts-not-described"],
+  },
+  {
+    id: "dragged-is-harm",
+    note: "Dragging someone is a described physical act for the domestic-violence checks",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident) => ({
+        ...incident,
+        description: "Quinn dragged me down the hallway by my arm and pulled my hair.",
+      })),
+      { acts: [] },
+    ),
+    excludes: ["vague-acts", "dv-acts-unclear"],
+  },
+  {
+    id: "told-me-kill",
+    note: "A reported threat to kill is concrete and counts as a described threat",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident, index) =>
+        index === 0
+          ? { ...incident, description: "He told me he would kill me if I left." }
+          : incident,
+      ),
+      { acts: ["caused-harm", "threatened-harm"] },
+    ),
+    excludes: ["vague-acts", "acts-not-described"],
+  },
+  {
+    id: "a-bit-is-not-a-bite",
+    note: "“A bit” does not turn a vague sentence into a physical act",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, description: "He was a bit abusive to me." } : incident,
+    ),
+    includes: ["vague-acts"],
+  },
+  {
+    id: "stalking-curly-apostrophe",
+    note: "“I didn’t feel safe” typed with a phone apostrophe still counts as a feeling word",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident, index) => ({
+        ...incident,
+        date: index === 0 ? "May 1, 2026" : "May 4, 2026",
+        description: `${fearlessFollow} I didn\u2019t feel safe.`,
+      })),
+      {
+        relationship: "not-family",
+        grounds: ["stalking"],
+        acts: ["stalking"],
+      },
+    ),
+    excludes: ["stalking-fear"],
+  },
+  {
+    id: "stalking-fearing",
+    note: "“Fearing” is a feeling word for the stalking definition",
+    petition: withChanges(
+      mapIncidents(morganPetition, (incident, index) => ({
+        ...incident,
+        date: index === 0 ? "May 1, 2026" : "May 4, 2026",
+        description: `${fearlessFollow} I stayed on the bench fearing what he would do next.`,
+      })),
+      {
+        relationship: "not-family",
+        grounds: ["stalking"],
+        acts: ["stalking"],
+      },
+    ),
+    excludes: ["stalking-fear"],
+  },
+  {
+    id: "secondhand-curly-apostrophe",
+    note: "“I wasn’t there” with a phone apostrophe is a secondhand cue",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? {
+            ...incident,
+            description: `${incident.description} I wasn\u2019t there for the start of it.`,
+          }
+        : incident,
+    ),
+    includes: ["secondhand-unsure"],
+  },
+  {
     id: "unrecognized-upload",
     note: "An upload that is not PO-0100 is not scored as a listed denial",
     petition: { ...emptyPetition(), formRecognized: false, readFieldNames: [] },
