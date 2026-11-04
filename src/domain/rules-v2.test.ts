@@ -62,14 +62,40 @@ describe("incident dates", () => {
     expect(parseIncidentDate("2/30/2026")).toBeNull();
   });
 
-  it.each(["02/30/2026", "13/01/2026", "04/31/2026"])("flags the impossible date %s", (date) => {
+  it.each(["02/30/2026", "13/01/2026", "04/31/2026", "February 30, 2026", "2/29/2027", "2026-02-30"])("flags the impossible date %s", (date) => {
     expect(classifyDate(date)).toBe("invalid");
     const flags = review(withDates([date]), { today: TODAY });
     expect(ruleIds(flags)).toContain("invalid-date");
     expect(ruleIds(flags)).not.toContain("partial-date");
   });
 
-  it.each(["yesterday", "last week", "a few days ago"])("treats the relative date %s as partial", (date) => {
+  it.each([
+    "March 3-5, 2026",
+    "March 30-31, 2026",
+    "March 3 or 4, 2026",
+    "March 3rd, 2026",
+    "Jan 1st 2026",
+    "This morning, March 3, 2026",
+    "2026/03/03",
+  ])("does not call the real date %s impossible or partial", (date) => {
+    expect(classifyDate(date)).toBe("specific");
+    const flags = ruleIds(review(withDates([date]), { today: TODAY }));
+    expect(flags).not.toContain("invalid-date");
+    expect(flags).not.toContain("partial-date");
+  });
+
+  it.each([
+    "yesterday",
+    "last week",
+    "a few days ago",
+    "two days ago",
+    "3 weeks ago",
+    "last Friday",
+    "last month",
+    "the other day",
+    "this past weekend",
+    "tonight",
+  ])("treats the relative date %s as partial", (date) => {
     expect(classifyDate(date)).toBe("partial");
     const flags = review(withDates([date]), { today: TODAY });
     expect(ruleIds(flags)).toContain("partial-date");

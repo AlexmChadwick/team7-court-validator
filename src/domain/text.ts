@@ -171,19 +171,24 @@ function hasMonth(value: string): boolean {
   return /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/.test(value);
 }
 
+/** Phrases that count back from the filing day, such as "yesterday" or "two weeks ago". */
+const RELATIVE_DATE =
+  /\b(?:yesterday|today|tonight|last night|this (?:morning|afternoon|evening)|the other day|(?:last|this past|this|earlier this) (?:week|weekend|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|a few|a couple|a couple of|several|\d+) (?:days?|weeks?|months?|years?) ago)\b/;
+
+/** A written date shape whose month or day the calendar can reject. */
+const CALENDAR_SHAPE =
+  /\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}([/.\\-])\d{1,2}\1\d{2,4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+\d{4})\b/;
+
 export function classifyDate(raw: string): "missing" | "partial" | "specific" | "invalid" {
   const s = normalize(raw);
   if (!s || DATE_MISSING.has(s)) return "missing";
-  if (/\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\\-]\d{1,2}[/.\\-]\d{2,4})\b/.test(s)) {
-    return parseIncidentDate(s) ? "specific" : "invalid";
-  }
-  if (/\b(?:yesterday|today|last night|last week|this morning|a few days ago)\b/.test(s)) return "partial";
+  if (parseIncidentDate(s)) return "specific";
+  if (CALENDAR_SHAPE.test(s)) return "invalid";
+  if (/\d{1,2}[/.\\-]\d{1,2}[/.\\-]\d{2,4}/.test(s)) return "specific";
+  if (RELATIVE_DATE.test(s)) return "partial";
   const month = hasMonth(s);
   const day = /\b\d{1,2}\b/.test(s);
-  if (month && day && /\b(?:19|20)\d{2}\b/.test(s)) {
-    return parseIncidentDate(s) ? "specific" : "invalid";
-  }
-  if (month && day) return "partial";
+  if (month && day) return /\b(?:19|20)\d{2}\b/.test(s) ? "specific" : "partial";
   if (NON_DATE.test(s)) return "missing";
   if (month || /\b(?:19|20)\d{2}\b/.test(s)) return "partial";
   return "missing";
@@ -260,7 +265,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 export function parseIncidentDate(raw: string): Date | null {
   const s = normalize(raw);
   if (!s) return null;
-  const iso = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/.exec(s);
+  const iso = /\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/.exec(s);
   if (iso) return safeDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   const slash = /\b(\d{1,2})[/.\\-](\d{1,2})[/.\\-](\d{2}|\d{4})\b/.exec(s);
   if (slash) {
