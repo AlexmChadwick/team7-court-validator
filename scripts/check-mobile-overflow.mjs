@@ -72,9 +72,10 @@ try {
 }
 
 const server = await startServer();
-const browser = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
+let browser;
 let failures = 0;
 try {
+  browser = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
   for (const [w, h] of sizes) {
     const ctx = await browser.newContext({
       viewport: { width: w, height: h },
@@ -117,7 +118,7 @@ try {
     await ctx.close();
   }
 } finally {
-  await browser.close();
+  await browser?.close();
   server?.kill();
 }
 if (failures) {
