@@ -14,6 +14,14 @@ class Scrub(unittest.TestCase):
         self.assertIn("[CASE_NUMBER]", t)
         self.assertNotIn("Jane", t)
 
+    def test_ocr_spacing_and_line_breaks(self):
+        text = ("Email jane . doe @ example . com, phone 3 1 7  5 5 5\n0 1 9 9, "
+                "SSN 1 2 3 - 4 5 - 6 7 8 9, case 49 D 01 - 2401 - PO - 000123, "
+                "DOB 03 / 14 / 1991")
+        clean = chat.scrub(text)
+        for leak in ("jane", "5 5 5", "6 7 8 9", "2401", "1991"):
+            self.assertNotIn(leak, clean)
+
 
 class Parse(unittest.TestCase):
     def ok(self, msgs):

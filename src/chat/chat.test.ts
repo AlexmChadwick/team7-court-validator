@@ -13,8 +13,8 @@ import { faqAnswer, isCrisis, STARTER_QUESTIONS, DEFAULT_ANSWER, LINKS } from ".
 
 const Q: ChatTurn[] = [{ role: "user", content: "What is a protection order?" }];
 
-function res(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+function res(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 }
 
 const OK_BODY = {
@@ -75,6 +75,19 @@ describe("chat client", () => {
       new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(new Error("aborted"))))) as unknown as typeof fetch;
     const r = await askAssistant(Q, { fetchImpl, timeoutMs: 10 });
     expect(r.source).toBe("saved");
+    expect(r.note).toContain("took too long");
+  });
+
+  it("shows the retry time after a rate limit", async () => {
+    const fetchImpl = (() => Promise.resolve(res(429, { retry_after_s: 90 }, { "Retry-After": "90" }))) as unknown as typeof fetch;
+    const r = await askAssistant(Q, { fetchImpl });
+    expect(r.note).toContain("try again in 2 minutes");
+  });
+
+  it("gives a calm offline message", async () => {
+    const fetchImpl = (() => Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch;
+    const r = await askAssistant(Q, { fetchImpl });
+    expect(r.note).toContain("Check your connection");
   });
 
   it("marks danger as urgent even when the service omits it", async () => {

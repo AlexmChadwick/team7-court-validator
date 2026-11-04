@@ -98,10 +98,11 @@ DISCLAIMER = ("These are AI suggestions from a reviewer in a student practice to
 
 # ---------- PII backstop (server-side, in addition to client-side Rampart redaction) ----------
 PII_PATTERNS = [
-    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[EMAIL]"),
-    (re.compile(r"\b\d{3}[- ]?\d{2}[- ]?\d{4}\b"), "[SSN]"),
-    (re.compile(r"(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b"), "[PHONE]"),
-    (re.compile(r"\b\d{2}[A-Z]\d{2}-\d{4}-[A-Z]{2}-\d{1,6}\b", re.I), "[CASE_NUMBER]"),
+    (re.compile(r"[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)+", re.I), "[EMAIL]"),
+    (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
+    (re.compile(r"(?:\+\s*1[\s().-]*)?\(?\s*(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    (re.compile(r"\b(?:\d\s*){2}[A-Z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Z]\s*[A-Z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
+    (re.compile(r"\b(?:date\s+of\s+birth|d\s*\.?\s*o\s*\.?\s*b\s*\.?|birth\s*date|born)\s*[:#-]?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DOB]"),
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][a-z]+\s){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})\b"), "[ZIP]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),

@@ -10,6 +10,11 @@ html {
   scroll-behavior: smooth;
 }
 
+:focus-visible {
+  outline: 3px solid #ffbe2e;
+  outline-offset: 3px;
+}
+
 /* A grid with no column list gets one column that may shrink. Without this, one wide child
    (a long link, a table) widens the whole page on a phone. Tailwind column classes still win. */
 @layer components {
