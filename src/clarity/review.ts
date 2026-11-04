@@ -1,3 +1,5 @@
+import { scrubPersonalDetails } from "../redact/personal-details";
+
 export const AI_CATEGORIES = [
   "when",
   "where",
@@ -251,11 +253,19 @@ export interface ClarityRequestOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   now?: () => number;
-  /** Remember a successful or failed call for this exact text. Tests leave this off. */
+  /** Remember the answer for this exact text. Tests leave this off. */
   cache?: boolean;
 }
 
 const clarityCache = new Map<string, ClarityReviewResult>();
+
+const TRANSIENT_REASONS: ReadonlySet<ClarityUnavailableReason> = new Set(SERVICE_UNAVAILABLE_REASONS);
+
+/** A busy, rate-limited or offline answer is not kept, so coming back later really tries again. */
+function remember(text: string, result: ClarityReviewResult): void {
+  if (result.status === "unavailable" && TRANSIENT_REASONS.has(result.reason)) return;
+  clarityCache.set(text, result);
+}
 
 /**
  * Posts only the string it is given. Callers must pass Rampart-redacted text.
@@ -282,14 +292,13 @@ export async function requestClarityReview(
       signal: controller.signal,
     });
     const result = await readClarityResponse(response, now());
-    if (options.cache) clarityCache.set(redactedText, result);
+    if (options.cache) remember(redactedText, result);
     return result;
   } catch (error) {
     const result = isAbortError(error) ? unavailable("timeout") : unavailable("error");
-    if (options.cache) clarityCache.set(redactedText, result);
+    if (options.cache) remember(redactedText, result);
     return result;
   } finally {
     clearTimeout(timer);
   }
 }
-import { scrubPersonalDetails } from "../redact/personal-details";

@@ -342,4 +342,14 @@ describe("clarity review client", () => {
     expect(clarityRetryNote(3739)).toBe("You can try this review again in 63 minutes.");
     expect(clarityRetryNote(0)).toBeNull();
   });
+
+  it("tries again after a rate limit instead of replaying the cached failure", async () => {
+    const text = `${REDACTED} Cache check.`;
+    const limited = vi.fn(() => Promise.resolve(jsonResponse(429, { status: "unavailable", reason: "rate_limited" }, { "Retry-After": "120" })));
+    const first = await requestClarityReview(text, { fetchImpl: limited as unknown as typeof fetch, cache: true });
+    expect(first.status).toBe("unavailable");
+    const second = await requestClarityReview(text, { fetchImpl: limited as unknown as typeof fetch, cache: true });
+    expect(second.status).toBe("unavailable");
+    expect(limited).toHaveBeenCalledTimes(2);
+  });
 });
