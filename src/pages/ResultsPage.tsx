@@ -76,6 +76,16 @@ type ClarityState =
 const linkClass =
   "inline-flex min-h-11 items-center justify-center border border-navy bg-white px-4 font-semibold text-navy";
 
+const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
+  when: "When",
+  where: "Where",
+  what: "What happened",
+  witness: "Who was there",
+  vague: "Clarity",
+  inconsistency: "Inconsistent detail",
+  "boxes-mismatch": "Boxes and description",
+};
+
 function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
   const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
   return (
@@ -360,7 +370,8 @@ export function ResultsPage() {
               >
                 <p className="text-xs font-bold uppercase tracking-wide text-navy">
                   AI suggestion · {finding.severity === "likely-issue" ? "Missing detail" : "Worth checking"} ·{" "}
-                  {finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"}
+                  {finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"} ·{" "}
+                  {AI_CATEGORY_LABELS[finding.category]}
                 </p>
                 <h2 className="mt-1 text-xl font-semibold text-navy">{finding.issue}</h2>
                 <p className="mt-2 leading-relaxed">{finding.why}</p>
