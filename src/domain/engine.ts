@@ -268,6 +268,16 @@ function allowDenial(
   return false;
 }
 
+/** True when a people-present line names the petitioner or says "me". */
+function listsSelf(people: string, petitionerName: string): boolean {
+  if (/\b(?:me|myself|i|petitioner|self)\b/i.test(people)) return true;
+  const haystack = people.toLowerCase();
+  return petitionerName
+    .split(/[^\p{L}]+/u)
+    .filter((part) => part.length > 2)
+    .some((part) => haystack.includes(part.toLowerCase()));
+}
+
 function incidentSlot(incident: Incident, index: number): number {
   const match = /^upload-(\d+)$/.exec(incident.id);
   if (match?.[1]) return Number(match[1]);
@@ -590,6 +600,22 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
           incident.presence === "i-was-there"
             ? `${label} says you were there, and the line for people present is blank. The form says to include your own name if you were present.`
             : `${label} has a blank line for people present. The court’s instructions ask who was present for each incident, and the e-filing tutorial asks for at least one witness per incident, including yourself if you were there.`,
+          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Practice names are fine on this copy.",
+          incident.id,
+        ),
+      );
+    }
+
+    if (
+      incident.presence === "i-was-there" &&
+      incident.peoplePresent.trim().length > 0 &&
+      petition.petitionerName.trim().length > 1 &&
+      !listsSelf(incident.peoplePresent, petition.petitionerName)
+    ) {
+      flags.push(
+        makeFlag(
+          "self-not-listed",
+          `${label} says you were there, and the line for people present does not include your name. The form says you must include your own name if you were present.`,
           "The court’s instructions ask for the names of everyone who was present, including you if you were there. Practice names are fine on this copy.",
           incident.id,
         ),

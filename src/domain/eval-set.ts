@@ -664,6 +664,33 @@ export const EVAL_CASES: EvalCase[] = [
     excludes: ["party-names-same"],
   },
   {
+    id: "self-not-listed",
+    note: "Present for the incident, and only a sister is on the witness line",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, peoplePresent: "my sister" } : incident,
+    ),
+    includes: ["self-not-listed"],
+    excludes: ["witnesses-blank"],
+  },
+  {
+    id: "self-listed-as-me",
+    note: "“Me and my sister” includes the petitioner",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, peoplePresent: "me and my sister" } : incident,
+    ),
+    excludes: ["self-not-listed", "witnesses-blank"],
+  },
+  {
+    id: "self-not-listed-not-present",
+    note: "Someone else saw it, so the petitioner's name is not expected on the line",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, presence: "someone-else", affidavit: true, peoplePresent: "a neighbor" }
+        : incident,
+    ),
+    excludes: ["self-not-listed"],
+  },
+  {
     id: "unrecognized-upload",
     note: "An upload that is not PO-0100 is not scored as a listed denial",
     petition: { ...emptyPetition(), formRecognized: false, readFieldNames: [] },

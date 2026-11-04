@@ -285,6 +285,16 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     citations: [C.peoplePresent, C.tutorialIncident, C.describeIncidents],
   },
   {
+    ruleId: "self-not-listed",
+    title: "Your own name is not on the witness line",
+    severity: "worth-checking",
+    when: "An incident says you were there, and its “people who were present” line has names but not your practice name, “me,” or “myself.”",
+    formSection: "Incidents",
+    indianaRule:
+      "The form says to list everyone who was present and that you must include your own name if you were present. The e-filing tutorial says the same.",
+    citations: [C.peoplePresent, C.tutorialIncident],
+  },
+  {
     ruleId: "duplicate-incident",
     title: "Two incidents look the same",
     severity: "worth-checking",

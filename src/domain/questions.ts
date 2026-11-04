@@ -30,6 +30,7 @@ export const RULE_QUESTIONS: Record<string, string> = {
   "secondhand-no-affidavit": "Who saw these events firsthand, and is a sworn statement from them attached?",
   "secondhand-unsure": "For each incident, does the form say whether you saw it yourself?",
   "witness-must-attend": "Does the person who signed the affidavit know about the hearing?",
+  "self-not-listed": "If you were there, does the people-present line for this incident include your own name?",
   "witnesses-blank": "Does the people-present line for this incident list everyone who was there, including you if you were?",
   "duplicate-incident": "Are these two separate events, or one event written twice?",
   "same-day-incidents": "Were these separate events, or one event described more than once?",
