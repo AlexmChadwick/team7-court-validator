@@ -9,7 +9,7 @@ import {
   type ReadField,
 } from "./fields";
 import type { ImportReport } from "./report";
-import { detectKind, limitMessage, MAX_PAGES, type FileKind } from "./limits";
+import { detectKind, kindMessage, limitMessage, MAX_PAGES, OCR_PAGE_LIMIT, TOO_MANY_PAGES_MESSAGE, type FileKind } from "./limits";
 import { rasterizePdf, readPdf } from "./pdf-read";
 import { isOlderBrowser } from "../lib/compat";
 
@@ -31,12 +31,13 @@ export interface IngestHooks {
   onStatus: (message: string) => void;
 }
 
-function methodOf(readings: ReadField[]): ImportReport["method"] {
+function methodOf(readings: ReadField[], ranOcr: boolean): ImportReport["method"] {
   const used = new Set(readings.filter((field) => field.source !== "missing").map((field) => field.source));
   if (used.size > 1) return "mixed";
   if (used.has("form-field")) return "form-field";
   if (used.has("ocr")) return "ocr";
-  return "text";
+  // OCR ran but read nothing: still say it was read as a picture, not as typed text.
+  return ranOcr ? "ocr" : "text";
 }
 
 function readableTextLength(plain: string): number {
@@ -73,16 +74,43 @@ export function readFailureMessage(error: unknown, olderBrowser: boolean = isOld
   return DAMAGED_FILE_MESSAGE;
 }
 
-async function ocrBlobs(blobs: Blob[], hooks: IngestHooks): Promise<string> {
-  const { recognizeImage } = await import("./ocr");
+export const TURNED_PAGES_WARNING = "Some pages were sideways or upside down. They were turned before reading.";
+export const TURNED_PICTURE_WARNING = "The picture was sideways or upside down. It was turned before reading.";
+export const HARD_TO_READ_WARNING =
+  "The picture was hard to read. A straight, sharp, evenly lit scan or photo reads better.";
+export const ONE_PICTURE_WARNING =
+  "Only one picture was read. The form has several pages, so a PDF with every page reads more of it.";
+
+interface OcrRead {
+  text: string;
+  warnings: string[];
+}
+
+async function ocrBlobs(blobs: Blob[], hooks: IngestHooks): Promise<OcrRead> {
+  const { openOcrSession, UPRIGHT_CONFIDENCE } = await import("./ocr");
+  const session = await openOcrSession();
   const pages: string[] = [];
-  for (let index = 0; index < blobs.length; index += 1) {
-    hooks.onStatus(`Reading picture ${index + 1} of ${blobs.length}. OCR can misread words.`);
-    const blob = blobs[index];
-    if (!blob) continue;
-    pages.push(await recognizeImage(blob, () => undefined));
+  let turned = false;
+  let readable = false;
+  try {
+    for (let index = 0; index < blobs.length; index += 1) {
+      hooks.onStatus(`Reading picture ${index + 1} of ${blobs.length}. OCR can misread words.`);
+      const blob = blobs[index];
+      if (!blob) continue;
+      const page = await session.read(blob);
+      if (page.confidence >= UPRIGHT_CONFIDENCE) {
+        readable = true;
+        if (page.turned !== 0) turned = true;
+      }
+      pages.push(page.text);
+    }
+  } finally {
+    await session.close();
   }
-  return pages.join("\n");
+  const warnings: string[] = [];
+  if (turned) warnings.push(blobs.length === 1 ? TURNED_PICTURE_WARNING : TURNED_PAGES_WARNING);
+  if (!readable) warnings.push(HARD_TO_READ_WARNING);
+  return { text: pages.join("\n"), warnings };
 }
 
 export async function ingestBytes(
@@ -93,15 +121,8 @@ export async function ingestBytes(
   const limited = limitMessage(bytes.byteLength);
   if (limited) return { ok: false, message: limited };
   const kind: FileKind = detectKind(bytes, fileName);
-  if (kind === "unknown") {
-    return { ok: false, message: "Use a PDF, JPG, or PNG. Other file types are not read." };
-  }
-  if (kind === "heic") {
-    return {
-      ok: false,
-      message: "This browser cannot read HEIC photos. Save the picture as a JPG or PNG and try again.",
-    };
-  }
+  const unread = kindMessage(kind);
+  if (unread) return { ok: false, message: unread };
   const warnings: string[] = [];
   try {
     if (kind === "png" || kind === "jpeg") {
@@ -109,12 +130,14 @@ export async function ingestBytes(
       warnings.push("This picture was read with OCR. Check every line. A letter or number may be wrong.");
       const copy = new Uint8Array(bytes.byteLength);
       copy.set(bytes);
-      const text = await ocrBlobs([new Blob([copy])], hooks);
-      const record = parseTranscript(text);
+      const ocr = await ocrBlobs([new Blob([copy])], hooks);
+      warnings.push(...ocr.warnings);
+      const record = parseTranscript(ocr.text);
       const readings = readingsFromRecord(record, "ocr");
       const petition = recordToPetition(record, "Uploaded petition", { trackReads: true });
       if (petition.formRecognized === false) {
         warnings.unshift("We could not recognize this as form PO-0100.");
+        warnings.push(ONE_PICTURE_WARNING);
       }
       return {
         ok: true,
@@ -133,13 +156,12 @@ export async function ingestBytes(
     }
 
     hooks.onStatus("Opening the PDF on this device.");
-    const pdf = await readPdf(bytes);
-    if (pdf.pages > MAX_PAGES) {
-      return { ok: false, message: "This PDF has more than 20 pages. Split it and try the first part." };
-    }
+    const pdf = await readPdf(bytes, MAX_PAGES);
+    if (pdf.pages > MAX_PAGES) return { ok: false, message: TOO_MANY_PAGES_MESSAGE };
     const formCount = [...pdf.fields.present].filter((name) => (pdf.fields.values[name] ?? "").trim() !== "").length;
     let merged = mergeRecords(pdf.fields, pdf.text, "form-field", "text");
     const textLayerEmpty = readableTextLength(pdf.plainText) < 40;
+    let ranOcr = false;
     if (formCount === 0 && textLayerEmpty) {
       hooks.onStatus("This PDF has no text layer. Reading the pages as pictures.");
       warnings.push("This PDF was read as a picture. OCR can misread words.");
@@ -147,8 +169,10 @@ export async function ingestBytes(
         hooks.onStatus(`Rendering page ${page} of ${total} for OCR.`);
       });
       if (images.length > 0) {
-        const ocrText = await ocrBlobs(images, hooks);
-        const ocrRecord = parseTranscript(ocrText);
+        ranOcr = true;
+        const ocr = await ocrBlobs(images, hooks);
+        warnings.push(...ocr.warnings);
+        const ocrRecord = parseTranscript(ocr.text);
         merged = mergeRecords(merged.record, ocrRecord, "text", "ocr");
       } else {
         warnings.push("The picture could not be turned into text.");
@@ -156,8 +180,8 @@ export async function ingestBytes(
     } else if (formCount === 0) {
       warnings.push("No fillable fields were found. The text of the form was used instead.");
     }
-    if (pdf.pages > 10 && textLayerEmpty) {
-      warnings.push("Only the first 10 pages are read when a PDF has to be read as a picture.");
+    if (pdf.pages > OCR_PAGE_LIMIT && textLayerEmpty) {
+      warnings.push(`Only the first ${OCR_PAGE_LIMIT} pages are read when a PDF has to be read as a picture.`);
     }
     const petition = recordToPetition(merged.record, "Uploaded petition", { trackReads: true });
     if (petition.formRecognized === false) {
@@ -172,7 +196,7 @@ export async function ingestBytes(
         readings: merged.readings,
         missing: missingCoreLabels(merged.record),
         warnings,
-        method: methodOf(merged.readings),
+        method: methodOf(merged.readings, ranOcr),
         recognized: petition.formRecognized !== false,
         readCount: keyFieldCount(merged.record),
       },

@@ -1,6 +1,7 @@
 import "../lib/compat";
 import { PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField } from "pdf-lib";
 import { parseTranscript, type FieldRecord } from "./fields";
+import { OCR_PAGE_LIMIT } from "./limits";
 
 export interface PdfRead {
   fields: FieldRecord;
@@ -9,12 +10,34 @@ export interface PdfRead {
   pages: number;
 }
 
+interface FieldEntry {
+  value?: unknown;
+  fieldValue?: unknown;
+  type?: string;
+  kidIds?: unknown;
+}
+
 function fieldValue(entry: object): string {
-  const record = entry as { value?: unknown; fieldValue?: unknown };
+  const record = entry as FieldEntry;
   const raw = record.value ?? record.fieldValue ?? "";
+  if (record.type === "checkbox") return raw !== "" && raw !== "Off" && raw !== false ? "yes" : "no";
   if (typeof raw === "boolean") return raw ? "yes" : "no";
   if (Array.isArray(raw)) return raw.map((item) => String(item)).join(" ").trim();
   return String(raw ?? "").trim();
+}
+
+/**
+ * pdf.js lists a field's parent (which holds only kidIds) before its widgets, and Acrobat
+ * stores the typed value on the widget. Read the first entry that carries a value.
+ */
+export function fieldEntryValue(entries: readonly object[]): string | null {
+  const withValue = entries.filter((entry) => {
+    const record = entry as FieldEntry;
+    return record.value !== undefined || record.fieldValue !== undefined;
+  });
+  if (withValue.length === 0) return entries.length > 0 ? "" : null;
+  const filled = withValue.find((entry) => fieldValue(entry) !== "" && fieldValue(entry) !== "no");
+  return fieldValue(filled ?? withValue[0] as object);
 }
 
 function copyBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
@@ -32,6 +55,65 @@ async function closePdf(pdf: object): Promise<void> {
 interface PositionedText {
   str: string;
   transform: number[];
+  width?: number;
+}
+
+interface LinePart {
+  x: number;
+  str: string;
+  width: number;
+}
+
+const BLANK_RUN = /_{3,}/g;
+
+/**
+ * Text typed in an Acrobat field or text box sits on top of the printed blank line, so it
+ * would read as "______, Jordan Example". Put each typed part into the run of underscores
+ * it covers instead: "Jordan Example,".
+ */
+export function fillBlanks(parts: readonly LinePart[]): string {
+  const sorted = [...parts].sort((a, b) => a.x - b.x);
+  const fills = new Map<LinePart, Map<number, string[]>>();
+  const used = new Set<LinePart>();
+  for (const typed of sorted) {
+    if (/_{3,}/.test(typed.str)) continue;
+    const host = sorted.find(
+      (part) => part !== typed && part.width > 0 && /_{3,}/.test(part.str) && typed.x >= part.x && typed.x < part.x + part.width - 1,
+    );
+    if (!host) continue;
+    const runs = [...host.str.matchAll(BLANK_RUN)].map((match) => ({ start: match.index ?? 0, end: (match.index ?? 0) + match[0].length }));
+    const at = ((typed.x - host.x) / host.width) * host.str.length;
+    let chosen = 0;
+    let distance = Number.POSITIVE_INFINITY;
+    runs.forEach((run, index) => {
+      const gap = at < run.start ? run.start - at : at > run.end ? at - run.end : 0;
+      if (gap < distance) {
+        distance = gap;
+        chosen = index;
+      }
+    });
+    const byRun = fills.get(host) ?? new Map<number, string[]>();
+    byRun.set(chosen, [...(byRun.get(chosen) ?? []), typed.str]);
+    fills.set(host, byRun);
+    used.add(typed);
+  }
+  return sorted
+    .filter((part) => !used.has(part))
+    .map((part) => {
+      const byRun = fills.get(part);
+      if (!byRun) return part.str;
+      let index = 0;
+      return part.str.replace(BLANK_RUN, (run, offset: number, whole: string) => {
+        const typed = byRun.get(index);
+        index += 1;
+        if (!typed) return run;
+        const after = whole.charAt(offset + run.length);
+        return ` ${typed.join(" ")}${/^[,;.)]?$/.test(after) ? "" : " "}`;
+      });
+    })
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function linesFromItems(items: PositionedText[]): string[] {
@@ -41,25 +123,19 @@ function linesFromItems(items: PositionedText[]): string[] {
       str: item.str,
       x: item.transform[4] ?? 0,
       y: item.transform[5] ?? 0,
+      width: item.width ?? 0,
     }));
   positioned.sort((a, b) => b.y - a.y || a.x - b.x);
-  const grouped: { y: number; parts: { x: number; str: string }[] }[] = [];
+  const grouped: { y: number; parts: LinePart[] }[] = [];
   for (const item of positioned) {
     const last = grouped[grouped.length - 1];
     if (last && Math.abs(last.y - item.y) <= 2) {
-      last.parts.push({ x: item.x, str: item.str });
+      last.parts.push({ x: item.x, str: item.str, width: item.width });
     } else {
-      grouped.push({ y: item.y, parts: [{ x: item.x, str: item.str }] });
+      grouped.push({ y: item.y, parts: [{ x: item.x, str: item.str, width: item.width }] });
     }
   }
-  return grouped.map((line) =>
-    line.parts
-      .sort((a, b) => a.x - b.x)
-      .map((part) => part.str)
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
+  return grouped.map((line) => fillBlanks(line.parts));
 }
 
 interface AnnotationLike {
@@ -153,7 +229,7 @@ async function rasterizeInNode(data: Uint8Array): Promise<Blob[]> {
         "-f",
         "1",
         "-l",
-        "8",
+        String(OCR_PAGE_LIMIT),
         input,
         path.join(dir, "page"),
       ]);
@@ -188,7 +264,11 @@ async function loadPdfjs() {
   return pdfjs;
 }
 
-export async function readPdf(data: Uint8Array): Promise<PdfRead> {
+/**
+ * Reads the form fields and text of a PDF. When it has more than maxPages pages, only the
+ * page count is returned, so a very long file is turned away without reading every page.
+ */
+export async function readPdf(data: Uint8Array, maxPages: number = Number.POSITIVE_INFINITY): Promise<PdfRead> {
   const pdfjs = await loadPdfjs();
   const task = pdfjs.getDocument({
     data: copyBytes(data),
@@ -197,36 +277,42 @@ export async function readPdf(data: Uint8Array): Promise<PdfRead> {
   const pdf = await task.promise;
   const values: Record<string, string> = {};
   const present = new Set<string>();
-  const fieldMap = await pdf.getFieldObjects();
-  if (fieldMap) {
-    for (const [name, entries] of fieldMap.entries()) {
-      const first = entries[0];
-      if (!first) continue;
-      values[name] = fieldValue(first);
-      present.add(name);
-    }
-  }
   const lines: string[] = [];
-  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-    const page = await pdf.getPage(pageNumber);
-    const content = await page.getTextContent();
-    const pageItems: PositionedText[] = [];
-    for (const item of content.items) {
-      if (!("str" in item)) continue;
-      pageItems.push({ str: item.str, transform: item.transform });
+  const pages = pdf.numPages;
+  try {
+    if (pages > maxPages) {
+      return { fields: { values, present }, text: { values: {}, present: new Set() }, plainText: "", pages };
     }
-    try {
-      const annotations = (await page.getAnnotations()) as AnnotationLike[];
-      pageItems.push(...annotationText(annotations));
-    } catch {
-      // A page with unreadable annotations still has its printed text.
+    const fieldMap = await pdf.getFieldObjects();
+    if (fieldMap) {
+      for (const [name, entries] of fieldMap.entries()) {
+        const value = fieldEntryValue(entries);
+        if (value === null) continue;
+        values[name] = value;
+        present.add(name);
+      }
     }
-    lines.push(...linesFromItems(pageItems));
-    lines.push(`--- page ${pageNumber} ---`);
+    for (let pageNumber = 1; pageNumber <= pages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const pageItems: PositionedText[] = [];
+      for (const item of content.items) {
+        if (!("str" in item)) continue;
+        pageItems.push({ str: item.str, transform: item.transform, width: item.width });
+      }
+      try {
+        const annotations = (await page.getAnnotations()) as AnnotationLike[];
+        pageItems.push(...annotationText(annotations));
+      } catch {
+        // A page with unreadable annotations still has its printed text.
+      }
+      lines.push(...linesFromItems(pageItems));
+      lines.push(`--- page ${pageNumber} ---`);
+    }
+  } finally {
+    await closePdf(pdf);
   }
   const plainText = lines.join("\n");
-  const pages = pdf.numPages;
-  await closePdf(pdf);
   const formFields = present.size > 0 ? { values, present } : await readAcroForm(data);
   return {
     fields: formFields,
@@ -236,25 +322,44 @@ export async function readPdf(data: Uint8Array): Promise<PdfRead> {
   };
 }
 
+// iOS Safari refuses a canvas over about 16.7 million pixels (4096 x 4096) and draws nothing.
+export const MAX_CANVAS_PIXELS = 4096 * 4096;
+const RENDER_SCALE = 2;
+
+/** Scale for rendering a page for OCR: 2x for a normal page, less for a poster-size scan. */
+export function renderScale(width: number, height: number): number {
+  const area = width * height * RENDER_SCALE * RENDER_SCALE;
+  if (!(area > MAX_CANVAS_PIXELS)) return RENDER_SCALE;
+  return RENDER_SCALE * Math.sqrt(MAX_CANVAS_PIXELS / area) * 0.99;
+}
+
 export async function rasterizePdf(data: Uint8Array, onPage: (page: number, total: number) => void): Promise<Blob[]> {
   if (typeof document === "undefined") return rasterizeInNode(data);
   const pdfjs = await loadPdfjs();
   const pdf = await pdfjs.getDocument({ data: copyBytes(data), useSystemFonts: true }).promise;
   const blobs: Blob[] = [];
-  const total = Math.min(pdf.numPages, 10);
-  for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
-    onPage(pageNumber, total);
-    const page = await pdf.getPage(pageNumber);
-    const viewport = page.getViewport({ scale: 2 });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-    const context = canvas.getContext("2d");
-    if (!context) continue;
-    await page.render({ canvasContext: context, canvas, viewport }).promise;
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (blob) blobs.push(blob);
+  const total = Math.min(pdf.numPages, OCR_PAGE_LIMIT);
+  try {
+    for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
+      onPage(pageNumber, total);
+      const page = await pdf.getPage(pageNumber);
+      const natural = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: renderScale(natural.width, natural.height) });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d");
+      if (!context) continue;
+      await page.render({ canvasContext: context, canvas, viewport }).promise;
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      // Free the pixels now. Safari keeps a detached canvas's memory until it is resized.
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+      if (blob) blobs.push(blob);
+    }
+  } finally {
+    await closePdf(pdf);
   }
-  await closePdf(pdf);
   return blobs;
 }
