@@ -54,6 +54,7 @@ export const RULE_QUESTIONS: Record<string, string> = {
   "indefinite-order": "Does the form give the conviction details the lifetime line asks for?",
   "form-not-recognized": "Is this the July 2026 PO-0100 petition?",
   "field-not-read": "Are these parts of the form filled in on your copy?",
+  "old-incidents": "Does the petition explain how the most recent incident relates to your safety now?",
   "future-date": "Is this date written the way you meant it?",
   "sign-and-date": "Is the petition signed and dated?",
   "name-mismatch": "Is your name written the same way at the top and in the signature block?",

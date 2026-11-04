@@ -507,13 +507,23 @@ export const EVAL_CASES: EvalCase[] = [
     exact: ["field-not-read"],
   },
   {
+    id: "old-incidents",
+    note: "Every dated incident is more than six months before the review date",
+    petition: mapIncidents(morganPetition, (incident, index) => ({
+      ...incident,
+      date: index === 0 ? "March 2, 2025" : "March 18, 2025",
+    })),
+    includes: ["old-incidents"],
+    excludes: ["future-date"],
+  },
+  {
     id: "recent-and-old-incidents",
     note: "One recent incident keeps the older one from reading as stale",
     petition: mapIncidents(morganPetition, (incident, index) => ({
       ...incident,
       date: index === 0 ? "March 2, 2025" : "May 20, 2026",
     })),
-    excludes: ["future-date"],
+    excludes: ["old-incidents", "future-date"],
   },
   {
     id: "future-date",
@@ -523,6 +533,7 @@ export const EVAL_CASES: EvalCase[] = [
       date: index === 0 ? "April 2, 2026" : "12/01/2026",
     })),
     includes: ["future-date"],
+    excludes: ["old-incidents"],
   },
   {
     id: "relief-none",

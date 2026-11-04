@@ -220,6 +220,8 @@ const RELIEF_DETAIL_LABELS: Partial<Record<ReliefId, string>> = {
   "phone-number": "the telephone number and user",
 };
 
+const OLD_INCIDENT_DAYS = 180;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface ReviewOptions {
   /** Today’s date, for the incident-age checks. Defaults to the current date. */
@@ -910,6 +912,21 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       ),
     );
   }
+  const past = datedTimes.filter((item) => item.date.getTime() <= today);
+  if (past.length > 0 && past.length === datedTimes.length) {
+    const newest = Math.max(...past.map((item) => item.date.getTime()));
+    const days = Math.floor((today - newest) / DAY_MS);
+    if (days > OLD_INCIDENT_DAYS) {
+      flags.push(
+        makeFlag(
+          "old-incidents",
+          `The most recent dated incident is about ${Math.round(days / 30)} months old. The instructions say an ex parte order is granted only in exceptional circumstances. The court may ask how the most recent incident relates to your safety now. This tool uses its own 180-day threshold; the sources do not set a cutoff.`,
+          "The court’s instructions ask for each incident, with its date. If something more recent happened, it belongs in paragraph 8 like the others. If nothing more recent happened, do not add anything.",
+        ),
+      );
+    }
+  }
+
   if (petition.relief.length === 0 && (read === null || RELIEF_READS.some((name) => read.has(name)))) {
     flags.push(
       makeFlag(
