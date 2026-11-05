@@ -103,3 +103,22 @@ for (const path of ["/", "/upload", "/check", "/results?sample=morgan", "/help",
     await expectBackIsSafe(page);
   });
 }
+
+for (const [label, path] of [
+  ["Check a file", "/upload"],
+  ["Practice check", "/check"],
+  ["Get help", "/help"],
+  ["Resource map", "/map"],
+  ["Word list", "/words"],
+  ["About", "/about"],
+] as const) {
+  test(`main navigation from results to ${path} cannot bury petition state in history`, async ({ page, context }) => {
+    await offline(context);
+    await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
+    await openResults(page);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path.replace("/", "\\/")}$`));
+    await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
+    await expectBackIsSafe(page);
+  });
+}
