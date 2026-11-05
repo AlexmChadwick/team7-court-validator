@@ -15,7 +15,7 @@ async function chatService(page: Page, reply: ((body: { messages: { content: str
 async function openChat(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ask a question" }).click();
-  return page.getByRole("region", { name: "Virtual assistant" });
+  return page.getByRole("dialog", { name: "Virtual assistant" }).or(page.getByRole("region", { name: "Virtual assistant" }));
 }
 
 const ok = (answer: string, urgent = false) => ({ status: "ok", answer, links: [], in_scope: true, urgent });
