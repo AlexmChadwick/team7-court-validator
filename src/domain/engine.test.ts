@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RULE_CATALOG } from "./catalog";
+import { C } from "./citations";
 import { INDIANA_COUNTIES } from "./counties";
 import { EVAL_CASES, EVAL_TODAY } from "./eval-set";
 import { review, ruleIds } from "./engine";
@@ -169,6 +170,15 @@ describe("citations", () => {
       expect(term.citation.quote.length).toBeGreaterThan(12);
       expect(term.citation.document.length).toBeGreaterThan(8);
     }
+  });
+
+  it("cites PO-0102 for filing fees with exact quote", () => {
+    expect(C.noFilingFees.document).toContain("PO-0102");
+    expect(C.noFilingFees.location).toBe("p. 8, item 1");
+    expect(C.noFilingFees.quote).toBe(
+      "There are no fees associated with this kind of case. You should not be asked to pay a filing fee, a service of process fee, a witness fee, or a subpoena fee.",
+    );
+    expect(C.noFees.quote).toBe(C.noFilingFees.quote);
   });
 });
 
