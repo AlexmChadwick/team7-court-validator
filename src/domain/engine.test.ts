@@ -226,3 +226,50 @@ describe("time of day in the text", () => {
     expect(hasTimeOfDay("He pushed me 2 times.")).toBe(false);
   });
 });
+
+describe("witness self-listing detection", () => {
+  it("flags self-not-listed when petitioner Ann only has Joanne on people-present line", () => {
+    const petition = {
+      ...morganPetition,
+      petitionerName: "Ann",
+      incidents: [
+        {
+          ...morganPetition.incidents[0],
+          presence: "i-was-there" as const,
+          peoplePresent: "Joanne",
+        },
+      ],
+    };
+    const flags = ruleIds(review(petition));
+    expect(flags).toContain("self-not-listed");
+  });
+
+  it("does not flag self-not-listed when petitioner Ann Lee has Ann or Ann Lee listed", () => {
+    const petitionWithFirstName = {
+      ...morganPetition,
+      petitionerName: "Ann Lee",
+      incidents: [
+        {
+          ...morganPetition.incidents[0],
+          presence: "i-was-there" as const,
+          peoplePresent: "Ann",
+        },
+      ],
+    };
+    expect(ruleIds(review(petitionWithFirstName))).not.toContain("self-not-listed");
+
+    const petitionWithFullName = {
+      ...morganPetition,
+      petitionerName: "Ann Lee",
+      incidents: [
+        {
+          ...morganPetition.incidents[0],
+          presence: "i-was-there" as const,
+          peoplePresent: "Ann Lee",
+        },
+      ],
+    };
+    expect(ruleIds(review(petitionWithFullName))).not.toContain("self-not-listed");
+  });
+});
+

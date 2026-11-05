@@ -279,11 +279,21 @@ function listsSelf(people: string, petitionerName: string): boolean {
   ) {
     return true;
   }
-  const haystack = people.toLowerCase();
+  const peopleTokens = new Set(
+    people
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .split(/[^\p{L}]+/u)
+      .filter(Boolean),
+  );
+  const minLen = petitionerName.trim().length <= 2 ? 1 : 2;
   return petitionerName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .split(/[^\p{L}]+/u)
-    .filter((part) => part.length > 2)
-    .some((part) => haystack.includes(part.toLowerCase()));
+    .filter((part) => part.length > minLen)
+    .some((part) => peopleTokens.has(part.toLowerCase()));
 }
 
 function incidentSlot(incident: Incident, index: number): number {
