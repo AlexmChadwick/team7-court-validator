@@ -35,6 +35,7 @@ class ChatRoute(unittest.TestCase):
     def setUp(self):
         CALLS.clear()
         server.chat_limits.hits.clear(); server.chat_limits.day.update(day=None, count=0)
+        server.chat_limits.per_ip = 3  # the env above is too late if another test imported server first
 
     def post(self, body, headers=None, raw=None, ip="203.0.113.5"):
         c = http.client.HTTPConnection("127.0.0.1", self.port)
