@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -21,6 +22,13 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 4179,
     strictPort: true,
+    // Playwright starts a short-lived server and does not need HMR. Avoid exhausting file watches
+    // in constrained test environments while leaving normal development watching unchanged.
+    watch: process.env.VITE_E2E === "1" ? null : undefined,
+    // Dependencies may be installed through a symlink outside this worktree.
+    fs: {
+      allow: [fileURLToPath(new URL(".", import.meta.url)), realpathSync(fileURLToPath(new URL("./node_modules", import.meta.url)))],
+    },
     // Dev only: send the clarity review and the chat assistant to a local review-service
     // (review-service/README.md), and the resource map to a local map-service (map-service/README.md).
     // `vite preview` and the production build do not use this.
