@@ -14,6 +14,14 @@ const DATE_MISSING = new Set([
   "idk",
   "somewhere",
   "around",
+  "no se",
+  "no sé",
+  "desconocido",
+  "desconocida",
+  "no me acuerdo",
+  "no recuerdo",
+  "no estoy segura",
+  "no estoy seguro",
 ]);
 
 const PLACE_MISSING = new Set([
@@ -29,6 +37,15 @@ const PLACE_MISSING = new Set([
   "anywhere",
   "?",
   "-",
+  "no se",
+  "no sé",
+  "desconocido",
+  "desconocida",
+  "en cualquier lugar",
+  "en algun lugar",
+  "en algún lugar",
+  "por ahi",
+  "por ahí",
 ]);
 
 const PLACE_THIN = new Set([
@@ -45,6 +62,29 @@ const PLACE_THIN = new Set([
   "the apartment",
   "town",
   "nearby",
+  "casa",
+  "mi casa",
+  "su casa",
+  "trabajo",
+  "mi trabajo",
+  "su trabajo",
+  "apartamento",
+  "el apartamento",
+  "mi apartamento",
+  "afuera",
+  "calle",
+  "la calle",
+  "en la calle",
+  "estacionamiento",
+  "el estacionamiento",
+  "el parqueo",
+  "parqueo",
+  "escuela",
+  "la escuela",
+  "el carro",
+  "mi carro",
+  "el auto",
+  "mi auto",
 ]);
 
 /**
@@ -52,7 +92,7 @@ const PLACE_THIN = new Set([
  * "his house" or "the parking lot". This list is the tool's own heuristic.
  */
 const GENERIC_PLACE =
-  /^(?:(?:at|in|on|near|outside|inside)\s+)?(?:(?:my|his|her|their|our|the|a|an)\s+)?(?:house|home|apartment|place|car|truck|work|job|school|room|bedroom|kitchen|yard|driveway|street|parking lot|store|office|porch|garage|outside)$/;
+  /^(?:(?:at|in|on|near|outside|inside|en|cerca de|afuera de|dentro de)\s+)?(?:(?:my|his|her|their|our|the|a|an|mi|su|el|la|los|las|un|una)\s+)?(?:house|home|apartment|place|car|truck|work|job|school|room|bedroom|kitchen|yard|driveway|street|parking lot|store|office|porch|garage|outside|casa|hogar|apartamento|trabajo|empleo|escuela|cuarto|habitaci[oó]n|cocina|patio|calle|estacionamiento|parqueo|tienda|oficina|garaje|carro|auto|troca)$/i;
 
 const VAGUE_PHRASES = [
   "was mean",
@@ -68,16 +108,35 @@ const VAGUE_PHRASES = [
   "was bad to me",
   "inappropriate behavior",
   "stalked me",
+  "era abusivo",
+  "era abusiva",
+  "fue abusivo",
+  "fue abusiva",
+  "abuso de mi",
+  "abusó de mi",
+  "era violento",
+  "era violenta",
+  "fue violento",
+  "fue violenta",
+  "me acosó",
+  "me acoso",
+  "me amenazó",
+  "me amenazo",
+  "me asustó",
+  "me asusto",
+  "se portó mal",
+  "comportamiento inapropiado",
+  "cosas malas",
 ];
 
 const SPECIFIC_ACT =
-  /\b(?:hit|hits|hitting|punch(?:ed|ing)?|slap(?:ped|ping)?|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|chok(?:e|ed|ing)|strangl(?:e|ed|ing)|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|broke|broken|smash(?:ed|ing)?|gun|knife|weapon|pinned|blocked|trapped|spied|posted|drove|driving|yelled|screamed|shouted|knocked|banged|slammed|beat|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|spat|spit|kill|tracked|tracker|tracking|parked|watched)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close|threatened to|said (?:he|she|they) would|told me (?:he|she|they) would|drove by|pulled my hair|shook me|sat outside|broke into)\b/i;
+  /\b(?:hit|hits|hitting|hiting|hitted|punch(?:ed|ing)?|punchd|slap(?:ped|ping)?|slap(?:ed|ing)|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|grab(?:ed|ing)|chok(?:e|ed|ing)|chock(?:ed|ing)?|strangl(?:e|ed|ing)|straggl(?:ed|ing)?|strag(?:g)?l(?:ed|ing|es)?|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|folow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|mesag(?:e|ed|es|ing)|broke|broken|smash(?:ed|ing)?|gun|knife|knif|weapon|wepon|pinned|blocked|trapped|spied|posted|drove|driving|yelled|yel(?:led|ing)?|screamed|screem(?:ed|ing)?|shouted|knocked|banged|slammed|beat|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|drag(?:ed|ing)|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|spat|spit|kill|tracked|tracker|tracking|parked|watched|golpe(?:[oó]|aron|ando|ar|es)?|pegu?[eéóo]|pegando|pegar|empuj(?:[oó]|aron|ando|ar|ones)?|agarr(?:[oó]|aron|ando|ar)?|ahorc(?:[oó]|aron|ando|ar)?|estrangul(?:[oó]|aron|ando|ar)?|pate(?:[oó]|aron|ando|ar|adas)?|abofete(?:[oó]|ar)?|bofetada|mordi(?:[oó]|eron|endo|er)?|amenaz(?:[oó]|aron|ando|ar|as)?|sigui(?:[oó]|eron|endo)?|seguir|persigui(?:[oó]|eron|endo)?|espi(?:[oó]|ar)?|vigil(?:[oó]|ando|ar)?|llam(?:[oó]|aron|ando|ar|adas)?|mensaj(?:es|e[oó]|ear)?|texte(?:[oó]|ar)?|grit(?:[oó]|aron|ando|ar|os)?|rompi(?:[oó]|eron|endo|er)?|pistola|cuchillo|navaja|arma|matar|matarme|jal(?:[oó]|ar)? (?:el )?pelo|jalone(?:[oó]|ar)?|escupi(?:[oó]|er)?|apareci(?:[oó]|eron)?|bloque(?:[oó]|ar)?)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close|threatened to|said (?:he|she|they) would|told me (?:he|she|they) would|drove by|pulled my hair|shook me|sat outside|broke into|amenaz(?:[oó]|ar)? con|dijo que (?:me )?(?:iba a|matar[ií]a)|se present(?:[oó]|aron)?|vino a mi)\b/i;
 
 const FEAR =
-  /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe)\b/i;
+  /\b(?:frighten(?:ed|ing|d)?|frigtened|afraid|scared|scarry|skared|fearful|feared|fear|terrified|terified|terrifying|terrorized|terror|intimidat(?:ed|ing|d)?|intim[ia]dat(?:ed|ing|d)?|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe|miedo|temor|asustad[oa]|aterrorizad[oa]|intimidad[oa]|amenazad[oa]|insegur[oa]|p[aá]nico|tem[ií]a por|no me sent[ií]a segur[oa]|no me siento segur[oa])\b/i;
 
 const NON_DATE =
-  /\b(?:several occasions|many times|multiple times|at least [a-z0-9]+ times|\d+ times|months before|weeks before|years before|before i filed|ongoing|over time|various dates|different dates|repeatedly|every day|all the time|for months|for years)\b/i;
+  /\b(?:several occasions|many times|multiple times|at least [a-z0-9]+ times|\d+ times|months before|weeks before|years before|before i filed|ongoing|over time|various dates|different dates|repeatedly|every day|all the time|for months|for years|varias ocasiones|muchas veces|varias veces|m[uú]ltiples veces|al menos \d+ veces|\d+ veces|meses antes|semanas antes|a[ñn]os antes|antes de presentar|en curso|a lo largo del tiempo|varias fechas|diferentes fechas|repetidamente|todos los d[ií]as|todo el tiempo|por meses|por a[ñn]os|desde hace meses|desde hace a[ñn]os)\b/i;
 
 /**
  * Protected activity is about what the Respondent did: suing, filing a case,
@@ -86,18 +145,19 @@ const NON_DATE =
  * Respondent's protected activity, so first-person clauses are skipped.
  */
 const PROTECTED_NEUTRAL =
-  /\b(?:property disputes?|boundary disputes?|filmed in public|filming in public|recording in public)\b/i;
+  /\b(?:property disputes?|boundary disputes?|filmed in public|filming in public|recording in public|disputa de propiedad|disputa de linderos|grabando en p[uú]blico|filmando en p[uú]blico)\b/i;
 
 const PROTECTED_LEGAL =
-  /\b(?:lawsuits?|sued|sues|suing|court filings?|filed (?:a |the )?(?:lawsuit|case|petition|motion|complaint|for divorce|divorce|for custody|for child support)|(?:child support|custody) (?:case|filing|petition|hearing|motion)s?|took me to court|went to court|filed in court|asked (?:the|a) (?:court|judge) for)\b/i;
+  /\b(?:lawsuits?|sued|sues|suing|court filings?|filed (?:a |the )?(?:lawsuit|case|petition|motion|complaint|for divorce|divorce|for custody|for child support)|(?:child support|custody) (?:case|filing|petition|hearing|motion)s?|took me to court|went to court|filed in court|asked (?:the|a) (?:court|judge) for|demandas?|demand[oó]|demandando|caso de custodia|petici[oó]n de custodia|manutenci[oó]n|me llev[oó] a la corte|fue a la corte|pidi[oó] al juez)\b/i;
 
 const PROTECTED_POLICE =
-  /\b(?:called (?:the )?(?:police|cops|911)|police reports?|reported (?:me|us|it) to (?:the )?police|went to the police|made a (?:police )?report|filed a (?:police )?report)\b/i;
+  /\b(?:called (?:the )?(?:police|cops|911)|police reports?|reported (?:me|us|it) to (?:the )?police|went to the police|made a (?:police )?report|filed a (?:police )?report|llam[oó] a la polic[ií]a|llam[oó] al 911|reporte policial|denuncia policial|me denunci[oó] a la polic[ií]a|fue a la polic[ií]a|hizo un reporte)\b/i;
 
 const SUBJECT =
-  /\b(i|we|he|she|they|respondent|his (?:lawyer|attorney)|her (?:lawyer|attorney)|their (?:lawyer|attorney))\b/gi;
+  /\b(i|we|he|she|they|respondent|yo|nosotr(?:os|as)|[eé]l|ella|ellos|ellas|demandad[oa]|his (?:lawyer|attorney|abogado)|her (?:lawyer|attorney|abogada)|their (?:lawyer|attorney))\b/gi;
 
-const AGAINST_ME = /\b(?:on me|against me|about me|reported me|sued me|took me)\b/i;
+const AGAINST_ME =
+  /\b(?:on me|against me|about me|reported me|sued me|took me|en mi contra|contra m[ií]|sobre m[ií]|me denunci[oó]|me demand[oó])\b/i;
 
 function nearestSubject(before: string): "first" | "third" | "none" {
   let last = "";
@@ -117,11 +177,11 @@ function sentences(text: string): string[] {
 
 function protectedInSentence(sentence: string): boolean {
   if (PROTECTED_NEUTRAL.test(sentence)) return true;
-  const legal = PROTECTED_LEGAL.exec(sentence);
-  if (legal && nearestSubject(sentence.slice(0, legal.index)) !== "first") return true;
-  const police = PROTECTED_POLICE.exec(sentence);
-  if (police) {
-    const subject = nearestSubject(sentence.slice(0, police.index));
+  for (const match of sentence.matchAll(new RegExp(PROTECTED_LEGAL.source, "gi"))) {
+    if (nearestSubject(sentence.slice(0, match.index ?? 0)) !== "first") return true;
+  }
+  for (const match of sentence.matchAll(new RegExp(PROTECTED_POLICE.source, "gi"))) {
+    const subject = nearestSubject(sentence.slice(0, match.index ?? 0));
     if (subject === "third") return true;
     if (subject === "none" && AGAINST_ME.test(sentence)) return true;
   }
@@ -130,35 +190,46 @@ function protectedInSentence(sentence: string): boolean {
 
 const ACT_CUES: Record<ActType, RegExp> = {
   "attempted-harm":
-    /\b(?:tried to|attempted to|swung|lunged|went to hit|started to hit)\b/i,
+    /\b(?:tried to|tryed to|atempted to|attempted to|swung|lunged|went to hit|started to hit|intent[oó] (?:de )?golpear|trat[oó] de (?:golpear|pegar|hacer da[ñn]o))\b/i,
   "threatened-harm":
-    /\b(?:threats?|threatened|threatening|said (?:he|she|they) would|told me (?:he|she|they) would|harm(?:ed|s|ing)?|follow(?:ed|ing|s)?|kill)\b/i,
+    /\b(?:threats?|threatened|threatening|threatend|threatned|threating|said (?:he|she|they) would|told me (?:he|she|they) would|harm(?:ed|s|ing)?|follow(?:ed|ing|s)?|folow(?:ed|ing|s)?|kill|amenaz(?:[oó]|aron|ando|ar|as)?|dijo que (?:me )?(?:iba a|matar[ií]a)|matar(?:me)?)\b/i,
   "caused-harm":
-    /\b(?:hits?|hitting|punches|punched|punching|punch|pushes|pushed|pushing|push|slaps|slapped|slapping|slap|shoves|shoved|shoving|shove|grabs|grabbed|grabbing|grab|chokes|choked|choking|choke|strangles|strangled|strangling|strangle|kicks|kicked|kicking|kick|injured|injuries|injury|bruised|bruises|bruise|hurts|hurting|hurt|threw|thrown|throwing|bled|bleeding|harm(?:ed|s|ing)?|beat|beats|beaten|beating|bit (?:me|my|him|her)|bitten|bite|bites|dragged|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|pulled my hair|shook me)\b/i,
+    /\b(?:hits?|hitting|hiting|hitted|punches|punched|punching|punch|punchd|pushes|pushed|pushing|push|slaps|slapped|slapping|slap|slaped|shoves|shoved|shoving|shove|grabs|grabbed|grabbing|grab|grabed|chokes|choked|choking|choke|chocked|chocking|strangles|strangled|strangling|strangle|straggl(?:ed|ing)?|strangl(?:ed|ing)?|kicks|kicked|kicking|kick|injured|injuries|injury|injurd|bruised|bruises|bruise|hurts|hurting|hurt|threw|thrown|throwing|bled|bleeding|harm(?:ed|s|ing)?|beat|beats|beaten|beating|bit (?:me|my|him|her)|bitten|bite|bites|dragged|drag(?:ed|ing)|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|pulled my hair|shook me|golpe(?:[oó]|aron|ando|ar|es)?|pegu?[eéóo]|pegando|empuj(?:[oó]|aron|ando|ar|ones)?|agarr(?:[oó]|aron|ando|ar)?|ahorc(?:[oó]|aron|ando|ar)?|estrangul(?:[oó]|aron|ando|ar)?|pate(?:[oó]|aron|ando|ar|adas)?|mordi(?:[oó]|eron|endo|er)?|lastim(?:[oó]|aron|ar)?|jal[oó] (?:el )?pelo|moret[oó]n(?:es)?|sangr(?:e|ando)?)\b/i,
   "fear-of-harm":
-    /\b(?:frighten(?:ed|ing)?|afraid|scared|scary|fearful|feared|fear|terrified|terrifying|terrorized|terror|intimidat(?:ed|ing)|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe|harm(?:ed|s|ing)?|threat(?:en(?:ed|ing|s)?)?|follow(?:ed|ing|s)?)\b/i,
-  "forced-sex": /\b(?:sexual|rapes|raped|rape|forced me|molested|molesting|molest)\b/i,
+    /\b(?:frighten(?:ed|ing|d)?|frigtened|afraid|scared|scarry|skared|fearful|feared|fear|terrified|terified|terrifying|terrorized|terror|intimidat(?:ed|ing|d)?|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe|harm(?:ed|s|ing)?|threat(?:en(?:ed|ing|s)?|end|ned)?|follow(?:ed|ing|s)?|folow(?:ed|ing|s)?|miedo|temor|asustad[oa]|aterrorizad[oa]|intimidad[oa]|amenazad[oa]|insegur[oa]|p[aá]nico|tem[ií]a por|no me sent[ií]a segur[oa]|no me siento segur[oa])\b/i,
+  "forced-sex":
+    /\b(?:sexual|sexuel|rapes|raped|rape|forced me|force me|molested|molesting|molest|viol[oó]|violaci[oó]n|abuso sexual|me forz[oó])\b/i,
   stalking:
-    /\b(?:follows|followed|following|follow|texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|emails|emailed|emailing|email|showed up|waited|drove by|parked|watched|watching|stood close)\b/i,
-  "sex-offense": /\b(?:sexual|rapes|raped|rape|molested|molesting|molest|groomed|grooming|groom)\b/i,
-  "animal-cruelty": /\b(?:animals|animal|pets|pet|dogs|dog|cats|cat|horses|horse)\b/i,
+    /\b(?:follows|followed|following|follow|folow(?:ed|ing|s)?|texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|mesag(?:e|ed|es|ing)|emails|emailed|emailing|email|showed up|waited|drove by|parked|watched|watching|stood close|sigi[oó]|sigui(?:[oó]|eron|endo|er)?|persigui(?:[oó]|eron|endo)?|llam(?:[oó]|aron|ando|ar|adas)?|mensaj(?:es|e[oó])?|texte[oó]|espi(?:[oó]|ar)?|vigil(?:[oó]|ando|ar)?|apareci[oó]|se present[oó]|vino a mi)\b/i,
+  "sex-offense":
+    /\b(?:sexual|sexuel|rapes|raped|rape|molested|molesting|molest|groomed|grooming|groom|viol[oó]|violaci[oó]n|abuso sexual|tocamientos)\b/i,
+  "animal-cruelty":
+    /\b(?:animals|animal|pets|pet|dogs|dog|cats|cat|horses|horse|animal(?:es)?|mascota(?:s)?|perro(?:s)?|gato(?:s)?|caballo(?:s)?)\b/i,
   "repeated-harassment":
-    /\b(?:texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|emails|emailed|emailing|email|contacts|contacted|contacting|contact|harassed|harassing|harassment|harass|follows|followed|following|follow|showed up|posted|knocks|knocked|knocking)\b/i,
+    /\b(?:texts|texted|texting|text|calls|called|calling|call|messages|messaged|messaging|message|mesag(?:e|ed|es|ing)|emails|emailed|emailing|email|contacts|contacted|contacting|contact|harassed|harassing|harassment|harass|harased|harrassed|harrased|follows|followed|following|follow|folow(?:ed|ing|s)?|showed up|posted|knocks|knocked|knocking|acos[oó]|hostig[oó]|llam[oó]|mensaj(?:es)?|sigui[oó])\b/i,
 };
 
 const HARM =
-  /\b(?:hits?|punched|punches|punching|punch|pushed|pushes|pushing|push|slapped|slaps|slapping|slap|shoved|shoves|shoving|shove|grabbed|grabs|grabbing|grab|choked|chokes|choking|choke|strangled|strangles|strangling|strangle|kicked|kicks|kicking|kick|threw|thrown|injur(?:y|ies|ed|ing)|bruis(?:e|es|ed|ing)|bleed(?:ing)?|bled|afraid|fear(?:ful|ed)?|frighten(?:ed|ing)?|threat(?:en(?:ed|ing|s)?)?|unsafe|scared|terrified|petrified|hurts?|hurting|hurt|harm(?:ed|s|ing)?|weapons?|guns?|knives|knife|animals?|pets?|dogs?|cats?|forced|raped|rapes|rape|sexual|blocked|blocks|blocking|block|beat|beats|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|stabbed|scratched|tackled|elbowed|smothered|headbutted|kill)\b/i;
+  /\b(?:hits?|punched|punches|punching|punch|punchd|pushed|pushes|pushing|push|slapped|slaps|slapping|slap|slaped|shoved|shoves|shoving|shove|grabbed|grabs|grabbing|grab|grabed|choked|chokes|choking|choke|chocked|chocking|strangled|strangles|strangling|strangle|straggl(?:ed|ing)?|strag(?:g)?l(?:ed|ing|es)?|kicked|kicks|kicking|kick|threw|thrown|injur(?:y|ies|ed|ing|d)|bruis(?:e|es|ed|ing)|bleed(?:ing)?|bled|afraid|fear(?:ful|ed)?|frighten(?:ed|ing|d)?|frigtened|threat(?:en(?:ed|ing|s)?|end|ned)?|unsafe|scared|scarry|skared|terrified|terified|petrified|hurts?|hurting|hurt|harm(?:ed|s|ing)?|weapons?|wepons?|guns?|knives|knife|knif|animals?|pets?|dogs?|cats?|forced|raped|rapes|rape|sexual|blocked|blocks|blocking|block|beat|beats|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|drag(?:ed|ing)|dragging|stabbed|scratched|tackled|elbowed|smothered|headbutted|pulled my hair|shook me|kill|golpe(?:[oó]|aron|ando|ar|es)?|pegu?[eéóo]|pegando|empuj(?:[oó]|aron|ando|ar|ones)?|agarr(?:[oó]|aron|ando|ar)?|ahorc(?:[oó]|aron|ando|ar)?|estrangul(?:[oó]|aron|ando|ar)?|pate(?:[oó]|aron|ando|ar|adas)?|mordi(?:[oó]|eron|endo|er)?|lastim(?:[oó]|aron|ar)?|herid(?:a|as)|moret[oó]n(?:es)?|sangr(?:e|ando)?|jal(?:[oó]|ar)? (?:el )?pelo|escupi(?:[oó]|er)?|miedo|temor|asustad[oa]|aterrorizad[oa]|pistola|cuchillo|navaja|arma|viol[oó]|matar(?:me)?)\b/i;
 
 const SECONDHAND =
-  /\b(?:i was told|someone told me|i heard that|i did not see|i didn't see|i was not there|i wasn't there|secondhand|neighbor saw|my friend saw|my friend told me|i found out later)\b/i;
+  /\b(?:i was told|someone told me|i heard that|i did not see|i didn't see|i was not there|i wasn't there|secondhand|second-hand|hearsay|neighbor saw|my friend saw|my friend told me|i found out later|(?:my|a)\s+(?:friend|neighbor|neighbour|coworker|mother|mom|father|dad|sister|brother|daughter|son|kid|child|cousin|aunt|uncle|landlord|roommate)\s+(?:saw|told me|called me|said|heard|noticed|warned me)|(?:was told|heard|learned|found out)\s+(?:by|from)\s+(?:someone|my|a|the)|not present|not there|was not there|wasn't there|didn't see|did not see|did not witness|didn't witness|mi\s+(?:mam[aá]|madre|pap[aá]|padre|hermana|hermano|hija|hijo|vecina|vecino|amiga|amigo|compa[ñn]era|compa[ñn]ero)\s+me\s+(?:dijo|cont[oó]|avis[oó]|llam[oó]|advirti[oó])|(?:alguien|me)\s+(?:dijo|cont[oó]|avis[oó])|(?:me enter[eé]|supe)\s+(?:despu[eé]s|m[aá]s tarde)|no\s+(?:estuve|estaba)\s+(?:ah[ií]|all[ií]|presente)|(?:yo\s+)?no\s+(?:lo\s+)?vi|de segunda mano)\b/i;
 
-/** Phone keyboards often type a curly apostrophe. The word lists use a straight one. */
+/** Strips combining accents and curly apostrophes for robust text matching. */
 function plain(value: string): string {
-  return value.replace(/[\u2018\u2019]/g, "'");
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u2018\u2019]/g, "'");
 }
 
 export function normalize(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
 }
 
 export function wordCount(value: string): number {
@@ -168,16 +239,16 @@ export function wordCount(value: string): number {
 }
 
 function hasMonth(value: string): boolean {
-  return /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b/.test(value);
+  return /\b(?:jan|ene|feb|mar|apr|abr|may|jun|jul|aug|ago|sep|set|sept|oct|nov|dec|dic)[a-z]*\b/i.test(value);
 }
 
 /** Phrases that count back from the filing day, such as "yesterday" or "two weeks ago". */
 const RELATIVE_DATE =
-  /\b(?:yesterday|today|tonight|last night|this (?:morning|afternoon|evening)|the other day|(?:last|this past|this|earlier this) (?:week|weekend|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|a few|a couple|a couple of|several|\d+) (?:days?|weeks?|months?|years?) ago)\b/;
+  /\b(?:yesterday|today|tonight|last night|this (?:morning|afternoon|evening)|the other day|(?:last|this past|this|earlier this)\s+(?:week|weekend|month|year|spring|summer|fall|autumn|winter|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|a few|a couple|a couple of|several|\d+)\s+(?:days?|weeks?|months?|years?)\s+ago|ayer|hoy|esta noche|anoche|antier|anteayer|el otro d[ií]a|(?:la|el|este|esta|pasad[oa])\s+(?:semana|fin de semana|mes|a[ñn]o|verano|primavera|oto[ñn]o|invierno|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|(?:la semana|el mes|el a[ñn]o)\s+pasad[oa]|hace\s+(?:unos?|pocos?|varios?|un par de|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+)\s+(?:d[ií]as?|semanas?|meses?|a[ñn]os?))\b/i;
 
 /** A written date shape whose month or day the calendar can reject. */
 const CALENDAR_SHAPE =
-  /\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}([/.\\-])\d{1,2}\1\d{2,4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+\d{4})\b/;
+  /\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}([/.\\-])\d{1,2}\1(?:\d{2}|\d{4})|(?:jan|ene|feb|mar|apr|abr|may|jun|jul|aug|ago|sep|set|sept|oct|nov|dec|dic)[a-z]*\.?\s+(?:the\s+)?\d{1,2}(?:st|nd|rd|th)?(?:,\s*(?:de\s+)?|\s+(?:de\s+)?|\s+)(?:\d{4}|\d{2})|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+|de\s+)?(?:jan|ene|feb|mar|apr|abr|may|jun|jul|aug|ago|sep|set|sept|oct|nov|dec|dic)[a-z]*\.?,?\s+(?:of\s+|de\s+|del\s+)?(?:\d{4}|\d{2}))\b/i;
 
 export function classifyDate(raw: string): "missing" | "partial" | "specific" | "invalid" {
   const s = normalize(raw);
@@ -185,6 +256,13 @@ export function classifyDate(raw: string): "missing" | "partial" | "specific" | 
   if (parseIncidentDate(s)) return "specific";
   if (CALENDAR_SHAPE.test(s)) return "invalid";
   if (/\d{1,2}[/.\\-]\d{1,2}[/.\\-]\d{2,4}/.test(s)) return "specific";
+  // A two-part month/day (e.g., "10/14" or "10-14") is a partial date (missing year).
+  const slashMonthDay = /^\s*(\d{1,2})[/.\\-](\d{1,2})\s*$/.exec(s);
+  if (slashMonthDay) {
+    const m = Number(slashMonthDay[1]);
+    const d = Number(slashMonthDay[2]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return "partial";
+  }
   if (RELATIVE_DATE.test(s)) return "partial";
   const month = hasMonth(s);
   const day = /\b\d{1,2}\b/.test(s);
@@ -214,7 +292,7 @@ export function hasHarmWords(description: string): boolean {
 }
 
 const TIME_OF_DAY =
-  /\b\d{1,2}(?::\d{2})?\s*[ap]\.?m\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight|morning|afternoon|evening|night|overnight|dawn|dusk|sunrise|sunset|lunchtime|bedtime|o'clock)\b/i;
+  /\b\d{1,2}(?::\d{2})?\s*[ap]\.?m\b|\b\d{1,2}:\d{2}\b|\b(?:noon|midnight|morning|mornin|afternoon|after noon|evening|night|midnite|overnight|dawn|dusk|sunrise|sunset|lunchtime|bedtime|o'clock|oclock|ma[ñn]ana|en la ma[ñn]ana|por la ma[ñn]ana|tarde|en la tarde|por la tarde|noche|en la noche|por la noche|mediod[ií]a|medianoche|madrugada|en la madrugada|al amanecer)\b/i;
 
 /** True when the text already says a clock time or a part of the day. */
 export function hasTimeOfDay(text: string): boolean {
@@ -245,7 +323,7 @@ export function describesAct(act: ActType, description: string): boolean {
 }
 
 export function hasProtectedActivity(text: string): boolean {
-  return sentences(text).some(protectedInSentence);
+  return sentences(plain(text)).some(protectedInSentence);
 }
 
 export function incidentCounts(incident: Incident): boolean {
@@ -256,11 +334,26 @@ export function incidentCounts(incident: Incident): boolean {
   );
 }
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function parseMonthToken(token: string): number {
+  const m = token.toLowerCase();
+  if (/^jan|^ene/.test(m)) return 1;
+  if (/^feb/.test(m)) return 2;
+  if (/^mar/.test(m)) return 3;
+  if (/^apr|^abr/.test(m)) return 4;
+  if (/^may/.test(m)) return 5;
+  if (/^jun/.test(m)) return 6;
+  if (/^jul/.test(m)) return 7;
+  if (/^aug|^ago/.test(m)) return 8;
+  if (/^sep|^set/.test(m)) return 9;
+  if (/^oct/.test(m)) return 10;
+  if (/^nov/.test(m)) return 11;
+  if (/^dec|^dic/.test(m)) return 12;
+  return 0;
+}
 
 /**
  * Reads a specific calendar date such as "September 12, 2026", "9/12/2026",
- * or "2026-09-12". Returns null for partial or relative dates.
+ * "12 de octubre de 2026", or "2026-09-12". Returns null for partial or relative dates.
  */
 export function parseIncidentDate(raw: string): Date | null {
   const s = normalize(raw);
@@ -272,10 +365,27 @@ export function parseIncidentDate(raw: string): Date | null {
     const year = Number(slash[3]);
     return safeDate(year < 100 ? 2000 + year : year, Number(slash[1]), Number(slash[2]));
   }
-  const named = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/.exec(s);
-  if (named) return safeDate(Number(named[3]), MONTHS.indexOf(named[1] ?? "") + 1, Number(named[2]));
-  const dayFirst = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b/.exec(s);
-  if (dayFirst) return safeDate(Number(dayFirst[3]), MONTHS.indexOf(dayFirst[2] ?? "") + 1, Number(dayFirst[1]));
+  // Day-first: "12 de octubre de 2026", "14th of October 2026", "14 Oct 26"
+  const dayFirst =
+    /\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+|de\s+)?(jan|ene|feb|mar|apr|abr|may|jun|jul|aug|ago|sep|set|sept|oct|nov|dec|dic)[a-z]*\.?,?\s+(?:of\s+|de\s+|del\s+)?(\d{4}|\d{2})\b/i.exec(
+      s,
+    );
+  if (dayFirst) {
+    const month = parseMonthToken(dayFirst[2] ?? "");
+    const year = Number(dayFirst[3]);
+    return safeDate(year < 100 ? 2000 + year : year, month, Number(dayFirst[1]));
+  }
+  // Month-first: "October 14, 2026", "October the 14th, 2026", "Oct 14, 26"
+  // Note: Day and Year must be separated by space/comma so "March 2026" is not split.
+  const named =
+    /\b(jan|ene|feb|mar|apr|abr|may|jun|jul|aug|ago|sep|set|sept|oct|nov|dec|dic)[a-z]*\.?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:,\s*(?:de\s+)?|\s+(?:de\s+)?|\s+)(\d{4}|\d{2})\b/i.exec(
+      s,
+    );
+  if (named) {
+    const month = parseMonthToken(named[1] ?? "");
+    const year = Number(named[3]);
+    return safeDate(year < 100 ? 2000 + year : year, month, Number(named[2]));
+  }
   return null;
 }
 

@@ -238,6 +238,8 @@ function startOfDayUtc(date: Date): number {
 
 function comparableName(value: string): string {
   return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\/s\//g, " ")
     .replace(/[^a-z\s]/g, " ")
@@ -270,7 +272,13 @@ function allowDenial(
 
 /** True when a people-present line names the petitioner or says "me". */
 function listsSelf(people: string, petitionerName: string): boolean {
-  if (/\b(?:me|myself|i|petitioner|self)\b/i.test(people)) return true;
+  if (
+    /\b(?:me|myself|i|petitioner|self|yo|yo misma|yo mismo|la peticionaria|el peticionario|us|we|both of us|just us|the two of us|just the two of us|nosotr(?:os|as))\b/i.test(
+      people,
+    )
+  ) {
+    return true;
+  }
   const haystack = people.toLowerCase();
   return petitionerName
     .split(/[^\p{L}]+/u)
@@ -671,7 +679,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
   if (dated.length >= 2) {
     const counts = new Map<string, number>();
     for (const incident of dated) {
-      const key = normalize(incident.date);
+      const parsed = parseIncidentDate(incident.date);
+      const key = parsed ? parsed.toISOString().slice(0, 10) : normalize(incident.date);
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     const top = Math.max(...counts.values());
@@ -688,7 +697,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
 
   const seen = new Map<string, string[]>();
   incidents.forEach((incident, index) => {
-    const date = normalize(incident.date);
+    const parsed = parseIncidentDate(incident.date);
+    const date = parsed ? parsed.toISOString().slice(0, 10) : normalize(incident.date);
     const description = normalize(incident.description);
     if (!date || !description) return;
     const key = `${date}|${description}`;
