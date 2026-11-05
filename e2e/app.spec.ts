@@ -130,6 +130,19 @@ test("Quick Exit works by click and Escape", async ({ page, context }) => {
   await expect(page).toHaveURL("https://www.weather.gov/");
 });
 
+test("a page that cannot load offline keeps Quick exit and the check flow", async ({ page, context }) => {
+  await page.goto("/");
+  await expect(page.locator("main h1").first()).toBeVisible();
+  await context.setOffline(true);
+  // The about page is a separate chunk that has not been fetched yet.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
+  await expect(page.getByRole("heading", { name: "This page did not load" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+  // The check flow ships with the app, so it still opens without a connection.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Check a file" }).click();
+  await expect(page.getByLabel("Petition file")).toBeVisible();
+});
+
 test("about and map routes render with all network traffic mocked", async ({ page }) => {
   await page.goto("/about");
   await expect(page.getByRole("heading", { name: /about/i }).first()).toBeVisible();
