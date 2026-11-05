@@ -406,9 +406,13 @@ describe("stress-test: witnesses described loosely", () => {
     "My mother told me he was parked outside watching the windows while I was at work.",
     "A coworker told me he showed up looking for me at the front desk.",
     "My daughter told me he knocked on the window late at night.",
+    "My sister told me he came looking for me at home.",
+    "I heard that he was trying to find out where I live.",
     "Mi vecina me dijo que él estuvo rondando la casa mientras yo no estaba.",
+    "Alguien me dijo que me estaba siguiendo después del trabajo.",
     "Me enteré después de que fue a mi trabajo a preguntar por mí.",
     "No estuve presente cuando rompió la cerca.",
+    "No vi lo que pasó pero mi vecina me llamó.",
   ])("flags secondhand-unsure when incident description contains loose secondhand cues without affidavit", (desc) => {
     expect(hasSecondhandCue(desc)).toBe(true);
     const p = basePetition();
@@ -427,6 +431,12 @@ describe("stress-test: witnesses described loosely", () => {
     "Estaba muy asustada por lo que me dijo.",
     "The police were not there yet when he hit me again.",
     "My sister said stop, and he pushed me down the stairs.",
+    "I didn't see him coming until he grabbed my wrist.",
+    "I was walking to my car and I didn't see him behind me.",
+    "No lo vi venir hasta que me empujó contra la puerta.",
+    "Estaba oscuro y no lo vi hasta que me pegó.",
+    "No lo vi.",
+    "Yo no lo vi venir.",
   ])("does not read a firsthand account as secondhand: %s", (desc) => {
     expect(hasSecondhandCue(desc)).toBe(false);
   });

@@ -180,10 +180,41 @@ describe("file edge cases", () => {
     expect(result).toEqual({ ok: false, message: TOO_MANY_PAGES_MESSAGE });
   }, 30000);
 
-  it("reports a partial PDF as damaged instead of accepting a blank reading", async () => {
+  it("rejects truncated PDF garbage that cannot be opened as damaged", async () => {
     const complete = sample("dana.pdf");
-    const partial = complete.slice(0, complete.length - 80);
-    await expect(ingestBytes("partial-upload.pdf", partial)).resolves.toEqual({
+    const truncated = complete.slice(0, 1000);
+    await expect(ingestBytes("truncated-upload.pdf", truncated)).resolves.toEqual({
+      ok: false,
+      message: DAMAGED_FILE_MESSAGE,
+    });
+  });
+
+  it("opens and reads a readable PDF even when %%EOF is missing or beyond the last 1024 bytes", async () => {
+    const complete = sample("dana.pdf");
+    const padded = new Uint8Array(complete.length + 2048);
+    padded.set(complete);
+    const result = await ingestBytes("padded-upload.pdf", padded);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.petition.petitionerName).toBe("Dana Morales");
+    }
+
+    const noEof = complete.slice(0, complete.length - 80);
+    const result2 = await ingestBytes("no-eof.pdf", noEof);
+    expect(result2.ok).toBe(true);
+    if (result2.ok) {
+      expect(result2.petition.petitionerName).toBe("Dana Morales");
+    }
+  });
+
+  it("reports a PDF missing %%EOF as damaged when the read is empty", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([600, 800]);
+    const bytes = new Uint8Array(await doc.save());
+    const paddedBlank = new Uint8Array(bytes.length + 2048);
+    paddedBlank.set(bytes);
+    const result = await ingestBytes("empty-no-eof.pdf", paddedBlank);
+    expect(result).toEqual({
       ok: false,
       message: DAMAGED_FILE_MESSAGE,
     });
