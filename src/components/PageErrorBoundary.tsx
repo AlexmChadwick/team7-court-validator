@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { retryLazyPages } from "./LazyPage";
 
 interface Props {
   /** Changing this (the current path) clears the error so the next page can try again. */
@@ -13,6 +14,20 @@ interface Props {
 export class PageErrorBoundary extends Component<Props, { failed: boolean; key: string }> {
   state = { failed: false, key: this.props.resetKey };
 
+  componentDidMount() {
+    window.addEventListener("online", this.retry);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener("online", this.retry);
+  }
+
+  retry = () => {
+    if (!this.state.failed) return;
+    retryLazyPages();
+    this.setState({ failed: false });
+  };
+
   static getDerivedStateFromError() {
     return { failed: true };
   }
@@ -26,7 +41,7 @@ export class PageErrorBoundary extends Component<Props, { failed: boolean; key: 
     return (
       <div role="alert" className="grid gap-2">
         <h1 className="text-3xl font-semibold text-navy">This page did not load</h1>
-        <p>Check your connection, then reload this page. Reloading clears answers in this tab.</p>
+        <p>Check your connection. This page will try again when you reconnect or navigate back to it.</p>
       </div>
     );
   }

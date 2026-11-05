@@ -130,7 +130,7 @@ test("Quick Exit works by click and Escape", async ({ page, context }) => {
   await expect(page).toHaveURL("https://www.weather.gov/");
 });
 
-test("a page that cannot load offline keeps Quick exit and the check flow", async ({ page, context }) => {
+test("a page that cannot load offline retries and keeps Quick exit and the check flow", async ({ page, context }) => {
   await page.goto("/");
   await expect(page.locator("main h1").first()).toBeVisible();
   await context.setOffline(true);
@@ -138,9 +138,26 @@ test("a page that cannot load offline keeps Quick exit and the check flow", asyn
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
   await expect(page.getByRole("heading", { name: "This page did not load" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { name: /about/i }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
   // The check flow ships with the app, so it still opens without a connection.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Check a file" }).click();
   await expect(page.getByLabel("Petition file")).toBeVisible();
+});
+
+test("a failed lazy page retries when navigating back", async ({ page, context }) => {
+  await page.goto("/");
+  await context.setOffline(true);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "About" }).click();
+  await expect(page.getByRole("heading", { name: "This page did not load" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+  await nav.getByRole("link", { name: "Check a file" }).click();
+  await expect(page.getByLabel("Petition file")).toBeVisible();
+  await context.setOffline(false);
+  await nav.getByRole("link", { name: "About" }).click();
+  await expect(page.getByRole("heading", { name: /about/i }).first()).toBeVisible();
 });
 
 test("about and map routes render with all network traffic mocked", async ({ page }) => {
