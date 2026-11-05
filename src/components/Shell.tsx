@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { cn } from "../lib/cn";
@@ -91,7 +91,9 @@ export function Shell() {
         </div>
       </nav>
       <main id="main" className="pad-x mx-auto max-w-5xl py-6">
-        <Outlet />
+        <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
+          <Outlet />
+        </Suspense>
       </main>
       <footer className="no-print border-t border-ink/20 bg-white">
         {/* Extra room at the bottom on a phone so the chat button never sits on the last line. */}
