@@ -111,7 +111,7 @@ NOT_A_STREET_WORD = r"(?!(?:County|Superior|Circuit|Juvenile|Supreme|City|Town)\
 PII_PATTERNS = [
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
     # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
-    (re.compile(r"[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
+    (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
     (re.compile(r"(?:\+\s*1[\s().-]*)?\(?\s*(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     (re.compile(r"\b(?:\d\s*){2}[A-Za-z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Za-z]\s*[A-Za-z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
