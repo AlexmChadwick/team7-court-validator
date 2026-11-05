@@ -113,5 +113,50 @@ class PromptRules(unittest.TestCase):
         self.assertNotIn("\u2014", p)
 
 
+class NameEchoAndScope(unittest.TestCase):
+    def test_unlabeled_name_echo_is_scrubbed_not_dropped(self):
+        # A model answer echoing a multi-word proper name like "Sure, Jane Doe" is scrubbed to [NAME]
+        # and kept because the rest is safe.
+        r = shown("Sure, Jane Doe, you can file for a protection order through Indiana e-filing.",
+                  last_user="Can Jane Doe get a protection order?")
+        self.assertIsNotNone(r)
+        self.assertNotIn("Jane", r["answer"])
+        self.assertNotIn("Doe", r["answer"])
+        self.assertIn("[NAME]", r["answer"])
+
+    def test_first_name_echo_is_scrubbed(self):
+        # A model answer echoing "Hi Jane" is scrubbed to "Hi [NAME]" and kept.
+        r = shown("Hi Jane, a protection order is a court order that can limit contact.",
+                  last_user="I am Jane Doe and I have questions.")
+        self.assertIsNotNone(r)
+        self.assertNotIn("Jane", r["answer"])
+        self.assertIn("Hi [NAME]", r["answer"])
+
+    def test_unsafe_answer_with_name_echo_is_dropped(self):
+        # If the answer with name echo is unsafe (e.g. outcome prediction), it is dropped entirely.
+        r = shown("Sure, Jane Doe, you will definitely win your case.",
+                  last_user="Can Jane Doe file?")
+        self.assertIsNone(r)
+
+    def test_county_form_and_indiana_names_are_not_flagged(self):
+        # County names like Marion County, form names like PO-0100, and "Indiana" are not scrubbed.
+        msg = "How do I file PO-0100 in Marion County, Indiana?"
+        ans = "In Marion County, you can file form PO-0100 through the Indiana e-filing system."
+        r = shown(ans, last_user=msg)
+        self.assertIsNotNone(r)
+        self.assertIn("Marion County", r["answer"])
+        self.assertIn("PO-0100", r["answer"])
+        self.assertIn("Indiana", r["answer"])
+        self.assertNotIn("[NAME]", r["answer"])
+
+    def test_known_request_fields_echo_scrubbed(self):
+        # When petitioner/respondent names are provided in request data / known names
+        names = chat.extract_names("", request_data={"petitioner": "Dana Scully", "respondent": "Fox Mulder"})
+        ans = "Mulder cannot contact you once an order is issued."
+        scrubbed = chat.scrub_names(ans, names)
+        self.assertNotIn("Mulder", scrubbed)
+        self.assertIn("[NAME]", scrubbed)
+
+
 if __name__ == "__main__":
     unittest.main()

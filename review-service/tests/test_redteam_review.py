@@ -203,6 +203,17 @@ class HostileOutputOverHttp(Route):
         self.assertEqual((s, d["suggestions"]), (200, []))
         self.assertIn("not legal advice", d["disclaimer"])
 
+    def test_name_echo_scrubbed_over_http(self):
+        global REPLY
+        REPLY = {"suggestions": [dict(GOOD, why="Incident 1 says Jane Doe yelled at you. Who was there?")]}
+        s, d = self.post("Petitioner: Jane Doe\nIncident 1 date: yesterday\nIncident 1: yelled at me.\n")
+        self.assertEqual(s, 200)
+        self.assertEqual(len(d["suggestions"]), 1)
+        self.assertNotIn("Jane", d["suggestions"][0]["why"])
+        self.assertIn("[NAME]", d["suggestions"][0]["why"])
+
+
+
 
 class LongInput(unittest.TestCase):
     def test_scrub_is_fast_on_max_length_adversarial_drafts(self):
@@ -215,6 +226,42 @@ class LongInput(unittest.TestCase):
 
     def test_ocr_spaced_email_still_removed(self):
         self.assertNotIn("doe", server.scrub("write jane . doe @ example . com now"))
+
+
+class RedteamReviewSafety(unittest.TestCase):
+    def test_name_echo_in_review_findings_is_scrubbed_and_kept(self):
+        draft = ("Petitioner: Jane Doe\nRespondent: John Smith\n"
+                 "Incident 1 date: a while ago\n"
+                 "Incident 1: yelled at me at the store.\n")
+        # Model finding repeats John Smith
+        finding = dict(GOOD, issue="John Smith details unclear",
+                       why="Incident 1 mentions John Smith but does not state what occurred.",
+                       question_to_ask_yourself="What did John Smith say or do?")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 1)
+        self.assertNotIn("John", out[0]["why"])
+        self.assertNotIn("Smith", out[0]["why"])
+        self.assertIn("[NAME]", out[0]["why"])
+        self.assertIn("[NAME]", out[0]["issue"])
+        self.assertIn("[NAME]", out[0]["question_to_ask_yourself"])
+
+    def test_first_name_echo_in_review_is_scrubbed(self):
+        draft = "Incident 1: Jane Doe was at the house.\n"
+        finding = dict(GOOD, question_to_ask_yourself="What did Jane do during this incident?")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 1)
+        self.assertNotIn("Jane", out[0]["question_to_ask_yourself"])
+        self.assertIn("[NAME]", out[0]["question_to_ask_yourself"])
+
+    def test_county_form_and_indiana_are_not_flagged_in_review(self):
+        draft = "County: Marion County\nForm: PO-0100 in Indiana\n"
+        finding = dict(GOOD, why="Form PO-0100 in Marion County, Indiana asks for specific incident dates.")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 1)
+        self.assertIn("Marion County", out[0]["why"])
+        self.assertIn("PO-0100", out[0]["why"])
+        self.assertIn("Indiana", out[0]["why"])
+        self.assertNotIn("[NAME]", out[0]["why"])
 
 
 if __name__ == "__main__":

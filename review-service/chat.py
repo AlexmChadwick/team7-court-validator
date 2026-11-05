@@ -116,6 +116,139 @@ SPELLED_NUMBER = re.compile(r"\b(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" 
 OBFUSCATED_EMAIL = re.compile(r"\b[\w.+-]{1,64}\s*[(\[{]\s*at\s*[)\]}]\s*[\w-]+(?:\s*(?:[(\[{]\s*dot\s*[)\]}]|\.)\s*[\w-]+)+|"
                               r"\b[\w.+-]{1,64}\s+at\s+[\w-]+(?:\s+dot\s+[\w-]+)*\s+dot\s+(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I)
 
+INDIANA_COUNTIES = {
+    "adams", "allen", "bartholomew", "benton", "blackford", "boone", "brown", "carroll", "cass",
+    "clark", "clay", "clinton", "crawford", "daviess", "dearborn", "decatur", "dekalb", "delaware",
+    "dubois", "elkhart", "fayette", "floyd", "fountain", "franklin", "fulton", "gibson", "grant",
+    "greene", "hamilton", "hancock", "harrison", "hendricks", "henry", "howard", "huntington",
+    "jackson", "jasper", "jay", "jefferson", "jennings", "johnson", "knox", "kosciusko", "lagrange",
+    "lake", "laporte", "lawrence", "madison", "marion", "marshall", "martin", "miami", "monroe",
+    "montgomery", "morgan", "newton", "noble", "ohio", "orange", "owen", "parke", "perry", "pike",
+    "porter", "posey", "pulaski", "putnam", "randolph", "ripley", "rush", "st. joseph", "st joseph",
+    "saint joseph", "scott", "shelby", "spencer", "starke", "steuben", "sullivan", "switzerland",
+    "tippecanoe", "tipton", "union", "vanderburgh", "vermillion", "vigo", "wabash", "warren",
+    "warrick", "washington", "wayne", "wells", "white", "whitley"
+}
+
+NON_NAME_WORDS = {
+    "county", "counties", "indiana", "state", "states", "united", "america", "usa",
+    "city", "town", "street", "avenue", "road", "drive", "lane", "blvd", "boulevard",
+    "court", "way", "place", "pkwy", "parkway", "cir", "circle", "ter", "terrace",
+    "suite", "apt", "apartment", "box", "room", "bldg", "building", "dept", "department",
+    *INDIANA_COUNTIES,
+    "po", "po-0100", "po-0102", "po-0104", "po-0200", "form", "forms", "petition", "petitions",
+    "petitioner", "petitioners", "respondent", "respondents", "order", "orders", "protection",
+    "protective", "restraining", "ex", "parte", "deskbook", "instructions", "tutorial",
+    "code", "statute", "statutes", "section", "law", "laws", "legal", "court", "courts",
+    "superior", "circuit", "juvenile", "supreme", "hearing", "hearings", "notice", "clerk",
+    "clerks", "judge", "judges", "staff", "attorney", "attorneys", "lawyer", "lawyers",
+    "advocate", "advocates", "hotline", "shelter", "coalition", "services", "service",
+    "center", "centre", "program", "lifeline", "crisis", "emergency", "police", "officer",
+    "officers", "sheriff", "deputy", "cps", "dcs", "public", "confidential", "address",
+    "ground", "grounds", "act", "acts", "incident", "incidents", "description", "details",
+    "date", "dates", "time", "times", "place", "places", "people", "person", "witness",
+    "witnesses", "relief", "relationship", "venue", "domestic", "family", "violence",
+    "stalking", "harassment", "abuse", "assault", "threat", "threats", "crime", "sex", "offense",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "january", "february", "march", "april", "may", "june", "july", "august", "september",
+    "october", "november", "december",
+    "i", "a", "an", "the", "he", "she", "they", "we", "you", "it", "him", "her", "them",
+    "me", "us", "my", "his", "their", "our", "your", "this", "that", "these", "those",
+    "here", "there", "then", "when", "where", "why", "what", "which", "who", "whom", "whose",
+    "how", "and", "but", "or", "nor", "so", "for", "if", "as", "at", "by", "in", "on", "of",
+    "to", "up", "out", "off", "with", "from", "into", "onto", "over", "under", "about",
+    "after", "before", "between", "through", "during", "both", "either", "neither", "some",
+    "any", "no", "every", "all", "each", "not", "very", "also", "just", "only", "now",
+    "well", "still", "never", "always", "yes", "ok", "okay", "sure", "hello", "hi", "dear",
+    "please", "thank", "thanks", "is", "are", "was", "were", "be", "been", "being", "have",
+    "has", "had", "do", "does", "did", "will", "would", "shall", "should", "can", "could",
+    "might", "must", "want", "need", "ask", "tell", "said", "says", "say", "saying",
+    "told", "see", "saw", "seen", "look", "looked", "go", "goes", "went", "gone", "come",
+    "comes", "came", "get", "gets", "got", "gotten", "make", "makes", "made", "know",
+    "knows", "knew", "known", "think", "thinks", "thought", "checked", "check", "checker",
+    "practice", "word", "list", "resource", "map", "help", "good", "bad", "new", "old",
+    "first", "last", "next", "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "nothing", "something", "everything", "anyone", "someone", "everyone",
+    "mom", "mother", "dad", "father", "grandma", "grandpa", "son", "daughter", "child",
+    "children", "kid", "kids", "baby", "boy", "girl", "man", "woman", "friend", "neighbor",
+    "partner", "ex-partner", "spouse", "husband", "wife", "boyfriend", "girlfriend",
+    "home", "house", "work", "job", "school", "car", "phone", "call", "text", "message", "email",
+    "case", "number", "numbers", "information", "question", "questions", "answer", "answers"
+}
+
+
+def extract_names(text="", request_data=None, known_names=None):
+    """Finds proper person names from draft/petition text, chat context, or request fields.
+    Does not flag county names (Marion County), form names (PO-0100), 'Indiana', or ordinary words."""
+    found = set()
+    if known_names:
+        for n in known_names:
+            if isinstance(n, str) and len(n.strip()) >= 2:
+                found.add(n.strip())
+    if isinstance(request_data, dict):
+        for k, v in request_data.items():
+            if isinstance(v, str) and any(w in k.lower() for w in ("petitioner", "respondent")):
+                val = v.strip()
+                if val.lower() not in {"[name]", "[redacted]", "none", "not entered", ""} and len(val) >= 2:
+                    found.add(val)
+    if isinstance(text, str) and text.strip():
+        # Labeled names in text like "Petitioner: Jane Doe" or "Respondent: John Smith"
+        for m in re.finditer(r"(?i)\b(?:petitioner|respondent)(?:\s+practice)?(?:\s+name)?\s*:\s*([^\n\r,;]+)", text):
+            val = m.group(1).strip()
+            if val.lower() not in {"[name]", "[redacted]", "none", "not entered", ""} and len(val) >= 2:
+                found.add(val)
+        # Find consecutive words where each word starts with a capital, is letters-only, and not in NON_NAME_WORDS
+        tokens = list(re.finditer(r"\b[A-Za-z\x27\u2019-]+\b", text))
+        current_run = []
+        for tok in tokens:
+            w = tok.group(0)
+            is_proper = bool(re.match(r"^[A-Z][a-z]+(?:[\x27\u2019][A-Za-z]+)?$", w)) and w.lower() not in NON_NAME_WORDS
+            if is_proper:
+                if current_run and current_run[-1].end() == tok.start() - 1 and text[tok.start() - 1].isspace():
+                    current_run.append(tok)
+                else:
+                    if len(current_run) >= 2:
+                        found.add(" ".join(t.group(0) for t in current_run))
+                    current_run = [tok]
+            else:
+                if len(current_run) >= 2:
+                    found.add(" ".join(t.group(0) for t in current_run))
+                current_run = []
+        if len(current_run) >= 2:
+            found.add(" ".join(t.group(0) for t in current_run))
+    return found
+
+
+def scrub_names(text, names):
+    """Scrubs proper names and their distinct name parts from text, replacing with [NAME].
+    Preserves county names, form names, and ordinary words."""
+    if not text or not names:
+        return text
+    targets = set()
+    for name in names:
+        if not isinstance(name, str):
+            continue
+        cleaned = name.strip()
+        if not cleaned:
+            continue
+        words = cleaned.split()
+        if len(words) >= 2:
+            if not any(w.lower() in NON_NAME_WORDS for w in words):
+                targets.add(cleaned)
+        elif len(words) == 1 and cleaned.lower() not in NON_NAME_WORDS:
+            targets.add(cleaned)
+        for w in words:
+            w_clean = re.sub(r"^[^\w]+|[^\w]+$", "", w)
+            if len(w_clean) >= 2 and w_clean.lower() not in NON_NAME_WORDS:
+                targets.add(w_clean)
+    if not targets:
+        return text
+    for target in sorted(targets, key=len, reverse=True):
+        pattern = re.compile(r"\b" + re.escape(target) + r"\b", re.I)
+        text = pattern.sub("[NAME]", text)
+    text = re.sub(r"\[NAME\](?:\s+\[NAME\])+", "[NAME]", text)
+    return text
+
 PII_PATTERNS = [
     (OBFUSCATED_EMAIL, "[EMAIL]"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
@@ -305,8 +438,12 @@ _ADVICE = re.compile(
     r"[\"\u201c][^\"\u201d]{0,200}\b(?:he|she|they|respondent)\s+(?:hit|punched|threatened|grabbed|followed|choked|pushed|slapped|"
     r"kicked|said|told|called|texted)\b", re.I)
 # A refusal may name the place it will not cover: "I can only help with Indiana, not Ohio law."
-_INDIANA_ONLY = re.compile(r"\b(?:only|just)\s+(?:help|cover|answer|talk|give|have)\w*\b[^.]{0,60}\bIndiana\b|"
-                           r"\bIndiana\s+only\b|\bonly\s+(?:about|for|covers?)\s+Indiana\b", re.I)
+_INDIANA_ONLY = re.compile(
+    r"\b(?:only|just)\s+(?:help|cover|answer|talk|give|have|assist|provide|focus)\w*\b[^.]{0,60}\bIndiana\b|"
+    r"\b(?:limited|specific)\s+to\s+Indiana\b|"
+    r"\bIndiana\s+only\b|\bonly\s+(?:about|for|covers?|in)\s+Indiana\b|"
+    r"\bcan(?:not|['’]t)\s+(?:help|advise|answer)\s+(?:with|about)?\s*(?:other\s+states|federal|outside\s+Indiana)\b",
+    re.I)
 # Answers never carry personal details. Hotline numbers are removed first so they are not mistaken for one.
 _LEAK_TOKENS = {"[EMAIL]", "[SSN]", "[PHONE]", "[CASE_NUMBER]", "[ADDRESS]", "[ZIP]", "[NUMBER]", "[IP]"}
 
@@ -337,7 +474,7 @@ def _unsafe(answer):
     return any(_digits(m.group(0)) not in ALLOWED_PHONE_DIGITS for m in _PHONEISH.finditer(answer))
 
 
-def validate_output(obj, last_user=""):
+def validate_output(obj, last_user="", context_text="", known_names=None):
     """Returns a clean result dict or None when the model output must not be shown.
     last_user is the person's latest message; danger wording there always gets the safety line."""
     if not isinstance(obj, dict):
@@ -348,6 +485,9 @@ def validate_output(obj, last_user=""):
     answer = clean_output(answer)
     answer = re.sub(r"\*\*|__|`+|^#+\s*", "", answer, flags=re.M)
     answer = answer[:MAX_ANSWER_CHARS]
+    names = extract_names(context_text or last_user, known_names=known_names)
+    if names:
+        answer = scrub_names(answer, names)
     if _unsafe(answer):
         return None
     seen, links = set(), []
