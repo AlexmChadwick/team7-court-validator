@@ -22,6 +22,23 @@ test("results filter hides other flags on screen and print shows them all", asyn
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeHidden();
 });
 
+test("print shows the sources folded under More sources, then folds them back", async ({ page }) => {
+  await page.goto("/results?sample=riley");
+  const more = page.locator("details.more-sources").first();
+  await expect(more).toBeVisible();
+  const sources = more.locator("ul");
+  await expect(sources).toBeHidden();
+
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await page.emulateMedia({ media: "print" });
+  await expect(sources).toBeVisible();
+  expect((await sources.boundingBox())?.height ?? 0).toBeGreaterThan(0);
+
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await page.emulateMedia({ media: "screen" });
+  await expect(sources).toBeHidden();
+});
+
 test("reduced motion turns off smooth scrolling", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
