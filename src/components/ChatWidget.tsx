@@ -223,13 +223,20 @@ export function ChatWidget() {
     window.setTimeout(() => toggleRef.current?.focus(), 0);
   }
 
-  function onPanelKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (isSheet && event.key === "Escape") {
+  // Escape closes the sheet wherever focus is. Focus can fall to the page body (a starter question
+  // or Clear chat removes the button that had it), and Quick exit on Escape stands down while a
+  // dialog is open, so a panel-only handler would leave Escape doing nothing.
+  useEffect(() => {
+    if (!open || !isSheet) return;
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
       event.preventDefault();
-      event.stopPropagation();
-      close();
+      setOpen(false);
+      window.setTimeout(() => toggleRef.current?.focus(), 0);
     }
-  }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, isSheet]);
 
   async function send(text: string) {
     const question = text.trim().slice(0, CHAT_MAX_MESSAGE_CHARS);
@@ -287,7 +294,6 @@ export function ChatWidget() {
           aria-modal={isSheet ? "true" : undefined}
           aria-label="Virtual assistant"
           tabIndex={-1}
-          onKeyDown={onPanelKeyDown}
           className="chat-sheet outline-none flex h-[min(34rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col border-2 border-navy bg-paper shadow-lg"
         >
           <header className="flex items-center justify-between gap-2 bg-navy px-3 py-2 text-white">

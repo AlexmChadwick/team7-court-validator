@@ -186,6 +186,33 @@ test.describe("chat sheet on a touch phone", () => {
     await expect(toggle).toBeFocused();
   });
 
+  test("Escape still closes the sheet after Clear chat drops focus to the page", async ({ page }) => {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.context().unrouteAll({ behavior: "ignoreErrors" });
+    await page.route("**/api/**", (route) =>
+      route.request().url().includes("/api/chat")
+        ? route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ status: "ok", answer: "A protection order is a court order.", links: [], in_scope: true, urgent: false }),
+          })
+        : route.abort("blockedbyclient"),
+    );
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
+    await sheet.getByLabel("Your question").fill("What is a protection order?");
+    await sheet.getByRole("button", { name: "Send" }).click();
+    await expect(sheet.getByRole("log")).toContainText("A protection order is a court order.");
+    // The Clear chat button removes itself, so focus falls outside the sheet.
+    await sheet.getByRole("button", { name: "Clear chat" }).click();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(toggle).toBeFocused();
+  });
+
   test("restores background roots and interactivity when the sheet closes", async ({ page }) => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Ask a question" });
