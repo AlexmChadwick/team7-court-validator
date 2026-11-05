@@ -1,11 +1,30 @@
 import { fileURLToPath } from "node:url";
 import { realpathSync } from "node:fs";
+import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const ortWasmBuild = fileURLToPath(
   new URL("./node_modules/onnxruntime-web/dist/ort.wasm.min.mjs", import.meta.url),
 );
+
+/**
+ * Directories the dev server may read: this checkout and the place node_modules really lives.
+ * Vite checks real paths, so a worktree reached through a symlink or a symlinked node_modules
+ * needs its real path listed. A missing node_modules (before `npm ci`) must not crash the config.
+ */
+export function devFsAllow(root: string): string[] {
+  const dirs = [root];
+  for (const dir of [root, join(root, "node_modules")]) {
+    try {
+      const real = realpathSync(dir);
+      if (!dirs.includes(real)) dirs.push(real);
+    } catch {
+      // Not there yet. Nothing to allow.
+    }
+  }
+  return dirs;
+}
 
 export default defineConfig({
   plugins: [react()],
@@ -27,7 +46,7 @@ export default defineConfig({
     watch: process.env.VITE_E2E === "1" ? null : undefined,
     // Dependencies may be installed through a symlink outside this worktree.
     fs: {
-      allow: [fileURLToPath(new URL(".", import.meta.url)), realpathSync(fileURLToPath(new URL("./node_modules", import.meta.url)))],
+      allow: devFsAllow(fileURLToPath(new URL(".", import.meta.url))),
     },
     // Dev only: send the clarity review and the chat assistant to a local review-service
     // (review-service/README.md), and the resource map to a local map-service (map-service/README.md).
