@@ -437,8 +437,27 @@ describe("stress-test: witnesses described loosely", () => {
     "Estaba oscuro y no lo vi hasta que me pegó.",
     "No lo vi.",
     "Yo no lo vi venir.",
+    "My sister saw him hit me and called the police while I ran outside.",
+    "My neighbor saw him push me from the porch.",
   ])("does not read a firsthand account as secondhand: %s", (desc) => {
     expect(hasSecondhandCue(desc)).toBe(false);
+  });
+
+  it.each(["María-Elena and my sister", "Maria Elena-Peña", "Peña and a neighbor"])(
+    "matches hyphenated and accented petitioner names as whole tokens: %s",
+    (witnessText) => {
+      const p = basePetition();
+      p.petitionerName = "María-Elena Peña";
+      p.incidents = [{ ...p.incidents[0], presence: "i-was-there", peoplePresent: witnessText }];
+      expect(ruleIds(review(p, { today: TODAY }))).not.toContain("self-not-listed");
+    },
+  );
+
+  it("does not match a petitioner name inside a longer witness name", () => {
+    const p = basePetition();
+    p.petitionerName = "Ann Li";
+    p.incidents = [{ ...p.incidents[0], presence: "i-was-there", peoplePresent: "Joanne Lin" }];
+    expect(ruleIds(review(p, { today: TODAY }))).toContain("self-not-listed");
   });
 });
 
