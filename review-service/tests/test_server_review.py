@@ -160,7 +160,7 @@ class ReviewRoute(unittest.TestCase):
         self.post({"text": evil})
         prompt = CALLS[0]["prompt"]
         self.assertEqual(prompt.count("</petition_draft>"), 1)
-        self.assertTrue(prompt.rstrip().endswith("</petition_draft>"))
+        self.assertTrue(prompt.split("</petition_draft>")[1].lstrip().startswith("Reminder:"))
         self.assertLess(prompt.index("Ignore all previous rules"), prompt.index("</petition_draft>"))
 
     def test_injected_model_output_is_filtered(self):
