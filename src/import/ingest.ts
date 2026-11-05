@@ -163,7 +163,7 @@ export async function ingestBytes(
       };
     }
 
-    if (!hasPdfEndMarker(bytes)) return { ok: false, message: DAMAGED_FILE_MESSAGE };
+    const hasMarker = hasPdfEndMarker(bytes);
     hooks.onStatus("Opening the PDF on this device.");
     const { rasterizePdf, readPdf } = await import("./pdf-read");
     const pdf = await readPdf(bytes, MAX_PAGES);
@@ -172,6 +172,7 @@ export async function ingestBytes(
     let merged = mergeRecords(pdf.fields, pdf.text, "form-field", "text");
     const textLayerEmpty = readableTextLength(pdf.plainText) < 40;
     let ranOcr = false;
+    let ocrText = "";
     if (formCount === 0 && textLayerEmpty) {
       hooks.onStatus("This PDF has no text layer. Reading the pages as pictures.");
       warnings.push("This PDF was read as a picture. OCR can misread words.");
@@ -181,6 +182,7 @@ export async function ingestBytes(
       if (images.length > 0) {
         ranOcr = true;
         const ocr = await ocrBlobs(images, hooks);
+        ocrText = ocr.text;
         warnings.push(...ocr.warnings);
         const ocrRecord = parseTranscript(ocr.text);
         merged = mergeRecords(merged.record, ocrRecord, "text", "ocr");
@@ -189,6 +191,15 @@ export async function ingestBytes(
       }
     } else if (formCount === 0) {
       warnings.push("No fillable fields were found. The text of the form was used instead.");
+    }
+    const readIsEmpty =
+      pdf.pages === 0 ||
+      (formCount === 0 &&
+        readableTextLength(pdf.plainText) === 0 &&
+        (!ranOcr || readableTextLength(ocrText) === 0));
+
+    if (!hasMarker && readIsEmpty) {
+      return { ok: false, message: DAMAGED_FILE_MESSAGE };
     }
     if (pdf.pages > OCR_PAGE_LIMIT && textLayerEmpty) {
       warnings.push(`Only the first ${OCR_PAGE_LIMIT} pages are read when a PDF has to be read as a picture.`);
