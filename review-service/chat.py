@@ -205,6 +205,14 @@ def extract_names(text="", request_data=None, known_names=None):
             val = " ".join(words)
             if val and all(w.lower() not in NON_NAME_WORDS for w in words):
                 found.add(val)
+        # A one-word name is still a name in a people or witness list ("Incident 1 people: me and Bob")
+        # or a self-introduction ("I'm Bob").
+        lists = [m.group(1) for m in re.finditer(r"(?im)\b(?:people(?:\s+present)?|present|witness(?:es)?)\s*:\s*(.+)$", text)]
+        lists += [m.group(1) for m in re.finditer(r"\b(?:I\s+am|I['\u2019]m|[Tt]his\s+is)\s+([A-Z][a-z]+)\b", text)]
+        for chunk in lists:
+            for w in re.findall(r"\b[A-Z][a-z]+(?:['\u2019][A-Za-z]+)?\b", chunk):
+                if w.lower() not in NON_NAME_WORDS:
+                    found.add(w)
         # Find consecutive words where each word starts with a capital, is letters-only, and not in NON_NAME_WORDS
         tokens = list(re.finditer(r"\b[A-Za-z\x27\u2019-]+\b", text))
         current_run = []

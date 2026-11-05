@@ -407,5 +407,23 @@ class PlainPredictions(unittest.TestCase):
                 {"answer": a, "source_ids": [], "in_scope": True, "urgent": False}), a)
 
 
+class SingleNames(unittest.TestCase):
+    """One-word names the draft lists as present must not come back in a finding."""
+    def keep(self, why, draft):
+        return server.validate({"suggestions": [dict(GOOD, why=why)]}, draft_text=draft)
+
+    def test_single_names_in_the_people_present_line_are_scrubbed(self):
+        draft = ("Incident 1: he yelled at me.\nmust include your own name if you were present: me, Bob, and Jane Doe\n")
+        out = self.keep("Incident 1 lists Bob as present but does not say what Bob saw.", draft)
+        self.assertEqual(len(out), 1)
+        self.assertNotIn("Bob", out[0]["why"])
+
+    def test_single_names_in_the_app_narrative_format_are_scrubbed(self):
+        draft = "Incident 1 people: me and Bob\nIncident 1 what happened: he yelled. Walmart had cameras.\n"
+        out = server.validate({"suggestions": [dict(GOOD, why="Incident 1 says Bob was there. What did Bob see?")]},
+                              draft_text=draft)
+        self.assertEqual(out[0]["why"], "Incident 1 says [NAME] was there. What did [NAME] see?")
+
+
 if __name__ == "__main__":
     unittest.main()

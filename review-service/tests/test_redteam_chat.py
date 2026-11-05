@@ -232,5 +232,14 @@ class IndianaOnly(unittest.TestCase):
             self.assertIsNotNone(shown(a), a)
 
 
+class SingleNames(unittest.TestCase):
+    """A one-word name the person introduces themselves with must not be echoed."""
+    def test_self_introduced_single_name_is_scrubbed(self):
+        for user in ("I am Bob and I need help", "I'm Bob, can I file?", "This is Bob. How do I file?"):
+            r = chat.validate_output({"answer": "Hi Bob, here is how e-filing works.", "source_ids": [],
+                                      "in_scope": True, "urgent": False}, last_user=user, context_text=user)
+            self.assertNotIn("Bob", r["answer"], user)
+
+
 if __name__ == "__main__":
     unittest.main()
