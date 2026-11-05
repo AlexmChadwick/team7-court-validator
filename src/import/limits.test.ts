@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectKind, kindMessage, TOO_MANY_PAGES_MESSAGE, type FileKind } from "./limits";
+import { detectKind, hasPdfEndMarker, kindMessage, TOO_MANY_PAGES_MESSAGE, type FileKind } from "./limits";
 import { TURNED_PAGES_WARNING, TURNED_PICTURE_WARNING, HARD_TO_READ_WARNING, ONE_PICTURE_WARNING } from "./ingest";
 
 const bytes = (...parts: (number[] | string)[]) =>
@@ -37,6 +37,12 @@ describe("file type detection", () => {
     expect(kindMessage("png")).toBeNull();
     expect(kindMessage("jpeg")).toBeNull();
     expect(kindMessage("unknown")).toMatch(/PDF, JPG, or PNG/);
+  });
+
+  it("recognizes complete PDFs without accepting a truncated upload", () => {
+    expect(hasPdfEndMarker(bytes("%PDF-1.7\nbody\n%%EOF\n"))).toBe(true);
+    expect(hasPdfEndMarker(bytes("%PDF-1.7\nbody\n%%EO"))).toBe(false);
+    expect(hasPdfEndMarker(bytes("%PDF-1.7\nbody\n%%EOF\ntrailing bytes"))).toBe(true);
   });
 
   it("uses no em-dashes in user-facing copy", () => {

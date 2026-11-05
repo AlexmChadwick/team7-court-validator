@@ -5,8 +5,8 @@ import { degrees, PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { danaPetition } from "../domain/samples";
 import { SAMPLE_DIR } from "./build-fixtures";
-import { ingestBytes, ONE_PICTURE_WARNING, TURNED_PAGES_WARNING } from "./ingest";
-import { TOO_MANY_PAGES_MESSAGE } from "./limits";
+import { DAMAGED_FILE_MESSAGE, ingestBytes, ONE_PICTURE_WARNING, TURNED_PAGES_WARNING } from "./ingest";
+import { MAX_BYTES, TOO_MANY_PAGES_MESSAGE } from "./limits";
 import { readPdf } from "./pdf-read";
 
 const BLANK = "test/fixtures/po0100/po0100-blank.pdf";
@@ -41,6 +41,29 @@ async function acrobatFilled(flatten: boolean): Promise<Uint8Array> {
   stalking.check();
   if (flatten) form.flatten();
   return new Uint8Array(await doc.save());
+}
+
+async function phonePhotoPdf(): Promise<Uint8Array> {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, readdirSync, readFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(resolve(tmpdir(), "po-phone-pdf-"));
+  try {
+    execFileSync(
+      "pdftoppm",
+      ["-png", "-gray", "-r", "120", "-f", "1", "-l", "1", resolve(SAMPLE_DIR, "dana-scan.pdf"), resolve(dir, "photo")],
+      { stdio: "ignore" },
+    );
+    const pngName = readdirSync(dir).find((name) => name.endsWith(".png"));
+    if (!pngName) throw new Error("The programmatic phone photo fixture was not created.");
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([612, 792]);
+    const image = await doc.embedPng(readFileSync(resolve(dir, pngName)));
+    page.drawImage(image, { x: 0, y: 0, width: 612, height: 792, xSkew: degrees(3) });
+    return new Uint8Array(await doc.save());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function rc4(key: Uint8Array, data: Uint8Array): Uint8Array {
@@ -102,7 +125,9 @@ function encryptedPdf(userPassword: string): Uint8Array {
 describe("a form filled in Acrobat", () => {
   it("reads typed fields on the blank form the same as a flattened copy", async () => {
     const filled = await ingestOk("acrobat.pdf", await acrobatFilled(false));
-    const flat = await ingestOk("flattened.pdf", await acrobatFilled(true));
+    const flattenedBytes = await acrobatFilled(true);
+    const flat = await ingestOk("flattened.pdf", flattenedBytes);
+    expect((await readPdf(flattenedBytes)).fields.present.size).toBe(0);
     for (const result of [filled, flat]) {
       expect(result.petition.petitionerName).toBe("Jordan Testcase");
       expect(result.petition.respondentName).toBe("Riley Notreal");
@@ -155,6 +180,25 @@ describe("file edge cases", () => {
     expect(result).toEqual({ ok: false, message: TOO_MANY_PAGES_MESSAGE });
   }, 30000);
 
+  it("reports a partial PDF as damaged instead of accepting a blank reading", async () => {
+    const complete = sample("dana.pdf");
+    const partial = complete.slice(0, complete.length - 80);
+    await expect(ingestBytes("partial-upload.pdf", partial)).resolves.toEqual({
+      ok: false,
+      message: DAMAGED_FILE_MESSAGE,
+    });
+  });
+
+  it("rejects an oversized encrypted PDF with the size limit before opening it", async () => {
+    const locked = encryptedPdf("secret");
+    const large = new Uint8Array(MAX_BYTES + 1);
+    large.set(locked);
+    expect(await ingestBytes("large-locked.pdf", large)).toEqual({
+      ok: false,
+      message: expect.stringMatching(/larger than 15 MB/),
+    });
+  });
+
   it("says what to do with a Word copy of the form", async () => {
     const result = await ingestBytes("PO-0100.docx", new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0, 6, 0]));
     expect(result).toEqual({ ok: false, message: expect.stringMatching(/Word file/) });
@@ -197,4 +241,12 @@ describe("scans that need OCR", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 120000);
+
+  it("reads a skewed phone photo that was converted to a PDF", async () => {
+    const result = await ingestOk("phone-photo.pdf", await phonePhotoPdf());
+    expect(result.report.method).toBe("ocr");
+    expect(result.report.warnings.join(" ")).toMatch(/picture|OCR/i);
+    expect(result.petition.petitionerName).toBe(danaPetition.petitionerName);
+    expect(result.petition.respondentName).toBe(danaPetition.respondentName);
+  }, 180000);
 });
