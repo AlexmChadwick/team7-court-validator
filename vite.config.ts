@@ -41,8 +41,15 @@ export default defineConfig({
   // Production preview serves built assets only. Do not inherit the development API proxies:
   // standalone checks must exercise the app's built-in offline fallbacks without local services.
   preview: { host: "0.0.0.0", port: 4179, strictPort: true, proxy: {} },
+  // Keep the dev dependency cache in this checkout. node_modules may be a symlink shared by other
+  // checkouts, and a dev server there rewriting the same cache forces a reload here.
+  cacheDir: fileURLToPath(new URL("./.vite", import.meta.url)),
   optimizeDeps: {
     exclude: ["@nationaldesignstudio/rampart-edge", "onnxruntime-web"],
+    // Dependencies reached only from a worker or a lazy import. The startup scan does not follow
+    // `?worker&url`, so without these Vite finds them on the first file read, re-bundles, and
+    // reloads the page in the middle of the import.
+    include: ["pdfjs-dist/legacy/build/pdf.mjs", "pdfjs-dist/legacy/build/pdf.worker.mjs", "pdf-lib", "tesseract.js"],
   },
   worker: { format: "es" },
   build: {

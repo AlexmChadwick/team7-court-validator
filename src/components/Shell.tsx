@@ -4,6 +4,7 @@ import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
 import { ChatWidget } from "./ChatWidget";
+import { PageErrorBoundary } from "./PageErrorBoundary";
 import { Button } from "./ui/button";
 
 const LINKS = [
@@ -91,9 +92,11 @@ export function Shell() {
         </div>
       </nav>
       <main id="main" className="pad-x mx-auto max-w-5xl py-6">
-        <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
-          <Outlet />
-        </Suspense>
+        <PageErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
+            <Outlet />
+          </Suspense>
+        </PageErrorBoundary>
       </main>
       <footer className="no-print border-t border-ink/20 bg-white">
         {/* Extra room at the bottom on a phone so the chat button never sits on the last line. */}
