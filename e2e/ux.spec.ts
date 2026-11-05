@@ -90,3 +90,33 @@ test.describe("upload errors", () => {
     expect(await page.evaluate(() => (window as unknown as { __reads: number }).__reads)).toBe(0);
   });
 });
+
+test("an AI suggestion's source link says it opens a new tab", async ({ page, context }) => {
+  await context.unrouteAll({ behavior: "ignoreErrors" });
+  await context.route("**/api/review", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "ok",
+        model: "mock-reviewer",
+        suggestions: [
+          {
+            issue: "Say where the second incident happened",
+            why: "The description does not give a place.",
+            question_to_ask_yourself: "Where were you?",
+            severity: "worth-checking",
+            incident: 2,
+            category: "where",
+            source: "PO-0102",
+          },
+        ],
+        disclaimer: "Mocked AI output. This is not legal advice.",
+      }),
+    }),
+  );
+  await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
+  await page.goto("/results?sample=morgan");
+  await expect(page.getByText("Say where the second incident happened")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("link", { name: /PO-0102, Indiana instructions for the petition \(opens in a new tab\)/ })).toBeVisible();
+});

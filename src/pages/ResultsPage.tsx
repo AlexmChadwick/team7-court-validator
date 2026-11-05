@@ -384,8 +384,9 @@ export function ResultsPage() {
                   {source ? (
                     <>
                       Based on:{" "}
-                      <a className="underline" href={source.url} target="_blank" rel="noreferrer">
+                      <a className="underline" href={source.url} target="_blank" rel="noopener noreferrer">
                         {source.label}
+                        <span className="sr-only"> (opens in a new tab)</span>
                       </a>
                       .{" "}
                     </>
