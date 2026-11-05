@@ -38,7 +38,7 @@ test.describe("Quick exit on a phone held sideways", () => {
     await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeInViewport();
 
     await page.getByRole("button", { name: "Ask a question" }).click();
-    const sheet = page.getByRole("region", { name: "Virtual assistant" });
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
     await expect(sheet.getByRole("button", { name: "Quick exit" })).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Quick exit" })).toBeInViewport();
   });
@@ -52,6 +52,8 @@ test("the floating desktop chat leaves Quick exit to the page header", async ({ 
   await expect(sheet.getByRole("button", { name: "Close" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Quick exit" })).toBeHidden();
   await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
+  await expect(page.locator("main#main")).not.toHaveAttribute("inert");
+  await expect(page.locator("main#main")).not.toHaveAttribute("aria-hidden");
 });
 
 test.describe("upload errors", () => {
@@ -128,10 +130,86 @@ test.describe("chat sheet on a touch phone", () => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Ask a question" });
     await toggle.click();
-    const sheet = page.getByRole("region", { name: "Virtual assistant" });
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
     await expect(sheet).toBeFocused();
     await expect(page.getByLabel("Your question")).not.toBeFocused();
     await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(toggle).toBeFocused();
+  });
+
+  test("makes page behind the sheet inert and aria-hidden with dialog modal semantics", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute("aria-modal", "true");
+
+    const main = page.locator("main#main");
+    const header = page.locator("header.exit-bar");
+    const nav = page.locator("nav[aria-label='Main']");
+    const footer = page.locator("footer");
+
+    await expect(main).toHaveAttribute("inert");
+    await expect(main).toHaveAttribute("aria-hidden", "true");
+    await expect(header).toHaveAttribute("inert");
+    await expect(header).toHaveAttribute("aria-hidden", "true");
+    await expect(nav).toHaveAttribute("inert");
+    await expect(nav).toHaveAttribute("aria-hidden", "true");
+    await expect(footer).toHaveAttribute("inert");
+    await expect(footer).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("keeps Quick exit reachable and working while the sheet is open", async ({ page, context }) => {
+    await context.route("https://www.weather.gov/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "Ask a question" }).click();
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
+    const quickExit = sheet.getByRole("button", { name: "Quick exit" });
+    await expect(quickExit).toBeVisible();
+    await expect(quickExit).toBeEnabled();
+    await quickExit.click();
+    await expect(page).toHaveURL("https://www.weather.gov/");
+  });
+
+  test("Escape triggers Quick exit while sheet is open", async ({ page, context }) => {
+    await context.route("https://www.weather.gov/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "Ask a question" }).click();
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL("https://www.weather.gov/");
+  });
+
+  test("restores background roots and interactivity when the sheet closes", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
+    await expect(sheet).toBeVisible();
+    await expect(page.locator("main#main")).toHaveAttribute("inert");
+
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+
+    const main = page.locator("main#main");
+    const header = page.locator("header.exit-bar");
+    const nav = page.locator("nav[aria-label='Main']");
+    const footer = page.locator("footer");
+
+    await expect(main).not.toHaveAttribute("inert");
+    await expect(main).not.toHaveAttribute("aria-hidden");
+    await expect(header).not.toHaveAttribute("inert");
+    await expect(header).not.toHaveAttribute("aria-hidden");
+    await expect(nav).not.toHaveAttribute("inert");
+    await expect(nav).not.toHaveAttribute("aria-hidden");
+    await expect(footer).not.toHaveAttribute("inert");
+    await expect(footer).not.toHaveAttribute("aria-hidden");
     await expect(toggle).toBeFocused();
   });
 });
