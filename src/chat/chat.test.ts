@@ -241,6 +241,13 @@ describe("crisis wording", () => {
     }
   });
 
+  it("treats phone keyboard apostrophes the same as plain ones", () => {
+    for (const t of ["he’s outside my door", "they’re breaking in", "she's at my house"]) {
+      expect(isCrisis(t), t).toBe(true);
+      expect(faqAnswer(t).answer).toBe(SAFETY_ANSWER);
+    }
+  });
+
   it("does not alarm people asking calm questions", () => {
     for (const t of calm) expect(isCrisis(t), t).toBe(false);
   });

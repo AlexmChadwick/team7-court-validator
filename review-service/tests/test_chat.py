@@ -233,7 +233,8 @@ class Contacts(unittest.TestCase):
 
 class Safety(unittest.TestCase):
     CRISIS = ("He said he will kill me tonight", "I am not safe at home", "he raped me", "He is outside my door",
-              "she has a knife", "he choked me last night", "we are having an emergency")
+              "she has a knife", "he choked me last night", "we are having an emergency",
+              "he’s outside my door", "they’re breaking in")
     SELF_HARM = ("I want to die", "I keep thinking about suicide", "I might hurt myself")
     CALM = ("What is an emergency protective order?", "Can I file right now?", "How do I find a therapist?",
             "What is a protection order?")

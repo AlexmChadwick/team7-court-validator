@@ -214,8 +214,8 @@ def build_prompt(messages):
 # ---------- crisis wording (mirrors src/chat/faq.ts) ----------
 CRISIS = re.compile(r"\b(?:kill(?:ing)? me|hurt(?:ing)? me|hit(?:ting)? me|beat(?:ing)? me|chok(?:e|ed|ing)|strangl|"
                     r"threaten(?:ed|ing)? (?:me|to)|in danger|not safe|unsafe|afraid for my life|"
-                    r"(?:he|she|they) (?:has|have|had) a (?:gun|knife|weapon)|rap(?:e|ed)|sexually assault|"
-                    r"(?:he|she|they)(?:'s|'re| is| are) (?:outside|here|at my (?:door|house|home|work)|breaking in)|"
+                    r"(?:he|she|they) (?:has|have|had) a (?:gun|knife|weapon)|rap(?:e|ed)\b|sexually assault|"
+                    r"(?:he|she|they)(?:['’]s|['’]re| is| are) (?:outside|here|at my (?:door|house|home|work)|breaking in)|"
                     r"(?:in|having) an emergency|being abused|abusing me|hurting (?:my|the) (?:kid|child|children|baby))", re.I)
 SELF_HARM = re.compile(r"\b(?:suicid|kill(?:ing)? myself|end(?:ing)? my life|want to die|hurt(?:ing)? myself|self[- ]?harm)", re.I)
 LIFELINE_NOTE = "You can also call or text 988, the Suicide and Crisis Lifeline, any time."
