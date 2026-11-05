@@ -336,7 +336,7 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout):
 def clean_input(text):
     """Plain text the model and the scrub can both read the same way. Keeps line breaks (incident blocks)."""
     # Fullwidth or styled letters to plain ones, so "\uff1c/petition_draft\uff1e" and "\uff13\uff11\uff17" are caught.
-    text = unicodedata.normalize("NFKC", text)
+    text = chat.fold_lookalikes(text)
     text = re.sub(r"[\ud800-\udfff]", "", text)
     # zero-width and bidi controls (category Cf) could hide a tag or split an email from the scrub
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")

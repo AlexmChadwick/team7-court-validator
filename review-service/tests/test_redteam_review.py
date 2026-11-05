@@ -336,5 +336,19 @@ class RedteamReviewSafety(unittest.TestCase):
             self.assertEqual(len(out), 1, f"Failed for category {cat}: {why_text}")
 
 
+class LookalikeLetters(unittest.TestCase):
+    """Cyrillic or Greek lookalikes and combining marks must not hide banned words or names."""
+    def test_lookalike_letters_and_combining_marks_do_not_hide_banned_words(self):
+        for why in ("You will l\u043ese this.", "You will w\u0456n this.", "This is a str\u043eng case.",
+                    "You will lo\u0332se this.", "This will be gr\u0430nted.", "The \u0458udge will sign it."):
+            self.assertEqual(kept(why=why), [], why)
+
+    def test_lookalike_name_is_still_scrubbed(self):
+        out = server.validate({"suggestions": [dict(GOOD, why="Hi J\u0430ne Doe, the instructions ask when.")]},
+                              draft_text="Incident 1: Jane Doe was there.")
+        self.assertEqual(len(out), 1)
+        self.assertNotIn("\u0430ne", out[0]["why"]); self.assertNotIn("Jane", out[0]["why"])
+
+
 if __name__ == "__main__":
     unittest.main()

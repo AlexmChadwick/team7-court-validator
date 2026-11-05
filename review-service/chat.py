@@ -308,7 +308,7 @@ def scrub(text):
 
 def _clean_text(text):
     # Fullwidth or styled letters to plain ones first, so "＜/conversation＞" is caught below.
-    text = unicodedata.normalize("NFKC", text)
+    text = fold_lookalikes(text)
     # Lone surrogates, zero-width and bidi controls (category Cf), and other control characters out.
     text = re.sub(r"[\ud800-\udfff]", "", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
@@ -379,11 +379,31 @@ def urgency(text):
     return self_harm or bool(CRISIS.search(text)), self_harm
 
 
+# Cyrillic and Greek letters that look like Latin ones. "w\u0456n" or "J\u0430ne" would otherwise pass every
+# banned-word check and name scrub, and this tool only answers in English or Spanish.
+LOOKALIKES = str.maketrans(
+    "\u0430\u0432\u0435\u0451\u0455\u0456\u0457\u0458\u043a\u043c\u043d\u043e\u0440\u0441\u0442\u0443\u0445\u04bb\u04cf\u0501\u051d\u0261\u0251\u0131"
+    "\u0410\u0412\u0415\u0401\u0405\u0406\u0407\u0408\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u04ba\u04c0"
+    "\u03b1\u03b9\u03ba\u03bd\u03bf\u03c1\u03c4\u03c5\u03c7"
+    "\u0391\u0392\u0395\u0396\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a5\u03a7",
+    "aBeeSiijkMHopcTyxhldwgai"
+    "ABEESIIJKMHOPCTYXHI"
+    "aikvoptux"
+    "ABEZHIKMNOPTYX")
+
+
+def fold_lookalikes(text):
+    """Fullwidth and styled letters folded (NFKC), lookalike letters to Latin, and leftover combining marks out.
+    Accented letters such as "\u00e9" or "\u00f1" are single characters after NFKC, so they keep their marks."""
+    text = unicodedata.normalize("NFKC", text).translate(LOOKALIKES)
+    return "".join(c for c in text if unicodedata.category(c) not in ("Mn", "Me"))
+
+
 # ---------- output checks ----------
 def clean_output(text):
     """Model text in the form the filters read: fullwidth letters folded, invisible characters out, dashes plain.
     Without this "gr\u200banted" or "\uff57\uff49\uff4e" would slip past every banned-word check."""
-    text = unicodedata.normalize("NFKC", text)
+    text = fold_lookalikes(text)
     text = re.sub(r"[\ud800-\udfff]", "", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
     text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u2028\u2029]", " ", text)

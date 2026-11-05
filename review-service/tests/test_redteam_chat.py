@@ -195,5 +195,19 @@ class NameEchoAndScope(unittest.TestCase):
         self.assertIn("[NAME]", scrubbed)
 
 
+class LookalikeLetters(unittest.TestCase):
+    """Cyrillic or Greek lookalikes and combining marks must not hide banned words or names."""
+    def test_lookalike_letters_and_combining_marks_do_not_hide_banned_words(self):
+        for a in ("You will be gr\u0430nted.", "You'll w\u0456n.", "You'll wi\u0332n.",
+                  "Your petition w\u0456ll be appr\u043eved."):
+            self.assertIsNone(shown(a), a)
+
+    def test_lookalike_name_echo_is_scrubbed(self):
+        r = chat.validate_output({"answer": "Hi J\u0430ne, here is how e-filing works.", "source_ids": [],
+                                  "in_scope": True, "urgent": False},
+                                 last_user="Jane Doe here", context_text="Jane Doe here")
+        self.assertNotIn("ne,", r["answer"])
+
+
 if __name__ == "__main__":
     unittest.main()
