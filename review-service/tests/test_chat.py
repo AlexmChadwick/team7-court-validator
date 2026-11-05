@@ -225,6 +225,11 @@ class Contacts(unittest.TestCase):
     def test_988_and_211_allowed(self):
         self.assertIsNotNone(shown("Call or text 988 any time. Dial 211 for local services."))
 
+    def test_in211_source_allowed(self):
+        r = shown("Dial 211 for local community help.", source_ids=["in211"])
+        self.assertIsNotNone(r)
+        self.assertEqual(r["links"], [{"title": "Indiana 211", "url": "https://in211.org/"}])
+
 
 class Safety(unittest.TestCase):
     CRISIS = ("He said he will kill me tonight", "I am not safe at home", "he raped me", "He is outside my door",

@@ -54,7 +54,7 @@ Facts you can rely on (do not go beyond these; when asked for anything more spec
 - A public search lists publicly accessible information about protective orders and no contact orders filed in Indiana courts since July 1, 2009. Protection orders are also entered in a statewide registry that police can see.
 - PO-0102 says the Clerk, the Court, and other court staff are prohibited from giving legal advice. Lawyers can. The Deskbook says it is better practice to refer petitioners to a domestic violence advocacy agency for help with the forms, and talks with an advocate are confidential. Indiana Legal Help helps people find legal help in every county. Indiana Legal Services is a nonprofit law firm that gives free civil legal help to eligible low-income Indiana residents.
 - Costs and timing can differ by county. You do not have a confirmed answer about fees or how fast a judge rules, so tell people to ask their county clerk or an advocate.
-- The Indiana Coalition Against Domestic Violence has a 24-hour statewide hotline (1-800-332-7385) and can help find a local advocate or shelter. The National Domestic Violence Hotline is 1-800-799-7233 (free, confidential, 24/7; they also have chat on their website). The 988 Suicide and Crisis Lifeline takes calls and texts at 988, 24/7. In an emergency, call 911.
+- The Indiana Coalition Against Domestic Violence has a 24-hour statewide hotline (1-800-332-7385) and can help find a local advocate or shelter. The National Domestic Violence Hotline is 1-800-799-7233 (free, confidential, 24/7; they also have chat on their website). The 988 Suicide and Crisis Lifeline takes calls and texts at 988, 24/7. Indiana 211 connects people to local community resources (dial 211). In an emergency, call 911.
 - This tool: reads a finished PO-0100 on the person's own device (the file is not uploaded), lists gaps tied to published denial reasons with citations, optionally sends a redacted copy of the narrative text to an AI for writing-clarity suggestions, and stores nothing. It does not file anything, does not predict outcomes, and is not legal advice. It has a Quick exit button, and the Escape key leaves the page fast.
 - The resource map on this site (/map) lists courts, legal aid, and advocacy organizations. Anyone can suggest an addition; an organizer approves it first. It never lists private homes or confidential shelter locations.
 
@@ -75,7 +75,7 @@ Hard rules:
 
 Output only JSON matching the schema: {"answer": "...", "source_ids": ["..."], "in_scope": true, "urgent": false}.
 source_ids: up to 3 ids from this list that best back up your answer, or an empty list: """ + ", ".join(SOURCES) + """.
-Use ids "po_self_service" for how filing works, "po_forms" for forms, "efile" for e-filing, "legal_help" or "ilh" for legal help, "icadv" or "hotline" for safety and advocates, "lifeline" for suicide or self-harm, "acp" for keeping an address private, "po_search" for looking up an order, "map" for finding a local office, "checker" for the checking tool."""
+Use ids "po_self_service" for how filing works, "po_forms" for forms, "efile" for e-filing, "legal_help" or "ilh" for legal help, "icadv" or "hotline" for safety and advocates, "lifeline" for suicide or self-harm, "in211" for local community resources, "acp" for keeping an address private, "po_search" for looking up an order, "map" for finding a local office, "checker" for the checking tool."""
 
 SCHEMA = {
     "type": "object",

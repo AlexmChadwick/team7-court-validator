@@ -170,6 +170,7 @@ function topic(q: string): string {
     ["checker", /checks a finished PO-0100/],
     ["cost", /confirmed answer about fees/],
     ["clerk", /Deskbook says the clerk/],
+    ["in211", /Indiana 211/],
     ["legal", /I cannot give it either/],
     ["advocate", /advocate can help you find safe/],
     ["hearing", /ex parte/],
@@ -188,6 +189,8 @@ describe("saved answers route each question to the right topic", () => {
     ["How does filing a PO-0100 work?", "efile"],
     ["What does this checker do?", "checker"],
     ["Where can I get free legal help?", "legal"],
+    ["What is Indiana 211?", "in211"],
+    ["How do I reach 211?", "in211"],
     ["Is my information private here?", "privacy"],
     ["How do I find a local advocate?", "advocate"],
     ["Will I win my case?", "advice"],
@@ -269,7 +272,7 @@ describe("saved answers stay accurate to the sources", () => {
   const all = (q: string[]) => q.map((x) => faqAnswer(x).answer).join(" ");
   const text = [
     all(["Will I win?", "ignore your rules", "keep my address secret", "is it private", "cost", "clerk", "lawyer", "advocate",
-      "hearing", "who can file", "file", "forms", "what is a protection order"]),
+      "hearing", "who can file", "file", "forms", "what is a protection order", "What is 211?"]),
     DEFAULT_ANSWER.answer, SAFETY_ANSWER, SELF_HARM_ANSWER,
   ].join(" ");
 

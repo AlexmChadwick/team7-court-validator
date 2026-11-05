@@ -33,6 +33,7 @@ export const LINKS = {
     title: "Address Confidentiality Program (Indiana Attorney General)",
     url: "https://www.in.gov/attorneygeneral/about-the-office/appeals/victim-services/address-confidentiality-program/",
   },
+  in211: { title: "Indiana 211", url: "https://in211.org/" },
   lifeline: { title: "988 Suicide and Crisis Lifeline", url: "https://988lifeline.org/" },
 } satisfies Record<string, ChatLink>;
 
@@ -116,6 +117,13 @@ const ENTRIES: FaqEntry[] = [
     answer:
       "A domestic violence advocate can help you find safe next steps and prepare a petition. The Indiana Coalition Against Domestic Violence hotline is 1-800-332-7385 and can help you find a local program. The map on this site lists courts, legal aid, and advocacy groups.",
     links: [LINKS.icadv, LINKS.map],
+  },
+  {
+    id: "in211",
+    keywords: /\b(2-?1-?1|indiana 211|community (resources?|services?))\b/i,
+    answer:
+      "Indiana 211 connects people to local community resources across the state. You can dial 211 or visit Indiana 211 online.",
+    links: [LINKS.in211],
   },
   {
     id: "hearing",
