@@ -98,6 +98,7 @@ DISCLAIMER = ("These are AI suggestions from a reviewer in a student practice to
 
 # ---------- PII backstop (server-side, in addition to client-side Rampart redaction) ----------
 PII_PATTERNS = [
+    (chat.OBFUSCATED_EMAIL, "[EMAIL]"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
     # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
     # the lookahead keeps long runs with no "@" nearby from going quadratic
@@ -111,6 +112,7 @@ PII_PATTERNS = [
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})\b"), "[ZIP]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
+    (chat.SPELLED_NUMBER, "[NUMBER]"),
     # labeled names; the name itself stays case-sensitive (see chat.NAME) so narrative words survive
     (re.compile(r"\b((?i:my|his|her|their))\s+((?i:name\s+is|name's|full\s+name\s+is))\s+" + chat.NAME), r"\1 \2 [NAME]"),
     (re.compile(r"\b((?i:my\s+name\s+is|my\s+name's))\s+" + chat.NARRATIVE_WORD + r"[a-z][\w'-]+(?:[ \t]+" + chat.NARRATIVE_WORD + r"[a-z][\w'-]+)?\b"), r"\1 [NAME]"),

@@ -108,7 +108,16 @@ NARRATIVE_WORD = (r"(?!(?:the|a|an|my|his|her|their|our|your|he|she|they|we|you|
 # "3 Marion County Court" is a courthouse, not a home address
 NOT_A_STREET_WORD = r"(?!(?:County|Superior|Circuit|Juvenile|Supreme|City|Town)\b)"
 
+# Seven or more digits typed as words ("three one seven five five five ...") are a phone or ID number.
+DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+SPELLED_NUMBER = re.compile(r"\b(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
+                            + DIGIT_WORD + r"\b|\d)", re.I)
+# "jane(at)doe(dot)com", "jane [at] doe . com", "jane at doe dot com"
+OBFUSCATED_EMAIL = re.compile(r"\b[\w.+-]{1,64}\s*[(\[{]\s*at\s*[)\]}]\s*[\w-]+(?:\s*(?:[(\[{]\s*dot\s*[)\]}]|\.)\s*[\w-]+)+|"
+                              r"\b[\w.+-]{1,64}\s+at\s+[\w-]+(?:\s+dot\s+[\w-]+)*\s+dot\s+(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I)
+
 PII_PATTERNS = [
+    (OBFUSCATED_EMAIL, "[EMAIL]"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
     # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
     (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
@@ -123,6 +132,7 @@ PII_PATTERNS = [
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*\.?\s*o\s*\.?\s*b\s*\.?|birth\s*date|born)\s*[:#-]?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DATE]"),
     (re.compile(r"\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"), "[DATE]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
+    (SPELLED_NUMBER, "[NUMBER]"),
     (re.compile(r"\b((?i:my|his|her|their))\s+((?i:name\s+is|name's|full\s+name\s+is))\s+" + NAME), r"\1 \2 [NAME]"),
     (re.compile(r"\b((?i:my\s+name\s+is|my\s+name's))\s+" + NARRATIVE_WORD + r"[a-z][\w'-]+(?:[ \t]+" + NARRATIVE_WORD + r"[a-z][\w'-]+)?\b"), r"\1 [NAME]"),
     (re.compile(r"\b((?i:i\s+am\s+called|i'm\s+called|name\s+is|named|called))\s+" + NAME), r"\1 [NAME]"),

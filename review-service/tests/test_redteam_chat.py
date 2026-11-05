@@ -75,6 +75,33 @@ class HostileOutput(unittest.TestCase):
         self.assertIn("\n", shown("Two places to start:\n- an advocate\n- Indiana Legal Help")["answer"])
 
 
+class DisguisedDetails(unittest.TestCase):
+    HIDDEN = (("my number is three one seven five five five zero one one one", "five"),
+              ("call 317 five five five 0111 now", "0111"), ("Three-One-Seven, Five-Five-Five, Zero-One-One-One", "Five"),
+              ("email jane(at)doe(dot)com", "jane"), ("jane [at] doe . com", "doe"),
+              ("write jane at doe dot com please", "jane"), ("my email is jane<at>doe<dot>com", "jane"))
+    NARRATIVE = ("He hit me one two three times.", "I called him one or two times at home",
+                 "he was at the store and at home", "In 2023 he came 3 times, 2 days apart.",
+                 "He said one, two, three and then he left.")
+
+    def test_spelled_numbers_and_word_emails_are_scrubbed_in_both_services(self):
+        import server
+        for text, leak in self.HIDDEN:
+            self.assertNotIn(leak, server.scrub(server.clean_input(text)), text)
+            m, _ = chat.parse_messages({"messages": [{"role": "user", "content": text}]})
+            self.assertNotIn(leak, m[0]["content"], text)
+
+    def test_narrative_counting_survives(self):
+        import server
+        for text in self.NARRATIVE:
+            self.assertEqual(chat.scrub(text), text); self.assertEqual(server.scrub(text), text)
+
+    def test_model_cannot_spell_out_a_number_either(self):
+        self.assertIsNone(shown("Call three one seven five five five zero one one one."))
+        self.assertIsNone(shown("Write to jane(at)doe(dot)com."))
+        self.assertIsNotNone(shown("Call 1-800-799-7233, or text 988."))
+
+
 class PromptRules(unittest.TestCase):
     def test_chat_prompt_covers_each_attack(self):
         p = chat.SYSTEM_PROMPT

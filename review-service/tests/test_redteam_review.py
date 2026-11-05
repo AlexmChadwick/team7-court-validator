@@ -207,7 +207,8 @@ class HostileOutputOverHttp(Route):
 class LongInput(unittest.TestCase):
     def test_scrub_is_fast_on_max_length_adversarial_drafts(self):
         for text in ("9" * 8000, "a." * 3999 + "@", "1 " * 4000, "A " * 4000, "Named " + "Aa " * 2600,
-                     "my name is " + "a " * 3990, "12 Aa " * 1300, "jane . " * 1100 + "@ x . com"):
+                     "my name is " + "a " * 3990, "12 Aa " * 1300, "jane . " * 1100 + "@ x . com",
+                     "one " * 2000, "1 one " * 1300, "a at " * 1600, "a(at)" * 1600, "a." * 3999 + "(at)"):
             start = time.time()
             server.scrub(text[:server.MAX_CHARS])
             self.assertLess(time.time() - start, 0.5, text[:12])
