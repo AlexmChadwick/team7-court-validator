@@ -178,7 +178,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "partial-date",
     title: "A date may be too general",
     severity: "worth-checking",
-    when: "A date is filled in but has no day or no year, such as a month and year only, or a month and day only.",
+    when: "A date is filled in but has no day or no year, such as a month and year only, or a month and day only. A date that counts back from today, such as “yesterday” or “two weeks ago,” is treated the same way.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask for a clearer time. The instructions say allegations can be denied when they lack a clear and understandable time.",

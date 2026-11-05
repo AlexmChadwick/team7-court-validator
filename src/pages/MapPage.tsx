@@ -384,7 +384,7 @@ export function MapPage() {
             Search the list
           </label>
           <p id="map-search-hint" className="text-sm text-[#3d3832]">
-            Type a city, county, or name. The map shows the same places.
+            Type a city or a name, such as Fort Wayne or clerk. The map shows the same places.
           </p>
           <input
             id="map-search"

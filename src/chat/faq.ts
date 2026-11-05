@@ -92,7 +92,7 @@ const ENTRIES: FaqEntry[] = [
   },
   {
     id: "cost",
-    keywords: /\b(cost|costs|fee|fees|pay|price|charge|money|expensive)\b/i,
+    keywords: /\b(cost|costs|fee|fees|pay|price|charge|money|expensive|free to (file|apply)|is (it|filing) free)\b/i,
     answer:
       "I do not have a confirmed answer about fees, and costs can differ by county. Ask your county clerk or an advocate before you file. If you need a lawyer, Indiana Legal Services gives free civil legal help to eligible low-income Indiana residents.",
     links: [LINKS.ils, LINKS.ilh],
@@ -172,7 +172,7 @@ export const DEFAULT_ANSWER: FaqAnswer = {
 
 // Keep in step with CRISIS and SELF_HARM in review-service/chat.py. No lookbehind (Safari 15).
 export const CRISIS_PATTERN =
-  /\b(kill(ing)? me|hurt(ing)? me|hit(ting)? me|beat(ing)? me|chok(e|ed|ing)|strangl|threaten(ed|ing)? (me|to)|in danger|not safe|unsafe|afraid for my life|(he|she|they) (has|have|had) a (gun|knife|weapon)|rap(e|ed)\b|sexually assault|(he|she|they)('s|'re| is| are) (outside|here|at my (door|house|home|work)|breaking in)|(in|having) an emergency|being abused|abusing me|hurting (my|the) (kid|child|children|baby))/i;
+  /\b(kill(ing)? me|hurt(ing)? me|hit(ting)? me|beat(ing)? me|chok(e|ed|ing)|strangl|threaten(ed|ing)? (me|to)|in danger|not safe|unsafe|afraid for my life|(he|she|they) (has|have|had) a (gun|knife|weapon)|rap(e|ed)\b|sexually assault|(he|she|they)(['’]s|['’]re| is| are) (outside|here|at my (door|house|home|work)|breaking in)|(in|having) an emergency|being abused|abusing me|hurting (my|the) (kid|child|children|baby))/i;
 
 export const SELF_HARM_PATTERN = /\b(suicid|kill(ing)? myself|end(ing)? my life|want to die|hurt(ing)? myself|self[- ]?harm)/i;
 

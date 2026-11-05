@@ -15,7 +15,6 @@ const DATE_MISSING = new Set([
   "somewhere",
   "around",
   "no se",
-  "no sé",
   "desconocido",
   "desconocida",
   "no me acuerdo",
@@ -38,14 +37,11 @@ const PLACE_MISSING = new Set([
   "?",
   "-",
   "no se",
-  "no sé",
   "desconocido",
   "desconocida",
   "en cualquier lugar",
   "en algun lugar",
-  "en algún lugar",
   "por ahi",
-  "por ahí",
 ]);
 
 const PLACE_THIN = new Set([
@@ -113,18 +109,14 @@ const VAGUE_PHRASES = [
   "fue abusivo",
   "fue abusiva",
   "abuso de mi",
-  "abusó de mi",
   "era violento",
   "era violenta",
   "fue violento",
   "fue violenta",
-  "me acosó",
   "me acoso",
-  "me amenazó",
   "me amenazo",
-  "me asustó",
   "me asusto",
-  "se portó mal",
+  "se porto mal",
   "comportamiento inapropiado",
   "cosas malas",
 ];
@@ -213,7 +205,7 @@ const HARM =
   /\b(?:hits?|punched|punches|punching|punch|punchd|pushed|pushes|pushing|push|slapped|slaps|slapping|slap|slaped|shoved|shoves|shoving|shove|grabbed|grabs|grabbing|grab|grabed|choked|chokes|choking|choke|chocked|chocking|strangled|strangles|strangling|strangle|straggl(?:ed|ing)?|strag(?:g)?l(?:ed|ing|es)?|kicked|kicks|kicking|kick|threw|thrown|injur(?:y|ies|ed|ing|d)|bruis(?:e|es|ed|ing)|bleed(?:ing)?|bled|afraid|fear(?:ful|ed)?|frighten(?:ed|ing|d)?|frigtened|threat(?:en(?:ed|ing|s)?|end|ned)?|unsafe|scared|scarry|skared|terrified|terified|petrified|hurts?|hurting|hurt|harm(?:ed|s|ing)?|weapons?|wepons?|guns?|knives|knife|knif|animals?|pets?|dogs?|cats?|forced|raped|rapes|rape|sexual|blocked|blocks|blocking|block|beat|beats|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|drag(?:ed|ing)|dragging|stabbed|scratched|tackled|elbowed|smothered|headbutted|pulled my hair|shook me|kill|golpe(?:[oó]|aron|ando|ar|es)?|pegu?[eéóo]|pegando|empuj(?:[oó]|aron|ando|ar|ones)?|agarr(?:[oó]|aron|ando|ar)?|ahorc(?:[oó]|aron|ando|ar)?|estrangul(?:[oó]|aron|ando|ar)?|pate(?:[oó]|aron|ando|ar|adas)?|mordi(?:[oó]|eron|endo|er)?|lastim(?:[oó]|aron|ar)?|herid(?:a|as)|moret[oó]n(?:es)?|sangr(?:e|ando)?|jal(?:[oó]|ar)? (?:el )?pelo|escupi(?:[oó]|er)?|miedo|temor|asustad[oa]|aterrorizad[oa]|pistola|cuchillo|navaja|arma|me viol[oó]|matar(?:me)?)\b/i;
 
 const SECONDHAND =
-  /\b(?:i was told|someone told me|i heard that|i did not see|i didn't see|i was not there|i wasn't there|secondhand|second-hand|hearsay|neighbor saw|my friend saw|my friend told me|i found out later|(?:my|a)\s+(?:friend|neighbor|neighbour|coworker|mother|mom|father|dad|sister|brother|daughter|son|kid|child|cousin|aunt|uncle|landlord|roommate)\s+(?:saw|told me|called me|said|heard|noticed|warned me)|(?:was told|heard|learned|found out)\s+(?:by|from)\s+(?:someone|my|a|the)|not present|not there|was not there|wasn't there|didn't see|did not see|did not witness|didn't witness|mi\s+(?:mam[aá]|madre|pap[aá]|padre|hermana|hermano|hija|hijo|vecina|vecino|amiga|amigo|compa[ñn]era|compa[ñn]ero)\s+me\s+(?:dijo|cont[oó]|avis[oó]|llam[oó]|advirti[oó])|(?:alguien|me)\s+(?:dijo|cont[oó]|avis[oó])|(?:me enter[eé]|supe)\s+(?:despu[eé]s|m[aá]s tarde)|no\s+(?:estuve|estaba)\s+(?:ah[ií]|all[ií]|presente)|(?:yo\s+)?no\s+(?:lo\s+)?vi|de segunda mano)\b/i;
+  /\b(?:i was told|someone told me|i heard that|i did not see|i didn't see|i was not there|i wasn't there|secondhand|second-hand|hearsay|neighbor saw|my friend saw|my friend told me|i found out later|(?:my|a)\s+(?:friend|neighbor|neighbour|coworker|mother|mom|father|dad|sister|brother|daughter|son|kid|child|cousin|aunt|uncle|landlord|roommate)\s+(?:saw|told me|called me|heard|noticed|warned me)|(?:was told|heard|learned|found out)\s+(?:by|from)\s+(?:someone|my|a|the)|i was not present|i wasn't present|i did not witness|i didn't witness|mi\s+(?:mam[aá]|madre|pap[aá]|padre|hermana|hermano|hija|hijo|vecina|vecino|amiga|amigo|compa[ñn]era|compa[ñn]ero)\s+me\s+(?:dijo|cont[oó]|avis[oó]|llam[oó]|advirti[oó])|alguien\s+me\s+(?:dijo|cont[oó]|avis[oó])|(?:me enter[eé]|supe)\s+(?:despu[eé]s|m[aá]s tarde)|no\s+(?:estuve|estaba)\s+(?:ah[ií]|all[ií]|presente)|(?:yo\s+)?no\s+(?:lo\s+)?vi|de segunda mano)\b/i;
 
 /** Strips combining accents and curly apostrophes for robust text matching. */
 function plain(value: string): string {

@@ -197,6 +197,8 @@ describe("filterPoints (the list alternative to the map)", () => {
     expect(fw.length).toBeGreaterThan(0);
     expect(fw.every((p) => p.city === "Fort Wayne")).toBe(true);
     expect(filterPoints(pts, "legal_aid", "evansville")).toEqual([]);
+    // The search hint gives these as examples, so they must find something.
+    expect(filterPoints(pts, "all", "clerk").length).toBeGreaterThan(0);
     expect(filterPoints(pts, "all", "legal aid").map((p) => p.id)).toContain("seed-ils-indy");
   });
 });

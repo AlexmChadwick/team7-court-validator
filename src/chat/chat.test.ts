@@ -241,6 +241,21 @@ describe("crisis wording", () => {
     }
   });
 
+  it("sends questions about a free filing to the fee answer, and free legal help to the legal answer", () => {
+    for (const q of ["Is it free to file?", "Is filing free?", "Is it free?"]) {
+      expect(faqAnswer(q).answer, q).toContain("county clerk");
+    }
+    expect(faqAnswer("Where can I find a free lawyer?").links).toContain(LINKS.ils);
+    expect(faqAnswer("Where can I find a free lawyer?").answer).toContain("A lawyer can.");
+  });
+
+  it("treats phone keyboard apostrophes the same as plain ones", () => {
+    for (const t of ["he’s outside my door", "they’re breaking in", "she's at my house"]) {
+      expect(isCrisis(t), t).toBe(true);
+      expect(faqAnswer(t).answer).toBe(SAFETY_ANSWER);
+    }
+  });
+
   it("does not alarm people asking calm questions", () => {
     for (const t of calm) expect(isCrisis(t), t).toBe(false);
   });

@@ -214,8 +214,8 @@ def build_prompt(messages):
 # ---------- crisis wording (mirrors src/chat/faq.ts) ----------
 CRISIS = re.compile(r"\b(?:kill(?:ing)? me|hurt(?:ing)? me|hit(?:ting)? me|beat(?:ing)? me|chok(?:e|ed|ing)|strangl|"
                     r"threaten(?:ed|ing)? (?:me|to)|in danger|not safe|unsafe|afraid for my life|"
-                    r"(?:he|she|they) (?:has|have|had) a (?:gun|knife|weapon)|rap(?:e|ed)|sexually assault|"
-                    r"(?:he|she|they)(?:'s|'re| is| are) (?:outside|here|at my (?:door|house|home|work)|breaking in)|"
+                    r"(?:he|she|they) (?:has|have|had) a (?:gun|knife|weapon)|rap(?:e|ed)\b|sexually assault|"
+                    r"(?:he|she|they)(?:['’]s|['’]re| is| are) (?:outside|here|at my (?:door|house|home|work)|breaking in)|"
                     r"(?:in|having) an emergency|being abused|abusing me|hurting (?:my|the) (?:kid|child|children|baby))", re.I)
 SELF_HARM = re.compile(r"\b(?:suicid|kill(?:ing)? myself|end(?:ing)? my life|want to die|hurt(?:ing)? myself|self[- ]?harm)", re.I)
 LIFELINE_NOTE = "You can also call or text 988, the Suicide and Crisis Lifeline, any time."
@@ -239,7 +239,7 @@ _VANITY = re.compile(r"\b(?:1[\s.-]?)?\(?8\d\d\)?[\s.-]?(\d{3})[\s.-]?[A-Z]{4}\b
 _BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|chances? of (?:winning|success|being)|"
                      r"you(?:'ll| will| would) (?:probably |likely |definitely |surely )?(?:win|get|be granted|qualify)|"
                      r"you (?:definitely |clearly |probably )?qualify|"
-                     r"you should (?:claim|allege|say|add|write|check|put|file for|ask the (?:judge|court) for)|"
+                     r"you should (?:claim|allege|say|add|write|check(?! with)|put|file for|ask the (?:judge|court) for)|"
                      r"(?:will|would) be (?:granted|denied|approved)|"
                      r"(?:the )?(?:judge|court) (?:will|is going to) (?:probably |likely |definitely )?(?:grant|deny|approve|give you)|"
                      r"(?:strong|good|solid|winning) case|good chance|guarantee|exaggerat|"
@@ -276,7 +276,7 @@ def validate_output(obj, last_user=""):
     answer, ids = obj.get("answer"), obj.get("source_ids", [])
     if not isinstance(answer, str) or not answer.strip() or not isinstance(ids, list):
         return None
-    answer = answer.replace("—", ", ").replace("–", "-").strip()
+    answer = answer.replace("\u2014", ", ").replace("\u2013", "-").strip()
     answer = re.sub(r"\*\*|__|`+|^#+\s*", "", answer, flags=re.M)
     answer = answer[:MAX_ANSWER_CHARS]
     if _unsafe(answer):

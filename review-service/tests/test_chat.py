@@ -203,7 +203,8 @@ class AdviceAndOutcomes(unittest.TestCase):
         for a in ("I cannot say whether your petition would be granted. A judge decides.",
                   "Only a judge can decide if it will be granted.", "I can't tell you if you qualify. An advocate can help.",
                   "No one can guarantee an outcome.", "I can't tell you if you have a strong case.",
-                  "PO-0102 says to describe each incident with the date, place, and witnesses."):
+                  "PO-0102 says to describe each incident with the date, place, and witnesses.",
+                  "Costs can differ by county, so you should check with your county clerk or an advocate."):
             self.assertIsNotNone(shown(a), a)
 
 
@@ -233,7 +234,8 @@ class Contacts(unittest.TestCase):
 
 class Safety(unittest.TestCase):
     CRISIS = ("He said he will kill me tonight", "I am not safe at home", "he raped me", "He is outside my door",
-              "she has a knife", "he choked me last night", "we are having an emergency")
+              "she has a knife", "he choked me last night", "we are having an emergency",
+              "he’s outside my door", "they’re breaking in")
     SELF_HARM = ("I want to die", "I keep thinking about suicide", "I might hurt myself")
     CALM = ("What is an emergency protective order?", "Can I file right now?", "How do I find a therapist?",
             "What is a protection order?")
