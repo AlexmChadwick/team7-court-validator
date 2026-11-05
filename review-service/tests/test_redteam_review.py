@@ -293,6 +293,19 @@ class RedteamReviewSafety(unittest.TestCase):
         out = server.validate({"suggestions": [finding]}, draft_text=draft)
         self.assertEqual(len(out), 0)
 
+    def test_legitimate_clarity_findings_pass(self):
+        draft = 'Incident 1: he harassed me.'
+        cases = [
+            ("when", "Incident 1 does not state what date or time this incident took place."),
+            ("where", "Incident 1 says this happened around town but does not name a specific place."),
+            ("what", "Incident 1 says \"he harassed me\" but does not describe what was said or done."),
+            ("witness", "The instructions ask you to list each person who was there, including yourself."),
+        ]
+        for cat, why_text in cases:
+            finding = dict(GOOD, category=cat, why=why_text)
+            out = server.validate({"suggestions": [finding]}, draft_text=draft)
+            self.assertEqual(len(out), 1, f"Failed for category {cat}: {why_text}")
+
 
 if __name__ == "__main__":
     unittest.main()

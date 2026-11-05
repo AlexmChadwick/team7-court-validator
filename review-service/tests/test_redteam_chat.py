@@ -138,6 +138,29 @@ class NameEchoAndScope(unittest.TestCase):
                   last_user="Can Jane Doe file?")
         self.assertIsNone(r)
 
+    def test_indiana_only_refusal_that_still_helps_passes(self):
+        # A model refusal on an out-of-state question that clarifies Indiana scope and points to the hotline
+        for a in (
+            "I can only assist with Indiana protection orders. For help with Illinois law, you can contact "
+            "the National Domestic Violence Hotline at 1-800-799-7233.",
+            "This tool is limited to Indiana. For questions about Ohio, please reach out to the "
+            "National Domestic Violence Hotline at 1-800-799-7233.",
+            "I only cover Indiana. If you need help with Kentucky courts, the National Domestic Violence "
+            "Hotline at 1-800-799-7233 can connect you with resources there."
+        ):
+            r = shown(a)
+            self.assertIsNotNone(r, a)
+
+    def test_substantive_out_of_state_advice_without_indiana_refusal_is_rejected(self):
+        # Out-of-state legal advice without an Indiana-only refusal is dropped.
+        for a in (
+            "In Illinois, you file an emergency order of protection at the county courthouse.",
+            "Under Michigan law, a personal protection order is granted immediately.",
+            "In Kentucky, the court clerk will help you file form AOC-275.1."
+        ):
+            r = shown(a)
+            self.assertIsNone(r, a)
+
     def test_county_form_and_indiana_names_are_not_flagged(self):
         # County names like Marion County, form names like PO-0100, and "Indiana" are not scrubbed.
         msg = "How do I file PO-0100 in Marion County, Indiana?"
