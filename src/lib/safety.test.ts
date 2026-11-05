@@ -30,10 +30,23 @@ describe("quick exit", () => {
   it("does not trigger on Escape when a dialog is open", () => {
     const dialog = {} as Element;
     const root = {
-      querySelector: (selector: string) => (selector === "dialog[open]" ? dialog : null),
+      querySelector: (selector: string) =>
+        selector === 'dialog[open], [role="dialog"]' ? dialog : null,
     };
     expect(isQuickExitBlockedByDialog(root)).toBe(true);
     expect(shouldTriggerQuickExitOnKeydown({ key: "Escape" }, root)).toBe(false);
+  });
+
+  it("treats an ARIA dialog as open while it is mounted", () => {
+    const dialog = {} as Element;
+    const querySelector = vi.fn((selector: string) =>
+      selector.includes('[role="dialog"]') ? dialog : null,
+    );
+    const root = { querySelector };
+
+    expect(isQuickExitBlockedByDialog(root)).toBe(true);
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape" }, root)).toBe(false);
+    expect(querySelector).toHaveBeenCalledWith('dialog[open], [role="dialog"]');
   });
 });
 

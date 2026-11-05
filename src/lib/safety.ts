@@ -26,7 +26,7 @@ export function isQuickExitBlockedByDialog(root?: QuickExitDialogRoot | null): b
   if (!root) {
     return false;
   }
-  return Boolean(root.querySelector("dialog[open]"));
+  return Boolean(root.querySelector('dialog[open], [role="dialog"]'));
 }
 
 export function shouldTriggerQuickExitOnKeydown(
