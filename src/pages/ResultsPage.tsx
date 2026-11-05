@@ -442,7 +442,7 @@ export function ResultsPage() {
         <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
           <li>Sign and date PO-0100. The form says you affirm the facts under penalties for perjury.</li>
           <li>Fill out the confidential form, PO-0104, and the notice of exclusion. Do not put a secret address on the petition.</li>
-          <li>There is no filing fee for this kind of case, the instructions say.</li>
+          <li>Ask your county clerk about filing fees before you file.</li>
           <li>If a hearing is set, go. The form says the court may dismiss the case if you do not appear.</li>
           <li>If you are unsure what to write, talk with an advocate before you file. Do not add facts that did not happen.</li>
         </ul>
