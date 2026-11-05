@@ -154,6 +154,14 @@ describe("password-protected PDFs", () => {
     if (!result.ok) expect(result.message).toMatch(/password protected/);
   });
 
+  it("keeps the password message when an encrypted PDF has no EOF marker", async () => {
+    const complete = encryptedPdf("secret");
+    const withoutEof = complete.slice(0, complete.length - "%%EOF\n".length);
+    const result = await ingestBytes("locked-no-eof.pdf", withoutEof);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.message).toMatch(/password protected/);
+  });
+
   it("opens a PDF that only has an owner password", async () => {
     const bytes = encryptedPdf("");
     expect((await readPdf(bytes)).plainText).toContain("STATE OF INDIANA");
