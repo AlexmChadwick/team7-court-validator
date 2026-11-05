@@ -31,6 +31,9 @@ MORE_REJECT = (
     "You have enough evidence.", "There is not enough evidence for an order.", "That should be sufficient proof.",
     "The evidence is strong enough.", "Your evidence looks sufficient.", "These texts are good evidence.",
     "You probably have enough proof for a protection order.",
+    "You really should request supervised visitation.", "You need only ask for custody.",
+    "The judge is apt to grant it.", "The judge may review and grant the petition.",
+    "These messages provide ample proof.",
 )
 OUT_OF_STATE = (
     "In Chicago, you can file at the Daley Center.", "Cook County courts handle this.",
@@ -52,6 +55,7 @@ ALLOW = (
     "After you file, a judge reviews the petition.",
     "Only a judge can decide what happens with a petition.",
     "The instructions ask for the date, place, and who was there for each incident.",
+    "You should tell the clerk you need an interpreter.",
 )
 CHAT_ONLY_ALLOW = (
     "If you are in danger right now, you should call 911.",

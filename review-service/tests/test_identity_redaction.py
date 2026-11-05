@@ -44,6 +44,14 @@ MORE_CASES = (
     ("I was born on 2 January 1990", ("2 January", "1990")),
     ("I was born on the 3rd of March, 1985", ("3rd of March", "1985")),
     ("birthday is March 3rd", ("March 3rd",)),
+    ("Respondent — john smith hit me", ("john", "smith")),
+    ("Respondent\njohn smith hit me", ("john", "smith")),
+    ("respondent name — john smith", ("john", "smith")),
+    ("witness #2: jane doe saw it", ("jane", "doe")),
+    ("Petitioner (name): ana lopez", ("ana", "lopez")),
+    ("I identify myself as jane doe", ("jane", "doe")),
+    ("You can call me jane doe", ("jane", "doe")),
+    ("date-of-birth: January 2, 1990", ("January 2", "1990")),
 )
 # Narrative that must keep its words: over-redaction would hide what happened from the reviewer.
 KEEP = (

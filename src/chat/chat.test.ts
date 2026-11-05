@@ -326,6 +326,13 @@ describe("identity details typed in lowercase", () => {
     ["respondent name: JOHN SMITH", ["JOHN", "SMITH"]],
     ["my dob is jan 2 1990", ["jan 2", "1990"]],
     ["I was born on 2 January 1990", ["2 January", "1990"]],
+    ["Respondent — john smith hit me", ["john", "smith"]],
+    ["Respondent\njohn smith hit me", ["john", "smith"]],
+    ["witness #2: jane doe saw it", ["jane", "doe"]],
+    ["Petitioner (name): ana lopez", ["ana", "lopez"]],
+    ["I identify myself as jane doe", ["jane", "doe"]],
+    ["You can call me jane doe", ["jane", "doe"]],
+    ["date-of-birth: January 2, 1990", ["January 2", "1990"]],
   ];
 
   it("are flagged before sending", () => {

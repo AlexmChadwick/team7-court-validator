@@ -30,15 +30,15 @@ const NAME_KIND = "(?:(?:full|legal|first|last|middle|real|maiden)\\s+)?name";
 
 const NAME_PATTERNS: RegExp[] = [
   // "Respondent: john smith", "witness 2 = bob"
-  new RegExp(`\\b(${LABEL}(?:\\s+practice)?(?:\\s+\\d{1,2})?\\s*(?:[:=]|\\s[-\\u2013]\\s)[ \\t]*)${LOOSE_NAME}`, "giu"),
+  new RegExp(`\\b(${LABEL}(?:\\s+practice)?(?:\\s+(?:#\\s*)?\\d{1,2})?(?:\\s*(?:[:=#]|[-\\u2013\\u2014]|\\(\\s*name\\s*\\)\\s*:?)\\s*|\\s+))(?!name\\b)${LOOSE_NAME}`, "giu"),
   // "respondent name: john smith", "his name is john", "Name: jane"
   new RegExp(
-    `\\b((?:(?:${LABEL}|my|his|her|their|the)(?:['\\u2019]s)?\\s+${NAME_KIND}(?:\\s+is|\\s+was|['\\u2019]s)?\\s*[:=]?|${NAME_KIND}\\s*[:=])[ \\t]*)${LOOSE_NAME}`,
+    `\\b((?:(?:${LABEL}|my|his|her|their|the)(?:['\\u2019]s)?\\s+${NAME_KIND}(?:\\s+is|\\s+was|['\\u2019]s)?\\s*[:=\\u2014\\u2013-]?|${NAME_KIND}\\s*[:=\\u2014\\u2013-])\\s*)${LOOSE_NAME}`,
     "giu",
   ),
   // "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana"
   new RegExp(
-    `\\b((?:i\\s+am|i['\\u2019]m|im)\\s+(?:called|named)\\s+|i\\s+go\\s+by\\s+|me\\s+llamo\\s+|mi\\s+nombre\\s+es\\s+|named\\s+)${LOOSE_NAME}`,
+    `\\b((?:i\\s+am|i['\\u2019]m|im)\\s+(?:called|named)\\s+|i\\s+go\\s+by\\s+|me\\s+llamo\\s+|mi\\s+nombre\\s+es\\s+|i\\s+identify\\s+myself\\s+as\\s+|you\\s+can\\s+call\\s+me\\s+|named\\s+)${LOOSE_NAME}`,
     "giu",
   ),
 ];
@@ -52,7 +52,7 @@ const DOB_DATE =
   `${MONTH}\\s+(?:the\\s+)?${DAY}|${MONTH}\\s*,?\\s+\\d{4}|` +
   "\\d{1,2}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{2,4}|\\d{4}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{1,2}|\\d{4})";
 const DOB = new RegExp(
-  `\\b((?:date\\s+of\\s+birth|birth\\s*date|birthday|d\\s*\\.?\\s*o\\s*\\.?\\s*b\\b\\.?|born)(?:\\s*(?:is|was|:|#|-|=)\\s*|\\s+)(?:(?:on|in)\\s+)?)${DOB_DATE}(?![\\w/.-]*\\d)`,
+  `\\b((?:date(?:\\s+|-)+of(?:\\s+|-)+birth|birth(?:\\s+|-)*date|birthday|d\\s*\\.?\\s*o\\s*\\.?\\s*b\\b\\.?|born)(?:\\s*(?:is|was|:|#|-|=)\\s*|\\s+)(?:(?:on|in)\\s+)?)${DOB_DATE}(?![\\w/.-]*\\d)`,
   "giu",
 );
 

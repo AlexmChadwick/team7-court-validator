@@ -283,13 +283,13 @@ _PERSON_LABEL = r"(?:petitioner|respondent|witness|victim|abuser|child|minor|pla
 _NAME_KIND = r"(?:(?:full|legal|first|last|middle|real|maiden)\s+)?name"
 IDENTITY_NAME_PATTERNS = [
     # "Respondent: john smith", "witness 2 = bob", "respondent - jo"
-    re.compile(r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+practice)?(?:\s+\d{1,2})?\s*(?:[:=]|\s[-–]\s)[ \t]*)" + _LOOSE_NAME),
+    re.compile(r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+practice)?(?:\s+(?:#\s*)?\d{1,2})?(?:\s*(?:[:=#]|[-–—]|\(\s*name\s*\)\s*:?)\s*|\s+))(?!name\b)" + _LOOSE_NAME),
     # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane"
     re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL + r"|my|his|her|their|the)(?:['’]s)?\s+" + _NAME_KIND +
-               r"(?:\s+is|\s+was|['’]s)?\s*[:=]?|" + _NAME_KIND + r"\s*[:=])[ \t]*)" + _LOOSE_NAME),
+               r"(?:\s+is|\s+was|['’]s)?\s*[:=—–-]?|" + _NAME_KIND + r"\s*[:=—–-])\s*)" + _LOOSE_NAME),
     # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana"
     re.compile(r"(?i)\b(?P<lead>(?:i\s+am|i['’]m|im)\s+(?:called|named)\s+|i\s+go\s+by\s+|me\s+llamo\s+|"
-               r"mi\s+nombre\s+es\s+|named\s+)" + _LOOSE_NAME),
+               r"mi\s+nombre\s+es\s+|i\s+identify\s+myself\s+as\s+|you\s+can\s+call\s+me\s+|named\s+)" + _LOOSE_NAME),
 ]
 # "I am Jane", "I'm Jane Doe", "This is Bo": only capitalized, because "I am scared" is not a name.
 CAPITAL_INTRO = re.compile(r"\b(?P<lead>(?:I\s+am|I['’]m|[Tt]his\s+is)\s+)(?P<name>[A-Z][a-z'’-]+(?:[ \t]+[A-Z][a-z'’-]+){0,2})\b")
@@ -302,7 +302,7 @@ _DOB_DATE = (r"(?:" + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"(?:\s*,\s*|\s+)(?:of
              + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"|" + _MONTH + r"\s*,?\s+\d{4}|"
              r"\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}|\d{4}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2}|\d{4})")
 # "My date of birth is January 2, 1990", "DOB: jan 2 1990", "born on 2 January 1990", "birthday is March 3"
-DOB_TEXT = re.compile(r"(?i)\b(?P<lead>(?:date\s+of\s+birth|birth\s*date|birthday|d\s*\.?\s*o\s*\.?\s*b\b\.?|born)"
+DOB_TEXT = re.compile(r"(?i)\b(?P<lead>(?:date(?:\s+|-)+of(?:\s+|-)+birth|birth(?:\s+|-)*date|birthday|d\s*\.?\s*o\s*\.?\s*b\b\.?|born)"
                       r"(?:\s*(?:is|was|:|#|-|=)\s*|\s+)(?:(?:on|in)\s+)?)" + _DOB_DATE + r"(?![\w/.-]*\d)")
 
 
@@ -592,7 +592,9 @@ COURT_OUTCOME = re.compile(
     r"\b(?:judges?|courts?|magistrates?|commissioners?)[\"'”’)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:"
     r"(?:may|might|could|can|should|will|would|must|(?:is|are)\s+(?:going|likely|expected|sure|bound)\s+to)\s+"
     r"(?:(?:well|probably|likely|definitely|certainly|surely|still|also|then|quickly|just|easily)\s+)?" + _OUTCOME_VERB + r"|"
-    r"(?:often|usually|typically|generally|always|rarely|normally|commonly|sometimes)\s+" + _OUTCOME_VERB + r")\b", re.I)
+    r"(?:often|usually|typically|generally|always|rarely|normally|commonly|sometimes)\s+" + _OUTCOME_VERB + r"|"
+    r"(?:is|are)\s+(?:apt|expected)\s+to\s+" + _OUTCOME_VERB + r"|"
+    r"(?:may|might|could|can|should|will|would|must)\s+(?:\w+\s+){1,3}" + _OUTCOME_VERB + r")\b", re.I)
 PASSIVE_OUTCOME = re.compile(
     r"\b(?:may|might|could|should|(?:is|are)\s+(?:likely|expected|bound)\s+to)\s+(?:\w+\s+)?be\s+"
     r"(?:issued|granted|approved|signed|denied|rejected|dismissed|accepted)\b", re.I)
@@ -601,15 +603,15 @@ PASSIVE_OUTCOME = re.compile(
 _NOT_RELIEF = r"(?!\s+(?:help|support|information|advice|an?\s+(?:advocate|lawyer|attorney|interpreter|copy)|a\s+ride))"
 _ADVICE_ACT = (r"(?:request" + _NOT_RELIEF + r"|ask\s+(?:the\s+(?:judge|court|magistrate)\s+)?for" + _NOT_RELIEF +
                r"|ask\s+the\s+(?:judge|court|magistrate)\b|seek" + _NOT_RELIEF + r"|"
-               r"tell\s+(?:the\s+)?(?:judge|court|magistrate|clerk)|tell\s+them|explain\s+to\s+the\s+(?:judge|court)|"
+               r"tell\s+(?:the\s+)?(?:judge|court|magistrate)|tell\s+(?:the\s+)?clerk\b(?!\s+(?:you\s+)?(?:need|want)\s+(?:help|support|information|an?\s+(?:advocate|lawyer|attorney|interpreter|copy)))|tell\s+them|explain\s+to\s+the\s+(?:judge|court)|"
                r"claim|allege|say|state|add|write|put|mention|include|list|describe|emphasi[sz]e|highlight|"
                r"bring\s+up|point\s+out|focus\s+on|file\s+for|apply\s+for|go\s+for|"
                r"check(?!\s+with)|mark|select|choose|pick)\b")
 ACTION_ADVICE = re.compile(
-    r"\b(?:you\s+(?:should|must|need\s+to|have\s+to|ought\s+to|(?:may|might|will|would)\s+want\s+to|want\s+to)|"
+    r"\b(?:you\s+(?:(?:(?:also|definitely|really|first|just|probably|clearly)\s+){0,2}(?:should|must)|need(?:\s+only)?\s+to|need\s+only|have\s+to|ought\s+to|(?:may|might|will|would)\s+want\s+to|want\s+to)|"
     r"(?:make|be)\s+sure\s+(?:to|you)|(?:it\s+is|it['’]s)\s+(?:best|better|important|a\s+good\s+idea|wise|smart)\s+to|"
     r"(?:I|we)\s+would|(?:I|we)['’]d|(?:I|we)\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?)\s+"
-    r"(?:(?:also|definitely|really|first|just|probably|clearly)\s+)?" + _ADVICE_ACT, re.I)
+    r"(?:(?:also|definitely|really|first|just|probably|clearly|only)\s+){0,2}" + _ADVICE_ACT, re.I)
 # The same thing as a command at the start of a sentence: "Request supervised visitation."
 IMPERATIVE_ADVICE = re.compile(
     r"(?:^|[.!?;:]\s+|\n\s*)(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
@@ -619,7 +621,7 @@ IMPERATIVE_ADVICE = re.compile(
 _EVIDENCE_WORD = r"(?:evidence|proof|grounds|basis)"
 _EVIDENCE_GRADE = r"(?:enough|sufficient|insufficient|adequate|strong|weak|good|solid|compelling|convincing)"
 EVIDENCE_JUDGMENT = re.compile(
-    r"\b(?:" + _EVIDENCE_GRADE + r"|plenty\s+of)\s+" + _EVIDENCE_WORD + r"\b|"
+    r"\b(?:" + _EVIDENCE_GRADE + r"|plenty\s+of|ample)\s+" + _EVIDENCE_WORD + r"\b|"
     r"\b" + _EVIDENCE_WORD + r"\s+(?:is|are|seems?|looks?|sounds?|(?:should|would|may|might|could|will)\s+be)\s+(?:not\s+)?"
     r"(?:\w+\s+)?" + _EVIDENCE_GRADE + r"\b|"
     r"\b(?:is|are|seems?|looks?|sounds?|be)\s+(?:not\s+)?(?:enough|sufficient|adequate)\s+(?:for|to\s+(?:get|win|obtain|support|prove))\b",
