@@ -40,6 +40,7 @@ export function Shell() {
         <div className="pad-x mx-auto flex max-w-5xl items-center justify-between gap-3 py-2 sm:py-3">
           <NavLink
             to="/"
+            replace
             className="flex min-h-11 min-w-0 items-center text-lg font-semibold leading-tight text-navy no-underline sm:text-xl"
           >
             Court Document Validator

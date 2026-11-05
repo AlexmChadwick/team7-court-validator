@@ -261,6 +261,11 @@ export interface ClarityRequestOptions {
 
 const clarityCache = new Map<string, ClarityReviewResult>();
 
+/** Quick exit drops every cached review result. */
+export function clearClarityCache(): void {
+  clarityCache.clear();
+}
+
 const TRANSIENT_REASONS: ReadonlySet<ClarityUnavailableReason> = new Set(SERVICE_UNAVAILABLE_REASONS);
 
 /** A busy, rate-limited or offline answer is not kept, so coming back later really tries again. */

@@ -11,6 +11,7 @@ import { blankIncident, emptyPetition } from "../domain/petition";
 import { getSample } from "../domain/samples";
 import type { ImportReport } from "../import/report";
 import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
+import { clearClarityCache } from "../clarity/review";
 
 interface StoreValue {
   petition: Petition;
@@ -127,6 +128,8 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         releaseReader();
         setStepState(0);
         executeQuickExit({
+          forgetState: clearClarityCache,
+          scrubHistory: () => window.history.replaceState(null, "", "/"),
           clearBody: () => document.body.replaceChildren(),
           showLeavingNote: () => {
             const note = document.createElement("p");

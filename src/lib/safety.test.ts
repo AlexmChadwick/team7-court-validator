@@ -50,6 +50,36 @@ describe("quick exit", () => {
   });
 });
 
+describe("quick exit clears state before it leaves", () => {
+  it("forgets state and blanks the history entry before replacing the location", () => {
+    const order: string[] = [];
+    executeQuickExit({
+      forgetState: () => order.push("forget"),
+      scrubHistory: () => order.push("scrub"),
+      clearBody: () => order.push("body"),
+      showLeavingNote: () => order.push("note"),
+      replaceLocation: () => order.push("leave"),
+    });
+    expect(order).toEqual(["forget", "scrub", "body", "note", "leave"]);
+  });
+
+  it("still leaves when a cleanup step throws", () => {
+    const replaceLocation = vi.fn();
+    executeQuickExit({
+      forgetState: () => {
+        throw new Error("boom");
+      },
+      scrubHistory: () => {
+        throw new Error("boom");
+      },
+      clearBody: vi.fn(),
+      showLeavingNote: vi.fn(),
+      replaceLocation,
+    });
+    expect(replaceLocation).toHaveBeenCalledWith(QUICK_EXIT_URL);
+  });
+});
+
 describe("in-app navigation", () => {
   it("uses history replace so back does not walk through each app page", () => {
     expect(IN_APP_NAVIGATE_OPTIONS.replace).toBe(true);

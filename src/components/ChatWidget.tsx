@@ -33,7 +33,8 @@ function LinkList({ links }: { links: ChatLink[] }) {
       {links.map((link) => (
         <li key={link.url}>
           {link.url.startsWith("/") ? (
-            <Link className="font-semibold text-pine underline" to={link.url}>
+            // replace, not push: Back after Quick exit must not reopen the page the person was on
+            <Link className="font-semibold text-pine underline" to={link.url} replace>
               {link.title}
             </Link>
           ) : (

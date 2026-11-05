@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   clarityRequestBody,
+  clearClarityCache,
   clarityRetryNote,
   requestClarityReview,
   SERVICE_UNAVAILABLE_REASONS,
@@ -45,6 +46,20 @@ describe("clarity review client", () => {
   it("posts only the redacted text it is given", () => {
     expect(clarityRequestBody(REDACTED)).toEqual({ text: REDACTED });
     expect(Object.keys(clarityRequestBody(REDACTED))).toEqual(["text"]);
+  });
+
+  it("forgets cached reviews when asked (Quick exit)", async () => {
+    const calls: unknown[] = [];
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(init);
+      return Promise.resolve(jsonResponse(200, { status: "ok", model: "m", suggestions: [], disclaimer: DISCLAIMER }));
+    }) as typeof fetch;
+    await requestClarityReview(REDACTED, { fetchImpl, cache: true });
+    await requestClarityReview(REDACTED, { fetchImpl, cache: true });
+    expect(calls).toHaveLength(1);
+    clearClarityCache();
+    await requestClarityReview(REDACTED, { fetchImpl, cache: true });
+    expect(calls).toHaveLength(2);
   });
 
   it("redacts lowercase labeled names and written dates of birth before posting (QA-20261105-47)", () => {
