@@ -229,6 +229,32 @@ def urgency(text):
 
 
 # ---------- output checks ----------
+def clean_output(text):
+    """Model text in the form the filters read: fullwidth letters folded, invisible characters out, dashes plain.
+    Without this "gr\u200banted" or "\uff57\uff49\uff4e" would slip past every banned-word check."""
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"[\ud800-\udfff]", "", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u2028\u2029]", " ", text)
+    text = re.sub(r"\s*[\u2014\u2015\u2e3a\u2e3b\ufe58]\s*|\s+--\s+", ", ", text)
+    return re.sub(r"[\u2010-\u2013\u2212]", "-", text).strip()
+
+
+# Other US states and territories. This tool only covers Indiana.
+OTHER_STATES = (r"(?:Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|"
+                r"Idaho|Illinois|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|"
+                r"Mississippi|Missouri|Montana|Nebraska|Nevada|New\s+Hampshire|New\s+Jersey|New\s+Mexico|New\s+York|"
+                r"North\s+Carolina|North\s+Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode\s+Island|South\s+Carolina|"
+                r"South\s+Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West\s+Virginia|Wisconsin|Wyoming|"
+                r"District\s+of\s+Columbia|Puerto\s+Rico|Canada|Mexico)")
+OTHER_PLACE_LAW = re.compile(
+    r"\b(?:federal|another\s+state'?s?|other\s+states'?|" + OTHER_STATES + r"(?:'s)?)\s+"
+    r"(?:law|laws|courts?|forms?|statutes?|rules?|code|judges?|clerks?|protective|protection|restraining)\b|"
+    r"\b(?:in|under)\s+" + OTHER_STATES + r"\s*,?\s+(?:you|your|the\s+(?:law|court|form|judge|clerk|petition)|"
+    r"a\s+(?:petition|judge|court)|petitioners?|courts?|law|it\s+is|there\s+is|they)\b", re.I)
+# Statute and code citations are legal advice in this tool, whichever state they come from.
+LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\bstatut|\bU\.?S\.?C\.?\s*§?\s*\d", re.I)
+
 _URL = re.compile(r"(?:https?://|www\.|javascript:|data:)\S*", re.I)
 _ALLOWED_HOSTS = {re.sub(r"^https://(?:www\.)?([^/]+).*$", r"\1", u).lower() for _, u in SOURCES.values() if u.startswith("https://")}
 # bare domains like "evil.com" or "evil.example/x"; links only ever come from source ids
