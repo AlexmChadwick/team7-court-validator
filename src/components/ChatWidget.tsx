@@ -238,7 +238,11 @@ export function ChatWidget() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open, isSheet]);
 
-  async function send(text: string) {
+  function keepFocusInSheet() {
+    if (isSheet) window.setTimeout(() => panelRef.current?.focus(), 0);
+  }
+
+  async function send(text: string, focusInput = true) {
     const question = text.trim().slice(0, CHAT_MAX_MESSAGE_CHARS);
     if (!question || busy || looksLikePersonalDetails(question)) return;
     const user: Entry = { id: nextId.current++, role: "user", content: question };
@@ -246,6 +250,7 @@ export function ChatWidget() {
     setEntries((prev) => [...prev, user]);
     setInput("");
     setBusy(true);
+    if (!focusInput) keepFocusInSheet();
     const controller = new AbortController();
     abortRef.current = controller;
     const reply = await askAssistant(history, { signal: controller.signal });
@@ -255,7 +260,8 @@ export function ChatWidget() {
       { id: nextId.current++, role: "assistant", content: reply.answer, reply },
     ]);
     setBusy(false);
-    inputRef.current?.focus();
+    if (focusInput || !isSheet) inputRef.current?.focus();
+    else keepFocusInSheet();
   }
 
   function onSubmit(event: FormEvent) {
@@ -275,6 +281,7 @@ export function ChatWidget() {
     setEntries([]);
     setInput("");
     setBusy(false);
+    keepFocusInSheet();
   }
 
   return (
@@ -355,7 +362,7 @@ export function ChatWidget() {
                       key={q}
                       type="button"
                       disabled={busy}
-                      onClick={() => void send(q)}
+                      onClick={() => void send(q, false)}
                       className="min-h-11 border border-pine bg-white px-3 py-1 text-left text-sm font-semibold text-pine hover:bg-sand disabled:opacity-50 sm:min-h-0 sm:px-2 sm:text-xs"
                     >
                       {q}
