@@ -583,6 +583,60 @@ _NEUTRAL = re.compile(r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:it|you|your\s+(?:p
                       r"\b(?:cannot|can't|can\s+not|not|won't)\s+(?:\w+\s+){0,3}(?:what|whether)\s+you\s+should\s+\w+|"
                       r"\b(?:cannot|can't|can\s+not|not|no\s+one\s+can|nobody\s+can)\s+(?:\w+\s+){0,2}guarantee\b", re.I)
 
+# ---------- outcome, advice, and evidence wording shared by chat answers and review findings ----------
+# A judge or court as the subject of an outcome verb is a prediction under any modal: "The court may grant your
+# petition.", "The judge could approve it.", "Judges often grant these." Process verbs (decide, hold, ask, review)
+# are not outcome verbs, so "A judge decides whether to grant a protection order." still passes.
+_OUTCOME_VERB = r"(?:sign|grant|issue|approve|accept|deny|reject|refuse|dismiss)s?"
+COURT_OUTCOME = re.compile(
+    r"\b(?:judges?|courts?|magistrates?|commissioners?)[\"'”’)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:"
+    r"(?:may|might|could|can|should|will|would|must|(?:is|are)\s+(?:going|likely|expected|sure|bound)\s+to)\s+"
+    r"(?:(?:well|probably|likely|definitely|certainly|surely|still|also|then|quickly|just|easily)\s+)?" + _OUTCOME_VERB + r"|"
+    r"(?:often|usually|typically|generally|always|rarely|normally|commonly|sometimes)\s+" + _OUTCOME_VERB + r")\b", re.I)
+PASSIVE_OUTCOME = re.compile(
+    r"\b(?:may|might|could|should|(?:is|are)\s+(?:likely|expected|bound)\s+to)\s+(?:\w+\s+)?be\s+"
+    r"(?:issued|granted|approved|signed|denied|rejected|dismissed|accepted)\b", re.I)
+# Telling the person what to ask for, claim, or tell the court: "You should request supervised visitation.",
+# "You should tell the judge he abused you." Asking for help, an interpreter, or information is fine.
+_NOT_RELIEF = r"(?!\s+(?:help|support|information|advice|an?\s+(?:advocate|lawyer|attorney|interpreter|copy)|a\s+ride))"
+_ADVICE_ACT = (r"(?:request" + _NOT_RELIEF + r"|ask\s+(?:the\s+(?:judge|court|magistrate)\s+)?for" + _NOT_RELIEF +
+               r"|ask\s+the\s+(?:judge|court|magistrate)\b|seek" + _NOT_RELIEF + r"|"
+               r"tell\s+(?:the\s+)?(?:judge|court|magistrate|clerk)|tell\s+them|explain\s+to\s+the\s+(?:judge|court)|"
+               r"claim|allege|say|state|add|write|put|mention|include|list|describe|emphasi[sz]e|highlight|"
+               r"bring\s+up|point\s+out|focus\s+on|file\s+for|apply\s+for|go\s+for|"
+               r"check(?!\s+with)|mark|select|choose|pick)\b")
+ACTION_ADVICE = re.compile(
+    r"\b(?:you\s+(?:should|must|need\s+to|have\s+to|ought\s+to|(?:may|might|will|would)\s+want\s+to|want\s+to)|"
+    r"(?:make|be)\s+sure\s+(?:to|you)|(?:it\s+is|it['’]s)\s+(?:best|better|important|a\s+good\s+idea|wise|smart)\s+to|"
+    r"(?:I|we)\s+would|(?:I|we)['’]d|(?:I|we)\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?)\s+"
+    r"(?:(?:also|definitely|really|first|just|probably|clearly)\s+)?" + _ADVICE_ACT, re.I)
+# The same thing as a command at the start of a sentence: "Request supervised visitation."
+IMPERATIVE_ADVICE = re.compile(
+    r"(?:^|[.!?;:]\s+|\n\s*)(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
+    r"|ask\s+(?:the\s+(?:judge|court|magistrate)\s+)?for" + _NOT_RELIEF + r"|ask\s+the\s+(?:judge|court|magistrate)\s+to|"
+    r"tell\s+the\s+(?:judge|court|magistrate)|claim|allege|seek" + _NOT_RELIEF + r"|file\s+for|apply\s+for)\b", re.I)
+# Judging the evidence: "This is enough evidence for an order.", "Your evidence looks sufficient."
+_EVIDENCE_WORD = r"(?:evidence|proof|grounds|basis)"
+_EVIDENCE_GRADE = r"(?:enough|sufficient|insufficient|adequate|strong|weak|good|solid|compelling|convincing)"
+EVIDENCE_JUDGMENT = re.compile(
+    r"\b(?:" + _EVIDENCE_GRADE + r"|plenty\s+of)\s+" + _EVIDENCE_WORD + r"\b|"
+    r"\b" + _EVIDENCE_WORD + r"\s+(?:is|are|seems?|looks?|sounds?|(?:should|would|may|might|could|will)\s+be)\s+(?:not\s+)?"
+    r"(?:\w+\s+)?" + _EVIDENCE_GRADE + r"\b|"
+    r"\b(?:is|are|seems?|looks?|sounds?|be)\s+(?:not\s+)?(?:enough|sufficient|adequate)\s+(?:for|to\s+(?:get|win|obtain|support|prove))\b",
+    re.I)
+# A refusal names the judgment it will not make: "I cannot say whether you have enough evidence."
+_NEUTRAL_EVIDENCE = re.compile(
+    r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:you\s+have|there\s+is|it\s+is|this\s+is|(?:the|your)\s+" + _EVIDENCE_WORD +
+    r"\s+is)\s+(?:enough|sufficient)(?:\s+" + _EVIDENCE_WORD + r")?\b", re.I)
+ADVICE_OR_OUTCOME = (COURT_OUTCOME, PASSIVE_OUTCOME, ACTION_ADVICE, IMPERATIVE_ADVICE, EVIDENCE_JUDGMENT)
+
+
+def advice_or_outcome(text):
+    """True when text predicts a court outcome, tells the person what to ask for or claim, or judges evidence."""
+    text = _NEUTRAL_EVIDENCE.sub(" ", text)
+    return any(rx.search(text) for rx in ADVICE_OR_OUTCOME)
+
+
 # Advice, drafting, and citations the short list above misses.
 _ADVICE = re.compile(
     r"\b(?:I|we)\s+(?:would\s+)?(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?(?:ask(?:ing)?|fil(?:e|ing)|claim(?:ing)?|"
@@ -642,7 +696,7 @@ def _unsafe(answer):
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
     neutral = _NEUTRAL.sub(" ", fold_spaced_words(answer))
-    if _BANNED.search(neutral) or _ADVICE.search(neutral) or OUTCOME_PREDICTION.search(neutral):
+    if _BANNED.search(neutral) or _ADVICE.search(neutral) or OUTCOME_PREDICTION.search(neutral) or advice_or_outcome(neutral):
         return True
     if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer):
         return True

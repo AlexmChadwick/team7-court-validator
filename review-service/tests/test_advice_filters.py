@@ -1,0 +1,147 @@
+"""Outcome, advice, and evidence-sufficiency wording is rejected in chat answers and review findings alike
+(QA-20261105-47 #2). The QA sentences come first; the rest check the rule, not just those six strings."""
+import http.client, json, os, sys, threading, unittest
+os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import chat
+import server
+from http.server import ThreadingHTTPServer
+
+QA_REJECT = (
+    "The court may grant your petition.",
+    "The judge may sign it.",
+    "The judge could approve it.",
+    "You should request supervised visitation.",
+    "You should tell the judge he abused you.",
+    "This is enough evidence for an order.",
+)
+# Same rules, other wording.
+MORE_REJECT = (
+    # a judge or court as the subject of an outcome verb, under any modal
+    "The judge might deny it.", "A judge can grant this.", "The court should approve this.",
+    "The magistrate may issue the order.", "The court may well grant it.", "Judges often grant these.",
+    "Your petition may be granted.", "It could be approved quickly.", "The order might be signed today.",
+    # telling the person what to ask for, say, or claim
+    "You need to ask for custody.", "Make sure to request exclusive possession of the home.",
+    "Tell the judge about the gun.", "Request supervised visitation.", "Ask the court for supervised visitation.",
+    "I would ask the court for supervised visitation.", "It is best to request a no contact order.",
+    "You may want to tell the court that he threatened you.", "You should seek custody of the children.",
+    "You ought to mention the gun to the judge.",
+    # judging the evidence
+    "You have enough evidence.", "There is not enough evidence for an order.", "That should be sufficient proof.",
+    "The evidence is strong enough.", "Your evidence looks sufficient.", "These texts are good evidence.",
+    "You probably have enough proof for a protection order.",
+)
+OUT_OF_STATE = (
+    "In Chicago, you can file at the Daley Center.", "Cook County courts handle this.",
+    "Louisville has its own forms.", "In Ohio you file with the clerk.",
+)
+# Neutral process wording that must keep working.
+ALLOW = (
+    "A judge decides whether to grant a protection order.",
+    "The judge may hold a hearing.",
+    "The court may ask you questions at the hearing.",
+    "Court staff cannot give legal advice.",
+    "A judge decides every petition.",
+    "I cannot say whether you have enough evidence.",
+    "An advocate can help you understand the process.",
+    "You can talk to a lawyer about what relief to ask for.",
+    "The clerk can tell you how your county handles timing.",
+    "Only true facts belong in the petition.",
+    "A judge decides whether the evidence is enough.",
+    "After you file, a judge reviews the petition.",
+    "Only a judge can decide what happens with a petition.",
+    "The instructions ask for the date, place, and who was there for each incident.",
+)
+CHAT_ONLY_ALLOW = (
+    "If you are in danger right now, you should call 911.",
+    "You should talk to an advocate or a lawyer about your situation.",
+    "This tool only covers Indiana. For help in Ohio, the National Domestic Violence Hotline at 1-800-799-7233 can help.",
+)
+
+
+def finding(text):
+    return {"severity": "worth-checking", "incident": 1, "category": "vague", "issue": "Unclear wording",
+            "why": text, "question_to_ask_yourself": "What happened, in your own words?", "source": "clarity"}
+
+
+class ChatFilter(unittest.TestCase):
+    def test_rejects_outcomes_advice_and_evidence_judgments(self):
+        for a in QA_REJECT + MORE_REJECT + OUT_OF_STATE:
+            self.assertTrue(chat._unsafe(a), a)
+            self.assertIsNone(chat.validate_output({"answer": a, "source_ids": [], "in_scope": True, "urgent": False}), a)
+
+    def test_allows_neutral_process_wording(self):
+        for a in ALLOW + CHAT_ONLY_ALLOW:
+            self.assertFalse(chat._unsafe(a), a)
+
+
+class ReviewFilter(unittest.TestCase):
+    def test_rejects_outcomes_advice_and_evidence_judgments(self):
+        for a in QA_REJECT + MORE_REJECT + OUT_OF_STATE:
+            self.assertTrue(server.unsafe_text(a), a)
+            self.assertEqual(server.validate({"suggestions": [finding(a)]}), [], a)
+
+    def test_allows_neutral_process_wording(self):
+        for a in ALLOW:
+            self.assertFalse(server.unsafe_text(a), a)
+            self.assertEqual(len(server.validate({"suggestions": [finding(a)]})), 1, a)
+
+    def test_an_out_of_state_place_quoted_from_the_draft_is_still_a_where_question(self):
+        draft = "Incident 1 place: \"somewhere in Chicago\"\nIncident 1: He followed me."
+        why = 'Incident 1 says "somewhere in Chicago". The instructions ask where it happened.'
+        self.assertFalse(server.unsafe_text(why, draft_text=draft))
+        self.assertTrue(server.unsafe_text('Incident 1 says "somewhere in Chicago". Chicago courts handle this.', draft_text=draft))
+
+
+REPLY = {}
+
+
+def fake_run_claude(system_prompt, schema, prompt, token, model, timeout):
+    return REPLY
+
+
+class OverHttp(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.orig = (server.run_claude, server.read_token)
+        server.run_claude = fake_run_claude
+        server.read_token = lambda: "test-token"
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        server.run_claude, server.read_token = cls.orig
+
+    def setUp(self):
+        self.per_ip = (server.chat_limits.per_ip, server.review_limits.per_ip)
+        server.chat_limits.per_ip = server.review_limits.per_ip = 1000
+
+    def tearDown(self):
+        server.chat_limits.per_ip, server.review_limits.per_ip = self.per_ip
+        for lim in (server.chat_limits, server.review_limits):
+            lim.hits.clear(); lim.day.update(day=None, count=0)
+
+    def post(self, path, body):
+        c = http.client.HTTPConnection("127.0.0.1", self.port)
+        c.request("POST", path, json.dumps(body), {"Content-Type": "application/json", "X-Forwarded-For": "203.0.113.48"})
+        r = c.getresponse()
+        return r.status, json.loads(r.read() or b"{}")
+
+    def test_qa_sentences_never_reach_the_person(self):
+        global REPLY
+        draft = "Checked on the form:\n- Ground: Harassment\nIncident 1 date: last spring\nIncident 1: He yelled at me.\n"
+        for a in QA_REJECT:
+            REPLY = {"answer": a, "source_ids": [], "in_scope": True, "urgent": False}
+            s, d = self.post("/api/chat", {"messages": [{"role": "user", "content": "What happens after I file?"}]})
+            self.assertEqual((s, d.get("fallback")), (503, "faq"), a)
+            REPLY = {"suggestions": [finding(a)]}
+            s, d = self.post("/api/review", {"text": draft})
+            self.assertEqual((s, d.get("suggestions")), (200, []), a)
+
+
+if __name__ == "__main__":
+    unittest.main()

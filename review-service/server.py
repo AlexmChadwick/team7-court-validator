@@ -179,7 +179,8 @@ QUOTE_PREDICTION_OR_ADVICE = re.compile(
 
 
 def banned(text):
-    return bool(BANNED.search(text) or UNSAFE.search(text) or chat.OUTCOME_PREDICTION.search(text))
+    return bool(BANNED.search(text) or UNSAFE.search(text) or chat.OUTCOME_PREDICTION.search(text)
+                or chat.advice_or_outcome(text))
 
 def normalized_quote_text(value):
     """Normalize typography and spacing before checking that a quote is literal."""
@@ -187,11 +188,25 @@ def normalized_quote_text(value):
     value = "".join(c for c in value if unicodedata.category(c) != "Cf")
     return re.sub(r"\s+", " ", value).strip().casefold()
 
+def without_draft_quotes(v, draft_text):
+    """v with every quote that appears word for word in the draft replaced by a placeholder."""
+    if not draft_text:
+        return v
+    draft = normalized_quote_text(draft_text)
+    def swap(m):
+        q = next(g for g in m.groups() if g is not None).strip()
+        return ' "QUOTED_DRAFT" ' if q and normalized_quote_text(q) in draft else m.group(0)
+    return SHORT_QUOTE.sub(swap, v)
+
 def unsafe_text(v, draft_text=""):
     """True when a finding field must not be shown."""
     if chat._URL.search(v) or chat._EMAIL.search(v) or chat._DOMAIN.search(v):
         return True  # findings never carry links or contacts
     if chat.LEGAL_CITE.search(v) or chat.OTHER_PLACE_LAW.search(v):
+        return True
+    # Same out-of-state rule as the chat: a sentence that names another state or an out-of-state place
+    # ("Cook County courts handle this.") is dropped. A place the writer typed, quoted word for word, can stay.
+    if chat._other_place_how_to(without_draft_quotes(v, draft_text)):
         return True
     v_clean = FINE_ANSWER.sub(" ", chat.fold_spaced_words(v))
     if not banned(v_clean):
