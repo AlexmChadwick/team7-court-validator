@@ -30,7 +30,9 @@ export default defineConfig({
       "/api/map": { target: process.env.MAP_URL ?? "http://127.0.0.1:8788" },
     },
   },
-  preview: { host: "0.0.0.0", port: 4179, strictPort: true },
+  // Production preview serves built assets only. Do not inherit the development API proxies:
+  // standalone checks must exercise the app's built-in offline fallbacks without local services.
+  preview: { host: "0.0.0.0", port: 4179, strictPort: true, proxy: {} },
   optimizeDeps: {
     exclude: ["@nationaldesignstudio/rampart-edge", "onnxruntime-web"],
   },
