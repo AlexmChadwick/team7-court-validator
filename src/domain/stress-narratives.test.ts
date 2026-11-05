@@ -421,6 +421,15 @@ describe("stress-test: witnesses described loosely", () => {
     const flags = ruleIds(review(p, { today: TODAY }));
     expect(flags).toContain("secondhand-unsure");
   });
+
+  it.each([
+    "Me dijo que me iba a matar y me empujó contra la pared.",
+    "Estaba muy asustada por lo que me dijo.",
+    "The police were not there yet when he hit me again.",
+    "My sister said stop, and he pushed me down the stairs.",
+  ])("does not read a firsthand account as secondhand: %s", (desc) => {
+    expect(hasSecondhandCue(desc)).toBe(false);
+  });
 });
 
 describe("stress-test: party name matching with accents", () => {
