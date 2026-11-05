@@ -303,6 +303,20 @@ describe("stress-test: Spanish and Spanish-English mixing", () => {
     expect(classifyActs("El era muy abusivo y violento conmigo todo el tiempo.")).toBe("vague");
   });
 
+  it("does not treat violating an order as a sex offense", () => {
+    const text = "Violó la orden al enviar mensajes después de la audiencia.";
+    expect(describesAct("forced-sex", text)).toBe(false);
+    expect(describesAct("sex-offense", text)).toBe(false);
+    expect(hasHarmWords(text)).toBe(false);
+  });
+
+  it("still recognizes an explicit Spanish rape statement", () => {
+    const text = "Me violó en el dormitorio.";
+    expect(describesAct("forced-sex", text)).toBe(true);
+    expect(describesAct("sex-offense", text)).toBe(true);
+    expect(hasHarmWords(text)).toBe(true);
+  });
+
   it.each([
     "mi casa",
     "su casa",
