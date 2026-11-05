@@ -316,3 +316,45 @@ describe("saved answers stay accurate to the sources", () => {
     for (const link of Object.values(LINKS)) expect(py, link.url).toContain(`"${link.url}"`);
   });
 });
+
+// QA-20261105-47 #1: the client is the first of two redaction layers; the server redacts again and fails closed.
+describe("identity details typed in lowercase", () => {
+  const cases: [string, string[]][] = [
+    ["Respondent: john smith He hit me.", ["john", "smith"]],
+    ["I am called jane doe.", ["jane", "doe"]],
+    ["My date of birth is January 2, 1990.", ["January 2", "1990"]],
+    ["respondent name: JOHN SMITH", ["JOHN", "SMITH"]],
+    ["my dob is jan 2 1990", ["jan 2", "1990"]],
+    ["I was born on 2 January 1990", ["2 January", "1990"]],
+  ];
+
+  it("are flagged before sending", () => {
+    for (const [text] of cases) expect(looksLikePersonalDetails(text), text).toBe(true);
+  });
+
+  it("never leave the browser in any turn of the history", () => {
+    for (const [text, leaks] of cases) {
+      const body = JSON.stringify(
+        requestBody([
+          { role: "user", content: text },
+          { role: "assistant", content: text },
+          { role: "user", content: `What is a protection order? ${text}` },
+        ]),
+      );
+      for (const leak of leaks) expect(body.toLowerCase(), text).not.toContain(leak.toLowerCase());
+    }
+  });
+
+  it("keeps ordinary narrative sendable", () => {
+    for (const text of [
+      "Her name is on the lease, and she saw him break the door.",
+      "The respondent is my ex",
+      "I am scared of him",
+      "My son was born in Marion County",
+      "What is a protection order?",
+    ]) {
+      expect(looksLikePersonalDetails(text), text).toBe(false);
+      expect(requestBody([{ role: "user", content: text }]).messages[0].content).toBe(text);
+    }
+  });
+});

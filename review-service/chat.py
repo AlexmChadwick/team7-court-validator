@@ -265,6 +265,100 @@ def scrub_names(text, names):
     text = re.sub(r"\[NAME\](?:\s+\[NAME\])+", "[NAME]", text)
     return text
 
+# ---------- identity details typed in any case ----------
+# People type "Respondent: john smith", "I am called jane doe", or "My date of birth is January 2, 1990"
+# without capitals, so these labeled forms are matched case-insensitively. The label tells us a name
+# follows; the words after it are taken as the name until a word that ends it ("john smith He hit me").
+# This is a regex backstop for the clear cases, not a promise that every name or date of birth is found.
+NAME_END_WORDS = NON_NAME_WORDS | {
+    "hit", "hits", "punched", "pushed", "slapped", "kicked", "grabbed", "choked", "threatened", "followed",
+    "yelled", "screamed", "broke", "stole", "took", "left", "keeps", "kept", "lives", "lived", "works",
+    "called", "calls", "texted", "texts", "sent", "showed", "hurt", "hurts", "attacked", "stalked", "stalks",
+    "harassed", "harasses", "abused", "abuses", "came", "mentioned", "listed", "spelled", "written",
+    "unknown", "withheld", "redacted", "private", "born", "age", "aged", "dob", "years", "lease",
+}
+_LOOSE_WORD = r"[^\W\d_](?:\.|[\w'’-]*)"
+_LOOSE_NAME = r"(?P<name>" + _LOOSE_WORD + r"(?:[ \t]+" + _LOOSE_WORD + r"){0,3})"
+_PERSON_LABEL = r"(?:petitioner|respondent|witness|victim|abuser|child|minor|plaintiff|defendant)"
+_NAME_KIND = r"(?:(?:full|legal|first|last|middle|real|maiden)\s+)?name"
+IDENTITY_NAME_PATTERNS = [
+    # "Respondent: john smith", "witness 2 = bob", "respondent - jo"
+    re.compile(r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+practice)?(?:\s+\d{1,2})?\s*(?:[:=]|\s[-–]\s)[ \t]*)" + _LOOSE_NAME),
+    # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane"
+    re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL + r"|my|his|her|their|the)(?:['’]s)?\s+" + _NAME_KIND +
+               r"(?:\s+is|\s+was|['’]s)?\s*[:=]?|" + _NAME_KIND + r"\s*[:=])[ \t]*)" + _LOOSE_NAME),
+    # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana"
+    re.compile(r"(?i)\b(?P<lead>(?:i\s+am|i['’]m|im)\s+(?:called|named)\s+|i\s+go\s+by\s+|me\s+llamo\s+|"
+               r"mi\s+nombre\s+es\s+|named\s+)" + _LOOSE_NAME),
+]
+# "I am Jane", "I'm Jane Doe", "This is Bo": only capitalized, because "I am scared" is not a name.
+CAPITAL_INTRO = re.compile(r"\b(?P<lead>(?:I\s+am|I['’]m|[Tt]his\s+is)\s+)(?P<name>[A-Z][a-z'’-]+(?:[ \t]+[A-Z][a-z'’-]+){0,2})\b")
+
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+          r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")
+_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+_DOB_DATE = (r"(?:" + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"(?:\s*,\s*|\s+)(?:of\s+)?(?:\d{4}|'\d{2})|"
+             r"(?:the\s+)?" + _DAY + r"\s+(?:of\s+)?" + _MONTH + r"(?:\s*,?\s*(?:\d{4}|'\d{2}))?|"
+             + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"|" + _MONTH + r"\s*,?\s+\d{4}|"
+             r"\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}|\d{4}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2}|\d{4})")
+# "My date of birth is January 2, 1990", "DOB: jan 2 1990", "born on 2 January 1990", "birthday is March 3"
+DOB_TEXT = re.compile(r"(?i)\b(?P<lead>(?:date\s+of\s+birth|birth\s*date|birthday|d\s*\.?\s*o\s*\.?\s*b\b\.?|born)"
+                      r"(?:\s*(?:is|was|:|#|-|=)\s*|\s+)(?:(?:on|in)\s+)?)" + _DOB_DATE + r"(?![\w/.-]*\d)")
+
+
+class RedactionError(Exception):
+    """Raised when text that must be redacted still holds a labeled name or date of birth."""
+
+
+def _name_words(name, end_words, capital=False):
+    """Leading words of a candidate that read as a name. Stops at the first word that ends a name."""
+    kept = []
+    for w in name.split()[:3]:
+        bare = re.sub(r"[.'’-]+$", "", w)
+        if not bare or bare.lower() in end_words or (capital and not bare[:1].isupper()):
+            break
+        kept.append(w)
+    return kept
+
+
+def _identity_pass(text, names):
+    def replace(m, end_words, capital):
+        kept = _name_words(m.group("name"), end_words, capital)
+        if not kept:
+            return m.group(0)
+        # keep what follows the name: "john smith He hit me" leaves " He hit me"
+        found, end = m.group("name"), 0
+        for w in kept:
+            end = found.index(w, end) + len(w)
+            names.add(re.sub(r"[.'’-]+$", "", w))
+        return m.group("lead") + "[NAME]" + found[end:]
+
+    text = DOB_TEXT.sub(lambda m: m.group("lead") + "[DOB]", text)
+    for rx in IDENTITY_NAME_PATTERNS:
+        text = rx.sub(lambda m: replace(m, NAME_END_WORDS, False), text)
+    return CAPITAL_INTRO.sub(lambda m: replace(m, NON_NAME_WORDS, True), text)
+
+
+def redact_identity(text, names=None):
+    """Labeled names (any case), self-introductions, and written dates of birth become tokens.
+    Returns the new text; names found are added to `names` so other turns can be scrubbed too."""
+    found = set() if names is None else names
+    return _identity_pass(text, found)
+
+
+def identity_residue(text):
+    """True when text still holds a labeled name, self-introduction, or date of birth."""
+    probe = set()
+    return _identity_pass(text, probe) != text
+
+
+def require_redacted(text):
+    """Fail closed: raise instead of letting an unredacted identity detail reach the model."""
+    if not isinstance(text, str) or identity_residue(text):
+        raise RedactionError("identity details left in model input")
+    return text
+
+
 PII_PATTERNS = [
     (OBFUSCATED_EMAIL, "[EMAIL]"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
@@ -309,6 +403,7 @@ def _scrub_part(text):
 
 
 def scrub(text):
+    text = redact_identity(text)
     parts = PUBLIC_NUMBER.split(text)
     # odd indexes are the captured public numbers
     return "".join(p if i % 2 else _scrub_part(p) for i, p in enumerate(parts))
@@ -337,21 +432,33 @@ def parse_messages(data):
         return None, "missing_messages"
     if len(raw) > MAX_MESSAGES:
         raw = raw[-MAX_MESSAGES:]
-    out, total = [], 0
+    cleaned = []
     for m in raw:
         if not isinstance(m, dict) or m.get("role") not in ("user", "assistant") or not isinstance(m.get("content"), str):
             return None, "bad_message"
-        content = m["content"]
-        if len(content) > MAX_MSG_CHARS:
+        if len(m["content"]) > MAX_MSG_CHARS:
             return None, "too_large"
         # NFKC can lengthen some characters, so cap again after cleaning
-        content = scrub(_clean_text(content)[:MAX_MSG_CHARS])
+        cleaned.append((m["role"], _clean_text(m["content"])[:MAX_MSG_CHARS]))
+    # Every turn, the forged-able assistant turns included, is redacted before anything reaches the model.
+    # A name given with a label in one turn ("Respondent: john smith") is scrubbed from the other turns too.
+    # Any failure here fails closed: the request is refused rather than sent unredacted.
+    try:
+        names = set()
+        cleaned = [(role, redact_identity(text, names)) for role, text in cleaned]
+        scrubbed = [(role, scrub_names(scrub(text), names)) for role, text in cleaned]
+        for _, text in scrubbed:
+            require_redacted(text)
+    except Exception:
+        return None, "redaction_failed"
+    out, total = [], 0
+    for role, content in scrubbed:
         if not content:
-            if m["role"] == "user":
+            if role == "user":
                 return None, "missing_messages"
             continue
         total += len(content)
-        out.append({"role": m["role"], "content": content})
+        out.append({"role": role, "content": content})
     if total > MAX_TOTAL_CHARS:
         return None, "too_large"
     if not out or out[-1]["role"] != "user":

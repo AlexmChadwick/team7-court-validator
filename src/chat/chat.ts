@@ -1,5 +1,6 @@
 import { faqAnswer, isCrisis, isSelfHarm, SAFETY_ANSWER, type ChatLink } from "./faq";
 import { containsPersonalDetails, scrubPersonalDetails } from "../redact/personal-details";
+import { hasIdentityDetails, redactIdentityAll } from "./identity";
 
 export type ChatRole = "user" | "assistant";
 
@@ -45,9 +46,10 @@ function outsidePublicNumbers(text: string, fn: (part: string) => string): strin
 
 /** Spots that look like personal details, so the person can remove them before sending. */
 export function looksLikePersonalDetails(text: string): boolean {
-  return text
-    .split(PUBLIC_NUMBER)
-    .some((part, i) => i % 2 === 0 && containsPersonalDetails(part));
+  return (
+    hasIdentityDetails(text) ||
+    text.split(PUBLIC_NUMBER).some((part, i) => i % 2 === 0 && containsPersonalDetails(part))
+  );
 }
 
 /** Only https links and same-site paths ever become clickable. */
@@ -64,10 +66,13 @@ export function safeLink(link: unknown): ChatLink | null {
 }
 
 export function requestBody(history: ChatTurn[]): { messages: ChatTurn[] } {
+  const turns = history.slice(-CHAT_MAX_HISTORY);
+  // Lowercase labeled names and written dates of birth first, in every turn; the server redacts again.
+  const contents = redactIdentityAll(turns.map((m) => m.content.slice(0, CHAT_MAX_MESSAGE_CHARS)));
   return {
-    messages: history.slice(-CHAT_MAX_HISTORY).map((m) => ({
+    messages: turns.map((m, i) => ({
       role: m.role,
-      content: outsidePublicNumbers(m.content.slice(0, CHAT_MAX_MESSAGE_CHARS), scrubPersonalDetails),
+      content: outsidePublicNumbers(contents[i], scrubPersonalDetails),
     })),
   };
 }

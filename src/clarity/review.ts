@@ -1,4 +1,5 @@
 import { scrubPersonalDetails } from "../redact/personal-details";
+import { redactIdentityAll } from "../chat/identity";
 
 export const AI_CATEGORIES = [
   "when",
@@ -91,7 +92,8 @@ type JsonRecord = Record<string, unknown>;
 
 /** The posted body is only the already redacted narrative. */
 export function clarityRequestBody(redactedText: string): { text: string } {
-  return { text: scrubPersonalDetails(redactedText) };
+  // lowercase labeled names and written dates of birth the on-device pass can miss; the server checks again
+  return { text: scrubPersonalDetails(redactIdentityAll([redactedText])[0]) };
 }
 
 export function clarityRetryNote(seconds: number): string | null {

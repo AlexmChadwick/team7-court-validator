@@ -47,6 +47,14 @@ describe("clarity review client", () => {
     expect(Object.keys(clarityRequestBody(REDACTED))).toEqual(["text"]);
   });
 
+  it("redacts lowercase labeled names and written dates of birth before posting (QA-20261105-47)", () => {
+    const text =
+      "Incident 1: Respondent: john smith He hit me.\nIncident 2: I am called jane doe. My date of birth is January 2, 1990. Then john left.";
+    const body = JSON.stringify(clarityRequestBody(text)).toLowerCase();
+    for (const leak of ["john", "smith", "jane", "doe", "january 2", "1990"]) expect(body).not.toContain(leak);
+    expect(body).toContain("he hit me.");
+  });
+
   it("reads a successful review and keeps suggestion text as text", async () => {
     const { fetchImpl, calls } = mockFetch(
       jsonResponse(200, {
