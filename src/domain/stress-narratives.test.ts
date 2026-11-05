@@ -444,3 +444,14 @@ describe("stress-test: party name matching with accents", () => {
     expect(flags).not.toContain("name-mismatch");
   });
 });
+
+describe("stress-test: accented Spanish phrases", () => {
+  it("reads accented and plain spellings the same way", () => {
+    expect(classifyDate("No sé")).toBe("missing");
+    expect(classifyPlace("por ahí")).toBe("missing");
+    expect(classifyPlace("en algún lugar")).toBe("missing");
+    const vague = "Él se portó mal conmigo muchas veces durante la semana pasada y no me gustó nada de eso";
+    expect(classifyActs(vague)).toBe("vague");
+    expect(classifyActs(vague.replace("portó", "porto"))).toBe("vague");
+  });
+});
