@@ -239,7 +239,7 @@ _VANITY = re.compile(r"\b(?:1[\s.-]?)?\(?8\d\d\)?[\s.-]?(\d{3})[\s.-]?[A-Z]{4}\b
 _BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|chances? of (?:winning|success|being)|"
                      r"you(?:'ll| will| would) (?:probably |likely |definitely |surely )?(?:win|get|be granted|qualify)|"
                      r"you (?:definitely |clearly |probably )?qualify|"
-                     r"you should (?:claim|allege|say|add|write|check|put|file for|ask the (?:judge|court) for)|"
+                     r"you should (?:claim|allege|say|add|write|check(?! with)|put|file for|ask the (?:judge|court) for)|"
                      r"(?:will|would) be (?:granted|denied|approved)|"
                      r"(?:the )?(?:judge|court) (?:will|is going to) (?:probably |likely |definitely )?(?:grant|deny|approve|give you)|"
                      r"(?:strong|good|solid|winning) case|good chance|guarantee|exaggerat|"
