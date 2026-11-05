@@ -15,7 +15,8 @@ import { usePetition } from "../state/store";
 import { Button } from "./ui/button";
 
 // Phones, and short landscape screens, get a full-screen sheet instead of a floating box.
-const SHEET_QUERY = "(max-width: 639px), (max-height: 500px) and (pointer: coarse)";
+const SHEET_QUERY =
+  "(max-width: 639px), (max-height: 500px) and (max-width: 1100px), (max-height: 500px) and (pointer: coarse)";
 
 interface Entry extends ChatTurn {
   id: number;
@@ -102,9 +103,22 @@ export function ChatWidget() {
   const abortRef = useRef<AbortController | null>(null);
   const panelId = useId();
   const hintId = useId();
+  const launchRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { quickExit } = usePetition();
+
+  const [isSheet, setIsSheet] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia(SHEET_QUERY).matches : false,
+  );
+
+  useEffect(() => {
+    const mql = window.matchMedia(SHEET_QUERY);
+    const sync = () => setIsSheet(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const el = listRef.current;
@@ -115,9 +129,52 @@ export function ChatWidget() {
   // On a touch screen, focus the sheet itself so a screen reader starts inside it.
   useEffect(() => {
     if (!open) return;
-    if (window.matchMedia("(pointer: coarse)").matches) panelRef.current?.focus();
+    if (window.matchMedia("(pointer: coarse)").matches || isSheet) panelRef.current?.focus();
     else inputRef.current?.focus();
-  }, [open]);
+  }, [open, isSheet]);
+
+  // When the full-screen sheet is open on a phone, make the page behind it inert and aria-hidden,
+  // preventing screen reader swipe or keyboard focus from escaping into the background.
+  // Restores all background roots when the sheet closes.
+  useEffect(() => {
+    if (!open || !isSheet) return;
+    const launch = launchRef.current;
+    const parent = launch?.parentElement;
+    if (!parent) return;
+
+    const siblings = Array.from(parent.children).filter(
+      (el) => el !== launch && el instanceof HTMLElement,
+    ) as HTMLElement[];
+
+    const saved = siblings.map((el) => ({
+      el,
+      inert: el.hasAttribute("inert"),
+      ariaHidden: el.getAttribute("aria-hidden"),
+    }));
+
+    for (const el of siblings) {
+      el.setAttribute("inert", "");
+      el.inert = true;
+      el.setAttribute("aria-hidden", "true");
+    }
+
+    return () => {
+      for (const { el, inert, ariaHidden } of saved) {
+        if (inert) {
+          el.setAttribute("inert", "");
+          el.inert = true;
+        } else {
+          el.removeAttribute("inert");
+          el.inert = false;
+        }
+        if (ariaHidden !== null) {
+          el.setAttribute("aria-hidden", ariaHidden);
+        } else {
+          el.removeAttribute("aria-hidden");
+        }
+      }
+    };
+  }, [open, isSheet]);
 
   // On a phone: lock the page behind the sheet, and keep the sheet inside the visible area
   // when the on-screen keyboard is up.
@@ -204,6 +261,7 @@ export function ChatWidget() {
 
   return (
     <div
+      ref={launchRef}
       data-open={open}
       className={cn(
         "chat-launch no-print fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2",
@@ -214,6 +272,8 @@ export function ChatWidget() {
         <section
           id={panelId}
           ref={panelRef}
+          role={isSheet ? "dialog" : undefined}
+          aria-modal={isSheet ? "true" : undefined}
           aria-label="Virtual assistant"
           tabIndex={-1}
           className="chat-sheet outline-none flex h-[min(34rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col border-2 border-navy bg-paper shadow-lg"
