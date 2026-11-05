@@ -155,14 +155,33 @@ UNSAFE = re.compile(
 FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
                          r"[\"\u201c']?(?:I\s+do\s+not\s+know|I\s+don't\s+know|nothing\s+(?:more|else)\s+happened)", re.I)
 
-def unsafe_text(v):
+SHORT_QUOTE = re.compile(r"[\"\u201c\u2018']([^\"\u201d\u2019'\n]{1,150})[\"\u201d\u2019']")
+COURT_OUTCOME = re.compile(r"\b(?:judge|court)\s+(?:will|would|might|is going to)|(?:will|would|might)\s+(?:be\s+)?(?:granted|denied|approved|rejected)\b", re.I)
+
+def unsafe_text(v, draft_text=""):
     """True when a finding field must not be shown."""
     if chat._URL.search(v) or chat._EMAIL.search(v) or chat._DOMAIN.search(v):
         return True  # findings never carry links or contacts
     if chat.LEGAL_CITE.search(v) or chat.OTHER_PLACE_LAW.search(v):
         return True
-    v = FINE_ANSWER.sub(" ", v)
-    return bool(BANNED.search(v) or UNSAFE.search(v))
+    v_clean = FINE_ANSWER.sub(" ", v)
+    if not (BANNED.search(v_clean) or UNSAFE.search(v_clean)):
+        return False
+
+    def replace_legit_quote(m):
+        q = m.group(1).strip()
+        if not q or COURT_OUTCOME.search(q):
+            return m.group(0)
+        if draft_text:
+            if chat.clean_output(q).lower() in chat.clean_output(draft_text).lower():
+                return ' "QUOTED_DRAFT" '
+            return m.group(0)
+        if re.search(r"\b(?:incident\s*\d*|draft|writer|account|text|words?|phrase)\b[^.\n]{0,40}\b(?:says?|said|states?|stated|writes?|wrote|quotes?)\b|\b(?:says?|said|states?|stated|writes?|wrote|quotes?)\s*[:]?\s*$", v[:m.start()], re.I):
+            return ' "QUOTED_DRAFT" '
+        return m.group(0)
+
+    v_excused = SHORT_QUOTE.sub(replace_legit_quote, v_clean)
+    return bool(BANNED.search(v_excused) or UNSAFE.search(v_excused))
 
 # ---------- limits ----------
 lock = threading.Lock()
@@ -245,7 +264,7 @@ def validate(obj, draft_text="", request_data=None, known_names=None):
         if not all(item.values()): continue
         if names:
             item = {k: chat.scrub_names(x, names) for k, x in item.items()}
-        if any(unsafe_text(x) for x in item.values()): continue
+        if any(unsafe_text(x, draft_text=draft_text) for x in item.values()): continue
         # backstop for personal details the model repeats or rebuilds from the draft
         item = {k: scrub(x) for k, x in item.items()}
         sev = s.get("severity"); cat = s.get("category"); src = s.get("source"); inc = s.get("incident")
