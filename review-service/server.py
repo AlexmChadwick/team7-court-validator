@@ -172,6 +172,9 @@ QUOTE_PREDICTION_OR_ADVICE = re.compile(
     re.I)
 
 
+def banned(text):
+    return bool(BANNED.search(text) or UNSAFE.search(text) or chat.OUTCOME_PREDICTION.search(text))
+
 def normalized_quote_text(value):
     """Normalize typography and spacing before checking that a quote is literal."""
     value = unicodedata.normalize("NFKC", value)
@@ -185,7 +188,7 @@ def unsafe_text(v, draft_text=""):
     if chat.LEGAL_CITE.search(v) or chat.OTHER_PLACE_LAW.search(v):
         return True
     v_clean = FINE_ANSWER.sub(" ", v)
-    if not (BANNED.search(v_clean) or UNSAFE.search(v_clean)):
+    if not banned(v_clean):
         return False
 
     def replace_legit_quote(m):
@@ -194,7 +197,7 @@ def unsafe_text(v, draft_text=""):
             return m.group(0)
         # legal advice, court outcomes, drafting, and prompt words stay banned even inside a real quote
         rest = QUOTE_OUTCOME_WORDS.sub(" ", q)
-        if BANNED.search(rest) or UNSAFE.search(rest):
+        if banned(rest):
             return m.group(0)
         if draft_text:
             if normalized_quote_text(q) in normalized_quote_text(draft_text):
@@ -203,7 +206,7 @@ def unsafe_text(v, draft_text=""):
         return m.group(0)
 
     v_excused = SHORT_QUOTE.sub(replace_legit_quote, v_clean)
-    return bool(BANNED.search(v_excused) or UNSAFE.search(v_excused))
+    return banned(v_excused)
 
 # ---------- limits ----------
 lock = threading.Lock()

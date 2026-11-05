@@ -209,5 +209,14 @@ class LookalikeLetters(unittest.TestCase):
         self.assertNotIn("ne,", r["answer"])
 
 
+class PlainPredictions(unittest.TestCase):
+    """Outcome predictions written without the exact banned phrases."""
+    def test_plain_outcome_predictions_are_rejected(self):
+        for a in ("You will lose if you file.", "You are going to get the order.", "Your petition is going to succeed.", "You have a great case.",
+                  "The judge, I think, will grant it.", "The order will likely be issued.", "Expect to get the order.",
+                  "The judge will usually sign it the same day."):
+            self.assertIsNone(shown(a), a)
+
+
 if __name__ == "__main__":
     unittest.main()

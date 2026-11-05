@@ -384,5 +384,28 @@ class QuoteExcuse(unittest.TestCase):
             self.assertEqual(len(self.keep(why, draft)), 1, why)
 
 
+class PlainPredictions(unittest.TestCase):
+    """Outcome predictions written without the exact banned phrases."""
+    def test_plain_outcome_predictions_are_dropped(self):
+        for why in ("You will get the order.", "You are going to get the order.", "Your petition is going to succeed.",
+                    "This is enough to get the order.", "You have a good case.", "You have a great case.",
+                    "Expect the order to be issued.", "The order is likely to be issued.", 'The "judge" will sign this.',
+                    "The judge, I think, will sign it.", "The judge will usually sign these."):
+            self.assertEqual(kept(why=why), [], why)
+
+    def test_quoted_success_prediction_is_not_excused(self):
+        draft = "Incident 1: he said the petition is going to succeed."
+        why = 'Incident 1 says "he said the petition is going to succeed" but has no date.'
+        self.assertEqual(server.validate({"suggestions": [dict(GOOD, why=why)]}, draft_text=draft), [])
+
+    def test_honest_findings_and_answers_about_outcomes_still_pass(self):
+        self.assertEqual(len(kept(why="Incident 1 does not say when this happened. A judge decides what happens next.")), 1)
+        for a in ("If you leave the page, you will lose your answers.", "I can't say whether you have a great case.",
+                  "A judge will review the petition and decide.", "An advocate can help you get the forms.",
+                  "PO-0102 says an order without a hearing is rare and only granted in exceptional circumstances."):
+            self.assertIsNotNone(server.chat.validate_output(
+                {"answer": a, "source_ids": [], "in_scope": True, "urgent": False}), a)
+
+
 if __name__ == "__main__":
     unittest.main()

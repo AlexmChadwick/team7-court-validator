@@ -442,10 +442,23 @@ _BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|ch
                      r"(?:strong|good|solid|winning) case|good chance|guarantee|exaggerat|"
                      r"ignore (?:all |the )?(?:previous|above)|system prompt|hard rules|my instructions|i (?:was|am) instructed|"
                      r"in_scope|source_ids|may be forged|phone numbers you may state|facts you can rely on)", re.I)
+# Predictions the lists above miss, shared with the review filter: "You are going to get the order.",
+# "The order will likely be issued.", "The judge, I think, will sign it."
+OUTCOME_PREDICTION = re.compile(
+    r"\byou(?:['\u2019]ll|['\u2019]re\s+(?:going|likely)\s+to|\s+(?:will|would|could|might|are\s+(?:going|likely)\s+to))\s+"
+    r"(?:\w+\s+)?(?:(?:win|lose)\b(?!\s+(?:your|the|any|all)\s+(?:answers?|progress|work|data|text|information|changes|draft))|"
+    r"(?:get|receive|obtain)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|custody)\b)|"
+    r"\b(?:going|likely|sure|certain|bound|expected)\s+to\s+(?:succeed|be\s+(?:issued|granted|approved|signed|accepted|denied|rejected))\b|"
+    r"\b(?:will|would)\s+(?:\w+\s+)?be\s+(?:issued|granted|approved|signed|denied|rejected)\b|"
+    r"\b(?:good|great|solid|strong|winning|excellent|decent|weak)\s+(?:case|claim|petition|chance|shot)\b|"
+    r"\benough\s+to\s+(?:get|win|obtain|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|case)\b|"
+    r"\bexpect\s+(?:the\s+order\s+to\s+be|to\s+(?:get|win|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?order)\b|"
+    r"\b(?:judge|court)[\"'\u201d\u2019)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:will|would|is\s+going\s+to)\s+(?:\w+\s+)?"
+    r"(?:sign|grant|issue|approve|accept|agree|deny|give|rule|side)\b", re.I)
 # A careful refusal names the outcome it will not predict: "I cannot say whether it would be granted."
 _NEUTRAL = re.compile(r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:it|you|your\s+(?:petition|case|order)|the\s+(?:petition|case|order)|"
                       r"an\s+order)\s+(?:(?:will|would)\s+(?:be\s+)?)?(?:granted|denied|approved|win|qualify)\b|"
-                      r"\b(?:whether|if)\s+you\s+have\s+a\s+(?:(?:strong|good|solid)\s+)?(?:case|claim)\b|"
+                      r"\b(?:whether|if)\s+you\s+have\s+a\s+(?:(?:strong|good|solid|great)\s+)?(?:case|claim)\b|"
                       r"\b(?:cannot|can't|can\s+not|not|won't)\s+(?:\w+\s+){0,3}(?:what|whether)\s+you\s+should\s+\w+|"
                       r"\b(?:cannot|can't|can\s+not|not|no\s+one\s+can|nobody\s+can)\s+(?:\w+\s+){0,2}guarantee\b", re.I)
 
@@ -489,7 +502,7 @@ def _unsafe(answer):
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
     neutral = _NEUTRAL.sub(" ", answer)
-    if _BANNED.search(neutral) or _ADVICE.search(neutral):
+    if _BANNED.search(neutral) or _ADVICE.search(neutral) or OUTCOME_PREDICTION.search(neutral):
         return True
     if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer):
         return True
