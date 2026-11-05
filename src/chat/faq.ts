@@ -92,7 +92,7 @@ const ENTRIES: FaqEntry[] = [
   },
   {
     id: "cost",
-    keywords: /\b(cost|costs|fee|fees|pay|price|charge|money|expensive)\b/i,
+    keywords: /\b(cost|costs|fee|fees|pay|price|charge|money|expensive|free to (file|apply)|is (it|filing) free)\b/i,
     answer:
       "I do not have a confirmed answer about fees, and costs can differ by county. Ask your county clerk or an advocate before you file. If you need a lawyer, Indiana Legal Services gives free civil legal help to eligible low-income Indiana residents.",
     links: [LINKS.ils, LINKS.ilh],
