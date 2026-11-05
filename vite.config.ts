@@ -37,8 +37,24 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     sourcemap: false,
+    chunkSizeWarningLimit: 600,
     // Safari 15 is the oldest Safari we support (macOS 12). esbuild lowers newer syntax such as class
     // static blocks for it. Runtime APIs are covered by src/lib/compat.ts. Workers use the same target.
     target: ["es2020", "safari15", "chrome87", "firefox78", "edge88"],
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/leaflet")) {
+            return "leaflet";
+          }
+          if (id.includes("node_modules/pdf-lib")) {
+            return "pdf-lib";
+          }
+          if (id.includes("node_modules/tesseract.js")) {
+            return "tesseract";
+          }
+        },
+      },
+    },
   },
 });
