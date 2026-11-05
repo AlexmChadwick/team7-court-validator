@@ -204,7 +204,8 @@ class AdviceAndOutcomes(unittest.TestCase):
                   "Only a judge can decide if it will be granted.", "I can't tell you if you qualify. An advocate can help.",
                   "No one can guarantee an outcome.", "I can't tell you if you have a strong case.",
                   "PO-0102 says to describe each incident with the date, place, and witnesses.",
-                  "Costs can differ by county, so you should check with your county clerk or an advocate."):
+                  "Costs can differ by county, so you should check with your county clerk or an advocate.",
+                  "The PO-0102 instructions say there are no fees associated with this kind of case. A county clerk can confirm local practice."):
             self.assertIsNotNone(shown(a), a)
 
 

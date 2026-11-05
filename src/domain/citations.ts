@@ -519,6 +519,18 @@ export const C = {
     quote:
       "A correct, current address is helpful so that the Respondent can be served with copies of the court’s orders and other papers. If the Respondent is not served with those copies, they may not be held responsible for violating the order.",
   },
+  noFilingFees: {
+    document: PO0102,
+    location: "p. 8, item 1",
+    quote:
+      "There are no fees associated with this kind of case. You should not be asked to pay a filing fee, a service of process fee, a witness fee, or a subpoena fee.",
+  },
+  noFees: {
+    document: PO0102,
+    location: "p. 8, item 1",
+    quote:
+      "There are no fees associated with this kind of case. You should not be asked to pay a filing fee, a service of process fee, a witness fee, or a subpoena fee.",
+  },
   confidentialWithPetition: {
     document: PO0102,
     location: "p. 5, item 2",

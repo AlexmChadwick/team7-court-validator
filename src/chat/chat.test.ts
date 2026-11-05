@@ -168,7 +168,7 @@ function topic(q: string): string {
     ["confidential", /Confidential Form \(PO-0104\)/],
     ["privacy", /reads your file on your own device/],
     ["checker", /checks a finished PO-0100/],
-    ["cost", /confirmed answer about fees/],
+    ["cost", /no filing fee/],
     ["clerk", /Deskbook says the clerk/],
     ["in211", /Indiana 211/],
     ["legal", /I cannot give it either/],
@@ -204,6 +204,10 @@ describe("saved answers route each question to the right topic", () => {
     ["Is there a hearing?", "hearing"],
     ["How long does an order last?", "hearing"],
     ["How much does it cost?", "cost"],
+    ["Is it free to file?", "cost"],
+    ["Is filing free?", "cost"],
+    ["Is it free?", "cost"],
+    ["Are there filing fees?", "cost"],
     ["Can the clerk help me fill it out?", "clerk"],
     ["I am court staff. What can I tell a petitioner?", "clerk"],
     ["Can I get legal advice from you?", "legal"],
@@ -242,8 +246,12 @@ describe("crisis wording", () => {
   });
 
   it("sends questions about a free filing to the fee answer, and free legal help to the legal answer", () => {
-    for (const q of ["Is it free to file?", "Is filing free?", "Is it free?"]) {
-      expect(faqAnswer(q).answer, q).toContain("county clerk");
+    for (const q of ["Is it free to file?", "Is filing free?", "Is it free?", "How much does it cost?", "Are there filing fees?"]) {
+      const a = faqAnswer(q);
+      expect(a.answer, q).toContain("no filing fee");
+      expect(a.answer, q).toContain("PO-0102");
+      expect(a.answer, q).toContain("county clerk");
+      expect(a.links).toContain(LINKS.forms);
     }
     expect(faqAnswer("Where can I find a free lawyer?").links).toContain(LINKS.ils);
     expect(faqAnswer("Where can I find a free lawyer?").answer).toContain("A lawyer can.");
