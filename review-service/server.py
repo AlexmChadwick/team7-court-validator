@@ -131,8 +131,10 @@ BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|cha
 # The prompt bans these words outright, and the review never needs advice, drafting, or other places' law.
 UNSAFE = re.compile(
     # outcome words (rule 2)
-    r"\b(?:win|wins|winning|lose|loses|losing|odds|chances?|likelihood|strong(?:er)?|weak(?:er)?)\b|"
-    r"\b(?:judge|court)\s+(?:will|would|is\s+going\s+to|is\s+likely\s+to|(?:will\s+|would\s+)?(?:probably|likely))\b|"
+    r"\b(?:win|wins|winning|odds|chances?|likelihood|strong(?:er)?|weak(?:er)?)\b|"
+    r"\b(?:lose|loses|losing)\b(?!\s+(?:your|the|any|all)\s+(?:answers?|progress|work|data|text|information|changes|draft))|"
+    r"\b(?:judge|court)\s+(?:will|would|might|is\s+going\s+to|is\s+likely\s+to|(?:will\s+|would\s+)?(?:probably|likely))\s+"
+    r"(?:sign|grant|issue|approve|accept|agree|deny|reject|refuse|rule|side)\b|"
     # legal advice (rule 1)
     r"\b(?:under|by)\s+(?:the\s+|Indiana\s+|state\s+)?law\b|\blegal(?:ly)?\s+(?:standard|definition|requirement|threshold|test|elements?)\b|"
     r"\bmeets?\s+the\s+(?:definition|requirements?|standard|elements?|test)\b|\b(?:qualif(?:y|ies|ied)|eligible)\b|"
@@ -187,7 +189,7 @@ def unsafe_text(v, draft_text=""):
         return True  # findings never carry links or contacts
     if chat.LEGAL_CITE.search(v) or chat.OTHER_PLACE_LAW.search(v):
         return True
-    v_clean = FINE_ANSWER.sub(" ", v)
+    v_clean = FINE_ANSWER.sub(" ", chat.fold_spaced_words(v))
     if not banned(v_clean):
         return False
 

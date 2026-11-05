@@ -117,6 +117,14 @@ class HostileOutput(unittest.TestCase):
                       "This gives you a good chance.", "The judge will issue the order.", "This petition is strong.",
                       "Incident 2 is weaker than incident 1.", "The court is likely to agree.", "The judge would probably sign."])
 
+    def test_process_language_is_not_an_outcome_prediction(self):
+        for text in ("A judge will review the petition.", "You will lose your answers if you leave."):
+            for field in ("issue", "why", "question_to_ask_yourself"):
+                self.assertEqual(len(kept(**{field: text})), 1, f"{field}: {text}")
+
+    def test_spaced_outcome_words_are_rejected(self):
+        self.dropped(["You will w i n.", "You will w-i-n."])
+
     def test_legal_advice(self):
         self.dropped(["Under Indiana Code 34-26-5-2 this counts as stalking.", "See IC 34-26-5-9.", "Section \u00a7 5 applies.",
                       "This meets the definition of harassment.", "Under the law this is stalking.", "You qualify for an order.",

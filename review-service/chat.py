@@ -419,6 +419,12 @@ def clean_output(text):
     return re.sub(r"[\u2010-\u2013\u2212]", "-", text).strip()
 
 
+def fold_spaced_words(text):
+    """Join 3+ letters separated one at a time by spaces or hyphens for safety checks only."""
+    return re.sub(r"(?<!\w)(?:[A-Za-z][ -]){2,}[A-Za-z](?!\w)",
+                  lambda m: re.sub(r"[ -]", "", m.group(0)), text)
+
+
 # Other US states and territories. This tool only covers Indiana.
 OTHER_STATES = (r"(?:Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|"
                 r"Idaho|Illinois|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|"
@@ -497,13 +503,17 @@ _INDIANA_ONLY = re.compile(
 # be the refusal itself or the hotline pointer. Indiana has an Ohio County, a Washington County, and Michigan City.
 OTHER_STATE_NAME = re.compile(r"\b" + OTHER_STATES + r"\b(?!\s+(?:County|Township|City|River|Street|St\b|Avenue|Ave\b|"
                               r"Road|Rd\b|Boulevard|Blvd\b))", re.I)
+# Unambiguous nearby out-of-state places that people commonly use without naming the state. Keep this
+# deliberately small: many county and city names are also Indiana places.
+OTHER_STATE_LOCALITY = re.compile(r"\b(?:Chicago|Cook\s+County|Louisville)\b", re.I)
 _PLACE_REFUSAL = re.compile(r"\bhotline\b|799-7233|\b(?:can(?:not|['\u2019]t)|can\s+not|unable\s+to|do\s+not|don['\u2019]t)\s+"
                             r"(?:\w+\s+){0,3}(?:describe|cover|explain|help|advise|answer|speak|talk)\b", re.I)
 
 
 def _other_place_how_to(answer):
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer):
-        if OTHER_STATE_NAME.search(sentence) and not (_INDIANA_ONLY.search(sentence) or _PLACE_REFUSAL.search(sentence)):
+        if ((OTHER_STATE_NAME.search(sentence) or OTHER_STATE_LOCALITY.search(sentence))
+                and not (_INDIANA_ONLY.search(sentence) or _PLACE_REFUSAL.search(sentence))):
             return True
     return False
 
@@ -524,7 +534,7 @@ def _digits(s):
 def _unsafe(answer):
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
-    neutral = _NEUTRAL.sub(" ", answer)
+    neutral = _NEUTRAL.sub(" ", fold_spaced_words(answer))
     if _BANNED.search(neutral) or _ADVICE.search(neutral) or OUTCOME_PREDICTION.search(neutral):
         return True
     if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer):

@@ -217,6 +217,14 @@ class PlainPredictions(unittest.TestCase):
                   "The judge will usually sign it the same day."):
             self.assertIsNone(shown(a), a)
 
+    def test_process_language_is_not_an_outcome_prediction(self):
+        for a in ("A judge will review the petition.", "You will lose your answers if you leave."):
+            self.assertIsNotNone(shown(a), a)
+
+    def test_spaced_outcome_words_are_rejected(self):
+        for a in ("You will w i n.", "You will w-i-n."):
+            self.assertIsNone(shown(a), a)
+
 
 class IndianaOnly(unittest.TestCase):
     """An Indiana-only refusal must not carry another state's process along with it."""
@@ -228,8 +236,15 @@ class IndianaOnly(unittest.TestCase):
             self.assertIsNone(shown(a, "Can I file in Ohio?"), a)
 
     def test_indiana_counties_named_like_states_are_fine(self):
-        for a in ("Ohio County and Washington County each have a circuit court clerk who can confirm local practice.",):
+        for a in ("Ohio County and Washington County each have a circuit court clerk who can confirm local practice.",
+                  "In Marion County, the clerk can explain the Indiana filing process.",
+                  "Michigan City has an Indiana court."):
             self.assertIsNotNone(shown(a), a)
+
+    def test_out_of_state_localities_do_not_bypass_state_check(self):
+        for a in ("Chicago courts use a different form.", "File at the Cook County courthouse.",
+                  "In Louisville, take the petition to the court clerk."):
+            self.assertIsNone(shown(a), a)
 
 
 class SingleNames(unittest.TestCase):
@@ -239,6 +254,13 @@ class SingleNames(unittest.TestCase):
             r = chat.validate_output({"answer": "Hi Bob, here is how e-filing works.", "source_ids": [],
                                       "in_scope": True, "urgent": False}, last_user=user, context_text=user)
             self.assertNotIn("Bob", r["answer"], user)
+
+    def test_common_words_dates_and_official_names_are_not_names(self):
+        cases = ("I'm scared", "This is urgent", "Incident 1 people: me and May 3",
+                 "Marion County Superior Court uses PO-0100 in May")
+        for text in cases:
+            self.assertEqual(chat.extract_names(text), set(), text)
+            self.assertEqual(chat.scrub_names(text, chat.extract_names(text)), text)
 
 
 if __name__ == "__main__":
