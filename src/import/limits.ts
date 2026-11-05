@@ -71,4 +71,9 @@ export function limitMessage(bytes: number): string | null {
   return null;
 }
 
+export function hasPdfEndMarker(bytes: Uint8Array): boolean {
+  const text = new TextDecoder().decode(bytes.slice(Math.max(0, bytes.length - 1024)));
+  return /%%EOF/.test(text);
+}
+
 export const TOO_MANY_PAGES_MESSAGE = `This PDF has more than ${MAX_PAGES} pages. Split it and try the first part.`;

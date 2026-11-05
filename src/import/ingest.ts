@@ -9,7 +9,16 @@ import {
   type ReadField,
 } from "./fields";
 import type { ImportReport } from "./report";
-import { detectKind, kindMessage, limitMessage, MAX_PAGES, OCR_PAGE_LIMIT, TOO_MANY_PAGES_MESSAGE, type FileKind } from "./limits";
+import {
+  detectKind,
+  hasPdfEndMarker,
+  kindMessage,
+  limitMessage,
+  MAX_PAGES,
+  OCR_PAGE_LIMIT,
+  TOO_MANY_PAGES_MESSAGE,
+  type FileKind,
+} from "./limits";
 import { isOlderBrowser } from "../lib/compat";
 
 export interface ImportSuccess {
@@ -154,6 +163,7 @@ export async function ingestBytes(
       };
     }
 
+    if (!hasPdfEndMarker(bytes)) return { ok: false, message: DAMAGED_FILE_MESSAGE };
     hooks.onStatus("Opening the PDF on this device.");
     const { rasterizePdf, readPdf } = await import("./pdf-read");
     const pdf = await readPdf(bytes, MAX_PAGES);
