@@ -120,3 +120,18 @@ test("an AI suggestion's source link says it opens a new tab", async ({ page, co
   await expect(page.getByText("Say where the second incident happened")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole("link", { name: /PO-0102, Indiana instructions for the petition \(opens in a new tab\)/ })).toBeVisible();
 });
+
+test.describe("chat sheet on a touch phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("moves focus into the sheet without opening the keyboard, and back on close", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    await toggle.click();
+    const sheet = page.getByRole("region", { name: "Virtual assistant" });
+    await expect(sheet).toBeFocused();
+    await expect(page.getByLabel("Your question")).not.toBeFocused();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(toggle).toBeFocused();
+  });
+});

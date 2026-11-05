@@ -112,8 +112,11 @@ export function ChatWidget() {
   }, [entries, busy, open]);
 
   // Do not pop the phone keyboard open on its own. It would hide the starter questions.
+  // On a touch screen, focus the sheet itself so a screen reader starts inside it.
   useEffect(() => {
-    if (open && !window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
+    if (!open) return;
+    if (window.matchMedia("(pointer: coarse)").matches) panelRef.current?.focus();
+    else inputRef.current?.focus();
   }, [open]);
 
   // On a phone: lock the page behind the sheet, and keep the sheet inside the visible area
@@ -212,7 +215,8 @@ export function ChatWidget() {
           id={panelId}
           ref={panelRef}
           aria-label="Virtual assistant"
-          className="chat-sheet flex h-[min(34rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col border-2 border-navy bg-paper shadow-lg"
+          tabIndex={-1}
+          className="chat-sheet outline-none flex h-[min(34rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col border-2 border-navy bg-paper shadow-lg"
         >
           <header className="flex items-center justify-between gap-2 bg-navy px-3 py-2 text-white">
             <div className="min-w-0">
