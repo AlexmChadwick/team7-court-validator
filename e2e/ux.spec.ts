@@ -61,6 +61,20 @@ test.describe("Quick exit on a phone held sideways", () => {
   });
 });
 
+test("with the floating desktop chat open, Escape is still Quick exit", async ({ page, context }) => {
+  await context.route("https://www.weather.gov/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
+  );
+  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ask a question" }).click();
+  const panel = page.getByRole("region", { name: "Virtual assistant" });
+  await expect(panel.getByLabel("Your question")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("https://www.weather.gov/");
+});
+
 test("the floating desktop chat leaves Quick exit to the page header", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");

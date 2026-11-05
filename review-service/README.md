@@ -17,7 +17,9 @@ The rule checks in the app do not need this service. Without it, the app still w
 ## Privacy
 
 - The browser redacts first. The on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]` before anything is sent.
-- The service redacts again. `server.py` runs its own regex scrub (emails, phone numbers, SSNs, case numbers, street addresses, ZIP+4 codes, long numbers) before the text reaches the model.
+- The service redacts again. `server.py` and `chat.py` run their own regex scrub (emails, phone numbers, SSNs, case numbers, street addresses, ZIP+4 codes, long numbers, and labeled names, self-introductions, and written dates of birth in any case) before the text reaches the model. For the chat, every message in the history is scrubbed, including earlier assistant turns.
+- It fails closed. Both routes reach the model only through `call_model`, which refuses a prompt that still holds a labeled name, self-introduction, or date of birth. If redaction fails, the route returns 503 `redaction_failed` and the model is never called.
+- These scrubs are regular expressions. They catch the common, clearly labeled cases; they do not guarantee that every personal detail is removed.
 - Each call runs in a fresh temporary folder that is deleted right after.
 - With a subscription login or a normal API key, Anthropic's standard data retention applies. Zero data retention needs an API key under a ZDR agreement.
 

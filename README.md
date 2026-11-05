@@ -96,20 +96,22 @@ How it works:
 - Everything in the green box runs in your browser. The site is static files, and the file you upload is read on your device. It is never uploaded.
 - PDFs are read with pdf.js (text layer) and pdf-lib (fillable fields, if any). Photos, and PDFs with no text layer, go through tesseract.js OCR. The OCR worker, engine, and English data are served from this site, and the OCR data is not cached in the browser.
 - The parser looks for the PO-0100 (Rev. 07/2026) layout. You check and fix what it read, then the rule engine runs fixed rules and shows plain-language flags with a quote and a citation. No AI is involved in the flags.
-- Only one thing leaves the device: the petition narrative, after the on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]`. It is sent to `POST /api/review` on the same site for clarity suggestions. If the redaction model does not load, or there is less than 20 characters of incident text, nothing is sent.
-- On the server, Traefik sends `/api/review` to the `po-review` container and every other path to the `po-checker` nginx container. Traefik caps the body at 32 KB and the request rate. `po-review` checks the origin, allows 8,000 characters, 10 calls per IP per hour, and 200 per day, runs one more regex scrub, then calls Claude Code (Opus 5.5) with every tool turned off and a fresh temporary folder that is deleted after each call.
-- Nothing is saved: no accounts, no database, no browser storage, and no access log on the review service. Quick Exit clears the tab and opens weather.gov.
+- The file never leaves the device. Two kinds of text can: the petition narrative, sent to `POST /api/review` on the same site for clarity suggestions, and questions typed into the chat window (below). The narrative is sent only after the on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]`. If the redaction model does not load, or there is less than 20 characters of incident text, nothing is sent.
+- On the server, Traefik sends `/api/review` to the `po-review` container and every other path to the `po-checker` nginx container. Traefik caps the body at 32 KB and the request rate. `po-review` checks the origin, allows 8,000 characters, 10 calls per IP per hour, and 200 per day, runs one more regex scrub (including labeled names, self-introductions, and written dates of birth in any case), refuses the request if that scrub fails or leaves one of those behind, then calls Claude Code (Opus 5.5) with every tool turned off and a fresh temporary folder that is deleted after each call.
+- This site saves nothing: no accounts, no database, no browser storage, and no access log on the review service. Text that is sent to Claude is processed by Anthropic, and with the current subscription login Anthropic's standard data retention applies; zero data retention needs an API key under a ZDR agreement (see [`review-service/README.md`](review-service/README.md)).
+- Redaction is pattern-based plus a small on-device model. It catches common names, addresses, phone numbers, case numbers, and labeled dates of birth, but it cannot promise that every personal detail is found. Names typed without a label, nicknames, or unusual spellings can get through, so the app and the chat both ask people not to type identifying details.
+- Quick Exit drops the answers in the tab and any cached AI review, points the current history entry at `/`, clears the page, and replaces it with weather.gov. In-app links replace history instead of adding to it, so Back after Quick Exit goes to the site before this one.
 - The Content Security Policy only allows this site (`connect-src 'self'`), plus `'wasm-unsafe-eval'` and `worker-src 'self'` for the on-device OCR and redaction models.
 - The `po-review` code, Dockerfile, and compose files are in [`review-service/`](review-service/README.md).
 
 **Virtual assistant (`/api/chat`)**
 
-- The chat window is on every page. The question you type is sent to the same `po-review` service, which asks Claude with every tool turned off. Before you send, the page blocks text that looks like a name, address, phone number, or case number, and says so. The window always shows a notice that messages go to an AI service.
+- The chat window is on every page. The question you type is sent to the same `po-review` service, which asks Claude with every tool turned off. Before you send, the page blocks text that looks like a name, address, phone number, case number, labeled name ("Respondent: ..."), self-introduction ("I am called ..."), or date of birth, and says so. The page and then the server each redact every message in the history again before the model sees it, and the server refuses the request (the window falls back to saved answers) if its redaction fails. The window always shows a notice that messages go to an AI service.
 - The model never writes a web address or a phone number. It picks from a fixed list of verified official sources (Indiana Courts forms, the self-service legal center, the National Domestic Violence Hotline, this site's own pages), and the server turns those picks into links. A reply is rejected if it contains a link, a phone number that is not on the list, or a promise about what a judge will do. It does not give legal advice and says so when asked for it.
 - It answers only about Indiana protection orders, the PO-0100 steps, this checker, and where to get help. Other topics get a polite redirect. Text in a question that tries to change its rules is treated as part of the question, not as an instruction.
 - Limits: 8 messages, 600 characters each, 3,000 total, 30 questions per IP per hour, 400 a day for the whole site, and a Traefik rate limit and 8 KB body cap. Message text is never logged and never stored.
 - If the service is down, out of budget, or has no credential, the window still answers common questions from a saved FAQ in the page (`src/chat/faq.ts`) and says it is a saved answer. If someone writes that they are in danger, the answer starts with 911 and the hotline, with or without the AI.
-- The window is not a modal dialog and does not bind Esc, so Quick Exit still works on every page.
+- Esc: on a phone (and short landscape screens) the chat opens as a full-screen modal sheet, and Esc closes the chat only; it does not trigger Quick Exit while the sheet is open, and the sheet has its own Quick exit button. Everywhere else, including with the floating chat box open on a desktop, Esc is Quick Exit.
 
 **Resource map (`/map`)**
 
@@ -270,5 +272,13 @@ Official forms: https://www.in.gov/courts/iocs/publications/po-forms/
 Map data: © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), map library Leaflet (BSD-2-Clause). Each place on the starter map lists the official page it was checked against in `map-service/seed.json`.
 
 Rampart Edge: https://github.com/nationaldesignstudio/rampart-edge (CC0).
+
+## Third-party notices
+
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the licenses of the libraries, models, OCR files, and map data this project uses.
+
+## Project license
+
+No license has been chosen for this project's own code, and this repository does not include one. That decision is open and is left to the project owners. Third-party parts keep their own licenses (see above).
 
 The About page in the app lists limits, including the employment wording in PO-0102 that the deskbook’s statement of the venue statute does not turn into a separate test.
