@@ -276,7 +276,7 @@ def validate_output(obj, last_user=""):
     answer, ids = obj.get("answer"), obj.get("source_ids", [])
     if not isinstance(answer, str) or not answer.strip() or not isinstance(ids, list):
         return None
-    answer = answer.replace("—", ", ").replace("–", "-").strip()
+    answer = answer.replace("\u2014", ", ").replace("\u2013", "-").strip()
     answer = re.sub(r"\*\*|__|`+|^#+\s*", "", answer, flags=re.M)
     answer = answer[:MAX_ANSWER_CHARS]
     if _unsafe(answer):
