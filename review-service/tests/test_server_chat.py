@@ -58,6 +58,19 @@ class ChatRoute(unittest.TestCase):
         self.post(self.msg("my number is 317-555-0111 and email a@b.co"))
         self.assertTrue(CALLS); self.assertNotIn("555-0111", CALLS[0]); self.assertNotIn("a@b.co", CALLS[0])
 
+    def test_name_echo_scrubbed_over_http(self):
+        global REPLY
+        old = REPLY
+        try:
+            REPLY = {"answer": "Sure, Jane Doe, an advocate can help you file.",
+                     "source_ids": ["po_self_service"], "in_scope": True, "urgent": False}
+            s, d = self.post(self.msg("Can Jane Doe file in Indiana?"))
+            self.assertEqual(s, 200)
+            self.assertNotIn("Jane", d["answer"])
+            self.assertIn("[NAME]", d["answer"])
+        finally:
+            REPLY = old
+
     def test_danger_message_forces_safety_line_from_the_server(self):
         s, d = self.post(self.msg("he has a gun and he is outside my door"))
         self.assertEqual(s, 200); self.assertTrue(d["urgent"]); self.assertIn("911", d["answer"])

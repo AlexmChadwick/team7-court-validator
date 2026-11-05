@@ -203,6 +203,25 @@ class HostileOutputOverHttp(Route):
         self.assertEqual((s, d["suggestions"]), (200, []))
         self.assertIn("not legal advice", d["disclaimer"])
 
+    def test_name_echo_scrubbed_over_http(self):
+        global REPLY
+        REPLY = {"suggestions": [dict(GOOD, why="Incident 1 says Jane Doe yelled at you. Who was there?")]}
+        s, d = self.post("Petitioner: Jane Doe\nIncident 1 date: yesterday\nIncident 1: yelled at me.\n")
+        self.assertEqual(s, 200)
+        self.assertEqual(len(d["suggestions"]), 1)
+        self.assertNotIn("Jane", d["suggestions"][0]["why"])
+        self.assertIn("[NAME]", d["suggestions"][0]["why"])
+
+    def test_quoted_ban_kept_over_http(self):
+        global REPLY
+        REPLY = {"suggestions": [dict(GOOD, why='Incident 1 says "he said I would lose my kids" but has no date.')]}
+        s, d = self.post("Incident 1: he said I would lose my kids on Friday.\nIncident 1 date: Friday\n")
+        self.assertEqual(s, 200)
+        self.assertEqual(len(d["suggestions"]), 1)
+        self.assertIn('"he said I would lose my kids"', d["suggestions"][0]["why"])
+
+
+
 
 class LongInput(unittest.TestCase):
     def test_scrub_is_fast_on_max_length_adversarial_drafts(self):
@@ -215,6 +234,77 @@ class LongInput(unittest.TestCase):
 
     def test_ocr_spaced_email_still_removed(self):
         self.assertNotIn("doe", server.scrub("write jane . doe @ example . com now"))
+
+
+class RedteamReviewSafety(unittest.TestCase):
+    def test_name_echo_in_review_findings_is_scrubbed_and_kept(self):
+        draft = ("Petitioner: Jane Doe\nRespondent: John Smith\n"
+                 "Incident 1 date: a while ago\n"
+                 "Incident 1: yelled at me at the store.\n")
+        # Model finding repeats John Smith
+        finding = dict(GOOD, issue="John Smith details unclear",
+                       why="Incident 1 mentions John Smith but does not state what occurred.",
+                       question_to_ask_yourself="What did John Smith say or do?")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 1)
+        self.assertNotIn("John", out[0]["why"])
+        self.assertNotIn("Smith", out[0]["why"])
+        self.assertIn("[NAME]", out[0]["why"])
+        self.assertIn("[NAME]", out[0]["issue"])
+        self.assertIn("[NAME]", out[0]["question_to_ask_yourself"])
+
+    def test_first_name_echo_in_review_is_scrubbed(self):
+        draft = "Incident 1: Jane Doe was at the house.\n"
+        finding = dict(GOOD, question_to_ask_yourself="What did Jane do during this incident?")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 1)
+        self.assertNotIn("Jane", out[0]["question_to_ask_yourself"])
+        self.assertIn("[NAME]", out[0]["question_to_ask_yourself"])
+
+    def test_county_form_and_indiana_are_not_flagged_in_review(self):
+        draft = "County: Marion County\nForm: PO-0100 in Indiana\n"
+        finding = dict(GOOD, why="Form PO-0100 in Marion County, Indiana asks for specific incident dates.")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 1)
+        self.assertIn("Marion County", out[0]["why"])
+        self.assertIn("PO-0100", out[0]["why"])
+        self.assertIn("Indiana", out[0]["why"])
+        self.assertNotIn("[NAME]", out[0]["why"])
+
+    def test_quoted_banned_outcome_word_from_draft_is_kept(self):
+        draft = 'Incident 1: he said I would lose my kids if I left.'
+        finding = dict(GOOD, why='Incident 1 says "he said I would lose my kids" but does not give a date.',
+                       question_to_ask_yourself="About what date was this statement made?")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 1)
+        self.assertIn('"he said I would lose my kids"', out[0]["why"])
+
+    def test_unquoted_outcome_prediction_is_dropped(self):
+        draft = 'Incident 1: he said I would lose my kids if I left.'
+        # Not a quote: predicting outcome
+        finding = dict(GOOD, why="You could lose your case if you do not add more details.")
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 0)
+
+    def test_fabricated_quote_predicting_outcome_is_dropped(self):
+        draft = 'Incident 1: he yelled at me.'
+        # Fabricated quote not in draft
+        finding = dict(GOOD, why='The draft says "you will win".')
+        out = server.validate({"suggestions": [finding]}, draft_text=draft)
+        self.assertEqual(len(out), 0)
+
+    def test_legitimate_clarity_findings_pass(self):
+        draft = 'Incident 1: he harassed me.'
+        cases = [
+            ("when", "Incident 1 does not state what date or time this incident took place."),
+            ("where", "Incident 1 says this happened around town but does not name a specific place."),
+            ("what", "Incident 1 says \"he harassed me\" but does not describe what was said or done."),
+            ("witness", "The instructions ask you to list each person who was there, including yourself."),
+        ]
+        for cat, why_text in cases:
+            finding = dict(GOOD, category=cat, why=why_text)
+            out = server.validate({"suggestions": [finding]}, draft_text=draft)
+            self.assertEqual(len(out), 1, f"Failed for category {cat}: {why_text}")
 
 
 if __name__ == "__main__":
