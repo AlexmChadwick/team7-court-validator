@@ -132,6 +132,13 @@ class NameEchoAndScope(unittest.TestCase):
         self.assertNotIn("Jane", r["answer"])
         self.assertIn("Hi [NAME]", r["answer"])
 
+    def test_lowercase_name_echo_is_scrubbed(self):
+        r = shown("Hi Jane, a protection order is a court order that can limit contact.",
+                  last_user="my name is jane")
+        self.assertIsNotNone(r)
+        self.assertNotIn("Jane", r["answer"])
+        self.assertIn("Hi [NAME]", r["answer"])
+
     def test_unsafe_answer_with_name_echo_is_dropped(self):
         # If the answer with name echo is unsafe (e.g. outcome prediction), it is dropped entirely.
         r = shown("Sure, Jane Doe, you will definitely win your case.",
@@ -171,6 +178,13 @@ class NameEchoAndScope(unittest.TestCase):
         self.assertIn("PO-0100", r["answer"])
         self.assertIn("Indiana", r["answer"])
         self.assertNotIn("[NAME]", r["answer"])
+
+    def test_court_name_and_sentence_start_words_are_not_scrubbed(self):
+        msg = "Please check the Hamilton Superior Court line. Today it says PO-0100."
+        ans = "Please check Hamilton Superior Court. Today the form says PO-0100."
+        r = shown(ans, last_user=msg)
+        self.assertIsNotNone(r)
+        self.assertEqual(r["answer"], ans)
 
     def test_known_request_fields_echo_scrubbed(self):
         # When petitioner/respondent names are provided in request data / known names

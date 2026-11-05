@@ -156,7 +156,20 @@ FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may)|it\s+is\s+(?:fine|okay|ok)\s+t
                          r"[\"\u201c']?(?:I\s+do\s+not\s+know|I\s+don't\s+know|nothing\s+(?:more|else)\s+happened)", re.I)
 
 SHORT_QUOTE = re.compile(r"[\"\u201c\u2018']([^\"\u201d\u2019'\n]{1,150})[\"\u201d\u2019']")
-COURT_OUTCOME = re.compile(r"\b(?:judge|court)\s+(?:will|would|might|is going to)|(?:will|would|might)\s+(?:be\s+)?(?:granted|denied|approved|rejected)\b", re.I)
+ATTRIBUTED_SPEECH = re.compile(r"\b(?:he|she|they|the\s+respondent)\s+(?:said|told|texted|wrote|threatened)\b", re.I)
+QUOTE_PREDICTION_OR_ADVICE = re.compile(
+    r"\b(?:judge|court)\s+(?:will|would|might|is\s+going\s+to)|"
+    r"\byou\s+(?:(?:will|would|could|might)\s+)?(?:win|lose|qualify|be\s+(?:granted|denied|approved|rejected))\b|"
+    r"\byou\s+(?:should|must|need\s+to|have\s+to|ought\s+to)\b|"
+    r"\b(?:strong|weak)\s+(?:case|petition)\b",
+    re.I)
+
+
+def normalized_quote_text(value):
+    """Normalize typography and spacing before checking that a quote is literal."""
+    value = unicodedata.normalize("NFKC", value)
+    value = "".join(c for c in value if unicodedata.category(c) != "Cf")
+    return re.sub(r"\s+", " ", value).strip().casefold()
 
 def unsafe_text(v, draft_text=""):
     """True when a finding field must not be shown."""
@@ -170,14 +183,12 @@ def unsafe_text(v, draft_text=""):
 
     def replace_legit_quote(m):
         q = m.group(1).strip()
-        if not q or COURT_OUTCOME.search(q):
+        if not q or not ATTRIBUTED_SPEECH.search(q) or QUOTE_PREDICTION_OR_ADVICE.search(q):
             return m.group(0)
         if draft_text:
-            if chat.clean_output(q).lower() in chat.clean_output(draft_text).lower():
+            if normalized_quote_text(q) in normalized_quote_text(draft_text):
                 return ' "QUOTED_DRAFT" '
             return m.group(0)
-        if re.search(r"\b(?:incident\s*\d*|draft|writer|account|text|words?|phrase)\b[^.\n]{0,40}\b(?:says?|said|states?|stated|writes?|wrote|quotes?)\b|\b(?:says?|said|states?|stated|writes?|wrote|quotes?)\s*[:]?\s*$", v[:m.start()], re.I):
-            return ' "QUOTED_DRAFT" '
         return m.group(0)
 
     v_excused = SHORT_QUOTE.sub(replace_legit_quote, v_clean)
@@ -262,9 +273,9 @@ def validate(obj, draft_text="", request_data=None, known_names=None):
         if not isinstance(s, dict): continue
         item = {k: clean_str(s.get(k)) for k in ("issue", "why", "question_to_ask_yourself")}
         if not all(item.values()): continue
+        if any(unsafe_text(x, draft_text=draft_text) for x in item.values()): continue
         if names:
             item = {k: chat.scrub_names(x, names) for k, x in item.items()}
-        if any(unsafe_text(x, draft_text=draft_text) for x in item.values()): continue
         # backstop for personal details the model repeats or rebuilds from the draft
         item = {k: scrub(x) for k, x in item.items()}
         sev = s.get("severity"); cat = s.get("category"); src = s.get("source"); inc = s.get("incident")

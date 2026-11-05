@@ -293,6 +293,35 @@ class RedteamReviewSafety(unittest.TestCase):
         out = server.validate({"suggestions": [finding]}, draft_text=draft)
         self.assertEqual(len(out), 0)
 
+    def test_literal_draft_quote_cannot_wrap_an_outcome_prediction(self):
+        draft = 'Incident 1: he texted "you will win" after I filed.'
+        finding = dict(GOOD, why='The draft says "you will win" and needs a date.')
+        self.assertEqual(server.validate({"suggestions": [finding]}, draft_text=draft), [])
+
+    def test_long_quote_with_outcome_words_is_dropped(self):
+        quote = "he said " + ("this happened at the house " * 7) + "I would lose my kids"
+        draft = f"Incident 1: {quote}."
+        finding = dict(GOOD, why=f'Incident 1 says "{quote}" but needs a date.')
+        self.assertEqual(server.validate({"suggestions": [finding]}, draft_text=draft), [])
+
+    def test_quote_must_match_the_normalized_draft(self):
+        draft = 'Incident 1: he said I would keep my kids if I left.'
+        finding = dict(GOOD, why='Incident 1 says "he said I would lose my kids" but needs a date.')
+        self.assertEqual(server.validate({"suggestions": [finding]}, draft_text=draft), [])
+
+    def test_normalized_literal_threat_quote_is_kept(self):
+        draft = 'Incident 1: He\u200b said   I would lose my kids if I left.'
+        finding = dict(GOOD, why='Incident 1 says "he said I would lose my kids" but needs a date.')
+        self.assertEqual(len(server.validate({"suggestions": [finding]}, draft_text=draft)), 1)
+
+    def test_prediction_or_advice_outside_a_literal_quote_drops_finding(self):
+        draft = 'Incident 1: he said I would lose my kids if I left.'
+        for why in (
+            'Incident 1 says "he said I would lose my kids", so you will win.',
+            'Incident 1 says "he said I would lose my kids", and you should add another incident.',
+        ):
+            self.assertEqual(server.validate({"suggestions": [dict(GOOD, why=why)]}, draft_text=draft), [])
+
     def test_legitimate_clarity_findings_pass(self):
         draft = 'Incident 1: he harassed me.'
         cases = [

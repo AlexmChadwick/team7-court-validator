@@ -197,6 +197,14 @@ def extract_names(text="", request_data=None, known_names=None):
             val = m.group(1).strip()
             if val.lower() not in {"[name]", "[redacted]", "none", "not entered", ""} and len(val) >= 2:
                 found.add(val)
+        # Explicit self-identification can be lowercase and can contain only a first name.
+        for m in re.finditer(r"(?i)\b(?:my name is|me llamo)\s+([\w'\u2019-]+(?:\s+[\w'\u2019-]+){0,3})", text):
+            words = m.group(1).strip().split()
+            while words and words[-1].lower() in NON_NAME_WORDS:
+                words.pop()
+            val = " ".join(words)
+            if val and all(w.lower() not in NON_NAME_WORDS for w in words):
+                found.add(val)
         # Find consecutive words where each word starts with a capital, is letters-only, and not in NON_NAME_WORDS
         tokens = list(re.finditer(r"\b[A-Za-z\x27\u2019-]+\b", text))
         current_run = []
