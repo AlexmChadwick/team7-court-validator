@@ -25,6 +25,8 @@ describe("classifiers", () => {
     expect(classifyDate("March 3, 2026")).toBe("specific");
     expect(classifyDate("3/3/2026")).toBe("specific");
     expect(classifyDate("yesterday")).toBe("partial");
+    // The catalog tells people the same thing the rule does.
+    expect(RULE_CATALOG.find((entry) => entry.ruleId === "partial-date")?.when).toContain("yesterday");
   });
 
   it("treats a month and year as partial and a blank as missing", () => {
