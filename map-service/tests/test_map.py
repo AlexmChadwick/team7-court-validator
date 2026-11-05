@@ -1,4 +1,4 @@
-import http.client, json, os, shutil, sys, tempfile, threading, unittest
+import http.client, json, os, re, shutil, sys, tempfile, threading, unittest
 TMP = tempfile.mkdtemp(prefix="pomap-test-")
 os.environ.update(DATA_DIR=TMP, ADMIN_TOKEN="test-admin-token-123", ADMIN_TOKEN_FILE=os.path.join(TMP, "none"),
                   ALLOWED_ORIGIN="https://site.example", SUBMIT_PER_IP_PER_HOUR="3", SUBMIT_PER_IP_PER_DAY="5", MAX_PENDING="6")
@@ -123,6 +123,36 @@ class Api(unittest.TestCase):
             self.assertLessEqual(len(p["notes"]), 260)  # the page cuts notes at 260 characters
             if "recheck" in p:
                 self.assertTrue(p["recheck"].strip())
+
+    PO_FORMS = "https://www.in.gov/courts/iocs/publications/po-forms/"  # PO-0102 names this page
+    FEE_SENTENCE = "The PO-0102 instructions say there is no filing fee for this kind of case."
+
+    def test_seed_fee_claims_come_from_po0102(self):
+        # The county pages are not the source for fees. Any fee or cost wording must be the PO-0102
+        # sentence, and an entry that cites PO-0102 must list where PO-0102 is published.
+        for p in server.load_seed():
+            if re.search(r"\b(fees?|cost|free to file)\b", p["notes"], re.I):
+                self.assertIn(self.FEE_SENTENCE, p["notes"], p["id"])
+                self.assertEqual(len(re.findall(r"\b(fees?|cost)\b", p["notes"], re.I)), 1, p["id"])
+            if "PO-0102" in p["notes"]:
+                self.assertIn(self.PO_FORMS, p["verified_from"], p["id"])
+
+    def test_po0102_fee_text_matches_seed(self):
+        path = os.environ.get("PO0102_TXT", "/workspace/cs4535/po/po0102.txt")
+        if not os.path.exists(path):
+            self.skipTest("PO-0102 text not available")
+        with open(path, encoding="utf-8") as f:
+            text = " ".join(f.read().split())
+        self.assertIn("There are no fees associated with this kind of case.", text)
+        self.assertIn(self.PO_FORMS.rstrip("/"), text)
+
+    def test_seed_entries_not_rechecked_are_marked(self):
+        # A place left on an older check date was not confirmed in the latest recheck, so the page
+        # must tell visitors to call first.
+        seeds = server.load_seed()
+        latest = max(p["verified_at"] for p in seeds)
+        stale = sorted(p["id"] for p in seeds if p["verified_at"] < latest)
+        self.assertEqual(stale, sorted(p["id"] for p in seeds if p.get("recheck")))
 
     def test_geojson_marks_seed_check_date_and_recheck(self):
         _, d, _ = self.call("GET", "/api/map/points.geojson")
