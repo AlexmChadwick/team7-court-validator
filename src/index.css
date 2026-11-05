@@ -10,6 +10,48 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Results filter: hide on screen only. Print always shows every flag. */
+.screen-filter-hidden {
+  display: none;
+}
+
+@media print {
+  body {
+    background: white;
+    color: black;
+    font-size: 11pt;
+  }
+  .no-print {
+    display: none !important;
+  }
+  a {
+    color: black;
+    text-decoration: none;
+  }
+  .flag-card {
+    break-inside: avoid;
+    border: 1px solid #222 !important;
+  }
+  .screen-filter-hidden,
+  details.more-sources,
+  details.more-sources > * {
+    display: block !important;
+  }
+}
+
 /* Gold alone is about 1.7:1 on white. A dark outer ring keeps the focus visible on light
    backgrounds and the gold inner ring keeps it visible on navy. */
 :focus-visible {
