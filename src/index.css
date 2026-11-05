@@ -10,6 +10,48 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Results filter: hide on screen only. Print always shows every flag. */
+.screen-filter-hidden {
+  display: none;
+}
+
+@media print {
+  body {
+    background: white;
+    color: black;
+    font-size: 11pt;
+  }
+  .no-print {
+    display: none !important;
+  }
+  a {
+    color: black;
+    text-decoration: none;
+  }
+  .flag-card {
+    break-inside: avoid;
+    border: 1px solid #222 !important;
+  }
+  .screen-filter-hidden,
+  details.more-sources,
+  details.more-sources > * {
+    display: block !important;
+  }
+}
+
 /* Gold alone is about 1.7:1 on white. A dark outer ring keeps the focus visible on light
    backgrounds and the gold inner ring keeps it visible on navy. */
 :focus-visible {
@@ -112,6 +154,27 @@ html {
     overscroll-behavior: contain;
   }
   .chat-launch[data-open="true"] .chat-toggle {
+    display: none;
+  }
+}
+/* The sheet covers the page header, so it carries its own Quick exit. The floating panel does not. */
+.chat-sheet .chat-sheet-exit {
+  display: none;
+}
+@media (max-width: 639px), (max-height: 500px) and (max-width: 1100px) {
+  .chat-sheet .chat-sheet-exit {
+    display: inline-flex;
+  }
+}
+/* A phone held sideways is wider than 640px but has no Esc key, so keep the Quick exit bar
+   pinned and drop the Esc hint to save height. The element selectors outrank Tailwind's sm:
+   variants, which are emitted after this file's rules. */
+@media (max-height: 500px) and (max-width: 1100px) {
+  header.exit-bar {
+    position: sticky;
+    border-bottom-width: 1px;
+  }
+  p.exit-hint {
     display: none;
   }
 }

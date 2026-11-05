@@ -1,0 +1,137 @@
+import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ context }) => {
+  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
+});
+
+test("results filter hides other flags on screen and print shows them all", async ({ page }) => {
+  await page.goto("/results?sample=riley");
+  const cards = page.locator(".flag-card");
+  await expect(cards.first()).toBeVisible();
+  const total = await cards.count();
+
+  await page.getByRole("button", { name: "Good to know" }).click();
+  const visible = await cards.evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== "none").length);
+  expect(visible).toBeLessThan(total);
+
+  await page.emulateMedia({ media: "print" });
+  const printed = await cards.evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== "none").length);
+  expect(printed).toBe(total);
+  await expect(page.getByRole("button", { name: "Quick exit" })).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await expect(page.getByRole("group", { name: "Filter flags" })).toBeHidden();
+});
+
+test("reduced motion turns off smooth scrolling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
+});
+
+test.describe("Quick exit on a phone held sideways", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
+
+  test("stays in reach after scrolling and while the chat sheet is open", async ({ page }) => {
+    await page.goto("/results?sample=riley");
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeInViewport();
+
+    await page.getByRole("button", { name: "Ask a question" }).click();
+    const sheet = page.getByRole("region", { name: "Virtual assistant" });
+    await expect(sheet.getByRole("button", { name: "Quick exit" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Quick exit" })).toBeInViewport();
+  });
+});
+
+test("the floating desktop chat leaves Quick exit to the page header", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ask a question" }).click();
+  const sheet = page.getByRole("region", { name: "Virtual assistant" });
+  await expect(sheet.getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Quick exit" })).toBeHidden();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
+});
+
+test.describe("upload errors", () => {
+  test("says the reader did not load, not that the file is damaged, when offline", async ({ page, context }) => {
+    await page.goto("/upload");
+    await expect(page.getByLabel("Petition file")).toBeVisible();
+    await context.setOffline(true);
+    await page.getByLabel("Petition file").setInputFiles({
+      name: "petition.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7\n%%EOF\n"),
+    });
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(/check your connection/i);
+    await expect(alert).not.toContainText(/damaged/i);
+    await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+  });
+
+  test("turns away a file over 15 MB without reading it into memory", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __reads: number };
+      w.__reads = 0;
+      const original = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = function (this: Blob) {
+        w.__reads += 1;
+        return original.call(this);
+      };
+    });
+    await page.goto("/upload");
+    await page.getByLabel("Petition file").setInputFiles({
+      name: "big.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.alloc(16 * 1024 * 1024, 0x20),
+    });
+    await expect(page.getByRole("alert")).toContainText("larger than 15 MB");
+    expect(await page.evaluate(() => (window as unknown as { __reads: number }).__reads)).toBe(0);
+  });
+});
+
+test("an AI suggestion's source link says it opens a new tab", async ({ page, context }) => {
+  await context.unrouteAll({ behavior: "ignoreErrors" });
+  await context.route("**/api/review", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "ok",
+        model: "mock-reviewer",
+        suggestions: [
+          {
+            issue: "Say where the second incident happened",
+            why: "The description does not give a place.",
+            question_to_ask_yourself: "Where were you?",
+            severity: "worth-checking",
+            incident: 2,
+            category: "where",
+            source: "PO-0102",
+          },
+        ],
+        disclaimer: "Mocked AI output. This is not legal advice.",
+      }),
+    }),
+  );
+  await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
+  await page.goto("/results?sample=morgan");
+  await expect(page.getByText("Say where the second incident happened")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("link", { name: /PO-0102, Indiana instructions for the petition \(opens in a new tab\)/ })).toBeVisible();
+});
+
+test.describe("chat sheet on a touch phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("moves focus into the sheet without opening the keyboard, and back on close", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    await toggle.click();
+    const sheet = page.getByRole("region", { name: "Virtual assistant" });
+    await expect(sheet).toBeFocused();
+    await expect(page.getByLabel("Your question")).not.toBeFocused();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(toggle).toBeFocused();
+  });
+});

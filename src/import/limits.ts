@@ -71,6 +71,9 @@ export function limitMessage(bytes: number): string | null {
   return null;
 }
 
+export const READER_NOT_LOADED_MESSAGE =
+  "The file reader did not load. Check your connection, then try again. You can also answer the questions instead.";
+
 export function hasPdfEndMarker(bytes: Uint8Array): boolean {
   const text = new TextDecoder().decode(bytes.slice(Math.max(0, bytes.length - 1024)));
   return /%%EOF/.test(text);
