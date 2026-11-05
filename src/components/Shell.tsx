@@ -35,8 +35,8 @@ export function Shell() {
       <p className="no-print pad-x bg-navy py-2 text-center text-sm text-white">
         Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
       </p>
-      {/* On a phone this bar stays at the top of the screen so Quick exit is always in reach. */}
-      <header className="no-print sticky top-0 z-30 border-b border-ink/20 bg-white sm:static sm:border-b-0">
+      {/* On a phone, upright or sideways, this bar stays at the top so Quick exit is always in reach. */}
+      <header className="exit-bar no-print sticky top-0 z-30 border-b border-ink/20 bg-white sm:static sm:border-b-0">
         <div className="pad-x mx-auto flex max-w-5xl items-center justify-between gap-3 py-2 sm:py-3">
           <NavLink
             to="/"
@@ -48,7 +48,7 @@ export function Shell() {
             <Button variant="exit" onClick={quickExit} aria-describedby="exit-hint">
               Quick exit
             </Button>
-            <p id="exit-hint" className="hidden text-right text-xs text-[#3d4551] sm:block">
+            <p id="exit-hint" className="exit-hint hidden text-right text-xs text-[#3d4551] sm:block">
               Press Esc to leave quickly. Leaves this page and clears answers in this tab.
             </p>
           </div>

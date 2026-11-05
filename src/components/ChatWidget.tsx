@@ -239,7 +239,7 @@ export function ChatWidget() {
                 type="button"
                 variant="exit"
                 onClick={quickExit}
-                className="min-h-11 px-3 text-sm sm:hidden"
+                className="chat-sheet-exit min-h-11 px-3 text-sm"
               >
                 Quick exit
               </Button>
