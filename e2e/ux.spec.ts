@@ -174,16 +174,16 @@ test.describe("chat sheet on a touch phone", () => {
     await expect(page).toHaveURL("https://www.weather.gov/");
   });
 
-  test("Escape triggers Quick exit while sheet is open", async ({ page, context }) => {
-    await context.route("https://www.weather.gov/**", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
-    );
+  test("Escape closes the sheet without also triggering Quick exit", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Ask a question" }).click();
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    await toggle.click();
     const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
     await expect(sheet).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page).toHaveURL("https://www.weather.gov/");
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(toggle).toBeFocused();
   });
 
   test("restores background roots and interactivity when the sheet closes", async ({ page }) => {
@@ -211,5 +211,25 @@ test.describe("chat sheet on a touch phone", () => {
     await expect(footer).not.toHaveAttribute("inert");
     await expect(footer).not.toHaveAttribute("aria-hidden");
     await expect(toggle).toBeFocused();
+  });
+
+  test("closes the sheet and clears inert state on a route change", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Ask a question" }).click();
+    await expect(page.getByRole("dialog", { name: "Virtual assistant" })).toBeVisible();
+    await expect(page.locator("main#main")).toHaveAttribute("inert");
+
+    await page.evaluate(() => {
+      history.pushState({}, "", "/help");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(page.getByRole("dialog", { name: "Virtual assistant" })).toBeHidden();
+    await expect(page.locator("main#main")).not.toHaveAttribute("inert");
+    await expect(page.locator("main#main")).not.toHaveAttribute("aria-hidden");
+    await expect(page.locator("header.exit-bar")).not.toHaveAttribute("inert");
+    await expect(page.locator("nav[aria-label='Main']")).not.toHaveAttribute("inert");
+    await expect(page.locator("footer")).not.toHaveAttribute("inert");
   });
 });

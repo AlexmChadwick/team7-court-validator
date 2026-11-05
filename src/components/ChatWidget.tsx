@@ -16,7 +16,7 @@ import { Button } from "./ui/button";
 
 // Phones, and short landscape screens, get a full-screen sheet instead of a floating box.
 const SHEET_QUERY =
-  "(max-width: 639px), (max-height: 500px) and (max-width: 1100px), (max-height: 500px) and (pointer: coarse)";
+  "(max-width: 639px), (max-height: 500px) and (max-width: 1100px)";
 
 interface Entry extends ChatTurn {
   id: number;
@@ -125,6 +125,9 @@ export function ChatWidget() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [entries, busy, open]);
 
+  // A route change dismisses the sheet so its modal state cannot carry onto the next page.
+  useEffect(() => setOpen(false), [pathname]);
+
   // Do not pop the phone keyboard open on its own. It would hide the starter questions.
   // On a touch screen, focus the sheet itself so a screen reader starts inside it.
   useEffect(() => {
@@ -220,6 +223,14 @@ export function ChatWidget() {
     window.setTimeout(() => toggleRef.current?.focus(), 0);
   }
 
+  function onPanelKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (isSheet && event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  }
+
   async function send(text: string) {
     const question = text.trim().slice(0, CHAT_MAX_MESSAGE_CHARS);
     if (!question || busy || looksLikePersonalDetails(question)) return;
@@ -276,6 +287,7 @@ export function ChatWidget() {
           aria-modal={isSheet ? "true" : undefined}
           aria-label="Virtual assistant"
           tabIndex={-1}
+          onKeyDown={onPanelKeyDown}
           className="chat-sheet outline-none flex h-[min(34rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col border-2 border-navy bg-paper shadow-lg"
         >
           <header className="flex items-center justify-between gap-2 bg-navy px-3 py-2 text-white">
