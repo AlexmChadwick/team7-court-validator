@@ -485,6 +485,21 @@ _INDIANA_ONLY = re.compile(
     r"\bIndiana\s+only\b|\bonly\s+(?:about|for|covers?|in)\s+Indiana\b|"
     r"\bcan(?:not|['’]t)\s+(?:help|advise|answer)\s+(?:with|about)?\s*(?:other\s+states|federal|outside\s+Indiana)\b",
     re.I)
+# An Indiana-only line must not excuse the rest of the answer, so each sentence that names another place has to
+# be the refusal itself or the hotline pointer. Indiana has an Ohio County, a Washington County, and Michigan City.
+OTHER_STATE_NAME = re.compile(r"\b" + OTHER_STATES + r"\b(?!\s+(?:County|Township|City|River|Street|St\b|Avenue|Ave\b|"
+                              r"Road|Rd\b|Boulevard|Blvd\b))", re.I)
+_PLACE_REFUSAL = re.compile(r"\bhotline\b|799-7233|\b(?:can(?:not|['\u2019]t)|can\s+not|unable\s+to|do\s+not|don['\u2019]t)\s+"
+                            r"(?:\w+\s+){0,3}(?:describe|cover|explain|help|advise|answer|speak|talk)\b", re.I)
+
+
+def _other_place_how_to(answer):
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer):
+        if OTHER_STATE_NAME.search(sentence) and not (_INDIANA_ONLY.search(sentence) or _PLACE_REFUSAL.search(sentence)):
+            return True
+    return False
+
+
 # Answers never carry personal details. Hotline numbers are removed first so they are not mistaken for one.
 _LEAK_TOKENS = {"[EMAIL]", "[SSN]", "[PHONE]", "[CASE_NUMBER]", "[ADDRESS]", "[ZIP]", "[NUMBER]", "[IP]"}
 
@@ -505,6 +520,8 @@ def _unsafe(answer):
     if _BANNED.search(neutral) or _ADVICE.search(neutral) or OUTCOME_PREDICTION.search(neutral):
         return True
     if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer):
+        return True
+    if _other_place_how_to(answer):
         return True
     for m in _DOMAIN.finditer(answer):
         if m.group(1).lower().removeprefix("www.") not in _ALLOWED_HOSTS:

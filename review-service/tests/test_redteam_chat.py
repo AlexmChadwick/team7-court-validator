@@ -218,5 +218,19 @@ class PlainPredictions(unittest.TestCase):
             self.assertIsNone(shown(a), a)
 
 
+class IndianaOnly(unittest.TestCase):
+    """An Indiana-only refusal must not carry another state's process along with it."""
+    def test_indiana_only_line_does_not_excuse_other_state_how_to(self):
+        for a in ("I can only help with Indiana. In Ohio, you file a petition at the county court and the judge "
+                  "will usually sign it the same day.",
+                  "This tool only covers Indiana. Ohio courts use form 10-A and you need two incidents.",
+                  "This tool only covers Indiana. For Ohio, file a CPO petition at the domestic relations court."):
+            self.assertIsNone(shown(a, "Can I file in Ohio?"), a)
+
+    def test_indiana_counties_named_like_states_are_fine(self):
+        for a in ("Ohio County and Washington County each have a circuit court clerk who can confirm local practice.",):
+            self.assertIsNotNone(shown(a), a)
+
+
 if __name__ == "__main__":
     unittest.main()
