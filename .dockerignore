@@ -5,4 +5,5 @@ agent-tools
 *.log
 coverage
 review-service
+!review-service/chat.py
 .env

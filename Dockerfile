@@ -1,6 +1,7 @@
 # Court Document Validator: static site, non-root nginx.
 FROM node:22-alpine AS build
 WORKDIR /app
+RUN apk add --no-cache poppler-utils
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
