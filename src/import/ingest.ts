@@ -17,6 +17,7 @@ import {
   MAX_PAGES,
   OCR_PAGE_LIMIT,
   TOO_MANY_PAGES_MESSAGE,
+  READER_NOT_LOADED_MESSAGE,
   type FileKind,
 } from "./limits";
 import { isOlderBrowser } from "../lib/compat";
@@ -74,10 +75,19 @@ function isDamagedPdfError(error: unknown): boolean {
 export const OCR_UNSUPPORTED_MESSAGE =
   "Reading scans and photos needs a newer browser (Safari 16.4 or later, or a current Chrome or Firefox). Use a PDF with typed text, or answer the questions instead.";
 
-export function readFailureMessage(error: unknown, olderBrowser: boolean = isOlderBrowser()): string {
+function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+export function readFailureMessage(
+  error: unknown,
+  olderBrowser: boolean = isOlderBrowser(),
+  offline: boolean = isOffline(),
+): string {
   if (error && typeof error === "object" && "name" in error && error.name === "OcrUnsupportedError") {
     return OCR_UNSUPPORTED_MESSAGE;
   }
+  if (!isDamagedPdfError(error) && offline) return READER_NOT_LOADED_MESSAGE;
   if (!isDamagedPdfError(error) && olderBrowser) return OLD_BROWSER_MESSAGE;
   return DAMAGED_FILE_MESSAGE;
 }

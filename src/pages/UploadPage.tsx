@@ -5,6 +5,7 @@ import { usePageTitle } from "../lib/a11y";
 import { UPLOAD_SAMPLES } from "../domain/samples";
 import { usePetition } from "../state/store";
 import { isOlderBrowser } from "../lib/compat";
+import { limitMessage, READER_NOT_LOADED_MESSAGE } from "../import/limits";
 
 
 export function UploadPage() {
@@ -18,10 +19,24 @@ export function UploadPage() {
   async function onFile(file: File | undefined) {
     setError("");
     if (!file) return;
+    // Check the size before reading, so a large video picked by mistake does not fill a phone's memory.
+    const tooBig = limitMessage(file.size);
+    if (tooBig) {
+      setError(tooBig);
+      return;
+    }
     setBusy(true);
     setStatus("Reading the file on this device.");
     try {
-      const { ingestBytes } = await import("../import/ingest");
+      let ingest: typeof import("../import/ingest");
+      try {
+        ingest = await import("../import/ingest");
+      } catch {
+        setError(READER_NOT_LOADED_MESSAGE);
+        setStatus("");
+        return;
+      }
+      const { ingestBytes } = ingest;
       const bytes = new Uint8Array(await file.arrayBuffer());
       const result = await ingestBytes(file.name, bytes, { onStatus: setStatus });
       if (!result.ok) {

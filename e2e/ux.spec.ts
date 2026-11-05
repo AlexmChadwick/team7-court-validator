@@ -53,3 +53,40 @@ test("the floating desktop chat leaves Quick exit to the page header", async ({ 
   await expect(sheet.getByRole("button", { name: "Quick exit" })).toBeHidden();
   await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
 });
+
+test.describe("upload errors", () => {
+  test("says the reader did not load, not that the file is damaged, when offline", async ({ page, context }) => {
+    await page.goto("/upload");
+    await expect(page.getByLabel("Petition file")).toBeVisible();
+    await context.setOffline(true);
+    await page.getByLabel("Petition file").setInputFiles({
+      name: "petition.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7\n%%EOF\n"),
+    });
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(/check your connection/i);
+    await expect(alert).not.toContainText(/damaged/i);
+    await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+  });
+
+  test("turns away a file over 15 MB without reading it into memory", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __reads: number };
+      w.__reads = 0;
+      const original = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = function (this: Blob) {
+        w.__reads += 1;
+        return original.call(this);
+      };
+    });
+    await page.goto("/upload");
+    await page.getByLabel("Petition file").setInputFiles({
+      name: "big.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.alloc(16 * 1024 * 1024, 0x20),
+    });
+    await expect(page.getByRole("alert")).toContainText("larger than 15 MB");
+    expect(await page.evaluate(() => (window as unknown as { __reads: number }).__reads)).toBe(0);
+  });
+});
