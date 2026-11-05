@@ -412,7 +412,7 @@ class H(BaseHTTPRequestHandler):
             return self.chat_unavailable(503, "error", 30)
         finally:
             sem.release()
-        result = chat.validate_output(obj)
+        result = chat.validate_output(obj, messages[-1]["content"])
         if result is None:
             return self.chat_unavailable(503, "error", 30)
         stats["ok"] += 1; log("status=200 chat")

@@ -55,7 +55,7 @@ function LinkList({ links }: { links: ChatLink[] }) {
 function Bubble({ entry }: { entry: Entry }) {
   if (entry.role === "user") {
     return (
-      <li className="ml-8 self-end border border-pine bg-pine px-3 py-2 text-sm text-white">
+      <li className="chat-bubble ml-8 self-end border border-pine bg-pine px-3 py-2 text-sm text-white">
         <span className="sr-only">You: </span>
         {entry.content}
       </li>
@@ -65,7 +65,7 @@ function Bubble({ entry }: { entry: Entry }) {
   return (
     <li
       className={cn(
-        "mr-6 border bg-white px-3 py-2 text-sm leading-relaxed",
+        "chat-bubble mr-6 border bg-white px-3 py-2 text-sm leading-relaxed",
         reply?.urgent ? "border-2 border-clay" : "border-ink/20",
       )}
     >

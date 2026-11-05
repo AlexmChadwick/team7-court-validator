@@ -1,4 +1,4 @@
-import { faqAnswer, isCrisis, SAFETY_ANSWER, type ChatLink } from "./faq";
+import { faqAnswer, isCrisis, isSelfHarm, SAFETY_ANSWER, type ChatLink } from "./faq";
 import { containsPersonalDetails, scrubPersonalDetails } from "../redact/personal-details";
 
 export type ChatRole = "user" | "assistant";
@@ -30,9 +30,24 @@ const MAX_LINKS = 3;
 
 type JsonRecord = Record<string, unknown>;
 
+const LIFELINE_NOTE = "You can also call or text 988, the Suicide and Crisis Lifeline, any time.";
+
+// Public hotline numbers are not personal details, so "Is 1-800-799-7233 the hotline?" can be sent.
+const PUBLIC_NUMBER = /((?:\+?1[\s.-]*)?\(?800\)?[\s.-]*(?:799[\s.-]*7233|332[\s.-]*7385)\b)/;
+
+function outsidePublicNumbers(text: string, fn: (part: string) => string): string {
+  // split with a capture group puts the public numbers at odd indexes
+  return text
+    .split(PUBLIC_NUMBER)
+    .map((part, i) => (i % 2 === 1 ? part : fn(part)))
+    .join("");
+}
+
 /** Spots that look like personal details, so the person can remove them before sending. */
 export function looksLikePersonalDetails(text: string): boolean {
-  return containsPersonalDetails(text);
+  return text
+    .split(PUBLIC_NUMBER)
+    .some((part, i) => i % 2 === 0 && containsPersonalDetails(part));
 }
 
 /** Only https links and same-site paths ever become clickable. */
@@ -52,7 +67,7 @@ export function requestBody(history: ChatTurn[]): { messages: ChatTurn[] } {
   return {
     messages: history.slice(-CHAT_MAX_HISTORY).map((m) => ({
       role: m.role,
-      content: scrubPersonalDetails(m.content.slice(0, CHAT_MAX_MESSAGE_CHARS)),
+      content: outsidePublicNumbers(m.content.slice(0, CHAT_MAX_MESSAGE_CHARS), scrubPersonalDetails),
     })),
   };
 }
@@ -130,8 +145,8 @@ export async function askAssistant(history: ChatTurn[], options: RequestOptions 
     if (res.ok && body) {
       const ok = parseOk(body);
       if (ok) {
-        if (isCrisis(last) && !ok.urgent) return { ...ok, urgent: true };
-        return ok;
+        const answer = isSelfHarm(last) && !ok.answer.includes("988") ? `${ok.answer} ${LIFELINE_NOTE}` : ok.answer;
+        return { ...ok, answer, urgent: ok.urgent || isCrisis(last) };
       }
     }
     if (res.status === 429) {
