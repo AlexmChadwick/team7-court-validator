@@ -3,9 +3,12 @@ import {
   bundledPoints,
   draftToBody,
   EMPTY_DRAFT,
+  filterPoints,
+  formatCheckedDate,
   loadPoints,
   parsePoints,
   safeHttps,
+  sourceNote,
   submitPoint,
   validateDraft,
   type Draft,
@@ -143,5 +146,57 @@ describe("submitPoint", () => {
     expect(dup).toEqual({ ok: false, message: expect.stringContaining("already") });
     expect((await submitPoint(GOOD, mk(429, {}))).ok).toBe(false);
     expect((await submitPoint(GOOD, (() => Promise.reject(new Error("x"))) as unknown as typeof fetch)).ok).toBe(false);
+  });
+});
+
+describe("check dates and recheck flags", () => {
+  it("formats ISO dates without a time zone and rejects junk", () => {
+    expect(formatCheckedDate("2026-11-04")).toBe("November 4, 2026");
+    expect(formatCheckedDate("2026-13-01")).toBe("");
+    expect(formatCheckedDate("yesterday")).toBe("");
+  });
+
+  it("reads checked_at and recheck strictly", () => {
+    const [a, b] = parsePoints({
+      features: [feat({ source: "verified", checked_at: "2026-11-04", recheck: true }), feat({ checked_at: "<b>", recheck: "yes" })],
+    });
+    expect(a).toMatchObject({ checkedAt: "2026-11-04", recheck: true });
+    expect(b).toMatchObject({ checkedAt: "", recheck: false });
+  });
+
+  it("tells people to call when a recheck failed or a visitor added the place", () => {
+    const [verified] = parsePoints({ features: [feat({ source: "verified", checked_at: "2026-11-04" })] });
+    const [stale] = parsePoints({ features: [feat({ source: "verified", checked_at: "2026-10-27", recheck: true })] });
+    const [community] = parsePoints({ features: [feat()] });
+    expect(sourceNote(verified!)).toBe("Checked against an official page on November 4, 2026.");
+    expect(sourceNote(stale!)).toMatch(/October 27, 2026.*could not load.*Call to confirm/);
+    expect(sourceNote(community!)).toMatch(/Call to confirm/);
+    for (const p of [verified!, stale!, community!]) expect(sourceNote(p)).not.toMatch(/\u2014/);
+  });
+
+  it("bundled seed carries a check date on every place and flags the ones not rechecked", () => {
+    const pts = bundledPoints();
+    for (const p of pts) expect(formatCheckedDate(p.checkedAt)).not.toBe("");
+    expect(pts.filter((p) => p.recheck).map((p) => p.id).sort()).toEqual(["seed-icadv", "seed-julian-center"]);
+  });
+});
+
+describe("filterPoints (the list alternative to the map)", () => {
+  const pts = bundledPoints();
+
+  it("sorts by city, then name", () => {
+    const shown = filterPoints(pts, "all", "");
+    expect(shown).toHaveLength(pts.length);
+    const keys = shown.map((p) => `${p.city}|${p.name}`);
+    expect(keys).toEqual([...keys].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it("filters by category and by words in any order, ignoring case", () => {
+    expect(filterPoints(pts, "court", "").every((p) => p.category === "court")).toBe(true);
+    const fw = filterPoints(pts, "all", "  wayne FORT ");
+    expect(fw.length).toBeGreaterThan(0);
+    expect(fw.every((p) => p.city === "Fort Wayne")).toBe(true);
+    expect(filterPoints(pts, "legal_aid", "evansville")).toEqual([]);
+    expect(filterPoints(pts, "all", "legal aid").map((p) => p.id)).toContain("seed-ils-indy");
   });
 });

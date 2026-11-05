@@ -168,6 +168,30 @@ html {
   color: #1f5d3a;
   text-decoration: underline;
 }
+.po-map-popup-back {
+  margin-top: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid #162e51;
+  background: #ffffff;
+  color: #162e51;
+  font-weight: 600;
+}
+/* A cross at the map center, for choosing a spot with the keyboard. Above the tiles, below the controls. */
+.po-map-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  pointer-events: none;
+  z-index: 450;
+  background:
+    linear-gradient(#1b1b1b, #1b1b1b) center / 2px 100% no-repeat,
+    linear-gradient(#1b1b1b, #1b1b1b) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff);
+}
 
 /* Tablets and touch laptops: keep chat controls finger-sized when the panel floats. */
 @media (pointer: coarse), (max-width: 1023px) {

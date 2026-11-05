@@ -11,7 +11,7 @@ It stores no IP addresses and writes no access log. It logs a startup line and n
 ## Files
 
 - `server.py`: the API, the tile cache, and the admin command line.
-- `seed.json`: the starter places. Each one is a real Indiana court, legal aid office, or advocacy group, with the official page it was checked against (`verified_from`) and the date (`verified_at`). Confidential shelter addresses are left out on purpose. To add a starter place, add an object with the same fields, then check it against the organization's own page.
+- `seed.json`: the starter places. Each one is a real Indiana court, legal aid office, or advocacy group, with the official pages it was checked against (`verified_from`, a list) and the date it was last confirmed (`verified_at`). If a later recheck could not load the official page, `recheck` says why, and the page tells visitors to call before they go. Confidential shelter addresses are left out on purpose. To add a starter place, add an object with the same fields, then check it against the organization's own page.
 - `Dockerfile`, `.dockerignore`: the image (`python:3.13-slim`, non-root uid 10002).
 - `compose.yml`: local development on http://127.0.0.1:8788.
 - `compose.prod.example.yml`: the production shape behind Traefik.
@@ -22,7 +22,7 @@ It stores no IP addresses and writes no access log. It logs a startup line and n
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/map/points.geojson` | Seed places plus approved suggestions, as a GeoJSON `FeatureCollection`. Open data, CORS `*`, cached for 2 minutes. Each feature has `name`, `category`, `city`, `address`, `website`, `phone`, `notes`, and `source` (`verified` or `community`). |
+| `GET /api/map/points.geojson` | Seed places plus approved suggestions, as a GeoJSON `FeatureCollection`. Open data, CORS `*`, cached for 2 minutes. Each feature has `name`, `category`, `city`, `address`, `website`, `phone`, `notes`, and `source` (`verified` or `community`). Starter places also have `checked_at` (date) and `recheck` (`true` if the last recheck could not load the official page). |
 | `POST /api/map/submit` | Suggest a place (JSON). Answers `202` and holds it as pending. |
 | `GET /api/map/tiles/{z}/{x}/{y}.png` | Map tile, Indiana area only, zoom 5 to 16. |
 | `GET /api/map/health` | `{"status": "ok", ...}` for checks. |
