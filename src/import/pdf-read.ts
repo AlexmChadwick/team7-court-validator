@@ -1,5 +1,4 @@
 import "../lib/compat";
-import { PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField } from "pdf-lib";
 import { parseTranscript, type FieldRecord } from "./fields";
 import { OCR_PAGE_LIMIT } from "./limits";
 
@@ -194,6 +193,8 @@ async function readAcroForm(data: Uint8Array): Promise<FieldRecord> {
   const values: Record<string, string> = {};
   const present = new Set<string>();
   try {
+    const { PDFCheckBox, PDFDocument, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFTextField } =
+      await import("pdf-lib");
     const doc = await PDFDocument.load(data, { ignoreEncryption: true, updateMetadata: false });
     for (const field of doc.getForm().getFields()) {
       const name = field.getName();

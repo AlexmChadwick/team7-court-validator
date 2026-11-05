@@ -10,7 +10,6 @@ import {
 } from "./fields";
 import type { ImportReport } from "./report";
 import { detectKind, kindMessage, limitMessage, MAX_PAGES, OCR_PAGE_LIMIT, TOO_MANY_PAGES_MESSAGE, type FileKind } from "./limits";
-import { rasterizePdf, readPdf } from "./pdf-read";
 import { isOlderBrowser } from "../lib/compat";
 
 export interface ImportSuccess {
@@ -156,6 +155,7 @@ export async function ingestBytes(
     }
 
     hooks.onStatus("Opening the PDF on this device.");
+    const { rasterizePdf, readPdf } = await import("./pdf-read");
     const pdf = await readPdf(bytes, MAX_PAGES);
     if (pdf.pages > MAX_PAGES) return { ok: false, message: TOO_MANY_PAGES_MESSAGE };
     const formCount = [...pdf.fields.present].filter((name) => (pdf.fields.values[name] ?? "").trim() !== "").length;
