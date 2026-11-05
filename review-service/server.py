@@ -155,13 +155,20 @@ UNSAFE = re.compile(
 FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
                          r"[\"\u201c']?(?:I\s+do\s+not\s+know|I\s+don't\s+know|nothing\s+(?:more|else)\s+happened)", re.I)
 
-SHORT_QUOTE = re.compile(r"[\"\u201c\u2018']([^\"\u201d\u2019'\n]{1,150})[\"\u201d\u2019']")
+# Matched pairs only. A straight or curly apostrophe counts as a quote mark only at a word edge, so the
+# apostrophes in "It's ... isn't" cannot wrap model prose, and "I'm" can sit inside a single-quoted quote.
+SHORT_QUOTE = re.compile(r'"([^"\n]{1,150})"|\u201c([^\u201c\u201d\n]{1,150})\u201d|'
+                         r"(?<!\w)'((?:[^'\n]|(?<=\w)'(?=\w)){1,150})'(?!\w)|"
+                         r"(?<!\w)\u2018((?:[^\u2018\u2019\n]|(?<=\w)\u2019(?=\w)){1,150})\u2019(?!\w)")
+# The only banned words a verified quote may carry: what the writer reports was said ("I would lose my kids").
+QUOTE_OUTCOME_WORDS = re.compile(r"\b(?:win|wins|winning|lose|loses|losing|odds|chances?|strong(?:er)?|weak(?:er)?)\b", re.I)
 ATTRIBUTED_SPEECH = re.compile(r"\b(?:he|she|they|the\s+respondent)\s+(?:said|told|texted|wrote|threatened)\b", re.I)
 QUOTE_PREDICTION_OR_ADVICE = re.compile(
     r"\b(?:judge|court)\s+(?:will|would|might|is\s+going\s+to)|"
     r"\byou\s+(?:(?:will|would|could|might)\s+)?(?:win|lose|qualify|be\s+(?:granted|denied|approved|rejected))\b|"
     r"\byou\s+(?:should|must|need\s+to|have\s+to|ought\s+to)\b|"
-    r"\b(?:strong|weak)\s+(?:case|petition)\b",
+    r"\b(?:strong|weak)\s+(?:case|petition)\b|"
+    r"\b(?:will|would|could|might)\s+(?:\w+\s+)?(?:be|get)\s+(?:granted|denied|approved|rejected|issued|signed)\b",
     re.I)
 
 
@@ -182,8 +189,12 @@ def unsafe_text(v, draft_text=""):
         return False
 
     def replace_legit_quote(m):
-        q = m.group(1).strip()
+        q = next(g for g in m.groups() if g is not None).strip()
         if not q or not ATTRIBUTED_SPEECH.search(q) or QUOTE_PREDICTION_OR_ADVICE.search(q):
+            return m.group(0)
+        # legal advice, court outcomes, drafting, and prompt words stay banned even inside a real quote
+        rest = QUOTE_OUTCOME_WORDS.sub(" ", q)
+        if BANNED.search(rest) or UNSAFE.search(rest):
             return m.group(0)
         if draft_text:
             if normalized_quote_text(q) in normalized_quote_text(draft_text):

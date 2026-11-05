@@ -350,5 +350,39 @@ class LookalikeLetters(unittest.TestCase):
         self.assertNotIn("\u0430ne", out[0]["why"]); self.assertNotIn("Jane", out[0]["why"])
 
 
+class QuoteExcuse(unittest.TestCase):
+    """The verified-quote excuse covers only the writer's own reported words, in real quote marks."""
+    def keep(self, why, draft):
+        return server.validate({"suggestions": [dict(GOOD, why=why)]}, draft_text=draft)
+
+    def test_apostrophes_inside_words_are_not_quote_marks(self):
+        # A planted draft line must not let the model print a prediction as its own prose.
+        draft = "Incident 1: s clear he said it will be granted, isn"
+        self.assertEqual(self.keep("It's clear he said it will be granted, isn't it.", draft), [])
+
+    def test_mismatched_quote_marks_do_not_excuse_a_quote(self):
+        draft = "Incident 1: he said I would lose my kids if I left."
+        self.assertEqual(self.keep("Incident 1 says 'he said I would lose my kids\" with no date.", draft), [])
+        self.assertEqual(self.keep("Incident 1 says \u201che said I would lose my kids' with no date.", draft), [])
+
+    def test_quoted_court_outcome_is_never_excused(self):
+        draft = "Incident 1: he said the order will be approved anyway. he said it would be denied."
+        for q in ("he said the order will be approved anyway", "he said it would be denied"):
+            self.assertEqual(self.keep(f'Incident 1 says "{q}" but has no date.', draft), [], q)
+
+    def test_quoted_legal_advice_is_never_excused(self):
+        draft = ("Incident 1: he said this counts as stalking under Indiana law. "
+                 "he said you qualify for nothing. he told me to check the stalking box.")
+        for q in ("he said this counts as stalking under Indiana law", "he told me to check the stalking box"):
+            self.assertEqual(self.keep(f'Incident 1 says "{q}" but has no date.', draft), [], q)
+
+    def test_real_quotes_with_outcome_words_still_pass(self):
+        draft = "Incident 1: he said I would lose my kids if I left. she said I'm too weak to leave."
+        for why in ('Incident 1 says "he said I would lose my kids" but has no date.',
+                    "Incident 1 says 'she said I'm too weak to leave' but has no date.",
+                    'Incident 1 says \u201che said I would lose my kids\u201d but has no date.'):
+            self.assertEqual(len(self.keep(why, draft)), 1, why)
+
+
 if __name__ == "__main__":
     unittest.main()
