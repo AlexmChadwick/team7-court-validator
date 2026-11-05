@@ -17,7 +17,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: "npm run dev",
+    command: "VITE_E2E=1 npm run dev",
     url: "http://127.0.0.1:4179",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
