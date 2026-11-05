@@ -74,7 +74,7 @@ type ClarityState =
   | { status: "skipped"; message: string };
 
 const linkClass =
-  "inline-flex min-h-11 items-center justify-center border border-navy bg-white px-4 font-semibold text-navy";
+  "inline-flex min-h-11 items-center justify-center border border-navy bg-white px-4 font-semibold text-navy hover:bg-sand";
 
 const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
   when: "When",
@@ -265,8 +265,9 @@ export function ResultsPage() {
       </header>
 
       <div className="no-print flex flex-col gap-3 border border-ink/15 bg-white p-4">
-        <label className="flex min-h-11 items-center gap-3 font-semibold">
+        <label htmlFor="hide-personal-details" className="flex min-h-11 items-center gap-3 font-semibold">
           <input
+            id="hide-personal-details"
             type="checkbox"
             className="size-5 accent-pine"
             checked={hideDetails}
@@ -400,7 +401,6 @@ export function ResultsPage() {
         <section
           className="border border-ink/15 bg-white p-4 lg:sticky lg:top-4"
           aria-labelledby="clarity-heading"
-          aria-label="AI review"
           aria-busy={clarity.status === "loading"}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">

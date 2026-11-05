@@ -215,7 +215,11 @@ export function IncidentsStep({
         <article key={incident.id} className="grid gap-4 border border-ink/15 bg-white p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold text-navy">Incident {index + 1}</h2>
-            <Button variant="quiet" onClick={() => removeIncident(incident.id)}>
+            <Button
+              variant="quiet"
+              onClick={() => removeIncident(incident.id)}
+              aria-label={`Remove Incident ${index + 1}`}
+            >
               Remove
             </Button>
           </div>

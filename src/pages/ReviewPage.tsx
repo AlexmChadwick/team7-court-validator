@@ -177,10 +177,10 @@ export function ReviewPage() {
                 <caption className="sr-only">Fields read from the file</caption>
                 <thead className="bg-sand">
                   <tr>
-                    <th className="p-2 font-semibold">Field</th>
-                    <th className="p-2 font-semibold">Read as</th>
-                    <th className="p-2 font-semibold">Source</th>
-                    <th className="p-2 font-semibold">Confidence</th>
+                    <th scope="col" className="p-2 font-semibold">Field</th>
+                    <th scope="col" className="p-2 font-semibold">Read as</th>
+                    <th scope="col" className="p-2 font-semibold">Source</th>
+                    <th scope="col" className="p-2 font-semibold">Confidence</th>
                   </tr>
                 </thead>
                 <tbody>
