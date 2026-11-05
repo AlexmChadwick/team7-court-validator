@@ -22,6 +22,23 @@ test("results filter hides other flags on screen and print shows them all", asyn
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeHidden();
 });
 
+test("print shows the sources folded under More sources, then folds them back", async ({ page }) => {
+  await page.goto("/results?sample=riley");
+  const more = page.locator("details.more-sources").first();
+  await expect(more).toBeVisible();
+  const sources = more.locator("ul");
+  await expect(sources).toBeHidden();
+
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await page.emulateMedia({ media: "print" });
+  await expect(sources).toBeVisible();
+  expect((await sources.boundingBox())?.height ?? 0).toBeGreaterThan(0);
+
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await page.emulateMedia({ media: "screen" });
+  await expect(sources).toBeHidden();
+});
+
 test("reduced motion turns off smooth scrolling", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -180,6 +197,33 @@ test.describe("chat sheet on a touch phone", () => {
     await toggle.click();
     const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
     await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(toggle).toBeFocused();
+  });
+
+  test("Escape still closes the sheet after Clear chat drops focus to the page", async ({ page }) => {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.context().unrouteAll({ behavior: "ignoreErrors" });
+    await page.route("**/api/**", (route) =>
+      route.request().url().includes("/api/chat")
+        ? route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ status: "ok", answer: "A protection order is a court order.", links: [], in_scope: true, urgent: false }),
+          })
+        : route.abort("blockedbyclient"),
+    );
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    await toggle.click();
+    const sheet = page.getByRole("dialog", { name: "Virtual assistant" });
+    await sheet.getByLabel("Your question").fill("What is a protection order?");
+    await sheet.getByRole("button", { name: "Send" }).click();
+    await expect(sheet.getByRole("log")).toContainText("A protection order is a court order.");
+    // The Clear chat button removes itself, so focus falls outside the sheet.
+    await sheet.getByRole("button", { name: "Clear chat" }).click();
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(page).toHaveURL(/\/$/);
