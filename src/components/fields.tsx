@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 const control =
@@ -11,6 +11,7 @@ export function TextField({
   value,
   onChange,
   placeholder,
+  inputMode,
 }: {
   id: string;
   label: string;
@@ -18,6 +19,8 @@ export function TextField({
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Shows the number keyboard on phones when set to "numeric". */
+  inputMode?: "numeric" | "decimal" | "text" | "tel" | "url" | "email";
 }) {
   return (
     <div>
@@ -36,6 +39,7 @@ export function TextField({
         className={control}
         value={value}
         placeholder={placeholder}
+        inputMode={inputMode}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -93,6 +97,7 @@ export function CheckChoice({
   label: ReactNode;
   hint?: string;
 }) {
+  const hintId = useId();
   return (
     <label
       className={cn(
@@ -105,10 +110,11 @@ export function CheckChoice({
         className="mt-1 size-5 shrink-0 accent-pine"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
+        aria-describedby={hint ? hintId : undefined}
       />
       <span>
         <span className="block font-medium leading-snug">{label}</span>
-        {hint ? <span className="mt-1 block text-sm text-[#3d3832]">{hint}</span> : null}
+        {hint ? <span id={hintId} className="mt-1 block text-sm text-[#3d3832]">{hint}</span> : null}
       </span>
     </label>
   );
@@ -127,6 +133,7 @@ export function RadioChoice({
   label: string;
   hint?: string;
 }) {
+  const hintId = useId();
   return (
     <label
       className={cn(
@@ -140,10 +147,11 @@ export function RadioChoice({
         className="mt-1 size-5 shrink-0 accent-pine"
         checked={checked}
         onChange={onChange}
+        aria-describedby={hint ? hintId : undefined}
       />
       <span>
         <span className="block font-medium leading-snug">{label}</span>
-        {hint ? <span className="mt-1 block text-sm text-[#3d3832]">{hint}</span> : null}
+        {hint ? <span id={hintId} className="mt-1 block text-sm text-[#3d3832]">{hint}</span> : null}
       </span>
     </label>
   );
