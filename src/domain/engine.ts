@@ -449,7 +449,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "harassment-no-ex-parte",
-        "Harassment is the only ground on this practice petition. The form itself asks the court for an immediate ex parte order. The statute says the court may not issue that one-sided order for harassment. The court may hold a hearing within 30 days and decide then. This is not a statement that the petition will be denied.",
+        "Harassment is the only ground on this practice petition. The form itself asks the court for an immediate ex parte order. Indiana law says the court may not issue that one-sided order for harassment. The court may hold a hearing within 30 days and decide then. This is not a statement that the petition will be denied.",
         "You can still file and ask for a hearing. Do not expect an order the same day based on harassment alone. If the facts also include domestic or family violence, stalking, or a sex offense, the deskbook says the court looks at those other facts too.",
       ),
     );
@@ -517,7 +517,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "sex-offense-no-charges-required",
         "A sex offense is checked. The instructions say you do not have to wait for a criminal charge to ask for a protection order. They also say to seek help from the police or sheriff and the prosecutor.",
-        "You can describe what happened in your own words, with the date and place. You do not have to write a statute number.",
+        "You can describe what happened in your own words, with the date and place. You do not have to write the number of a law.",
       ),
     );
   }

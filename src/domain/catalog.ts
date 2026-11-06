@@ -115,7 +115,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "Harassment is the only ground checked in paragraph 1. Act boxes do not decide this.",
     formSection: "Relief",
     indianaRule:
-      "The statute says the court may not issue an ex parte order when the petition is about harassment. The court may issue an order after notice and a hearing, and it must hold that hearing not later than 30 days after filing. The form says the same thing in the signature section.",
+      "Indiana law says the court may not issue an ex parte order, one made before the respondent is told, when the petition is about harassment. The court may issue an order after notice and a hearing, and it must hold that hearing not later than 30 days after filing. The form says the same thing in the signature section.",
     citations: [
       C.harassmentExParteStatute,
       C.harassmentExParteDesk,
@@ -151,7 +151,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "Domestic or family violence is checked, whether or not another ground is also checked, no harm, threat, fear, forced sexual act, or animal-cruelty box is checked, and the descriptions do not use those kinds of words.",
     formSection: "Grounds",
     indianaRule:
-      "The instructions define domestic or family violence as physical harm, a threat of physical harm, fear of physical harm, a forced sexual act, or cruelty to an animal meant to frighten a family or household member. The court may ask which of those acts happened. The word list this tool uses is a reading aid, not a statute.",
+      "The instructions define domestic or family violence as physical harm, a threat of physical harm, fear of physical harm, a forced sexual act, or cruelty to an animal meant to frighten a family or household member. The court may ask which of those acts happened. The word list this tool uses is a reading aid, not the law.",
     citations: [C.dvDefine, C.factsDenial],
   },
   {
@@ -161,7 +161,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "No incident has a date, a place, or a description of at least a few words.",
     formSection: "Incidents",
     indianaRule:
-      "Paragraph 8 asks what happened, including dates, places, and witnesses. The instructions list vague allegations, and allegations that do not meet the legal definitions, as common reasons an ex parte order is denied.",
+      "Paragraph 8 asks what happened, including dates, places, and witnesses. The instructions list vague claims, and claims that do not meet the legal definitions, as common reasons an ex parte order is denied.",
     citations: [C.describeIncidents, C.vagueDenial, C.factsDenial, C.tutorialIncident, C.judgesSeeGaps],
   },
   {
@@ -171,7 +171,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "A described incident has a blank date, “unknown,” or words that are not a date, such as “several occasions,” “at least twelve times,” or “months before I filed.”",
     formSection: "Incidents",
     indianaRule:
-      "The instructions list allegations that lack a clear time as a common denial reason. The form’s blank is labeled “Date of Incident.”",
+      "The instructions list claims that lack a clear time as a common denial reason. The form’s blank is labeled “Date of Incident.”",
     citations: [C.vagueDenial, C.describeIncidents, C.tutorialIncident],
   },
   {
@@ -181,7 +181,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "A date is filled in but has no day or no year, such as a month and year only, or a month and day only. A date that counts back from today, such as “yesterday” or “two weeks ago,” is treated the same way.",
     formSection: "Incidents",
     indianaRule:
-      "The court may ask for a clearer time. The instructions say allegations can be denied when they lack a clear and understandable time.",
+      "The court may ask for a clearer time. The instructions say claims can be denied when they lack a clear and understandable time.",
     citations: [C.vagueDenial, C.describeIncidents],
   },
   {
@@ -191,7 +191,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "An incident has a numeric or written date whose month or day is not possible on the calendar.",
     formSection: "Incidents",
     indianaRule:
-      "The court may ask about a date that does not exist on the calendar. The instructions say allegations can be denied when they lack a clear and understandable time.",
+      "The court may ask about a date that does not exist on the calendar. The instructions say claims can be denied when they lack a clear and understandable time.",
     citations: [C.vagueDenial, C.describeIncidents],
   },
   {
@@ -211,7 +211,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "A described incident has a blank place, or a place like “around” or “somewhere.”",
     formSection: "Incidents",
     indianaRule:
-      "The instructions list allegations that lack a clear place as a common denial reason. Paragraph 8 has a “Place of Incident” blank.",
+      "The instructions list claims that lack a clear place as a common denial reason. Paragraph 8 has a “Place of Incident” blank.",
     citations: [C.vagueDenial, C.describeIncidents, C.tutorialIncident],
   },
   {
@@ -231,7 +231,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "A description is very short, or it uses only general words such as “abusive” or “threatened me,” without a concrete act.",
     formSection: "Incidents",
     indianaRule:
-      "The instructions list allegations that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
+      "The instructions list claims that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
     citations: [C.vagueDenial, C.beSpecific, C.describeIncidents, C.tutorialIncident, C.judgesSeeGaps],
   },
   {
@@ -331,7 +331,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "You did not mark that you live in the filing county, that the respondent lives there, or that an incident happened there, and you did not mark “not sure.”",
     formSection: "County",
     indianaRule:
-      "The instructions list Indiana residency or employment requirements as a common denial reason. The statute, as the deskbook states it, says the petition must be filed in the county where you live now or for a short time, where the respondent lives, or where the act happened. There is no minimum time you must have lived there. These sources do not spell out a separate employment test, so this check looks only at those three places.",
+      "The instructions list Indiana residency or employment requirements as a common denial reason. Indiana law, as the deskbook states it, says the petition must be filed in the county where you live now or for a short time, where the respondent lives, or where the act happened. There is no minimum time you must have lived there. These sources do not spell out a separate employment test, so this check looks only at those three places.",
     citations: [C.residencyDenial, C.venue, C.venueBoxes, C.noMinimum, C.noMinimumForm],
   },
   {
