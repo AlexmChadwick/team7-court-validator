@@ -3,7 +3,7 @@ import { questionFor } from "./questions";
 import type { RuleCatalogEntry } from "./types";
 
 const onlyTruth =
-  "Only add what really happened. The petition says you affirm the facts under penalties for perjury.";
+  "Only add what really happened. You sign the petition under penalties for perjury, so you swear the facts are true and lying can be a crime.";
 
 export const TRUTH_NOTE = onlyTruth;
 
@@ -218,7 +218,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-place",
     title: "A place is only a word like “home”",
     severity: "worth-checking",
-    when: "The place is only a general word or phrase, such as home, work, his house, or the parking lot. The list of general places is this tool’s own heuristic.",
+    when: "The place is only a general word or phrase, such as home, work, his house, or the parking lot. The list of general places is this tool’s own rough guide.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask where it happened. A city, street, or landmark makes the place understandable. Do not write a confidential address on the public petition if you do not want the respondent to see it.",
@@ -231,7 +231,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "A description is very short, or it uses only general words such as “abusive” or “threatened me,” without a concrete act.",
     formSection: "Incidents",
     indianaRule:
-      "The instructions list allegations that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a heuristic. It is not in the statute.",
+      "The instructions list allegations that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
     citations: [C.vagueDenial, C.beSpecific, C.describeIncidents, C.tutorialIncident, C.judgesSeeGaps],
   },
   {

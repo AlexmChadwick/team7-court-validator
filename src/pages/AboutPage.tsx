@@ -38,8 +38,8 @@ export function AboutPage() {
           better than interrupting them while they typed. Pop-up errors during typing performed
           worse. This prototype follows that pattern: you complete the practice petition, then you
           see the whole list. Definitions open in place, on the page, instead of in a popup. A
-          Quick exit button, a privacy notice, and a hand-off to an advocate wrap the flow for
-          safety.
+          Quick exit button, a privacy notice, and a way to reach an advocate are part of every
+          step, for safety.
         </p>
       </section>
 
@@ -137,7 +137,7 @@ export function AboutPage() {
         <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed">
           <li>A real official PO-0100 that was filled in Word or Acrobat may not match the sample field names. Text and OCR cover what the labels still match. Empty or scrambled scans need you to correct the read-out.</li>
           <li>Clarity suggestions come from /api/review. They are about wording, not about whether a judge will sign an order. If that call fails, the message is that the review is unavailable and the rule checks are complete.</li>
-          <li>The vague-act check uses a short word list. That list is a heuristic. The legal citation is the instructions’ sentence about vague time, place, or acts.</li>
+          <li>The vague-act check uses a short word list. That list is a rough guide, not a rule. The legal citation is the instructions’ sentence about vague time, place, or acts.</li>
           <li>PO-0102 lists “employment requirements” as a denial reason. Indiana Code § 34-26-5-4, as the deskbook states it, names three places and no job test. This tool checks those three places and does not invent an employment rule.</li>
           <li>PO-0102 cites Ind. Code § 34-6-2-51.5 for harassment. The deskbook cites Indiana Code § 35-45-10-2. Both quotes are shown. The tool does not pick a winner.</li>
           <li>A missing calendar date is treated as the listed “time” gap. A missing clock time, when a date is present, is only “worth checking,” because the form blank says “Date of Incident.”</li>
@@ -158,7 +158,7 @@ export function AboutPage() {
             deadline or a spacing rule, so this tool does not invent one.
           </li>
           <li>There is no Spanish version. A partial translation would be less safe than none.</li>
-          <li>It does not decide credibility, a preponderance of the evidence, or whether relief should be granted.</li>
+          <li>It does not decide who is believable, how strong the evidence is, or whether the court should grant relief.</li>
         </ul>
       </section>
     </article>
