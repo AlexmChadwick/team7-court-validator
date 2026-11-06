@@ -62,7 +62,7 @@ export function UploadPage() {
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-pine">Primary path</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-pine">Main way</p>
         <h1 className="mt-2 text-3xl font-semibold text-navy sm:text-4xl">Check my finished petition</h1>
         <p className="mt-3 leading-relaxed">
           Open a finished PO-0100. The file stays in this browser. It is not uploaded and it is not
@@ -74,8 +74,8 @@ export function UploadPage() {
           Your file never leaves this device
         </h2>
         <p className="mt-2 text-sm leading-relaxed">
-          PDF, JPG, or PNG. 15 MB and 20 pages at most. A scanned page is read with OCR and may be
-          misread. After the read, you can correct every answer before the check runs.
+          PDF, JPG, or PNG. 15 MB and 20 pages at most. A scan or photo is read on this device, and it
+          can get letters wrong. After the read, you can correct every answer before the check runs.
         </p>
         <p className="mt-2 text-sm leading-relaxed">{CLARITY_NOTICE}</p>
       </section>

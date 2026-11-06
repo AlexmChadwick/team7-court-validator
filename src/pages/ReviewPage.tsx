@@ -40,10 +40,11 @@ const STEPS = [
   { id: "review", short: "Review", title: "Read your practice answers" },
 ] as const;
 
-function sourceLabel(source: string): string {
-  if (source === "form-field") return "Form field";
-  if (source === "text") return "Text";
-  if (source === "ocr") return "OCR";
+/** Where a value in the read-out came from, in words a filer knows. */
+export function sourceLabel(source: string): string {
+  if (source === "form-field") return "Fillable form box";
+  if (source === "text") return "Printed text";
+  if (source === "ocr") return "Scanned picture";
   return "Not found";
 }
 

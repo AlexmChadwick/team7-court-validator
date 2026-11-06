@@ -18,7 +18,7 @@ import {
 import { AI_SOURCE_LINKS, aiReviewText, mergeAiFindings } from "../clarity/findings";
 import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
-import { shownCount, shownCountText } from "./results-status";
+import { MODEL_NOT_LOADED, PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
 import { PERJURY_PLAIN } from "./perjury-plain";
 
 function CitationList({ citations }: { citations: Citation[] }) {
@@ -193,7 +193,7 @@ export function ResultsPage() {
         if (narrative.mode !== "model") {
           setClarity({
             status: "skipped",
-            message: "Clarity review was not sent. The on-device redaction model did not load.",
+            message: MODEL_NOT_LOADED,
           });
           return;
         }
@@ -264,8 +264,7 @@ export function ResultsPage() {
         ) : null}
         {hidden?.mode === "validators" ? (
           <p className="mt-2 text-sm" role="status">
-            Only structured checks ran. The on-device language model did not load, so some names
-            may remain.
+            {PATTERNS_ONLY}
           </p>
         ) : null}
         {petition.formRecognized === false ? (

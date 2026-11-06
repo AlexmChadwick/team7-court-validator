@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shownCount, shownCountText } from "./results-status";
+import { MODEL_NOT_LOADED, PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
 
 describe("shownCountText", () => {
   it("uses a singular item for one entry", () => {
@@ -23,5 +23,14 @@ describe("shownCount", () => {
     expect(shownCount([...severities], 2, "worth-checking")).toBe(4);
     expect(shownCount([...severities], 2, "likely-denial")).toBe(1);
     expect(shownCount([...severities], 2, "info")).toBe(1);
+  });
+});
+
+describe("redaction status messages", () => {
+  it("avoid model and on-device jargon", () => {
+    for (const message of [MODEL_NOT_LOADED, PATTERNS_ONLY]) {
+      expect(message).not.toMatch(/model|on-device|structured|validator/i);
+    }
+    expect(PATTERNS_ONLY).toContain("some names may still show");
   });
 });

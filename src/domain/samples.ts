@@ -208,5 +208,5 @@ export const UPLOAD_SAMPLES: { href: string; label: string }[] = [
   { href: "/samples/riley.pdf", label: "Riley, typed PO-0100 (vague, many gaps)" },
   { href: "/samples/casey.pdf", label: "Casey, typed PO-0100 (harassment only)" },
   { href: "/samples/morgan.pdf", label: "Morgan, typed PO-0100 (fuller story)" },
-  { href: "/samples/dana-scan.pdf", label: "Dana, scanned PO-0100 (read with OCR)" },
+  { href: "/samples/dana-scan.pdf", label: "Dana, PO-0100 scanned from paper" },
 ];
