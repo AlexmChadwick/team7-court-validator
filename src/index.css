@@ -60,6 +60,16 @@ html {
   box-shadow: 0 0 0 2px #ffbe2e;
 }
 
+/* Leaflet's stylesheet loads from the lazy map chunk after this file and sets its own
+   outline-offset on .leaflet-container, which beats the global :focus-visible above. State the
+   ring again, more specifically, for the map container and its keyboard-reachable pins. */
+.leaflet-container:focus-visible,
+.leaflet-marker-icon:focus-visible {
+  outline: 2px solid #1b1b1b;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffbe2e;
+}
+
 /* A grid with no column list gets one column that may shrink. Without this, one wide child
    (a long link, a table) widens the whole page on a phone. Tailwind column classes still win. */
 @layer components {
