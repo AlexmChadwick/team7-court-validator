@@ -10,6 +10,7 @@ import {
   INDIANA_BOUNDS,
   inIndiana,
   loadPoints,
+  prefersReducedMotion,
   sourceNote,
   submitPoint,
   TILE_URL,
@@ -237,7 +238,7 @@ export function MapPage() {
     const map = mapRef.current;
     const marker = markersRef.current.get(p.id);
     if (!map || !marker) return;
-    map.setView([p.lat, p.lng], Math.max(map.getZoom(), 13));
+    map.setView([p.lat, p.lng], Math.max(map.getZoom(), 13), { animate: !prefersReducedMotion() });
     marker.openPopup();
     mapEl.current?.scrollIntoView({ block: "center" });
   }

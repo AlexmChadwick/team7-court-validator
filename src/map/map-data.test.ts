@@ -7,6 +7,7 @@ import {
   formatCheckedDate,
   loadPoints,
   parsePoints,
+  prefersReducedMotion,
   safeHttps,
   sourceNote,
   submitPoint,
@@ -200,5 +201,11 @@ describe("filterPoints (the list alternative to the map)", () => {
     // The search hint gives these as examples, so they must find something.
     expect(filterPoints(pts, "all", "clerk").length).toBeGreaterThan(0);
     expect(filterPoints(pts, "all", "legal aid").map((p) => p.id)).toContain("seed-ils-indy");
+  });
+});
+
+describe("prefersReducedMotion", () => {
+  it("returns false where matchMedia is missing, such as the node test run", () => {
+    expect(prefersReducedMotion()).toBe(false);
   });
 });

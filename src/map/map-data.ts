@@ -33,6 +33,15 @@ export interface MapPoint {
 /** Indiana, a little loose. Matches the server. */
 export const INDIANA_BOUNDS = { south: 37.7, north: 41.85, west: -88.15, east: -84.7 } as const;
 
+/** True when the browser asks to avoid animation, so map moves can skip the pan. */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 export const POINTS_URL = "/api/map/points.geojson";
 export const SUBMIT_URL = "/api/map/submit";
 export const TILE_URL = "/api/map/tiles/{z}/{x}/{y}.png";
