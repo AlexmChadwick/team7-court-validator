@@ -205,7 +205,7 @@ Install the local E2E browsers once with `npx playwright install chromium webkit
 starts Vite itself and intercepts every `/api` request, so it never contacts the review, chat, or
 map services.
 
-Mobile layout check: with `npm run preview` running, `npm run check:mobile` opens every page at 360, 390, 768 and landscape-phone sizes with a touch browser and fails if any page scrolls sideways. It needs `playwright-core` and a Chromium (`npm i --no-save playwright-core`, then `npx playwright install chromium`, or set `CHROME_PATH`). Pass a URL to check a deployed copy.
+Mobile layout check: `npm run check:mobile` builds the site, starts its own preview server on a free port, and opens every page at 360, 390, 768 and landscape-phone sizes with a touch browser, failing if any page scrolls sideways. It needs `playwright-core` and a Chromium (`npm i --no-save playwright-core`, then `npx playwright install chromium`, or set `CHROME_PATH`). To check a deployed copy without rebuilding, run the script directly with a URL: `node scripts/check-mobile-overflow.mjs https://example.org`.
 
 The Python tests use only the standard library. They stub the model, so they need no credential and no network.
 
@@ -262,9 +262,9 @@ Serve the files with any static host that can apply the headers in `nginx.conf`,
 ## Sources the rules quote
 
 - PO-0100 (rev. Office of Judicial Administration 07/2026)
-- PO-0102 (rev. Indiana Office of Court Services 05/25), denial list on pages 7–8
+- PO-0102 (rev. Indiana Office of Court Services 05/25), denial list on pages 7 and 8
 - PO-0104 (rev. 7/19)
-- Indiana Protection Order Deskbook (Office of Court Services), including pages 21, 23, 28, 29, 43, 44, and 66
+- Indiana Protection Order Deskbook (Office of Court Services), including pages 21, 23, 28, 29, 30, 43, 44, and 66
 - Indiana Code § 34-26-5-9(b)
 
 Official forms: https://www.in.gov/courts/iocs/publications/po-forms/

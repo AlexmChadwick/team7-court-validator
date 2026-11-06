@@ -90,7 +90,7 @@ export function AboutPage() {
         <h2 className="text-2xl font-semibold text-navy">Sources</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
           <li>PO-0100, Petition for an Order for Protection, revised by the Office of Judicial Administration 07/2026.</li>
-          <li>PO-0102, Instructions for Petitions for Orders of Protection, revised by the Indiana Office of Court Services 05/25. The denial list is on pages 7–8.</li>
+          <li>PO-0102, Instructions for Petitions for Orders of Protection, revised by the Indiana Office of Court Services 05/25. The denial list is on pages 7 and 8.</li>
           <li>PO-0104, Confidential Form, revised 7/19.</li>
           <li>Indiana Protection Order Deskbook, Indiana Office of Court Services. Stalking’s “2 or more incidents” is on page 21. “The facts dictate the decision” is on page 43. Harassment and ex parte orders are on page 29.</li>
           <li>Indiana Code § 34-26-5-9(b), which says a court may not issue an ex parte order on harassment alone.</li>

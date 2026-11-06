@@ -426,7 +426,7 @@ export const C = {
   },
   familyListStart: {
     document: PO0102,
-    location: "pp. 2–3",
+    location: "pp. 2 and 3",
     quote:
       "The Petitioner and Respondent are “family or household members” if: The Petitioner and Respondent are now married to each other or used to be married to each other (“current or former spouse”); The Petitioner and Respondent are now dating each other or used to date each other; The Petitioner and the Respondent are now engaged in a sexual relationship with each other or used to be in a sexual relationship with each other; The Petitioner and the Respondent have a child in common; The Petitioner and the Respondent are related by blood or adoption.",
   },
