@@ -11,6 +11,7 @@ import {
 } from "./chat";
 import { readFileSync } from "node:fs";
 import { faqAnswer, isCrisis, isSelfHarm, STARTER_QUESTIONS, DEFAULT_ANSWER, LINKS, SAFETY_ANSWER, SELF_HARM_ANSWER } from "./faq";
+import { redactIdentityAll } from "./identity";
 
 const Q: ChatTurn[] = [{ role: "user", content: "What is a protection order?" }];
 
@@ -333,6 +334,9 @@ describe("identity details typed in lowercase", () => {
     ["I identify myself as jane doe", ["jane", "doe"]],
     ["You can call me jane doe", ["jane", "doe"]],
     ["date-of-birth: January 2, 1990", ["January 2", "1990"]],
+    ["Incident 1: Respondent\njohn smith hit me", ["john", "smith"]],
+    ["Respondent #: jo bo", ["jo", "bo"]],
+    ["name - jane doe", ["jane", "doe"]],
   ];
 
   it("are flagged before sending", () => {
@@ -359,9 +363,31 @@ describe("identity details typed in lowercase", () => {
       "I am scared of him",
       "My son was born in Marion County",
       "What is a protection order?",
+      "The child support case is open.",
+      "witness statement attached",
+      "My child-care provider saw it.",
+      "He kept up the name-calling",
+      "I go by bus to work.",
+      "You can call me anytime",
+      "I told the respondent\ndrove off",
     ]) {
       expect(looksLikePersonalDetails(text), text).toBe(false);
       expect(requestBody([{ role: "user", content: text }]).messages[0].content).toBe(text);
+    }
+  });
+  // A backtracking pattern froze the tab on "birth" followed by a run of spaces (8e6816e).
+  it("stay fast on long pasted text", () => {
+    for (const text of [
+      "birth" + " ".repeat(50000) + "x",
+      "date of" + " -".repeat(25000),
+      "dob" + " ".repeat(50000),
+      "my name" + " ".repeat(50000),
+      "respondent" + "\n".repeat(50000),
+      "respondent john ".repeat(3000) + "hit me",
+    ]) {
+      const start = performance.now();
+      redactIdentityAll([text, text]);
+      expect(performance.now() - start, text.slice(0, 12)).toBeLessThan(1000);
     }
   });
 });

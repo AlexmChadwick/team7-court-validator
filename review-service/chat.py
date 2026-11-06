@@ -276,20 +276,32 @@ NAME_END_WORDS = NON_NAME_WORDS | {
     "called", "calls", "texted", "texts", "sent", "showed", "hurt", "hurts", "attacked", "stalked", "stalks",
     "harassed", "harasses", "abused", "abuses", "came", "mentioned", "listed", "spelled", "written",
     "unknown", "withheld", "redacted", "private", "born", "age", "aged", "dob", "years", "lease",
+    # words that follow a label or "I go by" / "call me" in ordinary sentences and form text
+    "support", "custody", "care", "statement", "statements", "information", "info", "details", "section", "address",
+    "phone", "advocate", "advocates", "services", "visitation", "protection", "case", "hearing", "form", "see",
+    "attached", "none", "same", "bus", "train", "taxi", "cab", "uber", "lyft", "bike", "foot", "car", "anytime",
+    "back", "later", "tomorrow", "tonight", "today", "again", "sometime", "whenever", "instead", "maybe",
 }
 _LOOSE_WORD = r"[^\W\d_](?:\.|[\w'’-]*)"
 _LOOSE_NAME = r"(?P<name>" + _LOOSE_WORD + r"(?:[ \t]+" + _LOOSE_WORD + r"){0,3})"
 _PERSON_LABEL = r"(?:petitioner|respondent|witness|victim|abuser|child|minor|plaintiff|defendant)"
 _NAME_KIND = r"(?:(?:full|legal|first|last|middle|real|maiden)\s+)?name"
+# "name: jo", "name — jo", "name - jo"; not "name-calling"
+_NAME_SEP = r"(?:[:=–—]|-(?!\w))"
 IDENTITY_NAME_PATTERNS = [
     # "Respondent: john smith", "witness 2 = bob", "respondent - jo"
-    re.compile(r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+practice)?(?:\s+(?:#\s*)?\d{1,2})?(?:\s*(?:[:=#]|[-–—]|\(\s*name\s*\)\s*:?)\s*|\s+))(?!name\b)" + _LOOSE_NAME),
+    # A hyphen counts only with a space beside it, so "child-care" stays; dashes and "(name)" count as written.
+    re.compile(r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+practice)?(?:\s+(?:#\s*)?\d{1,2})?"
+               r"(?:[ \t]*(?:#[ \t]*)?(?:[:=#–—]|\(\s*name\s*\)(?:[ \t]*:)?)\s*|[ \t]+-\s*|-[ \t]+))(?!name\b)" + _LOOSE_NAME),
     # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane"
     re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL + r"|my|his|her|their|the)(?:['’]s)?\s+" + _NAME_KIND +
-               r"(?:\s+is|\s+was|['’]s)?\s*[:=—–-]?|" + _NAME_KIND + r"\s*[:=—–-])\s*)" + _LOOSE_NAME),
+               r"(?:\s+is|\s+was|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*)" + _LOOSE_NAME),
     # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana"
     re.compile(r"(?i)\b(?P<lead>(?:i\s+am|i['’]m|im)\s+(?:called|named)\s+|i\s+go\s+by\s+|me\s+llamo\s+|"
                r"mi\s+nombre\s+es\s+|i\s+identify\s+myself\s+as\s+|you\s+can\s+call\s+me\s+|named\s+)" + _LOOSE_NAME),
+    # a label ending its line, alone or after a field ("Incident 1: Respondent"), with the name on the next line.
+    # Not after other words: "...told the respondent\ndrove off" is a wrapped sentence.
+    re.compile(r"(?im)^(?P<lead>(?:[^\n:]{0,40}:){0,3}[ \t]*" + _PERSON_LABEL + r"(?:[ \t]+(?:#[ \t]*)?\d{1,2})?[ \t]*(?::[ \t]*)?\n[ \t]*)" + _LOOSE_NAME),
 ]
 # "I am Jane", "I'm Jane Doe", "This is Bo": only capitalized, because "I am scared" is not a name.
 CAPITAL_INTRO = re.compile(r"\b(?P<lead>(?:I\s+am|I['’]m|[Tt]his\s+is)\s+)(?P<name>[A-Z][a-z'’-]+(?:[ \t]+[A-Z][a-z'’-]+){0,2})\b")
@@ -302,7 +314,7 @@ _DOB_DATE = (r"(?:" + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"(?:\s*,\s*|\s+)(?:of
              + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"|" + _MONTH + r"\s*,?\s+\d{4}|"
              r"\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}|\d{4}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2}|\d{4})")
 # "My date of birth is January 2, 1990", "DOB: jan 2 1990", "born on 2 January 1990", "birthday is March 3"
-DOB_TEXT = re.compile(r"(?i)\b(?P<lead>(?:date(?:\s+|-)+of(?:\s+|-)+birth|birth(?:\s+|-)*date|birthday|d\s*\.?\s*o\s*\.?\s*b\b\.?|born)"
+DOB_TEXT = re.compile(r"(?i)\b(?P<lead>(?:date[\s-]+of[\s-]+birth|birth[\s-]*date|birthday|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b\b\.?|born)"
                       r"(?:\s*(?:is|was|:|#|-|=)\s*|\s+)(?:(?:on|in)\s+)?)" + _DOB_DATE + r"(?![\w/.-]*\d)")
 
 
@@ -315,7 +327,9 @@ def _name_words(name, end_words, capital=False):
     kept = []
     for w in name.split()[:3]:
         bare = re.sub(r"[.'’-]+$", "", w)
-        if not bare or bare.lower() in end_words or (capital and not bare[:1].isupper()):
+        # "that's", "it'll", "don't" end a name like "that", "it", "do"; "o'brien" does not
+        stem = re.sub(r"(?i)(?:['’](?:s|re|m|ll|d|ve)|n['’]t)$", "", bare)
+        if not bare or bare.lower() in end_words or stem.lower() in end_words or (capital and not bare[:1].isupper()):
             break
         kept.append(w)
     return kept
@@ -372,7 +386,7 @@ PII_PATTERNS = [
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})?\b"), "[ZIP]"),
-    (re.compile(r"\b(?:date\s+of\s+birth|d\s*\.?\s*o\s*\.?\s*b\s*\.?|birth\s*date|born)\s*[:#-]?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DATE]"),
+    (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DATE]"),
     (re.compile(r"\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"), "[DATE]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
     (SPELLED_NUMBER, "[NUMBER]"),
@@ -409,7 +423,7 @@ def scrub(text):
     return "".join(p if i % 2 else _scrub_part(p) for i, p in enumerate(parts))
 
 
-def _clean_text(text):
+def _clean_text(text, one_line=True):
     # Fullwidth or styled letters to plain ones first, so "＜/conversation＞" is caught below.
     text = fold_lookalikes(text)
     # Lone surrogates, zero-width and bidi controls (category Cf), and other control characters out.
@@ -417,7 +431,7 @@ def _clean_text(text):
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
     text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text)
     # One line per turn: a newline inside a message could otherwise forge a "Person:" or "Assistant:" line.
-    text = re.sub(r"\s+", " ", text)
+    text = re.sub(r"\s+", " ", text) if one_line else re.sub(r"[^\S\n]+", " ", text)
     # angle brackets neutralized so user text cannot close our data tags
     return text.replace("<", "(").replace(">", ")").strip()
 
@@ -439,13 +453,14 @@ def parse_messages(data):
         if len(m["content"]) > MAX_MSG_CHARS:
             return None, "too_large"
         # NFKC can lengthen some characters, so cap again after cleaning
-        cleaned.append((m["role"], _clean_text(m["content"])[:MAX_MSG_CHARS]))
+        # lines are kept until the identity pass has seen them ("Respondent\njohn smith"), then joined
+        cleaned.append((m["role"], _clean_text(m["content"], one_line=False)[:MAX_MSG_CHARS]))
     # Every turn, the forged-able assistant turns included, is redacted before anything reaches the model.
     # A name given with a label in one turn ("Respondent: john smith") is scrubbed from the other turns too.
     # Any failure here fails closed: the request is refused rather than sent unredacted.
     try:
         names = set()
-        cleaned = [(role, redact_identity(text, names)) for role, text in cleaned]
+        cleaned = [(role, re.sub(r"\s+", " ", redact_identity(text, names)).strip()) for role, text in cleaned]
         scrubbed = [(role, scrub_names(scrub(text), names)) for role, text in cleaned]
         for _, text in scrubbed:
             require_redacted(text)

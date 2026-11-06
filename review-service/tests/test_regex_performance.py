@@ -1,0 +1,56 @@
+"""Redaction and filters stay fast on long or hostile input. 8e6816e made "birth" followed by a run of spaces
+backtrack exponentially (35 characters took over 10 seconds), and "dob" followed by spaces was cubic in the
+[DATE] pattern, so one review draft could hold a worker for minutes."""
+import os, sys, time, unittest
+os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import chat
+import server
+
+LIMIT_S = 1.0
+LONG = 50_000
+
+
+def hostile(n):
+    """Label and date-of-birth lead-ins followed by long runs that the patterns could split many ways."""
+    yield "birth" + " " * n + "x"
+    yield "birth" + " -" * (n // 2)
+    yield "date of" + " -" * (n // 2)
+    yield "date" + "- " * (n // 2) + "of"
+    yield "dob" + " " * n
+    yield "d" + " " * n + "o"
+    yield "d o " * (n // 4)
+    yield "my name" + " " * n
+    yield "my name" + "\n" * n
+    yield "respondent" + " " * n
+    yield "respondent" + "\n" * n
+    yield "Incident 1:" * (n // 11)
+    yield "respondent john " * (n // 16) + "hit me"
+    yield "name: a " * (n // 8)
+
+
+class Speed(unittest.TestCase):
+    def timed(self, fn, text):
+        start = time.perf_counter()
+        fn(text)
+        took = time.perf_counter() - start
+        self.assertLess(took, LIMIT_S, f"{fn.__name__} took {took:.2f}s on {text[:20]!r}... ({len(text)} chars)")
+
+    def test_identity_pass_on_50k_characters(self):
+        for text in hostile(LONG):
+            self.timed(chat.redact_identity, text)
+            self.timed(chat.identity_residue, text)
+
+    def test_review_scrub_at_the_size_cap(self):
+        for text in hostile(server.MAX_CHARS):
+            self.timed(server.scrub, server.clean_input(text)[:server.MAX_CHARS])
+
+    def test_chat_parse_at_the_size_cap(self):
+        def parse(text):
+            chat.parse_messages({"messages": [{"role": "user", "content": text[:chat.MAX_MSG_CHARS]}] * 5})
+        for text in hostile(chat.MAX_MSG_CHARS):
+            self.timed(parse, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

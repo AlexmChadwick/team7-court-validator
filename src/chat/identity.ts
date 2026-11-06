@@ -19,7 +19,9 @@ const NAME_END = new Set(
     "private confidential born age aged dob years lease county court courts indiana petition petitioner " +
     "respondent order judge clerk police officer mom mother dad father son daughter child kid kids baby boy " +
     "girl man woman friend neighbor partner spouse husband wife boyfriend girlfriend ex home house work job " +
-    "school car phone"
+    "school car phone support custody care statement statements information info details section address " +
+    "advocate advocates services visitation protection case hearing form see attached none same bus train taxi cab " +
+    "uber lyft bike foot anytime back later tomorrow tonight today again sometime whenever instead maybe"
   ).split(" "),
 );
 
@@ -27,13 +29,19 @@ const WORD = "[\\p{L}](?:\\.|[\\p{L}\\p{N}'\\u2019-]*)";
 const LOOSE_NAME = `(${WORD}(?:[ \\t]+${WORD}){0,3})`;
 const LABEL = "(?:petitioner|respondent|witness|victim|abuser|child|minor|plaintiff|defendant)";
 const NAME_KIND = "(?:(?:full|legal|first|last|middle|real|maiden)\\s+)?name";
+// "name: jo", "name \u2014 jo", "name - jo"; not "name-calling"
+const NAME_SEP = "(?:[:=\\u2013\\u2014]|-(?![\\p{L}\\p{N}_]))";
 
 const NAME_PATTERNS: RegExp[] = [
-  // "Respondent: john smith", "witness 2 = bob"
-  new RegExp(`\\b(${LABEL}(?:\\s+practice)?(?:\\s+(?:#\\s*)?\\d{1,2})?(?:\\s*(?:[:=#]|[-\\u2013\\u2014]|\\(\\s*name\\s*\\)\\s*:?)\\s*|\\s+))(?!name\\b)${LOOSE_NAME}`, "giu"),
+  // "Respondent: john smith", "witness 2 = bob"; a hyphen counts only with a space beside it ("child-care" stays)
+  new RegExp(
+    `\\b(${LABEL}(?:\\s+practice)?(?:\\s+(?:#\\s*)?\\d{1,2})?` +
+      `(?:[ \\t]*(?:#[ \\t]*)?(?:[:=#\\u2013\\u2014]|\\(\\s*name\\s*\\)(?:[ \\t]*:)?)\\s*|[ \\t]+-\\s*|-[ \\t]+))(?!name\\b)${LOOSE_NAME}`,
+    "giu",
+  ),
   // "respondent name: john smith", "his name is john", "Name: jane"
   new RegExp(
-    `\\b((?:(?:${LABEL}|my|his|her|their|the)(?:['\\u2019]s)?\\s+${NAME_KIND}(?:\\s+is|\\s+was|['\\u2019]s)?\\s*[:=\\u2014\\u2013-]?|${NAME_KIND}\\s*[:=\\u2014\\u2013-])\\s*)${LOOSE_NAME}`,
+    `\\b((?:(?:${LABEL}|my|his|her|their|the)(?:['\\u2019]s)?\\s+${NAME_KIND}(?:\\s+is|\\s+was|['\\u2019]s)?(?:[ \\t]*${NAME_SEP})?|${NAME_KIND}[ \\t]*${NAME_SEP})\\s*)${LOOSE_NAME}`,
     "giu",
   ),
   // "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana"
@@ -41,6 +49,9 @@ const NAME_PATTERNS: RegExp[] = [
     `\\b((?:i\\s+am|i['\\u2019]m|im)\\s+(?:called|named)\\s+|i\\s+go\\s+by\\s+|me\\s+llamo\\s+|mi\\s+nombre\\s+es\\s+|i\\s+identify\\s+myself\\s+as\\s+|you\\s+can\\s+call\\s+me\\s+|named\\s+)${LOOSE_NAME}`,
     "giu",
   ),
+  // a label ending its line, alone or after a field ("Incident 1: Respondent"), with the name on the next line.
+  // Not after other words: "...told the respondent\ndrove off" is a wrapped sentence.
+  new RegExp(`^((?:[^\\n:]{0,40}:){0,3}[ \\t]*${LABEL}(?:[ \\t]+(?:#[ \\t]*)?\\d{1,2})?[ \\t]*(?::[ \\t]*)?\\n[ \\t]*)${LOOSE_NAME}`, "gimu"),
 ];
 
 const MONTH =
@@ -52,7 +63,7 @@ const DOB_DATE =
   `${MONTH}\\s+(?:the\\s+)?${DAY}|${MONTH}\\s*,?\\s+\\d{4}|` +
   "\\d{1,2}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{2,4}|\\d{4}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{1,2}|\\d{4})";
 const DOB = new RegExp(
-  `\\b((?:date(?:\\s+|-)+of(?:\\s+|-)+birth|birth(?:\\s+|-)*date|birthday|d\\s*\\.?\\s*o\\s*\\.?\\s*b\\b\\.?|born)(?:\\s*(?:is|was|:|#|-|=)\\s*|\\s+)(?:(?:on|in)\\s+)?)${DOB_DATE}(?![\\w/.-]*\\d)`,
+  `\\b((?:date[\\s-]+of[\\s-]+birth|birth[\\s-]*date|birthday|d\\s*(?:\\.\\s*)?o\\s*(?:\\.\\s*)?b\\b\\.?|born)(?:\\s*(?:is|was|:|#|-|=)\\s*|\\s+)(?:(?:on|in)\\s+)?)${DOB_DATE}(?![\\w/.-]*\\d)`,
   "giu",
 );
 
@@ -60,7 +71,9 @@ function nameWords(found: string): string[] {
   const kept: string[] = [];
   for (const w of found.split(/\s+/).slice(0, 3)) {
     const bare = w.replace(/[.'’-]+$/u, "");
-    if (!bare || NAME_END.has(bare.toLowerCase())) break;
+    // "that's", "it'll", "don't" end a name like "that", "it", "do"; "o'brien" does not
+    const stem = bare.replace(/(?:['’](?:s|re|m|ll|d|ve)|n['’]t)$/iu, "");
+    if (!bare || NAME_END.has(bare.toLowerCase()) || NAME_END.has(stem.toLowerCase())) break;
     kept.push(w);
   }
   return kept;

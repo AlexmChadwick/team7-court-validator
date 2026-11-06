@@ -52,6 +52,14 @@ MORE_CASES = (
     ("I identify myself as jane doe", ("jane", "doe")),
     ("You can call me jane doe", ("jane", "doe")),
     ("date-of-birth: January 2, 1990", ("January 2", "1990")),
+    ("Incident 1: Respondent\njohn smith hit me", ("john", "smith")),
+    ("  Witness 2:\n  mary jo saw it", ("mary",)),
+    ("Respondent #: jo bo", ("jo", "bo")),
+    ("respondent - jo bo", ("jo", "bo")),
+    ("respondent- jo bo hit me", ("jo", "bo")),
+    ("name - jane doe", ("jane", "doe")),
+    ("date  of  birth  is  March 3, 1985", ("March 3", "1985")),
+    ("D O B: 1990-01-02", ("1990-01-02",)),
 )
 # Narrative that must keep its words: over-redaction would hide what happened from the reviewer.
 KEEP = (
@@ -65,6 +73,21 @@ KEEP = (
     "The respondent is my ex",
     "Incident 1 date: January 2, 2024",
     "On May 3 Marion County Court issued an order.",
+    # a label word followed by an ordinary word, a hyphenated compound, or a wrapped line is not a name
+    "The child support case is open in Marion County.",
+    "child custody hearing",
+    "witness statement attached",
+    "My child-care provider saw it.",
+    "He kept up the name-calling",
+    "the petitioner — that's me — filed",
+    "Respondent - see attached",
+    "Respondent: same as above",
+    "I go by bus to work.",
+    "You can call me anytime",
+    "Witness 2 saw it",
+    "I told the respondent\ndrove off",
+    "In May the respondent broke the door",
+    "Petition for Order of Protection (Form PO-0100)",
 )
 
 
