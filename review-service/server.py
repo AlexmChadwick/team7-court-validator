@@ -99,12 +99,14 @@ DISCLAIMER = ("These are AI suggestions from a reviewer in a student practice to
 # ---------- PII backstop (server-side, in addition to client-side Rampart redaction) ----------
 PII_PATTERNS = [
     (chat.OBFUSCATED_EMAIL, "[EMAIL]"),
-    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
+    # only from the start of a run, so a long run of dots without "@" is read once, not once per character
+    (re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
     # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
     # the lookahead keeps long runs with no "@" nearby from going quadratic
     (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
-    (re.compile(r"(?:\+\s*1[\s().-]*)?\(?\s*(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
+    (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     (re.compile(r"\b(?:\d\s*){2}[A-Z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Z]\s*[A-Z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DOB]"),
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),

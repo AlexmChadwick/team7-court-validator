@@ -281,6 +281,7 @@ NAME_END_WORDS = NON_NAME_WORDS | {
     "phone", "advocate", "advocates", "services", "visitation", "protection", "case", "hearing", "form", "see",
     "attached", "none", "same", "bus", "train", "taxi", "cab", "uber", "lyft", "bike", "foot", "car", "anytime",
     "back", "later", "tomorrow", "tonight", "today", "again", "sometime", "whenever", "instead", "maybe",
+    "required", "needed", "optional", "shown", "hidden", "removed", "safe", "names",
 }
 _LOOSE_WORD = r"[^\W\d_](?:\.|[\w'’-]*)"
 _LOOSE_NAME = r"(?P<name>" + _LOOSE_WORD + r"(?:[ \t]+" + _LOOSE_WORD + r"){0,3})"
@@ -288,34 +289,44 @@ _PERSON_LABEL = r"(?:petitioner|respondent|witness|victim|abuser|child|minor|pla
 _NAME_KIND = r"(?:(?:full|legal|first|last|middle|real|maiden)\s+)?name"
 # "name: jo", "name — jo", "name - jo"; not "name-calling"
 _NAME_SEP = r"(?:[:=–—]|-(?!\w))"
+# a name may be quoted or bracketed ("respondent: 'jo'", "[jo bo]", "*jo*"), but not one of our own tokens ("[NAME]")
+_OPEN_QUOTE = r"(?:[\"'“‘*_]|\[(?!(?:name|dob|date|email|phone|ssn|address|zip|number|case_number|ip|redacted)\]))*"
 IDENTITY_NAME_PATTERNS = [
-    # "Respondent: john smith", "witness 2 = bob", "respondent - jo"
-    # A hyphen counts only with a space beside it, so "child-care" stays; dashes and "(name)" count as written.
+    # "Respondent: john smith", "witness 2 = bob", "respondent - jo", "respondent; jo", "respondent ... jo"
+    # A hyphen counts only with a space beside it, so "child-care" stays; dashes and "(full name)" count as written.
     re.compile(r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+practice)?(?:\s+(?:#\s*)?\d{1,2})?"
-               r"(?:[ \t]*(?:#[ \t]*)?(?:[:=#–—]|\(\s*name\s*\)(?:[ \t]*:)?)\s*|[ \t]+-\s*|-[ \t]+))(?!name\b)" + _LOOSE_NAME),
-    # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane"
-    re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL + r"|my|his|her|their|the)(?:['’]s)?\s+" + _NAME_KIND +
-               r"(?:\s+is|\s+was|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*)" + _LOOSE_NAME),
-    # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana"
+               r"(?:[ \t]*(?:#[ \t]*)?(?:[:=#–—;…]|\.{2,}|\(\s*" + _NAME_KIND + r"\s*\)(?:[ \t]*:)?)\s*|[ \t]+-\s*|-[ \t]+)"
+               + _OPEN_QUOTE + r")(?!name\b)" + _LOOSE_NAME),
+    # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane", "your name is jo"
+    re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL + r"|my|his|her|their|your|the)(?:['’]s)?\s+" + _NAME_KIND +
+               r"(?:\s+is|\s+was|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*"
+               + _OPEN_QUOTE + r")" + _LOOSE_NAME),
+    # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana", "everyone calls me jo"
     re.compile(r"(?i)\b(?P<lead>(?:i\s+am|i['’]m|im)\s+(?:called|named)\s+|i\s+go\s+by\s+|me\s+llamo\s+|"
-               r"mi\s+nombre\s+es\s+|i\s+identify\s+myself\s+as\s+|you\s+can\s+call\s+me\s+|named\s+)" + _LOOSE_NAME),
-    # a label ending its line, alone or after a field ("Incident 1: Respondent"), with the name on the next line.
-    # Not after other words: "...told the respondent\ndrove off" is a wrapped sentence.
-    re.compile(r"(?im)^(?P<lead>(?:[^\n:]{0,40}:){0,3}[ \t]*" + _PERSON_LABEL + r"(?:[ \t]+(?:#[ \t]*)?\d{1,2})?[ \t]*(?::[ \t]*)?\n[ \t]*)" + _LOOSE_NAME),
+               r"mi\s+nombre\s+es\s+|i\s+identify\s+myself\s+as\s+|you\s+can\s+call\s+me\s+|named\s+|"
+               r"(?:people|everyone|friends|family)\s+calls?\s+me\s+)" + _LOOSE_NAME),
+    # "Call me jo" opening a sentence or a field; not "he would call me" in the middle of one
+    re.compile(r"(?im)(?:^|(?<=[.!?:])|(?<=[.!?:][ \t]))(?P<lead>call\s+me\s+)" + _LOOSE_NAME),
+    # a label ending its line, alone or after a field ("Incident 1: Respondent"), with the name on the next line
+    # or after one blank line. Not after other words: "...told the respondent\ndrove off" is a wrapped sentence.
+    re.compile(r"(?im)^(?P<lead>(?:[^\n:]{0,40}:){0,3}[ \t]*" + _PERSON_LABEL + r"(?:[ \t]+(?:#[ \t]*)?\d{1,2})?[ \t]*(?::[ \t]*)?\n(?:[ \t]*\n)?[ \t]*)" + _LOOSE_NAME),
 ]
 # "I am Jane", "I'm Jane Doe", "This is Bo": only capitalized, because "I am scared" is not a name.
 CAPITAL_INTRO = re.compile(r"\b(?P<lead>(?:I\s+am|I['’]m|[Tt]his\s+is)\s+)(?P<name>[A-Z][a-z'’-]+(?:[ \t]+[A-Z][a-z'’-]+){0,2})\b")
 
 _MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
-          r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")
+          r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
+          r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|se?ptiembre|octubre|noviembre|diciembre)\b\.?")
 _DAY = r"\d{1,2}(?:st|nd|rd|th)?"
 _DOB_DATE = (r"(?:" + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"(?:\s*,\s*|\s+)(?:of\s+)?(?:\d{4}|'\d{2})|"
-             r"(?:the\s+)?" + _DAY + r"\s+(?:of\s+)?" + _MONTH + r"(?:\s*,?\s*(?:\d{4}|'\d{2}))?|"
+             r"(?:the\s+)?" + _DAY + r"\s+(?:of\s+|de\s+)?" + _MONTH + r"(?:\s*,?\s*(?:de\s+)?(?:\d{4}|'\d{2}))?|"
              + _MONTH + r"\s+(?:the\s+)?" + _DAY + r"|" + _MONTH + r"\s*,?\s+\d{4}|"
              r"\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}|\d{4}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{1,2}|\d{4})")
-# "My date of birth is January 2, 1990", "DOB: jan 2 1990", "born on 2 January 1990", "birthday is March 3"
-DOB_TEXT = re.compile(r"(?i)\b(?P<lead>(?:date[\s-]+of[\s-]+birth|birth[\s-]*date|birthday|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b\b\.?|born)"
-                      r"(?:\s*(?:is|was|:|#|-|=)\s*|\s+)(?:(?:on|in)\s+)?)" + _DOB_DATE + r"(?![\w/.-]*\d)")
+# "My date of birth is January 2, 1990", "DOB: jan 2 1990", "born on 2 January 1990", "birthday is March 3",
+# "date of birth -- 3/4/1987", "my birthday's march 4", "fecha de nacimiento: 4 de marzo de 1987", "nací el 4 de marzo"
+DOB_TEXT = re.compile(r"(?i)\b(?P<lead>(?:date[\s-]+of[\s-]+birth|birth[\s-]*date|birthday|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b\b\.?|born|"
+                      r"fecha\s+de\s+nacimiento|nac[ií](?:d[oa])?)"
+                      r"(?:\s*(?:is|was|es|:|#|-{1,2}|[–—]|=)\s*|['’]s\s+|\s+)(?:(?:on|in|el|en)\s+)?)" + _DOB_DATE + r"(?![\w/.-]*\d)")
 
 
 class RedactionError(Exception):
@@ -375,11 +386,13 @@ def require_redacted(text):
 
 PII_PATTERNS = [
     (OBFUSCATED_EMAIL, "[EMAIL]"),
-    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
+    # only from the start of a run, so a long run of dots without "@" is read once, not once per character
+    (re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"), "[EMAIL]"),
     # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
     (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
-    (re.compile(r"(?:\+\s*1[\s().-]*)?\(?\s*(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
+    (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     (re.compile(r"\b(?:\d\s*){2}[A-Za-z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Za-z]\s*[A-Za-z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
     # no re.I here: it would turn "2 times on the drive home" or "drove me to court" into an address
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),

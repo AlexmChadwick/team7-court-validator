@@ -60,6 +60,21 @@ MORE_CASES = (
     ("name - jane doe", ("jane", "doe")),
     ("date  of  birth  is  March 3, 1985", ("March 3", "1985")),
     ("D O B: 1990-01-02", ("1990-01-02",)),
+    # verify13 probes that reached the stubbed model call before
+    ("RESPONDENT ... jo bo", ("jo", "bo")),
+    ("Respondent (full name): jo bo", ("jo", "bo")),
+    ('respondent = "jo bo"', ("jo", "bo")),
+    ("respondent: 'jo'", ("jo",)),
+    ("respondent: [jo bo]", ("jo", "bo")),
+    ("respondent;jo bo", ("jo", "bo")),
+    ("Petitioner\n\nana lopez\nHe hit me.", ("ana", "lopez")),
+    ("Your name is jo bo, right?", ("jo", "bo")),
+    ("Call me jo. He hit me.", ("jo",)),
+    ("everyone calls me jj", ("jj",)),
+    ("date of birth -- 3/4/1987", ("3/4/1987",)),
+    ("my birthday's march 4th 1987", ("march 4th", "1987")),
+    ("fecha de nacimiento: 4 de marzo de 1987", ("marzo", "1987")),
+    ("nací el 4 de marzo de 1987", ("marzo", "1987")),
 )
 # Narrative that must keep its words: over-redaction would hide what happened from the reviewer.
 KEEP = (
@@ -88,6 +103,18 @@ KEEP = (
     "I told the respondent\ndrove off",
     "In May the respondent broke the door",
     "Petition for Order of Protection (Form PO-0100)",
+    "I have one child; she is 4.",
+    "The child... was crying.",
+    "The respondent... he hit me again.",
+    "child | minor | adult",
+    "Respondent\n\nOn March 3 he hit me.",
+    "Call me back please.",
+    "Call me if you can.",
+    "He would call me names.",
+    "Your name is required on the form.",
+    "Is your name on the lease?",
+    "Mayo Clinic visit on May 3",
+    "My birthday was ruined in March.",
 )
 
 

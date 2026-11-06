@@ -41,6 +41,14 @@ class Speed(unittest.TestCase):
             self.timed(chat.redact_identity, text)
             self.timed(chat.identity_residue, text)
 
+    def test_pii_patterns_on_50k_characters(self):
+        # the phone pattern began with "\\(?\\s*", so every space in a run started a scan to the end of the run:
+        # 50k blank characters took 20 s in either scrub; runs of dots did the same to the email pattern
+        for text in ("respondent:" + " " * LONG, " \n" * (LONG // 2), "\n" * LONG, "." * LONG, "date of birth" + "-" * LONG,
+                     "1 " * (LONG // 2), "( " * (LONG // 2), "respondent" + "." * LONG, "respondent\n" + " \n" * (LONG // 2)):
+            self.timed(server.scrub, text)
+            self.timed(chat.scrub, text)
+
     def test_review_scrub_at_the_size_cap(self):
         for text in hostile(server.MAX_CHARS):
             self.timed(server.scrub, server.clean_input(text)[:server.MAX_CHARS])

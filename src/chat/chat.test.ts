@@ -337,6 +337,22 @@ describe("identity details typed in lowercase", () => {
     ["Incident 1: Respondent\njohn smith hit me", ["john", "smith"]],
     ["Respondent #: jo bo", ["jo", "bo"]],
     ["name - jane doe", ["jane", "doe"]],
+    // verify13 probes that reached the stubbed model call before (same cases as test_identity_redaction.py)
+    ["RESPONDENT ... jo bo", ["jo", "bo"]],
+    ["Respondent (full name): jo bo", ["jo", "bo"]],
+    ['respondent = "jo bo"', ["jo", "bo"]],
+    ["respondent: 'jo'", ["jo"]],
+    ["respondent: [jo bo]", ["jo", "bo"]],
+    ["respondent;jo bo", ["jo", "bo"]],
+    ["Petitioner\n\nana lopez\nHe hit me.", ["ana", "lopez"]],
+    ["Your name is jo bo, right?", ["jo", "bo"]],
+    ["Call me jo. He hit me.", ["jo"]],
+    ["Incident 1: Call me jo.", ["jo"]],
+    ["everyone calls me jj", ["jj"]],
+    ["date of birth -- 3/4/1987", ["3/4/1987"]],
+    ["my birthday's march 4th 1987", ["march 4th", "1987"]],
+    ["fecha de nacimiento: 4 de marzo de 1987", ["marzo", "1987"]],
+    ["nací el 4 de marzo de 1987", ["marzo", "1987"]],
   ];
 
   it("are flagged before sending", () => {
@@ -370,6 +386,14 @@ describe("identity details typed in lowercase", () => {
       "I go by bus to work.",
       "You can call me anytime",
       "I told the respondent\ndrove off",
+      "I have one child; she is 4.",
+      "The respondent... he hit me again.",
+      "child | minor | adult",
+      "Respondent\n\nOn March 3 he hit me.",
+      "Call me back please.",
+      "He would call me names.",
+      "Your name is required on the form.",
+      "Mayo Clinic visit on May 3",
     ]) {
       expect(looksLikePersonalDetails(text), text).toBe(false);
       expect(requestBody([{ role: "user", content: text }]).messages[0].content).toBe(text);
