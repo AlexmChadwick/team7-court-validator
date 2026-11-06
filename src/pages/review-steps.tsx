@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { INDIANA_COUNTIES } from "../domain/counties";
 import {
@@ -17,7 +18,7 @@ import type { ActType, Ground, Incident, Petition, ReliefId } from "../domain/ty
 import { AreaField, CheckChoice, Note, RadioChoice, TextField } from "../components/fields";
 import { Term } from "../components/Term";
 import { Button } from "../components/ui/button";
-import { focusAfterRemove } from "./incident-focus";
+import { focusAfterRemove, newestIncidentField } from "./incident-focus";
 import { PERJURY_PLAIN } from "./perjury-plain";
 
 function toggleItem<T extends string>(list: T[], id: T, on: boolean): T[] {
@@ -209,6 +210,7 @@ export function IncidentsStep({
   addIncident: () => void;
   removeIncident: (id: string) => void;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
   function onRemove(incidentId: string) {
     const index = petition.incidents.findIndex((incident) => incident.id === incidentId);
     // The Remove button that had focus is gone, so focus falls to the page body
@@ -220,8 +222,12 @@ export function IncidentsStep({
       : document.getElementById("add-another-incident");
     target?.focus();
   }
+  function onAdd() {
+    flushSync(addIncident);
+    if (listRef.current) newestIncidentField(listRef.current)?.focus();
+  }
   return (
-    <div className="grid gap-5">
+    <div ref={listRef} className="grid gap-5">
       <Note>
         Write what happened in ordinary words. You will see flags after you finish the whole
         practice petition, not while you are still typing. The form asks for the date, the place,
@@ -309,7 +315,7 @@ export function IncidentsStep({
       <Button
         variant="secondary"
         id="add-another-incident"
-        onClick={addIncident}
+        onClick={onAdd}
         disabled={petition.incidents.length >= 8}
       >
         Add another incident

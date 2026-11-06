@@ -9,3 +9,13 @@ export function focusAfterRemove(incidents: Incident[], removedIndex: number): s
   if (removedIndex <= 0) return null;
   return incidents[removedIndex - 1]?.id ?? null;
 }
+
+/**
+ * The date field of the last incident card under root, which is the one just added.
+ * Without this, focus stays on the Add button below the new card, and on the eighth
+ * incident that button turns disabled and focus is lost.
+ */
+export function newestIncidentField(root: ParentNode): HTMLElement | null {
+  const fields = root.querySelectorAll<HTMLElement>('input[id$="-date"]');
+  return fields[fields.length - 1] ?? null;
+}
