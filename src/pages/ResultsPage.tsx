@@ -18,6 +18,8 @@ import {
 import { AI_SOURCE_LINKS, aiReviewText, mergeAiFindings } from "../clarity/findings";
 import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
+import { shownCount, shownCountText } from "./results-status";
+import { PERJURY_PLAIN } from "./perjury-plain";
 
 function CitationList({ citations }: { citations: Citation[] }) {
   const [first, ...rest] = citations;
@@ -102,6 +104,8 @@ export function ResultsPage() {
   const headingRef = useFocusHeading(petition.practiceLabel, true);
   const flags = useMemo(() => review(petition), [petition]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  // Only speak after the user picks a filter. The AI panel already announces its own results.
+  const [filterPicked, setFilterPicked] = useState(false);
   const [hideDetails, setHideDetails] = useState(true);
   const [hidden, setHidden] = useState<HiddenCopy | null>(null);
   const [hideFailed, setHideFailed] = useState(false);
@@ -326,12 +330,20 @@ export function ResultsPage() {
               "min-h-11 shrink-0 border px-3 py-2 text-sm font-semibold",
               filter === item.id ? "border-navy bg-navy text-white" : "border-ink/30 bg-white text-ink",
             )}
-            onClick={() => setFilter(item.id)}
+            onClick={() => {
+              setFilter(item.id);
+              setFilterPicked(true);
+            }}
           >
             {item.label}
           </button>
         ))}
       </div>
+      <p role="status" className="sr-only">
+        {filterPicked
+          ? shownCountText(shownCount(flags.map((flag) => flag.severity), ai.shown.length, filter))
+          : ""}
+      </p>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <ol className="grid gap-4">
@@ -461,7 +473,10 @@ export function ResultsPage() {
       <section className="border border-ink/15 bg-white p-4">
         <h2 className="text-xl font-semibold text-navy">Before you file the real forms</h2>
         <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
-          <li>Sign and date PO-0100. The form says you affirm the facts under penalties for perjury.</li>
+          <li>
+            Sign and date PO-0100. The form says you sign under penalties for perjury.{" "}
+            {PERJURY_PLAIN}
+          </li>
           <li>Fill out the confidential form, PO-0104, and the notice of exclusion. Do not put a secret address on the petition.</li>
           <li>The PO-0102 instructions say there is no filing fee for this kind of case. Your county clerk can confirm.</li>
           <li>If a hearing is set, go. The form says the court may dismiss the case if you do not appear.</li>
