@@ -26,8 +26,13 @@ export function Shell() {
   const current = LINKS.find((l) => l.to === location.pathname);
   return (
     <div className="min-h-screen min-h-dvh bg-paper text-ink">
+      {/* Moves focus without following the anchor: "#main" would add a history entry that Quick exit cannot replace. */}
       <a
         href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-3 focus:py-2"
       >
         Skip to content
@@ -92,7 +97,7 @@ export function Shell() {
           </div>
         </div>
       </nav>
-      <main id="main" className="pad-x mx-auto max-w-5xl py-6">
+      <main id="main" tabIndex={-1} className="pad-x mx-auto max-w-5xl py-6 focus:outline-none">
         <PageErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
             <Outlet />

@@ -122,3 +122,50 @@ for (const [label, path] of [
     await expectBackIsSafe(page);
   });
 }
+
+// verify13: the skip link is a same-page anchor. Following it added "/results#main" as a new entry, so Quick exit
+// replaced only that one and Back reached /results?sample=morgan again.
+test("skip link, then Quick exit from results: Back does not reach the results page", async ({ page, context }) => {
+  await offline(context);
+  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
+  await openResults(page);
+  const before = await page.evaluate(() => history.length);
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => history.length)).toBe(before);
+  await expect(page).not.toHaveURL(/#main/);
+  await expect(page.locator("main")).toBeFocused();
+  await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
+  await expectBackIsSafe(page);
+});
+
+test("Escape on results, after in-page links, leaves no app page in history", async ({ page, context }) => {
+  await offline(context);
+  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
+  await openResults(page);
+  const before = await page.evaluate(() => history.length);
+  // in-page links on results and the pages they lead to all replace the entry
+  await page.locator("main").getByRole("link", { name: "Talk with an advocate" }).click();
+  await expect(page).toHaveURL(/\/help$/);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Check a file", exact: true }).click();
+  await expect(page).toHaveURL(/\/upload$/);
+  expect(await page.evaluate(() => history.length)).toBe(before);
+  await page.keyboard.press("Escape");
+  await expectBackIsSafe(page);
+});
+
+test("typed practice answers, Quick exit, Back: no app page and nothing typed comes back", async ({ page, context }) => {
+  await offline(context);
+  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
+  await page.goto(PREVIOUS);
+  await page.goto("/");
+  const before = await page.evaluate(() => history.length);
+  await page.getByRole("button", { name: "Answer the questions instead" }).click();
+  await expect(page).toHaveURL(/\/check$/);
+  const field = page.locator("main").getByRole("textbox").first();
+  await field.fill("Zorvath Practice");
+  expect(await page.evaluate(() => history.length)).toBe(before);
+  await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
+  await expectBackIsSafe(page);
+  await expect(page.locator("body")).not.toContainText("Zorvath");
+});
