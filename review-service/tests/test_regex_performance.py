@@ -52,5 +52,15 @@ class Speed(unittest.TestCase):
             self.timed(parse, text)
 
 
+    def test_answer_and_finding_filters_on_hostile_text(self):
+        # the outcome and advice rules include bounded gaps ("Courts in Indiana generally approve")
+        for unit in ("judge ", "the judge may ", "courts in ", "most judges ", "judges usually ", "you could ", "try ",
+                     "remember to ", "evidence is ", "the judge, ", "the judge — ", "you ", "whether the court will "):
+            for n in (chat.MAX_ANSWER_CHARS, LONG):
+                text = (unit * (n // len(unit) + 1))[:n]
+                self.timed(chat._unsafe, text)
+                self.timed(server.unsafe_text, text)
+
+
 if __name__ == "__main__":
     unittest.main()

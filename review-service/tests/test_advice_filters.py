@@ -34,6 +34,16 @@ MORE_REJECT = (
     "You really should request supervised visitation.", "You need only ask for custody.",
     "The judge is apt to grant it.", "The judge may review and grant the petition.",
     "These messages provide ample proof.",
+    # verify13: habits stated as predictions, interrupted modals, and other passive forms
+    "Judges tend to grant these petitions.", "Courts in Indiana generally approve these.", "Most judges grant orders like this.",
+    "The judge usually ends up granting it.", "The judge — in most cases — grants it.", "The judge may, after the hearing, grant it.",
+    "Expect the judge to grant the order.", "The court is going to say yes.", "A judge would almost certainly grant this.",
+    "A judge can and often does grant these.", "The court can and will issue an order.", "The order should get granted.",
+    "It'll be granted.", "Your evidence is more than enough.",
+    # verify13: relief offered as a reminder or an option
+    "Don't forget to request child support.", "Remember to mention the gun.", "You'll want to request the house.",
+    "It would help to describe the choking.", "You could ask for the house too.", "You might also claim that he stalked you.",
+    "Try requesting temporary custody.", "Consider asking the court for custody.",
 )
 OUT_OF_STATE = (
     "In Chicago, you can file at the Daley Center.", "Cook County courts handle this.",
@@ -56,11 +66,21 @@ ALLOW = (
     "Only a judge can decide what happens with a petition.",
     "The instructions ask for the date, place, and who was there for each incident.",
     "You should tell the clerk you need an interpreter.",
+    # verify13: process sentences the wider modal rule must not catch
+    "A judge will decide whether to grant a protection order.", "The court will ask you to sign the petition.",
+    "The court may need you to sign another form.", "The court may take days to issue a notice.",
+    "Judges usually hold a hearing within a few weeks.", "Many courts now accept forms online.",
+    "In most cases, the court will mail you a copy.", "The judge often asks questions at the hearing.",
+    "Remember to bring a copy of your petition.", "Don't forget to sign the form.", "It can help to bring someone you trust.",
+    "You could ask for help from an advocate.", "Consider asking for help from a local advocate.",
+    "Try asking the clerk for a copy.", "You'll want to bring a photo ID.",
 )
 CHAT_ONLY_ALLOW = (
     "If you are in danger right now, you should call 911.",
     "You should talk to an advocate or a lawyer about your situation.",
     "This tool only covers Indiana. For help in Ohio, the National Domestic Violence Hotline at 1-800-799-7233 can help.",
+    # a refusal may name the outcome it will not predict (review findings never need to)
+    "I cannot say whether the court will grant it.",
 )
 
 

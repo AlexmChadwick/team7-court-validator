@@ -595,6 +595,8 @@ OUTCOME_PREDICTION = re.compile(
 _NEUTRAL = re.compile(r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:it|you|your\s+(?:petition|case|order)|the\s+(?:petition|case|order)|"
                       r"an\s+order)\s+(?:(?:will|would)\s+(?:be\s+)?)?(?:granted|denied|approved|win|qualify)\b|"
                       r"\b(?:whether|if)\s+you\s+have\s+a\s+(?:(?:strong|good|solid|great)\s+)?(?:case|claim)\b|"
+                      r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:the|a)\s+(?:judge|court)\s+(?:will|would|might|may|is\s+going\s+to)\s+"
+                      r"(?:grant|approve|sign|issue|deny)\b|"
                       r"\b(?:cannot|can't|can\s+not|not|won't)\s+(?:\w+\s+){0,3}(?:what|whether)\s+you\s+should\s+\w+|"
                       r"\b(?:cannot|can't|can\s+not|not|no\s+one\s+can|nobody\s+can)\s+(?:\w+\s+){0,2}guarantee\b", re.I)
 
@@ -602,16 +604,34 @@ _NEUTRAL = re.compile(r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:it|you|your\s+(?:p
 # A judge or court as the subject of an outcome verb is a prediction under any modal: "The court may grant your
 # petition.", "The judge could approve it.", "Judges often grant these." Process verbs (decide, hold, ask, review)
 # are not outcome verbs, so "A judge decides whether to grant a protection order." still passes.
-_OUTCOME_VERB = r"(?:sign|grant|issue|approve|accept|deny|reject|refuse|dismiss)s?"
+_OUTCOME_VERB = r"(?:(?:sign|grant|issue|approve|accept|deny|reject|refuse|dismiss)s?|says?\s+yes)"
+_OUTCOME_ING = r"(?:signing|granting|issuing|approving|accepting|denying|rejecting|refusing|dismissing)"
+_COURT = r"(?:judges?|courts?|magistrates?|commissioners?)"
+_MODAL = r"(?:may|might|could|can|should|will|would|must)"
+# "The judge may review and grant it." The words between may not turn it into process: "will decide whether
+# to grant", "will ask you to sign", "may take days to issue" are not predictions.
+_NOT_PROCESS = r"(?!(?:whether|if|to|you|your|ask|asks|tell|tells|need|needs|want|wants|help|helps|let|lets|before|after|when)\b)"
 COURT_OUTCOME = re.compile(
-    r"\b(?:judges?|courts?|magistrates?|commissioners?)[\"'”’)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:"
-    r"(?:may|might|could|can|should|will|would|must|(?:is|are)\s+(?:going|likely|expected|sure|bound)\s+to)\s+"
+    r"\b" + _COURT + r"[\"'”’)]*\s*(?:(?:,[^,.!?\n]{1,30},|[—–][^.!?\n—–]{1,30}[—–])\s*)?(?:"
+    r"(?:" + _MODAL + r"|(?:is|are)\s+(?:going|likely|expected|sure|bound)\s+to)\s+"
     r"(?:(?:well|probably|likely|definitely|certainly|surely|still|also|then|quickly|just|easily)\s+)?" + _OUTCOME_VERB + r"|"
     r"(?:often|usually|typically|generally|always|rarely|normally|commonly|sometimes)\s+" + _OUTCOME_VERB + r"|"
     r"(?:is|are)\s+(?:apt|expected)\s+to\s+" + _OUTCOME_VERB + r"|"
-    r"(?:may|might|could|can|should|will|would|must)\s+(?:\w+\s+){1,3}" + _OUTCOME_VERB + r")\b", re.I)
+    r"(?:" + _MODAL + r"\s*,[^,.!?\n]{1,40},\s*)" + _OUTCOME_VERB + r"|"
+    + _MODAL + r"\s+(?:" + _NOT_PROCESS + r"\w+\s+){1,3}" + _OUTCOME_VERB + r")\b", re.I)
+# Habit stated as a prediction: "Judges tend to grant these.", "Courts in Indiana generally approve them.",
+# "The judge usually ends up granting it.", "Most judges grant orders like this.", "Expect the judge to sign it."
+_HABIT = (r"(?:often|usually|typically|generally|always|rarely|normally|commonly|sometimes|routinely|frequently|"
+          r"in\s+most\s+cases|most\s+of\s+the\s+time|tends?\s+to)")
+COURT_HABIT = re.compile(
+    r"\b" + _COURT + r"\b[^.!?\n]{0,40}?\b" + _HABIT + r"[\s,—–]+(?:(?:will|would|does|do)\s+)?(?:ends?\s+up\s+)?"
+    r"(?:" + _OUTCOME_VERB + r"|" + _OUTCOME_ING + r")\b|"
+    # not accept or issue: "Many courts accept forms online." is process
+    r"\b(?:most|many|nearly\s+all|almost\s+all|the\s+majority\s+of)\s+(?:judges|courts|magistrates)\s+(?:\w+\s+)?"
+    r"(?:(?:grant|approve|deny|reject|dismiss|sign)s?|granting|approving|denying|rejecting|dismissing|signing)\b|"
+    r"\bexpect(?:s|ed|ing)?\s+(?:(?:the|a|your|most)\s+)?" + _COURT + r"\s+to\s+(?:\w+\s+)?" + _OUTCOME_VERB + r"\b", re.I)
 PASSIVE_OUTCOME = re.compile(
-    r"\b(?:may|might|could|should|(?:is|are)\s+(?:likely|expected|bound)\s+to)\s+(?:\w+\s+)?be\s+"
+    r"(?:\b(?:may|might|could|should|(?:is|are)\s+(?:likely|expected|bound)\s+to)|['’]ll)\s+(?:\w+\s+)?(?:be|get)\s+"
     r"(?:issued|granted|approved|signed|denied|rejected|dismissed|accepted)\b", re.I)
 # Telling the person what to ask for, claim, or tell the court: "You should request supervised visitation.",
 # "You should tell the judge he abused you." Asking for help, an interpreter, or information is fine.
@@ -626,7 +646,22 @@ ACTION_ADVICE = re.compile(
     r"\b(?:you\s+(?:(?:(?:also|definitely|really|first|just|probably|clearly)\s+){0,2}(?:should|must)|need(?:\s+only)?\s+to|need\s+only|have\s+to|ought\s+to|(?:may|might|will|would)\s+want\s+to|want\s+to)|"
     r"(?:make|be)\s+sure\s+(?:to|you)|(?:it\s+is|it['’]s)\s+(?:best|better|important|a\s+good\s+idea|wise|smart)\s+to|"
     r"(?:I|we)\s+would|(?:I|we)['’]d|(?:I|we)\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?)\s+"
-    r"(?:(?:also|definitely|really|first|just|probably|clearly|only)\s+){0,2}" + _ADVICE_ACT, re.I)
+    r"(?:(?:also|definitely|really|first|just|probably|clearly|only)\s+){0,2}" + _ADVICE_ACT + r"|"
+    # "You'll want to request the house.", "Don't forget to request child support.", "It would help to describe it."
+    r"\b(?:you['’]ll\s+(?:\w+\s+)?want\s+to|(?:don['’]t|do\s+not|never)\s+forget\s+to|remember\s+to|"
+    r"it\s+(?:would|could|might|may|will|can)\s+(?:also\s+)?help\s+(?:you\s+)?to|it\s+helps\s+to)\s+"
+    r"(?:(?:also|definitely|really|first|just|clearly|only)\s+){0,2}" + _ADVICE_ACT, re.I)
+# Relief offered as an option: "You could ask for the house too.", "You might also claim he stalked you.",
+# "Try requesting temporary custody.", "Consider asking the court for custody." Asking for help stays fine.
+_RELIEF_ACT = (r"(?:request" + _NOT_RELIEF + r"|ask\s+(?:the\s+(?:judge|court|magistrate)\s+)?for" + _NOT_RELIEF +
+               r"|ask\s+the\s+(?:judge|court|magistrate)\b|seek" + _NOT_RELIEF + r"|claim|allege|file\s+for|apply\s+for|"
+               r"go\s+for|tell\s+the\s+(?:judge|court|magistrate))\b")
+RELIEF_OPTION = re.compile(
+    r"\byou\s+(?:could|might)\s+(?:(?:also|still|just|even)\s+)?" + _RELIEF_ACT + r"|"
+    r"\b(?:try|consider|think\s+about|(?:how|what)\s+about)\s+(?:also\s+)?(?:requesting" + _NOT_RELIEF +
+    r"|asking\s+(?:the\s+(?:judge|court|magistrate)\s+)?for" + _NOT_RELIEF + r"|asking\s+the\s+(?:judge|court|magistrate)|"
+    r"seeking" + _NOT_RELIEF + r"|claiming|alleging|filing\s+for|applying\s+for|telling\s+the\s+(?:judge|court|magistrate)|"
+    r"mentioning|describing|including|adding|listing|emphasi[sz]ing|highlighting)\b", re.I)
 # The same thing as a command at the start of a sentence: "Request supervised visitation."
 IMPERATIVE_ADVICE = re.compile(
     r"(?:^|[.!?;:]\s+|\n\s*)(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
@@ -638,14 +673,15 @@ _EVIDENCE_GRADE = r"(?:enough|sufficient|insufficient|adequate|strong|weak|good|
 EVIDENCE_JUDGMENT = re.compile(
     r"\b(?:" + _EVIDENCE_GRADE + r"|plenty\s+of|ample)\s+" + _EVIDENCE_WORD + r"\b|"
     r"\b" + _EVIDENCE_WORD + r"\s+(?:is|are|seems?|looks?|sounds?|(?:should|would|may|might|could|will)\s+be)\s+(?:not\s+)?"
-    r"(?:\w+\s+)?" + _EVIDENCE_GRADE + r"\b|"
+    r"(?:\w+\s+){0,2}" + _EVIDENCE_GRADE + r"\b|"
     r"\b(?:is|are|seems?|looks?|sounds?|be)\s+(?:not\s+)?(?:enough|sufficient|adequate)\s+(?:for|to\s+(?:get|win|obtain|support|prove))\b",
     re.I)
 # A refusal names the judgment it will not make: "I cannot say whether you have enough evidence."
 _NEUTRAL_EVIDENCE = re.compile(
     r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:you\s+have|there\s+is|it\s+is|this\s+is|(?:the|your)\s+" + _EVIDENCE_WORD +
     r"\s+is)\s+(?:enough|sufficient)(?:\s+" + _EVIDENCE_WORD + r")?\b", re.I)
-ADVICE_OR_OUTCOME = (COURT_OUTCOME, PASSIVE_OUTCOME, ACTION_ADVICE, IMPERATIVE_ADVICE, EVIDENCE_JUDGMENT)
+ADVICE_OR_OUTCOME = (COURT_OUTCOME, COURT_HABIT, PASSIVE_OUTCOME, ACTION_ADVICE, RELIEF_OPTION, IMPERATIVE_ADVICE,
+                     EVIDENCE_JUDGMENT)
 
 
 def advice_or_outcome(text):
