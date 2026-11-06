@@ -148,7 +148,7 @@ UNSAFE = re.compile(
     r"\b(?:check|mark|tick|uncheck|select|choose|pick)\s+(?:the\s+|a\s+|another\s+)?(?:[\w-]+\s+)?box(?:es)?\b|"
     r"\byou\s+(?:should|must|need\s+to|have\s+to|ought\s+to)\s+(?:mark|check|tick|select|choose|ask\s+for|request|file|claim|"
     r"allege|add|mention|write|say|put|state)\b|"
-    r"\b(?:I|we)\s+(?:would\s+)?(?:recommend|suggest|advise)\b|\bmy\s+advice\b|\b(?:recommend|advise)\s+(?:that\s+)?you\b|"
+    r"\b(?:I|we)(?:\s+would|['’]d)?\s+(?:recommend|suggest|advise)\b|\bmy\s+advice\b|\b(?:recommend|advise)\s+(?:that\s+)?you\b|"
     # new facts or drafted petition text (rules 3 and 4)
     r"\b(?:also\s+)?(?:mention|include|add|say|state|write|claim)\s+that\s+(?:he|she|they|you|the\s+respondent)\b|"
     r"\b(?:rewrite|rewritten|re-write|reword|rephrase)\b|\brevised\s+(?:version|text|wording|sentence)\b|"
