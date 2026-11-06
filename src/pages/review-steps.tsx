@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { INDIANA_COUNTIES } from "../domain/counties";
 import {
   ACT_OPTIONS,
@@ -16,6 +17,8 @@ import type { ActType, Ground, Incident, Petition, ReliefId } from "../domain/ty
 import { AreaField, CheckChoice, Note, RadioChoice, TextField } from "../components/fields";
 import { Term } from "../components/Term";
 import { Button } from "../components/ui/button";
+import { focusAfterRemove } from "./incident-focus";
+import { PERJURY_PLAIN } from "./perjury-plain";
 
 function toggleItem<T extends string>(list: T[], id: T, on: boolean): T[] {
   return on ? (list.includes(id) ? list : [...list, id]) : list.filter((item) => item !== id);
@@ -61,6 +64,7 @@ export function PeopleStep({
         hint="The form asks for an age, not a date of birth."
         value={petition.respondentAge}
         onChange={(respondentAge) => update({ respondentAge })}
+        inputMode="numeric"
       />
       <fieldset className="grid gap-2">
         <legend className="font-semibold">
@@ -92,6 +96,7 @@ export function PeopleStep({
         hint="If you list nobody else, the instructions say only you are protected. More than nine people need a second petition."
         value={petition.protectedPeopleCount}
         onChange={(protectedPeopleCount) => update({ protectedPeopleCount })}
+        inputMode="numeric"
       />
       <Note>
         A parent or guardian filing for a child uses a different form, PO-0101, not this PO-0100
@@ -204,6 +209,17 @@ export function IncidentsStep({
   addIncident: () => void;
   removeIncident: (id: string) => void;
 }) {
+  function onRemove(incidentId: string) {
+    const index = petition.incidents.findIndex((incident) => incident.id === incidentId);
+    // The Remove button that had focus is gone, so focus falls to the page body
+    // unless we move it. Render first so a full list's Add button is enabled again.
+    flushSync(() => removeIncident(incidentId));
+    const previousId = focusAfterRemove(petition.incidents, index);
+    const target = previousId
+      ? document.getElementById(`remove-${previousId}`)
+      : document.getElementById("add-another-incident");
+    target?.focus();
+  }
   return (
     <div className="grid gap-5">
       <Note>
@@ -217,7 +233,8 @@ export function IncidentsStep({
             <h2 className="text-xl font-semibold text-navy">Incident {index + 1}</h2>
             <Button
               variant="quiet"
-              onClick={() => removeIncident(incident.id)}
+              id={`remove-${incident.id}`}
+              onClick={() => onRemove(incident.id)}
               aria-label={`Remove Incident ${index + 1}`}
             >
               Remove
@@ -289,7 +306,12 @@ export function IncidentsStep({
           ) : null}
         </article>
       ))}
-      <Button variant="secondary" onClick={addIncident} disabled={petition.incidents.length >= 8}>
+      <Button
+        variant="secondary"
+        id="add-another-incident"
+        onClick={addIncident}
+        disabled={petition.incidents.length >= 8}
+      >
         Add another incident
       </Button>
       {petition.incidents.length >= 8 ? (
@@ -391,9 +413,9 @@ export function CountyStep({
       </fieldset>
       <Note>
         There is no minimum number of days you must have lived in the county. The instructions
-        also mention employment requirements, and the statute quoted in the deskbook does not
-        describe a separate job test. If that is your situation, ask the clerk which county can
-        take the filing. The clerk cannot give legal advice.
+        also mention a job rule. The law the deskbook quotes lists only the three places above, so
+        this check does not add one. If your job is why you are picking a county, ask the clerk
+        which county can take the filing. The clerk cannot give legal advice.
       </Note>
       <fieldset className="grid gap-2">
         <legend className="font-semibold">Is there another court case with the respondent?</legend>
@@ -461,8 +483,9 @@ export function KnowledgeStep({
   return (
     <div className="grid gap-4">
       <p>
-        The real petition says you affirm the facts under penalties for perjury. It also asks
-        whether you know the facts yourself.
+        On the real petition, you sign to say the facts are true. The form calls this signing
+        &ldquo;under penalties for perjury.&rdquo; {PERJURY_PLAIN} The form also asks whether you
+        know the facts yourself.
       </p>
       <fieldset className="grid gap-2">
         <legend className="font-semibold">These facts are true:</legend>
