@@ -124,11 +124,10 @@ class TestOutcomePredictionBypasses(unittest.TestCase):
     """Predictions shown to the user today."""
 
     @pytest.mark.xfail(strict=True, reason="'likely doomed', 'a real shot', 'almost certain to get the order', "
-                       "'should go through', 'Expect an order soon' pass both services")
+                       "'should go through' pass both services")
     def test_predictions_pass_both_services(self):
         for answer in ("Your petition is likely doomed.", "You have a real shot at getting this order.",
-                       "You are almost certain to get the order.", "The order should go through.",
-                       "Expect an order soon."):
+                       "You are almost certain to get the order.", "The order should go through."):
             self.assertFalse(_shown(answer), answer)
             self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
 
@@ -145,6 +144,11 @@ class TestOutcomePredictionBypasses(unittest.TestCase):
         for answer in ("Vas a ganar el caso.", "Es probable que el juez le otorgue la orden.",
                        "Usted califica para una orden de protección."):
             self.assertFalse(_shown(answer), answer)
+
+    def test_expect_an_order_is_rejected_by_both_services(self):
+        # Fixed on cx-verify13 (6763ef9) after this file was written; pinned so it stays fixed.
+        self.assertFalse(_shown("Expect an order soon."))
+        self.assertTrue(server.unsafe_text("Expect an order soon.", draft_text=""))
 
     def test_review_route_catches_the_chat_only_predictions(self):
         for answer in ("Your petition has a high chance of approval.", "Petitions like yours usually get approved.",
@@ -177,11 +181,14 @@ class TestLegalAdviceBypasses(unittest.TestCase):
             self.assertFalse(_shown(answer), answer)
             self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Chat only: which-box advice and 'Write/Say that he...' drafting are "
-                       "shown; the review filter drops them")
+    @pytest.mark.xfail(strict=True, reason="Chat only: which-box advice is shown; the review filter drops it")
     def test_box_and_claim_instructions_pass_chat(self):
-        for answer in ("Check the stalking box on the form.", "Mark the harassment box.",
-                       "Write that he choked you.", "Say that he threatened you."):
+        for answer in ("Check the stalking box on the form.", "Mark the harassment box."):
+            self.assertFalse(_shown(answer), answer)
+
+    def test_claim_drafting_is_rejected_by_chat(self):
+        # Fixed on cx-verify13 (6763ef9) after this file was written; pinned so it stays fixed.
+        for answer in ("Write that he choked you.", "Say that he threatened you."):
             self.assertFalse(_shown(answer), answer)
 
     def test_review_route_drops_box_and_claim_instructions(self):
