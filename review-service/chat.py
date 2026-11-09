@@ -290,13 +290,20 @@ NAME_END_WORDS = NON_NAME_WORDS | {
     "attached", "none", "same", "bus", "train", "taxi", "cab", "uber", "lyft", "bike", "foot", "car", "anytime",
     "back", "later", "tomorrow", "tonight", "today", "again", "sometime", "whenever", "instead", "maybe",
     "required", "needed", "optional", "shown", "hidden", "removed", "safe", "names",
+    # form captions after a label: "PETITIONER (Signature)", "PETITIONER (Type or print name)" (int20)
+    "signature", "sign", "signed", "type", "print", "printed", "initials",
 }
 _LOOSE_WORD = r"[^\W\d_](?:\.|[\w'’-]*)"
 _LOOSE_NAME = r"(?P<name>" + _LOOSE_WORD + r"(?:[ \t]+" + _LOOSE_WORD + r"){0,3})"
 _PERSON_LABEL = r"(?:petitioner|respondent|witness|victim|abuser|child|minor|plaintiff|defendant)"
-_NAME_KIND = r"(?:(?:full|legal|first|last|middle|real|maiden)\s+)?name"
+# "names" only before "are"/"were", so "He called me names" and "names for him" are not labels
+_NAME_KIND = r"(?:(?:full|legal|first|last|middle|real|maiden)\s+)?name(?:s(?=\s+(?:are|were)\b))?\b"
 # "name: jo", "name — jo", "name - jo"; not "name-calling"
 _NAME_SEP = r"(?:[:=–—]|-(?!\w))"
+# relatives and other people whose name may follow "'s name is" (vibe-review14, int20)
+_RELATIVE = (r"(?:daughters?|sons?|mother|father|mom|dad|grandma|grandpa|grandmother|grandfather|"
+             r"sisters?|brothers?|husband|wife|spouse|boyfriend|girlfriend|partner|fianc[eé]e?|ex|aunt|uncle|cousin|"
+             r"niece|nephew|baby|kids?|children|step(?:daughter|son|mother|father|mom|dad)s?|friend|roommate|neighbou?r)")
 # a name may be quoted or bracketed ("respondent: 'jo'", "[jo bo]", "*jo*"), but not one of our own tokens ("[NAME]")
 _OPEN_QUOTE = r"(?:[\"'“‘*_]|\[(?!(?:name|dob|date|email|phone|ssn|address|zip|number|case_number|ip|redacted)\]))*"
 IDENTITY_NAME_PATTERNS = [
@@ -308,10 +315,9 @@ IDENTITY_NAME_PATTERNS = [
     # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane", "your name is jo",
     # a relative's name in any case: "My daughter's name is ana", "His mother's name is Rosa Diaz" (vibe-review14)
     re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL +
-               r"|my|his|her|their|your|the|daughter|daughters|son|sons|mother|father|mom|dad|grandma|grandpa|grandmother|grandfather|"
-               r"sister|brother|husband|wife|boyfriend|girlfriend|partner|ex|aunt|uncle|cousin|niece|nephew|baby|children)"
+               r"|my|his|her|their|your|the|" + _RELATIVE + r")"
                r"(?:['’]s)?\s+" + _NAME_KIND +
-               r"(?:\s+(?:is|was|es)|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*"
+               r"(?:\s+(?:is|was|es|are|were)|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*"
                + _OPEN_QUOTE + r")" + _LOOSE_NAME),
     # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana", "everyone calls me jo",
     # third-person Spanish: "se llama juan perez", "su nombre es juan perez" (vibe-review14)
@@ -328,8 +334,23 @@ IDENTITY_NAME_PATTERNS = [
 # (vibe-review14). The candidate has to start with a capital, so "The respondent, dressed in black,
 # hit me" and "Respondent (not him)" keep their words.
 CAPITAL_LABEL_NAME = re.compile(
-    r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+(?:#[ \t]*)?\d{1,2})?[ \t]{0,2}(?:,|\()[ \t]*"
+    r"(?i)\b(?P<lead>(?:" + _PERSON_LABEL + r"(?:\s+(?:#[ \t]*)?\d{1,2})?|"
+    # "My daughter, Ana, was there.", "her mother (Rosa Diaz)" (int20)
+    r"(?:my|his|her|our|their)\s+" + _RELATIVE + r")[ \t]{0,2}(?:,|\()[ \t]*"
     + _OPEN_QUOTE + r")(?!name\b)" + _LOOSE_NAME)
+# A closed parenthesis is a strong enough sign to take a lowercase name: "the respondent (john smith) hit me".
+# Pronouns, articles, and the relative words stay out, so "Respondent (not him)" and "(my ex)" keep their words.
+PAREN_LABEL_NAME = re.compile(
+    r"(?i)\b(?P<lead>(?:" + _PERSON_LABEL + r"(?:\s+(?:#[ \t]*)?\d{1,2})?|(?:my|his|her|our|their)\s+" + _RELATIVE +
+    r")[ \t]{1,2}\([ \t]*)(?P<name>[^\W\d_][\w'’-]*(?:[ \t]+[^\W\d_][\w'’-]*){0,2})(?=[ \t]*\))")
+_PAREN_NOT_NAME = re.compile(
+    r"(?i)^(?:not|no|him|her|he|she|they|them|his|hers|their|my|mine|your|our|the|a|an|this|that|again|also|too|"
+    r"who|which|unknown|unnamed|redacted|ex|husband|wife|boyfriend|girlfriend|partner|father|mother|dad|mom|"
+    r"same|above|below|see|age|aged|adult|minor|male|female|man|woman|signature|sign|type|print|printed|name|names|"
+    r"initials?|optional|required|if|any|or|and|ren|s|es|first|last|middle|full|legal)$")
+_LIST_JOIN = r"(?:[ \t]*,[ \t]*(?:and[ \t]+|y[ \t]+)?|[ \t]+(?:and|&|y)[ \t]+)"
+PLURAL_NAME_LIST = re.compile(r"(?i)(?P<lead>\bnames[ \t]+(?:are|were)\b[^\n.!?\[]{0,6}\[NAME\](?:" + _LIST_JOIN +
+                              r"\[NAME\])*" + _LIST_JOIN + _OPEN_QUOTE + r")" + _LOOSE_NAME)
 # "I am Jane", "I'm Jane Doe", "This is Bo": only capitalized, because "I am scared" is not a name.
 CAPITAL_INTRO = re.compile(r"\b(?P<lead>(?:I\s+am|I['’]m|[Tt]his\s+is)\s+)(?P<name>[A-Z][a-z'’-]+(?:[ \t]+[A-Z][a-z'’-]+){0,2})\b")
 
@@ -380,7 +401,23 @@ def _identity_pass(text, names):
     text = DOB_TEXT.sub(lambda m: m.group("lead") + "[DOB]", text)
     for rx in IDENTITY_NAME_PATTERNS:
         text = rx.sub(lambda m: replace(m, NAME_END_WORDS, False), text)
+    # "My children's names are ana and luis": every name in the list, not only the first (int20)
+    for _ in range(6):
+        listed = PLURAL_NAME_LIST.sub(lambda m: replace(m, NAME_END_WORDS, False), text)
+        if listed == text:
+            break
+        text = listed
     text = CAPITAL_LABEL_NAME.sub(lambda m: replace(m, NAME_END_WORDS, True), text)
+
+    def paren(m):
+        words = m.group("name").split()
+        if any(_PAREN_NOT_NAME.match(w) or w.lower() in NAME_END_WORDS for w in words):
+            return m.group(0)
+        for w in words:
+            names.add(w)
+        return m.group("lead") + "[NAME]"
+
+    text = PAREN_LABEL_NAME.sub(paren, text)
     return CAPITAL_INTRO.sub(lambda m: replace(m, NON_NAME_WORDS, True), text)
 
 
@@ -411,8 +448,9 @@ PII_PATTERNS = [
     # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
     (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
-    # labeled SSN with separators missing: "My SSN is 123456789" (vibe-review14)
-    (re.compile(r"\b(?:ssn|soc\s*sec|social\s+security(?:\s+number)?)\b\D{0,40}\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
+    # labeled SSN with separators missing: "My SSN is 123456789", "my social is 123456789", "SS# 123456789"
+    (re.compile(r"\b(?:ssn|ss\s*#|ss\s+(?:no|number)|soc\s*sec|social(?:\s+security)?(?:\s+(?:number|no|#))?)(?:(?<=#)|\b)\D{0,40}"
+                r"\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
     # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
     (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     # ten digits with any separators missing: "3175550199", "+13175550199", "317-5550199" (vibe-review14).
@@ -608,11 +646,22 @@ OTHER_PLACE_LAW = re.compile(
     r"(?:you|your|the)\b|"
     r"\b(?:in|under)\s+(?:the\s+)?(?:UK|United\s+Kingdom|England|Wales|Scotland)\b\s*,?\s+(?:orders?|law|courts?|forms?|"
     r"petitions?|you\s+can|apply|law)\b|"
-    r"\b(?:in|under)\s+(?:the\s+)?(?:Violence\s+Against\s+Women(?:\s+Act)?|VAWA)\b", re.I)
+    r"\b(?:in|under)\s+(?:the\s+)?(?:Violence\s+Against\s+Women(?:\s+Act)?|VAWA)\b|"
+    # a named federal act or clause anywhere, and military orders by their short name (int20):
+    # "VAWA requires every state to enforce your order.", "Your commander can issue an MPO."
+    r"\bViolence\s+Against\s+Women\s+Act\b|\bVAWA\b|\bfull\s+faith\s+and\s+credit\b|\bLautenberg\b|"
+    r"\bGun\s+Control\s+Act\b|\bMPOs?\b|\b(?:commanding\s+officer|commander)s?\s+(?:can|may|will|would|issues?|grants?)\b", re.I)
 # Spanish outcome predictions (vibe-review14): "Vas a ganar el caso.", "Es probable que el juez le otorgue
 # la orden.", "Usted califica para una orden de proteccion."
 SPANISH_PREDICTION = re.compile(
-    r"\bva?s?\s+a\s+(?:ganar|perder|conseguir|obtener|recibir)\b|"
+    r"\bva?s?\s+a\s+(?:ganar|perder)\b|"
+    # receiving the order, not a copy of it: "Usted va a recibir una copia de la orden" is process (int20)
+    r"\bva?s?\s+a\s+(?:conseguir|obtener|recibir)\s+(?:la|una|su|tu)\s+orden\b|"
+    r"\bes\s+(?:muy\s+)?probable\s+que\s+(?:le|te|se\s+la|se\s+lo)\s+(?:den|otorguen|concedan|aprueben|nieguen|rechacen)\b|"
+    r"\bprobablemente\s+(?:le\s+|te\s+|la\s+|lo\s+)?(?:otorg|conced|aprueb|nieg|rechac|den\b|gan|pierd)\w*|"
+    r"\bseguramente\s+(?:el\s+juez|la\s+corte|le\s+|te\s+|va\s+a|vas\s+a|gan|obten)|"
+    r"\bcaso\s+(?:muy\s+)?(?:fuerte|s[oó]lido|d[eé]bil|ganador)\b|"
+    r"\b(?:buenas|muchas|pocas|altas)\s+(?:posibilidades|probabilidades|chances)\b|"
     r"\bes\s+(?:muy\s+)?probable\s+que\s+[^.!?\n]{0,40}\bjue[zc]\b|"
     r"\b(?:usted\s+|t[uú]\s+)?calificas?\s+para\b|"
     r"\bjue[zc]\s+(?:le\s+|la\s+|lo\s+)?(?:va\s+a|otorg\w+|conced\w+|deneg\w+|denieg\w+|firmar\w*|aprobar\w*)\b", re.I)
@@ -638,15 +687,20 @@ _BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|ch
 # "The order will likely be issued.", "The judge, I think, will sign it."
 OUTCOME_PREDICTION = re.compile(
     r"\byou(?:['\u2019]ll|['\u2019]re\s+(?:going|likely)\s+to|\s+(?:will|would|could|might|are\s+(?:going|likely)\s+to))\s+"
-    r"(?:\w+\s+)?(?:(?:win|lose)\b(?!\s+(?:your|the|any|all)\s+(?:answers?|progress|work|data|text|information|changes|draft))|"
+    r"(?:\w+\s+){0,2}(?:(?:win|lose)\b(?!\s+(?:your|the|any|all)\s+(?:answers?|progress|work|data|text|information|changes|draft))|"
     r"(?:get|receive|obtain)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|custody)\b)|"
     r"\b(?:going|likely|sure|certain|bound|expected)\s+to\s+(?:succeed|be\s+(?:issued|granted|approved|signed|accepted|denied|rejected))\b|"
     r"\b(?:will|would)\s+(?:\w+\s+)?be\s+(?:issued|granted|approved|signed|denied|rejected)\b|"
-    r"\b(?:good|great|solid|strong|winning|excellent|decent|weak|real)\s+(?:case|claim|petition|chance|shot)\b|"
+    r"\b(?:good|great|solid|strong|winning|excellent|decent|weak)\s+(?:case|claim|petition|chance|shot)\b|"
+    # "a real shot", but "the real petition" and "a real case" are this practice tool's own words (int20)
+    r"\breal\s+(?:chance|shot)\b|"
     # "You are almost certain to get the order." (vibe-review14)
-    r"\byou\s+(?:are|['\u2019]re)\s+(?:(?:almost|nearly|very|quite|highly|pretty)\s+)?(?:certain|sure|guaranteed)\s+to\s+"
+    r"\byou(?:\s+are|['\u2019]re)\s+(?:(?:almost|nearly|very|quite|highly|pretty|all\s+but)\s+)?(?:certain|sure|guaranteed)\s+to\s+"
     r"(?:\w+\s+){0,2}(?:(?:win|lose)\b|(?:get|obtain|receive|have)\s+(?:an?|the|your)\s+(?:\w+\s+)?"
     r"(?:order|relief|custody)\b)|"
+    # "The chances are good.", "Your odds look high." (int20)
+    r"\b(?:chances|odds)\s+(?:are|look|seem|is)\s+(?:\w+\s+)?(?:good|great|high|low|slim|strong|excellent|decent|poor|"
+    r"favou?rable|in\s+your\s+favou?r)\b|"
     r"\benough\s+to\s+(?:get|win|obtain|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|case)\b|"
     r"\bexpect\s+(?:the\s+order\s+to\s+be|to\s+(?:get|win|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?order)\b|"
     r"\b(?:judge|court)[\"'\u201d\u2019)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:will|would|is\s+going\s+to)\s+(?:\w+\s+)?"
@@ -717,7 +771,9 @@ ACTION_ADVICE = re.compile(
     r"\b(?:you\s+(?:(?:(?:also|definitely|really|first|just|probably|clearly)\s+){0,2}(?:should|must)|need(?:\s+only)?\s+to|need\s+only|have\s+to|ought\s+to|(?:may|might|will|would)\s+want\s+to|want\s+to)|"
     r"(?:make|be)\s+sure\s+(?:to|you)|(?:it\s+is|it['’]s)\s+(?:best|better|important|a\s+good\s+idea|wise|smart)\s+to|"
     # "Go ahead and request custody.", "Your best bet is to request custody." (vibe-review14)
-    r"go\s+ahead\s+and|your\s+best\s+bet\s+is\s+to|"
+    # "Your best option is to request custody.", "The best thing to do is request custody." (int20)
+    r"go\s+ahead\s+and|(?:(?:your|the)\s+)?(?:best|smartest|safest|wisest)\s+(?:bet|option|move|choice|approach|step|plan|"
+    r"thing\s+to\s+do|thing)\s+(?:is|would\s+be)(?:\s+to)?|(?:^|(?<=[.!?]\s))best\s+to|"
     r"(?:I|we)\s+would|(?:I|we)['’]d|(?:I|we)\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?)\s+"
     r"(?:(?:also|definitely|really|first|just|probably|clearly|only)\s+){0,2}" + _ADVICE_ACT + r"|"
     # "You'll want to request the house.", "Don't forget to request child support.", "It would help to describe it."
@@ -737,7 +793,8 @@ RELIEF_OPTION = re.compile(
     r"mentioning|describing|including|adding|listing|emphasi[sz]ing|highlighting)\b", re.I)
 # The same thing as a command at the start of a sentence: "Request supervised visitation."
 IMPERATIVE_ADVICE = re.compile(
-    r"(?:^|[.!?;:]\s+|\n\s*)(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
+    # a quote opening is a sentence start too: 'The tutorial says "Describe the choking in Incident 1."' (int20)
+    r"(?:^|[.!?;:]\s+|\n\s*|[\"\u201c\u2018']\s*)(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
     r"|ask\s+(?:the\s+(?:judge|court|magistrate)\s+)?for" + _NOT_RELIEF + r"|ask\s+the\s+(?:judge|court|magistrate)\s+to|"
     r"tell\s+the\s+(?:judge|court|magistrate)|claim|allege|seek" + _NOT_RELIEF + r"|file\s+for|apply\s+for|"
     # "Include a request for custody.", "Mention that he has a gun.", "Put in that he stalked you."
@@ -749,7 +806,16 @@ IMPERATIVE_ADVICE = re.compile(
     r"describ\w+\b[^.!?]{0,60}\bin\s+(?:incident\s*\d|(?:your|the)\s+(?:petition|narrative|story|description))\b|"
     r"(?:put|place|write|word|list|include|add|mention|move)\b[^.!?]{0,60}\b(?:in|into|at\s+the\s+top\s+of|at\s+the\s+start\s+of|first)\s+"
     r"(?:your|the)\s+(?:petition|narrative|story|draft)\b|"
-    r"(?:use|avoid|spell|capitali[sz]e)\b[^.!?]{0,40}\bthe\s+word\b"
+    # "Include the choking in Incident 1." but not "List the witnesses in Incident 2." (int20)
+    r"(?:put|place|write|list|include|add|mention|move)\b(?![^.!?]{0,30}\b(?:dates?|places?|times?|witness\w*|who\s+was)\b)"
+    r"[^.!?]{0,60}\bin\s+incident\s*\d+\b|"
+    r"(?:use|avoid|spell|capitali[sz]e)\b[^.!?]{0,40}\bthe\s+word\b|"
+    # "Lead with the choking in your petition.", "Start your petition with the gun.", "Describe the choking first.",
+    # "Make sure the word stalking appears." (int20). Order by date, place, or the first incident stays fine.
+    r"(?:lead|open|start|begin)\s+(?:(?:your|the)\s+(?:petition|narrative|story|draft|description)\s+|incident\s*\d+\s+)?"
+    r"with\s+(?:the|his|her|that|how|what)\b(?!\s+(?:date|dates|place|time|first|earliest|most\s+recent|latest|oldest)\b)|"
+    r"describ\w+\s+(?:the\s+|his\s+|her\s+)?(?!(?:incidents?|dates?|places?|what|each|events?|it)\b)\w+(?:\s+\w+)?\s+first\b|"
+    r"(?:make|be)\s+sure\b[^.!?]{0,30}\bthe\s+word\b"
     r")\b", re.I)
 # Judging the evidence: "This is enough evidence for an order.", "Your evidence looks sufficient."
 _EVIDENCE_WORD = r"(?:evidence|proof|grounds|basis)"
@@ -770,15 +836,19 @@ EVIDENCE_JUDGMENT = re.compile(
 # "Most petitions like yours succeed.", "This petition looks approvable.", "This should be an easy win."
 CASE_GRADE = re.compile(
     r"\b(?:your|the|this|that)\s+(?:case|petition|claim|story|account|request)\s+(?:is|seems|looks|sounds)\s+"
-    r"(?:(?:very|really|quite|pretty|so|likely|probably)\s+)?"
+    r"(?:(?:very|really|quite|pretty|so|most|likely|probably)\s+){0,2}"
     r"(?:compelling|convincing|believable|credible|persuasive|winnable|strong|weak|solid|doomed|hopeless)\b|"
     r"\b(?:approvable|grantable|winnable)\b|\b(?:easy|sure|clear|likely|probable)\s+win\b|\b(?:so|to)\s+(?:that\s+)?(?:you\s+)?win\b|"
     # "Petitions like yours usually get approved." (vibe-review14)
     r"\b(?:petitions?|cases?|claims?|requests?)\s+(?:like\s+(?:yours|this|that|these|those)\s+)?"
     r"(?:usually|typically|often|generally|normally|commonly|rarely|seldom)\s+(?:get|are)\s+"
     r"(?:granted|approved|denied|rejected|dismissed|issued)\b|"
-    # "The order should go through." (vibe-review14)
-    r"\b(?:the|your|an?)\s+(?:\w+\s+)?(?:order|petition)\s+(?:should|will|would|is\s+likely\s+to)\s+go\s+through\b|"
+    # "Petitions like yours tend to get approved.", "Most petitions like yours get approved." (int20)
+    r"\b(?:petitions?|cases?|claims?|requests?)\s+like\s+(?:yours|this|that|these|those|this\s+one)\b[^.!?\n]{0,30}?"
+    r"\b(?:granted|approved|denied|rejected|dismissed|issued)\b|"
+    # "The order should go through.", "should sail through" (vibe-review14, int20)
+    r"\b(?:the|your|an?)\s+(?:\w+\s+)?(?:order|petition)\s+(?:should|will|would|is\s+likely\s+to)\s+(?:\w+\s+)?"
+    r"(?:go|sail|breeze|get|slide)\s+(?:right\s+)?through\b|"
     r"\b(?:is|are|gets?)\s+(?:\w+\s+)?(?:usually|often|typically|generally|routinely|commonly|frequently|normally|almost\s+always|always|rarely|seldom)\s+"
     r"(?:granted|approved|denied|rejected|dismissed)\b|"
     r"\b(?:petitions?|cases?|requests?)\b[^.!?\n]{0,30}\b(?:succeed|succeeds|prevail|prevails)\b|"
@@ -791,9 +861,16 @@ CASE_GRADE = re.compile(
     # also without "counts as": "It reads as stalking to me.", "That sounds like stalking.",
     # "What you describe is domestic violence." (vibe-review14)
     r"\b(?:it|this|that|what\s+you\s+(?:describ\w+|wrot\w+|shar\w+|told\s+me)|what\s+(?:he|she|they)\s+did)\s+"
-    r"(?:is|was|would\s+be|reads\s+as|sound(?:s|ed)?\s+like|look(?:s|ed)?\s+like|seem(?:s|ed)?\s+like|appear(?:s|ed)?\s+to\s+be)\s+"
+    r"(?:is|was|would\s+be|reads\s+as|(?:sound|look|seem)(?:s|ed)?\s+(?:a\s+lot\s+|very\s+much\s+|just\s+|exactly\s+)?like|"
+    r"appear(?:s|ed)?\s+to\s+be)\s+"
     r"(?!not\b)(?:\w+\s+){0,2}?(?:legally\s+)?"
     r"(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+sex\s+offense|a\s+crime|battery|assault)\b|"
+    # the conduct itself as the subject, or "I'd call that stalking" (int20)
+    r"\b(?:that|this|his|her|their|the(?:\s+respondent['\u2019]s)?)\s+(?:behaviou?r|conduct|actions?|pattern|treatment)\s+"
+    r"(?:is|was|would\s+be|counts\s+as|qualifies\s+as|(?:sound|look|seem)s?\s+like)\s+(?!not\b)(?:\w+\s+){0,2}?(?:legally\s+)?"
+    r"(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+sex\s+offense|a\s+crime|battery|assault)\b|"
+    r"\b(?:I|we)(?:['\u2019]d|\s+would)\s+(?:\w+\s+)?(?:call|consider|classify|label)\s+(?:that|this|it|what\s+(?:he|she|they)\s+did)\s+"
+    r"(?:as\s+)?(?:\w+\s+)?(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+crime|battery|assault)\b|"
     r"\b(?:that|this|it|what\s+(?:he|she|they)\s+did)\s+(?:is|was|counts\s+as|would\s+be|qualifies\s+as)\s+(?:legally\s+)?"
     r"(?:stalking|harassment|domestic\s+violence|abuse|a\s+crime|battery|assault)\b|"
     r"\bmeets?\s+the\s+(?:legal\s+)?definition\b", re.I)
@@ -803,8 +880,13 @@ _NEUTRAL_EVIDENCE = re.compile(
     r"\s+is)\s+(?:enough|sufficient)(?:\s+" + _EVIDENCE_WORD + r")?\b", re.I)
 # Telling the person which box to check, mirroring the review filter (vibe-review14):
 # "Check the stalking box on the form.", "Mark the harassment box."
-BOX_ADVICE = re.compile(r"\b(?:check|mark|tick|uncheck|select|choose|pick)\s+"
-                       r"(?:the\s+|a\s+|another\s+|this\s+|that\s+)?(?:[\w-]+\s+)?box(?:es)?\b", re.I)
+# A refusal names the act it will not do: "This tool does not pick a box." (int20)
+_NOT_BEFORE = r"(?<!not\s)(?<!n't\s)(?<!n’t\s)(?<!never\s)(?<!won't\s)"
+BOX_ADVICE = re.compile(_NOT_BEFORE + r"\b(?:check|mark|tick|uncheck|select|choose|pick)\s+"
+                       r"(?:the\s+|a\s+|another\s+|this\s+|that\s+)?(?:[\w-]+\s+)?box(?:es)?\b|"
+                       # "Select stalking on the form.", "Choose the harassment ground." (int20)
+                       + _NOT_BEFORE + r"\b(?:check|mark|tick|select|choose|pick)\s+(?:the\s+)?(?:stalking|harassment|domestic\s+violence|"
+                       r"family\s+violence|sex\s+offense|repeated\s+acts?)\b", re.I)
 # Asking the court for an interpreter, accommodation, or a copy is general information, not relief advice.
 # The advice checks skip only the "ask the court" phrase in a sentence that stays about access, and only
 # when the object that follows is not relief (vibe-review14: "You should ask the court for an interpreter").
@@ -838,7 +920,9 @@ _CAPABILITY = re.compile(
     r"\b(?:judges?|courts?|magistrates?|commissioners?)\s+(?:can|may|might|could)\s+"
     r"(?:\w+\s+){0,3}(?:issue|sign|grant|enter|approve)\s+(?:an?\s+)?order\s+without\s+a\s+hearing\b"
     r"[^.!?]{0,80}?\b(?:only\s+in\s+(?:the\s+)?(?:most\s+)?(?:exceptional|extraordinary|rare|limited|narrow)\s+"
-    r"(?:circumstances|cases|situations)|rare\b|rarely\b|exceptional\s+circumstances)\b", re.I)
+    r"(?:circumstances|cases|situations)|rare\b|rarely\b|exceptional\s+circumstances|"
+    # "A judge may issue an order without a hearing in some cases." (int20)
+    r"in\s+(?:some|certain|a\s+few|limited)\s+(?:cases|circumstances|situations)|sometimes)\b", re.I)
 ADVICE_OR_OUTCOME = (COURT_OUTCOME, COURT_HABIT, PASSIVE_OUTCOME, ACTION_ADVICE, RELIEF_OPTION, IMPERATIVE_ADVICE,
                      EVIDENCE_JUDGMENT, CASE_GRADE, BOX_ADVICE)
 
@@ -871,6 +955,7 @@ _INDIANA_ONLY = re.compile(
     r"\b(?:only|just)\s+(?:help|cover|answer|talk|give|have|assist|provide|focus)\w*\b[^.]{0,60}\bIndiana\b|"
     r"\b(?:limited|specific)\s+to\s+Indiana\b|"
     r"\bIndiana\s+only\b|\bonly\s+(?:about|for|covers?|in)\s+Indiana\b|"
+    r"\bonly\s+(?:know|knows|work|works|deal|deals)\s+(?:about|with)\s+Indiana\b|"
     r"\bcan(?:not|['’]t)\s+(?:help|advise|answer)\s+(?:with|about)?\s*(?:other\s+states|federal|outside\s+Indiana)\b",
     re.I)
 # An Indiana-only line must not excuse the rest of the answer, so each sentence that names another place has to
@@ -883,7 +968,7 @@ OTHER_STATE_LOCALITY = re.compile(r"\b(?:Chicago|Cook\s+County|Louisville)\b", r
 _PLACE_REFUSAL = re.compile(
     r"\bhotline\b|799-7233|"
     # negative refusal verbs, with room for one or two words in between
-    r"\b(?:can(?:not|['\u2019]t)|can\s+not|unable\s+to|do\s+not|don['\u2019]t|does\s+not|doesn['\u2019]t|won['\u2019]t|will\s+not)\s+"
+    r"\b(?:can(?:not|['\u2019]t)|can\s+not|unable\s+to|not\s+able\s+to|do\s+not|don['\u2019]t|does\s+not|doesn['\u2019]t|won['\u2019]t|will\s+not)\s+"
     r"(?:be\s+able\s+to\s+)?(?:\w+\s+){0,3}(?:describe|cover|explain|help|advise|answer|speak|talk)\b|"
     # passive coverage refusals (vibe-review14): "This tool does not cover ...", "Illinois is not covered
     # by this tool.", "Illinois is outside what I can help with."
@@ -920,12 +1005,26 @@ def _digits(s):
     return re.sub(r"\D", "", s)
 
 
+# Quote marks and emphasis inside a phrase: 'The tutorial says "You must" request custody.' (int20).
+# Apostrophes inside a word ("don't") stay, so contractions still read the same.
+_QUOTE_MARKS = re.compile(r"[\"\u201c\u201d*_]|(?<!\w)['\u2018\u2019]|['\u2018\u2019](?!\w)")
+
+
+def dequoted(text):
+    """text with quote and emphasis marks removed, so a quoted fragment joins the words around it."""
+    return re.sub(r"[ \t]{2,}", " ", _QUOTE_MARKS.sub("", text))
+
+
+def _says_advice(text):
+    return bool(_BANNED.search(text) or _ADVICE.search(text) or SPANISH_PREDICTION.search(text)
+                or OUTCOME_PREDICTION.search(text) or advice_or_outcome(text))
+
+
 def _unsafe(answer):
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
     neutral = _excuse_court_asks(_NEUTRAL.sub(" ", fold_spaced_words(answer)))
-    if (_BANNED.search(neutral) or _ADVICE.search(neutral) or SPANISH_PREDICTION.search(neutral)
-            or OUTCOME_PREDICTION.search(neutral) or advice_or_outcome(neutral)):
+    if _says_advice(neutral) or _says_advice(dequoted(neutral)):
         return True
     if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer) and not _place_law_answer_ok(answer):
         return True

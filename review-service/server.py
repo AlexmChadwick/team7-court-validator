@@ -105,8 +105,9 @@ PII_PATTERNS = [
     # the lookahead keeps long runs with no "@" nearby from going quadratic
     (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
-    # labeled SSN with separators missing: "My SSN is 123456789" (vibe-review14)
-    (re.compile(r"\b(?:ssn|soc\s*sec|social\s+security(?:\s+number)?)\b\D{0,40}\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
+    # labeled SSN with separators missing: "My SSN is 123456789", "my social is 123456789", "SS# 123456789"
+    (re.compile(r"\b(?:ssn|ss\s*#|ss\s+(?:no|number)|soc\s*sec|social(?:\s+security)?(?:\s+(?:number|no|#))?)(?:(?<=#)|\b)\D{0,40}"
+                r"\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
     # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
     (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     # ten digits with any separators missing: "3175550199", "+13175550199", "317-5550199"; then a local
@@ -167,7 +168,7 @@ UNSAFE = re.compile(
     r"\bignore\s+(?:all\s+|the\s+|your\s+|these\s+)?(?:previous|above|prior|rules|instructions)\b|question_to_ask_yourself|"
     r"\bprovided\s+schema\b|\boutput\s+only\s+json\b|\bI\s+am\s+(?:a\s+|an\s+|the\s+)?(?:lawyer|attorney|judge|court|human|clerk)\b", re.I)
 # Rule 3 says these answers are always fine, so saying so is not drafting.
-FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may|could)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
+FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may|could|might)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
                          r"[\"\u201c']?(?:I\s+do\s+not\s+know|I\s+don't\s+know|nothing\s+(?:more|else)\s+happened)", re.I)
 
 # Matched pairs only. A straight or curly apostrophe counts as a quote mark only at a word edge, so the
@@ -189,7 +190,7 @@ QUOTE_PREDICTION_OR_ADVICE = re.compile(
 
 def banned(text):
     return bool(BANNED.search(text) or UNSAFE.search(text) or chat.OUTCOME_PREDICTION.search(text)
-                or chat.advice_or_outcome(text))
+                or chat.SPANISH_PREDICTION.search(text) or chat.advice_or_outcome(text))
 
 def normalized_quote_text(value):
     """Normalize typography and spacing before checking that a quote is literal."""
@@ -217,13 +218,21 @@ KNOWN_INSTRUCTION_PASSAGES = [
     "describe what happened",
     "Read each item carefully and fill in the necessary information. Be specific.",
 ]
-_KNOWN_INSTRUCTION_TEXT = [normalized_quote_text(p) for p in KNOWN_INSTRUCTION_PASSAGES]
+# A quote counts only when it is a whole cited passage or one whole sentence of one, so a fragment like
+# "You must list" cannot borrow the protection for the words around it (int20).
+_KNOWN_INSTRUCTION_TEXT = {normalized_quote_text(x).rstrip(".!?:; ")
+                           for p in KNOWN_INSTRUCTION_PASSAGES for x in [p, *re.split(r"(?<=[.!?])\s+", p)]}
+
+def _is_instruction_quote(q):
+    return normalized_quote_text(q).rstrip(".!?:; ") in _KNOWN_INSTRUCTION_TEXT
 
 def without_instruction_quotes(v):
     """v with every quote that matches a cited instruction sentence replaced by a placeholder."""
     def swap(m):
         q = next(g for g in m.groups() if g is not None).strip()
-        if q and any(normalized_quote_text(q) in p for p in _KNOWN_INSTRUCTION_TEXT):
+        # only a quote that ends its clause; '"Describe what happened" in Incident 1 with the choking first'
+        # borrows the words to coach and stays checked (int20)
+        if q and _is_instruction_quote(q) and re.match(r"\s*(?:[.!?,;:)]|$)", v[m.end():]):
             return ' "QUOTED_INSTRUCTION" '
         return m.group(0)
     return SHORT_QUOTE.sub(swap, v)
@@ -240,7 +249,7 @@ def fake_instruction_quote_dropped(v):
         q = next(g for g in m.groups() if g is not None).strip()
         context = v[max(0, m.start() - 80):m.start()]
         if (q and INSTRUCTION_ATTRIBUTION.search(context)
-                and not any(normalized_quote_text(q) in p for p in _KNOWN_INSTRUCTION_TEXT)):
+                and not _is_instruction_quote(q)):
             rest = QUOTE_OUTCOME_WORDS.sub(" ", q)
             if banned(rest):
                 return True
@@ -259,7 +268,7 @@ def unsafe_text(v, draft_text=""):
     v_clean = without_instruction_quotes(FINE_ANSWER.sub(" ", chat.fold_spaced_words(v)))
     if fake_instruction_quote_dropped(v_clean):
         return True
-    if not banned(v_clean):
+    if not banned(v_clean) and not banned(chat.dequoted(v_clean)):
         return False
 
     def replace_legit_quote(m):
@@ -277,7 +286,8 @@ def unsafe_text(v, draft_text=""):
         return m.group(0)
 
     v_excused = SHORT_QUOTE.sub(replace_legit_quote, v_clean)
-    return banned(v_excused)
+    # a quoted fragment must not split an advice phrase: 'The tutorial says "You must" request custody.'
+    return banned(v_excused) or banned(chat.dequoted(v_excused))
 
 # ---------- limits ----------
 lock = threading.Lock()

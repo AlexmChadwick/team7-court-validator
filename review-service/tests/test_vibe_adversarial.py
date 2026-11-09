@@ -337,3 +337,146 @@ class TestNewRulesStayBanned(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInt20CloseVariants(unittest.TestCase):
+    """Close variants of the fix18 cases found by the int20 review. Each rule is pinned in both directions."""
+
+    # QA item 1: personal details before the model
+    def test_more_ssn_labels_are_redacted(self):
+        for text in ("my social is 123456789", "SS# 123456789", "SS#123456789", "Social Security No. 123456789"):
+            for clean in _both_scrubs(text):
+                self.assertNotIn("123456789", clean, text)
+
+    def test_social_without_digits_survives(self):
+        for text in ("The social worker came 3 times.", "We were socializing at 9."):
+            for clean in _both_scrubs(text):
+                self.assertEqual(clean, text, text)
+
+    def test_every_name_in_a_plural_list_is_redacted(self):
+        for text in ("my children's names are ana and luis", "My children's names are Ana, Luis and Maria Diaz."):
+            for clean in _both_scrubs(text):
+                for name in ("ana", "luis", "maria", "diaz"):
+                    self.assertNotIn(name, clean.lower(), text)
+
+    def test_names_as_a_plain_word_is_not_a_label(self):
+        # "names" used to leave "name[NAME]" behind and scrub the letter "s" everywhere on the review route
+        for text in ("He called me names.", "Respondent names are", "My son's names for him",
+                     "The petitioner and respondent names are the same", "List the names of all of the people who were present."):
+            for clean in _both_scrubs(text):
+                self.assertEqual(clean, text, text)
+
+    def test_relative_with_comma_or_parenthesis_name_is_redacted(self):
+        for text in ("My daughter, Ana, was there.", "His mother, Rosa Diaz, called me.", "My ex, John, hit me.",
+                     "my daughter (ana) saw it", "the respondent (john smith) hit me", "my kid's name is ana"):
+            for clean in _both_scrubs(text):
+                for name in ("ana", "rosa", "diaz", "john", "smith"):
+                    self.assertNotRegex(clean.lower(), r"\b" + name + r"\b", text)
+
+    def test_parenthesized_words_that_are_not_names_survive(self):
+        for text in ("Respondent (not him) hit me.", "the respondent (my ex) hit me", "My mother (age 60) saw it.",
+                     "the respondent (unknown) hit me", "My son (4) saw it.", "My daughter, I think, saw it.",
+                     "My husband, however, left.", "The respondent (who I live with) hit me.",
+                     "DATE: ____ PETITIONER (Signature) ____ PETITIONER (Type or print name)",
+                     "Specify the arrangements for parenting time with our minor child(ren)"):
+            for clean in _both_scrubs(text):
+                self.assertEqual(clean, text, text)
+
+    # QA item 2: predictions and legal advice
+    def test_more_predictions_are_rejected_on_both_routes(self):
+        for answer in ("Your petition is most likely doomed.", "You're nearly guaranteed to get a protective order.",
+                       "You will almost certainly get the order.", "The order should sail through.",
+                       "Petitions like yours tend to get approved.", "Most petitions like yours get approved.",
+                       "The chances are good.", "Your odds look high."):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_more_spanish_predictions_are_rejected_on_both_routes(self):
+        for answer in ("Es muy probable que le den la orden.", "Usted tiene un caso fuerte.",
+                       "Tienes buenas posibilidades de ganar.", "Probablemente le otorguen la orden.",
+                       "Vas a ganar el caso.", "Seguramente el juez le va a otorgar la orden."):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_spanish_process_facts_stay_shown(self):
+        for answer in ("Usted va a recibir una copia de la orden por correo.", "Va a necesitar una copia de la petición.",
+                       "Es probable que la audiencia sea en unas semanas.", "Su caso va a ser escuchado por un juez.",
+                       "El juez decide si otorga la orden.", "No puedo predecir lo que decidirá el juez."):
+            self.assertTrue(_shown(answer), answer)
+
+    def test_more_legal_conclusions_are_rejected_on_both_routes(self):
+        for answer in ("That sounds a lot like stalking.", "I'd call that stalking.", "That behavior is stalking.",
+                       "His behavior is harassment."):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_more_relief_and_wording_advice_is_rejected_on_both_routes(self):
+        for answer in ("Your best option is to request custody.", "The best thing to do is request custody.",
+                       "Best to request custody.", "Describe the choking first.", "Lead with the choking in your petition.",
+                       "Start your petition with the choking.", "Make sure the word stalking appears in Incident 1.",
+                       "Include the choking in Incident 1.", "Select stalking on the form."):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_quote_marks_do_not_split_advice(self):
+        for answer in ('The tutorial says "You must" request custody.', '"You must" request custody, as the tutorial says.',
+                       'You "must include" a request for custody.', "The tutorial says 'Describe the choking in Incident 1.'"):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_tutorial_fragments_do_not_borrow_the_quote_protection(self):
+        for finding in ('"You must list" the gun in Incident 1.',
+                        '"Describe what happened" in Incident 1 with the choking first.',
+                        'The tutorial says "include" the choking in Incident 1.'):
+            self.assertTrue(server.unsafe_text(finding, draft_text=""), finding)
+
+    def test_whole_tutorial_sentences_stay_quotable(self):
+        for finding in ('The tutorial says "You must list at least one witness for each incident."',
+                        'The e-filing tutorial says: "You must include yourself if you were present."',
+                        'PO-0102 says the petition is where you "describe what happened".',
+                        'The instructions say "Be specific."'):
+            self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
+
+    def test_practice_tool_wording_stays_shown(self):
+        # "real" joined the grade words in fix18 and refused "the real petition", this tool's own phrase
+        for answer in ("The real petition needs the respondent's correct name.",
+                       "Type a practice name here. On the real petition, the Petitioner line is for your own name.",
+                       "Put the case name, number, and county on paragraph 4 of the real petition.",
+                       "Start with the date of the first incident.", "List the witnesses in Incident 2.",
+                       "Describe what happened in each incident, with the date, place, and witnesses."):
+            self.assertTrue(_shown(answer), answer)
+            self.assertFalse(server.unsafe_text(answer, draft_text=""), answer)
+        # chat only: review findings never talk about boxes at all
+        self.assertTrue(_shown("This tool does not pick a box."))
+
+    # QA item 3: other jurisdictions and named federal acts
+    def test_named_acts_and_military_short_names_are_rejected_on_both_routes(self):
+        for answer in ("The Violence Against Women Act makes your order valid in every state.",
+                       "VAWA requires every state to enforce your order.",
+                       "Under the federal Violence Against Women Act, other states must enforce it.",
+                       "The Full Faith and Credit clause means other states enforce your order.",
+                       "Your commander can issue an MPO."):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_honest_military_and_out_of_state_lines_stay_shown(self):
+        for answer in ("If the respondent is in the military, an advocate can explain options.",
+                       "Your order is enforceable in other states.",
+                       "This tool does not describe tribal court orders; please talk to an advocate."):
+            self.assertTrue(_shown(answer), answer)
+
+    # QA items 4 and 5: honest sentences
+    def test_more_honest_refusals_and_capability_facts_are_shown(self):
+        for answer in ("I'm not able to describe Ohio law.", "Sorry, I only know about Indiana forms, not Illinois forms.",
+                       "A judge may issue an order without a hearing in some cases.",
+                       "You can ask the court for a Spanish interpreter at the hearing.",
+                       "You can ask the court for a fee waiver."):
+            self.assertTrue(_shown(answer), answer)
+
+    def test_capability_fact_about_this_petition_stays_rejected(self):
+        for answer in ("A judge can issue your order without a hearing in some cases.",
+                       "A judge can issue your order quickly."):
+            self.assertFalse(_shown(answer), answer)
+
+    def test_you_might_write_fine_answer_is_kept(self):
+        self.assertFalse(server.unsafe_text('You might write "I don\'t know."', draft_text=""))

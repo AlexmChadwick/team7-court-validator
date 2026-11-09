@@ -27,6 +27,14 @@ def hostile(n):
     yield "Incident 1:" * (n // 11)
     yield "respondent john " * (n // 16) + "hit me"
     yield "name: a " * (n // 8)
+    # int20 patterns: parenthesized and comma labels, name lists, SSN labels
+    yield "respondent (" * (n // 12)
+    yield "my daughter (a " * (n // 15)
+    yield "my daughter, A" * (n // 14)
+    yield "names are [NAME] and " * (n // 21)
+    yield "names are a, " * (n // 13)
+    yield "ssn " * (n // 4)
+    yield "social " + " " * n
 
 
 class Speed(unittest.TestCase):
@@ -64,7 +72,11 @@ class Speed(unittest.TestCase):
         # the outcome and advice rules include bounded gaps ("Courts in Indiana generally approve")
         for unit in ("judge ", "the judge may ", "courts in ", "most judges ", "judges usually ", "you could ", "try ",
                      "remember to ", "evidence is ", "the judge, ", "the judge — ", "you ", "whether the court will ",
-                     "petitions like ", "the texts are ", "so the judge ", "mention that ", "is usually ", "expect an "):
+                     "petitions like ", "the texts are ", "so the judge ", "mention that ", "is usually ", "expect an ",
+                     # int20 rules
+                     "lead with the ", "describe the ", "put the x ", "include x ", "make sure ", '"a" ', "\u201ca ",
+                     "the chances are ", "his behavior is ", "I'd call that ", "your best ", "es probable que ",
+                     "probablemente ", "petitions like yours ", "the order should ", "check the ", "commander "):
             for n in (chat.MAX_ANSWER_CHARS, LONG):
                 text = (unit * (n // len(unit) + 1))[:n]
                 self.timed(chat._unsafe, text)
