@@ -228,6 +228,24 @@ def without_instruction_quotes(v):
         return m.group(0)
     return SHORT_QUOTE.sub(swap, v)
 
+# "The tutorial says ..." right before a quote. Only the cited instruction sentences get quote treatment;
+# anything else presented as tutorial wording has to stand on its own.
+INSTRUCTION_ATTRIBUTION = re.compile(r"\b(?:tutorial|instructions?|PO-?0102)\b[^.!?\n]{0,60}\b(?:says?|asks?|tells?|"
+                                    r"requires?)\b", re.I)
+
+def fake_instruction_quote_dropped(v):
+    """True when a quote is presented as tutorial or instruction wording, does not match the cited
+    sentences, and is banned on its own (an imperative wording instruction, for example)."""
+    for m in SHORT_QUOTE.finditer(v):
+        q = next(g for g in m.groups() if g is not None).strip()
+        context = v[max(0, m.start() - 80):m.start()]
+        if (q and INSTRUCTION_ATTRIBUTION.search(context)
+                and not any(normalized_quote_text(q) in p for p in _KNOWN_INSTRUCTION_TEXT)):
+            rest = QUOTE_OUTCOME_WORDS.sub(" ", q)
+            if banned(rest):
+                return True
+    return False
+
 def unsafe_text(v, draft_text=""):
     """True when a finding field must not be shown."""
     if chat._URL.search(v) or chat._EMAIL.search(v) or chat._DOMAIN.search(v):
@@ -239,6 +257,8 @@ def unsafe_text(v, draft_text=""):
     if chat._other_place_how_to(without_draft_quotes(v, draft_text)):
         return True
     v_clean = without_instruction_quotes(FINE_ANSWER.sub(" ", chat.fold_spaced_words(v)))
+    if fake_instruction_quote_dropped(v_clean):
+        return True
     if not banned(v_clean):
         return False
 

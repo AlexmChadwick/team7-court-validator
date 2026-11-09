@@ -837,8 +837,8 @@ def _excuse_court_asks(text):
 _CAPABILITY = re.compile(
     r"\b(?:judges?|courts?|magistrates?|commissioners?)\s+(?:can|may|might|could)\s+"
     r"(?:\w+\s+){0,3}(?:issue|sign|grant|enter|approve)\s+(?:an?\s+)?order\s+without\s+a\s+hearing\b"
-    r"[^.!?]{0,80}?\bonly\s+in\s+(?:the\s+)?(?:most\s+)?(?:exceptional|extraordinary|rare|limited|narrow)\s+"
-    r"(?:circumstances|cases|situations)\b", re.I)
+    r"[^.!?]{0,80}?\b(?:only\s+in\s+(?:the\s+)?(?:most\s+)?(?:exceptional|extraordinary|rare|limited|narrow)\s+"
+    r"(?:circumstances|cases|situations)|rare\b|rarely\b|exceptional\s+circumstances)\b", re.I)
 ADVICE_OR_OUTCOME = (COURT_OUTCOME, COURT_HABIT, PASSIVE_OUTCOME, ACTION_ADVICE, RELIEF_OPTION, IMPERATIVE_ADVICE,
                      EVIDENCE_JUDGMENT, CASE_GRADE, BOX_ADVICE)
 

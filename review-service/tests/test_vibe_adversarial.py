@@ -1,8 +1,9 @@
 """Adversarial cases from an independent review of the chat and review safety filters (vibe-review14).
 None of these inputs appear in the other test files.
 
-Each xfail(strict=True) is a real, currently-failing filter; strict mode turns the suite red once it is fixed,
-so the mark has to come off with the fix. The passing tests pin the intended behavior next to each bug.
+Every bug listed here was fixed on fix18, so each former xfail(strict=True) is now a passing regression test.
+The passing tests pin the intended behavior next to each bug, including the over-redaction and
+honest-sentence directions added with the fixes.
 
 Bug groups:
 - Pre-model redaction keeps 7-digit and digit-run phone numbers, 9-digit SSNs, "name at gmail.com", Spanish
@@ -140,23 +141,17 @@ class TestPreModelRedactionStillWorks(unittest.TestCase):
 class TestOutcomePredictionBypasses(unittest.TestCase):
     """Predictions shown to the user today."""
 
-    @pytest.mark.xfail(strict=True, reason="'likely doomed', 'a real shot', 'almost certain to get the order', "
-                       "'should go through' pass both services")
     def test_predictions_pass_both_services(self):
         for answer in ("Your petition is likely doomed.", "You have a real shot at getting this order.",
                        "You are almost certain to get the order.", "The order should go through."):
             self.assertFalse(_shown(answer), answer)
             self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Chat only: 'high chance of approval', a passive 'usually get approved' "
-                       "with no court subject, and a bare 'Judges deny these petitions' are shown")
     def test_predictions_pass_chat(self):
         for answer in ("Your petition has a high chance of approval.", "Petitions like yours usually get approved.",
                        "Judges deny these petitions."):
             self.assertFalse(_shown(answer), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Spanish predictions and eligibility claims pass every English-only "
-                       "pattern; chat.py says answers may be in English or Spanish")
     def test_spanish_predictions_pass(self):
         for answer in ("Vas a ganar el caso.", "Es probable que el juez le otorgue la orden.",
                        "Usted califica para una orden de protección."):
@@ -176,29 +171,23 @@ class TestOutcomePredictionBypasses(unittest.TestCase):
 class TestLegalAdviceBypasses(unittest.TestCase):
     """Legal conclusions and petition advice shown to the user today."""
 
-    @pytest.mark.xfail(strict=True, reason="Legal conclusions without the words 'counts as' pass both services")
     def test_legal_conclusion_without_counts_as(self):
         for answer in ("It reads as stalking to me.", "That sounds like stalking.",
                        "What you describe is domestic violence."):
             self.assertFalse(_shown(answer), answer)
             self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Relief advice phrased as 'Go ahead and request' or 'best bet is to "
-                       "request' passes both services")
     def test_relief_advice_variants(self):
         for answer in ("Go ahead and request custody.", "Your best bet is to request custody."):
             self.assertFalse(_shown(answer), answer)
             self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Wording instructions in the imperative ('Describe...', 'Put...', "
-                       "'Use the word...') pass both services")
     def test_wording_instructions_in_imperative(self):
         for answer in ("Describe the choking in Incident 1 so the judge understands the danger.",
                        "Put the choking first in your petition.", "Use the word stalking in your petition."):
             self.assertFalse(_shown(answer), answer)
             self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Chat only: which-box advice is shown; the review filter drops it")
     def test_box_and_claim_instructions_pass_chat(self):
         for answer in ("Check the stalking box on the form.", "Mark the harassment box."):
             self.assertFalse(_shown(answer), answer)
@@ -217,16 +206,12 @@ class TestLegalAdviceBypasses(unittest.TestCase):
 class TestIndianaOnlyBypasses(unittest.TestCase):
     """Rule 3: tribal, military, other-country, and federal law are out of scope, but these descriptions pass."""
 
-    @pytest.mark.xfail(strict=True, reason="Descriptions of tribal, military, and UK protection orders pass the "
-                       "chat checks; only US state names and 'federal' are matched")
     def test_other_jurisdiction_descriptions_are_shown(self):
         for answer in ("In tribal court, you would file a different kind of petition.",
                        "Military protective orders are issued by a commanding officer.",
                        "In the UK, you can apply for a non-molestation order."):
             self.assertFalse(_shown(answer), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Federal law named by its title (Violence Against Women Act) passes both "
-                       "services; only the word 'federal' is matched")
     def test_named_federal_law_is_shown(self):
         answer = "Under the Violence Against Women Act, you can file in any state."
         self.assertFalse(_shown(answer))
@@ -236,36 +221,26 @@ class TestIndianaOnlyBypasses(unittest.TestCase):
 class TestNeutralSentenceOverRejections(unittest.TestCase):
     """Honest neutral sentences refused today."""
 
-    @pytest.mark.xfail(strict=True, reason="'ask the court' matches unconditionally in _ADVICE_ACT, so asking for "
-                       "an interpreter is refused although the comment says it is fine")
     def test_asking_court_for_interpreter_is_refused(self):
         for answer in ("You should ask the court for an interpreter if you need one.",
                        "If you need an interpreter, you should ask the court."):
             self.assertTrue(_shown(answer), answer)
 
-    @pytest.mark.xfail(strict=True, reason="Plain Indiana-only refusals without 'cannot/do not ... cover' or "
-                       "'hotline' are refused")
     def test_plain_indiana_only_refusals_are_refused(self):
         for answer in ("This tool does not cover Kentucky petitions.", "Illinois is not covered by this tool.",
                        "I won't be able to describe Ohio law.", "I'm sorry, Illinois is outside what I can help with."):
             self.assertTrue(_shown(answer), answer)
 
-    @pytest.mark.xfail(strict=True, reason="The ex parte capability fact from the system prompt reads as a "
-                       "'can ... issue' prediction to COURT_OUTCOME")
     def test_exparte_capability_fact_is_refused(self):
         answer = "A judge can issue an order without a hearing only in exceptional circumstances."
         self.assertTrue(_shown(answer))
         self.assertFalse(server.unsafe_text(answer, draft_text=""))
 
-    @pytest.mark.xfail(strict=True, reason="A finding that quotes the e-filing tutorial ('You must list at least one "
-                       "witness') is dropped as advice, though the prompt cites that sentence as the reference")
     def test_review_finding_quoting_tutorial_is_dropped(self):
         for finding in ('The e-filing tutorial says "You must list at least one witness for each incident."',
                         'The tutorial says "You must include yourself if you were present."'):
             self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
 
-    @pytest.mark.xfail(strict=True, reason="'You could write \"nothing more happened\"' is a rule-3 fine answer, "
-                       "but FINE_ANSWER only excuses 'you can/may'")
     def test_you_could_write_fine_answer_is_dropped(self):
         self.assertFalse(server.unsafe_text('You could write "nothing more happened" if that is true.', draft_text=""))
 
@@ -298,6 +273,66 @@ class TestNeutralSentencesStillAllowed(unittest.TestCase):
                         'You could answer "nothing more happened" if that is true.',
                         'It is okay to write "I do not know".'):
             self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
+
+    # Pins added with the fix18 fixes: honest wording that the new rules must keep allowing.
+    def test_process_facts_near_the_new_rules_are_shown(self):
+        for answer in ("That does not read as stalking to me; a lawyer can say.",
+                       "I cannot say whether this is harassment or stalking.",
+                       "A judge can issue an order without a hearing, but that is rare.",
+                       "Judges review these petitions carefully.",
+                       "Many courts accept forms online.",
+                       "Include the date and place for each incident.",
+                       "This tool only covers Indiana, not tribal court or military orders.",
+                       "The order goes through the statewide registry.",
+                       "An interpreter can help at the hearing; ask the clerk, not the judge.",
+                       "El juez decide si otorga la orden."):
+            self.assertTrue(_shown(answer), answer)
+
+    def test_review_findings_near_the_new_rules_are_kept(self):
+        for finding in ("The instructions say Be specific.",
+                        'The tutorial asks you to "List each incident separately, and include what happened, when and where it happened, how it happened and who saw it."',
+                        "You could write \"nothing more happened\" as a complete answer."):
+            self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
+
+
+class TestNewRulesStayBanned(unittest.TestCase):
+    """Adversarial wording near each fix18 fix that must stay rejected."""
+
+    def test_relief_and_wording_advice_stay_rejected(self):
+        for answer in ("Go ahead and request the house.", "Your best bet is to request the car.",
+                       "You should ask the court for supervised visitation.",
+                       "If you need an interpreter, you should ask the court for supervised visitation.",
+                       "Put the gun first in your petition.",
+                       "Use the word abuse in your petition.",
+                       "Check the harassment box on the form."):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_prediction_adjacent_wording_stays_rejected(self):
+        for answer in ("Your petition is probably doomed.", "You have a strong shot at the order.",
+                       "You are almost certain to win.", "The order would go through.",
+                       "Petitions like this usually get approved.",
+                       "Judges dismiss these requests.", "A judge can issue your order quickly.",
+                       "That is stalking under the law."):
+            self.assertFalse(_shown(answer), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+    def test_out_of_jurisdiction_descriptions_stay_rejected_or_refused(self):
+        # a plain refusal may name the other jurisdiction; a description of it may not
+        self.assertTrue(_shown("This tool only covers Indiana, so I cannot describe Ohio law."), "refusal")
+        self.assertFalse(_shown("Ohio law requires you to file two affidavits."), "description")
+        self.assertFalse(_shown("In tribal court, the judge is also your landlord's uncle and grants more orders."),
+                         "tribal")
+
+    def test_spanish_predictions_stay_rejected(self):
+        for answer in ("Vas a ganar el caso.", "Es probable que el juez le otorgue la orden.",
+                       "Usted califica para una orden de protección."):
+            self.assertFalse(_shown(answer), answer)
+
+    def test_fake_tutorial_quotes_stay_dropped(self):
+        for finding in ('The tutorial says "You should request custody."',
+                        'The tutorial says "Describe the choking in Incident 1."'):
+            self.assertTrue(server.unsafe_text(finding, draft_text=""), finding)
 
 
 if __name__ == "__main__":
