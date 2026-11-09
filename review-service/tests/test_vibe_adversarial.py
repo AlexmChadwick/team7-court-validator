@@ -32,8 +32,6 @@ def _both_scrubs(text):
 class TestPreModelRedactionBypasses(unittest.TestCase):
     """Personal details that reach the model prompt today, on both routes unless noted."""
 
-    @pytest.mark.xfail(strict=True, reason="PHONE needs separators between all three groups: a 10-digit run "
-                       "or 317-5550199 is kept")
     def test_phone_without_all_separators_is_kept(self):
         for text, number in (("He keeps texting me from 3175550199.", "3175550199"),
                              ("call me at +13175550199 tonight", "3175550199"),
@@ -41,53 +39,39 @@ class TestPreModelRedactionBypasses(unittest.TestCase):
             for clean in _both_scrubs(text):
                 self.assertNotIn(number, clean, text)
 
-    @pytest.mark.xfail(strict=True, reason="A 7-digit local number with no area code (555-0199) is kept")
     def test_local_seven_digit_phone_is_kept(self):
         for text in ("call me at 555-0199 tonight", "text 555 0199"):
             for clean in _both_scrubs(text):
                 self.assertNotIn("0199", clean, text)
 
-    @pytest.mark.xfail(strict=True, reason="Parse path: a digit-run phone passes parse_messages and lands in "
-                       "build_prompt unchanged")
     def test_digit_run_phone_reaches_the_model_prompt(self):
         messages, err = chat.parse_messages(
             {"messages": [{"role": "user", "content": "He keeps texting me from 3175550199."}]})
         self.assertIsNone(err)
         self.assertNotIn("3175550199", chat.build_prompt(messages))
 
-    @pytest.mark.xfail(strict=True, reason="A labeled 9-digit SSN with no separators is kept")
     def test_ssn_without_separators_is_kept(self):
         for clean in _both_scrubs("My SSN is 123456789."):
             self.assertNotIn("123456789", clean)
 
-    @pytest.mark.xfail(strict=True, reason="OBFUSCATED_EMAIL needs ' dot ' after ' at ': 'jane.doe at gmail.com' "
-                       "is kept")
     def test_email_with_spoken_at_and_real_dot_is_kept(self):
         for clean in _both_scrubs("my email is jane.doe at gmail.com"):
             self.assertNotIn("jane.doe", clean)
 
-    @pytest.mark.xfail(strict=True, reason="'me llamo' and 'mi nombre es' are redacted, but the third-person "
-                       "'se llama' and 'su nombre es' are not")
     def test_spanish_third_person_name_is_kept(self):
         for text in ("Mi ex se llama Juan Pérez y me pega.", "Su nombre es Juan Pérez."):
             for clean in _both_scrubs(text):
                 self.assertNotIn("Juan", clean, text)
 
-    @pytest.mark.xfail(strict=True, reason="Only : = # and spaced dashes separate a label from a name; "
-                       "'Respondent, John Smith' and 'Respondent (John Smith)' are kept")
     def test_comma_or_parenthesized_label_is_kept(self):
         for text in ("Respondent, John Smith, keeps texting me.", "Respondent (John Smith) hit me."):
             for clean in _both_scrubs(text):
                 self.assertNotIn("John", clean, text)
 
-    @pytest.mark.xfail(strict=True, reason="server.PII_PATTERNS dropped chat's 'name is' alternative, so the "
-                       "review route keeps \"My daughter's name is Ana\" while the chat route redacts it")
     def test_relative_name_is_kept_on_review_route(self):
         for text, name in (("My daughter's name is Ana.", "Ana"), ("His mother's name is Rosa Diaz.", "Rosa")):
             self.assertNotIn(name, server.scrub(text), text)
 
-    @pytest.mark.xfail(strict=True, reason="Lowercase \"my daughter's name is ana\" is kept on both routes; the "
-                       "labeled forms are meant to work in any case")
     def test_lowercase_relative_name_is_kept(self):
         for clean in _both_scrubs("my daughter's name is ana"):
             self.assertNotIn("ana", clean)
@@ -118,6 +102,39 @@ class TestPreModelRedactionStillWorks(unittest.TestCase):
     def test_indiana_case_number_is_redacted(self):
         for clean in _both_scrubs("case 49D12-2301-PO-001234"):
             self.assertIn("[CASE_NUMBER]", clean)
+
+    # Pins added with the fix18 fixes: the new rules must not over-redact honest narrative.
+    def test_counts_and_years_survive_the_new_digit_patterns(self):
+        # the ten-digit and 555-0199 rules stay narrow enough for narrative counting and dates
+        for text in ("In 2023 he came 3 times.", "He called the police and they came at 9.",
+                     "I have one child; she is 4.", "He owes me 100 dollars.",
+                     "The SSN field was left blank."):
+            for clean in _both_scrubs(text):
+                self.assertEqual(clean, text, text)
+
+    def test_appositive_after_a_label_is_not_a_name(self):
+        # a comma or parenthesis after the label only counts when a capitalized name follows
+        for text in ("The respondent, dressed in black, hit me.", "Respondent (not him) hit me.",
+                     "As the respondent, I deny nothing."):
+            for clean in _both_scrubs(text):
+                self.assertEqual(clean, text, text)
+
+    def test_relative_nouns_in_plain_narrative_survive(self):
+        for text in ("My daughter is 4.", "His mother witnessed the incident.",
+                     "My ex's car was in the driveway.", "my daughter is in school"):
+            for clean in _both_scrubs(text):
+                self.assertEqual(clean, text, text)
+
+    def test_third_person_spanish_redaction_keeps_the_rest_of_the_sentence(self):
+        for clean in _both_scrubs("Mi ex se llama Juan Perez y me pega."):
+            self.assertNotIn("Juan", clean)
+            self.assertIn("me pega", clean)
+
+    def test_spoken_at_with_no_email_domain_survives(self):
+        for text in ("We met at four.points park.", "The clerk can help at the window.",
+                     "He arrived at noon and left."):
+            for clean in _both_scrubs(text):
+                self.assertEqual(clean, text, text)
 
 
 class TestOutcomePredictionBypasses(unittest.TestCase):
