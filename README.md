@@ -265,6 +265,8 @@ Serve the files with any static host that can apply the headers in `nginx.conf`,
 - PO-0102 (rev. Indiana Office of Court Services 05/25), denial list on pages 7 and 8
 - PO-0104 (rev. 7/19)
 - Indiana Protection Order Deskbook (Office of Court Services), including pages 21, 23, 28, 29, 30, 43, 44, and 66
+- How to Use the Protection Order E-Filing Service Provider (tutorial linked from https://www.in.gov/courts/help/efiling/protection-orders/)
+- Oct 9, 2026 InnovateUS session with Allen County Magistrates Taylor Beaty and Brian Cook (session transcript)
 - Indiana Code § 34-26-5-9(b)
 
 Official forms: https://www.in.gov/courts/iocs/publications/po-forms/
