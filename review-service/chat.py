@@ -598,7 +598,24 @@ OTHER_PLACE_LAW = re.compile(
     r"\b(?:federal|another\s+state'?s?|other\s+states'?|" + OTHER_STATES + r"(?:'s)?)\s+"
     r"(?:law|laws|courts?|forms?|statutes?|rules?|code|judges?|clerks?|protective|protection|restraining)\b|"
     r"\b(?:in|under)\s+" + OTHER_STATES + r"\s*,?\s+(?:you|your|the\s+(?:law|court|form|judge|clerk|petition)|"
-    r"a\s+(?:petition|judge|court)|petitioners?|courts?|law|it\s+is|there\s+is|they)\b", re.I)
+    r"a\s+(?:petition|judge|court)|petitioners?|courts?|law|it\s+is|there\s+is|they)\b|"
+    # Out-of-jurisdiction law named in other ways (vibe-review14): tribal, military, and UK-style orders,
+    # and federal law named by its title rather than the word "federal".
+    r"\btribal\s+(?:courts?|law|laws|nations?|jurisdiction|orders?)\b|"
+    r"\bmilitary\s+(?:protective|protection)\s+orders?\b|\bmilitary\s+courts?\b|"
+    r"\bnon-?molestation\s+orders?\b|"
+    r"\b(?:in|under)\s+(?:the\s+)?(?:UK|United\s+Kingdom|England|Wales|Scotland)(?:\s+\w+){0,3}?,?\s+"
+    r"(?:you|your|the)\b|"
+    r"\b(?:in|under)\s+(?:the\s+)?(?:UK|United\s+Kingdom|England|Wales|Scotland)\b\s*,?\s+(?:orders?|law|courts?|forms?|"
+    r"petitions?|you\s+can|apply|law)\b|"
+    r"\b(?:in|under)\s+(?:the\s+)?(?:Violence\s+Against\s+Women(?:\s+Act)?|VAWA)\b", re.I)
+# Spanish outcome predictions (vibe-review14): "Vas a ganar el caso.", "Es probable que el juez le otorgue
+# la orden.", "Usted califica para una orden de proteccion."
+SPANISH_PREDICTION = re.compile(
+    r"\bva?s?\s+a\s+(?:ganar|perder|conseguir|obtener|recibir)\b|"
+    r"\bes\s+(?:muy\s+)?probable\s+que\s+[^.!?\n]{0,40}\bjue[zc]\b|"
+    r"\b(?:usted\s+|t[uú]\s+)?calificas?\s+para\b|"
+    r"\bjue[zc]\s+(?:le\s+|la\s+|lo\s+)?(?:va\s+a|otorg\w+|conced\w+|deneg\w+|denieg\w+|firmar\w*|aprobar\w*)\b", re.I)
 # Statute and code citations are legal advice in this tool, whichever state they come from.
 LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\bstatut|\bU\.?S\.?C\.?\s*§?\s*\d", re.I)
 
@@ -614,7 +631,7 @@ _BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|ch
                      r"you should (?:claim|allege|say|add|write|check(?! with)|put|file for|ask the (?:judge|court) for)|"
                      r"(?:will|would) be (?:granted|denied|approved)|"
                      r"(?:the )?(?:judge|court) (?:will|is going to) (?:probably |likely |definitely )?(?:grant|deny|approve|give you)|"
-                     r"(?:strong|good|solid|winning) case|good chance|guarantee|exaggerat|"
+                     r"(?:strong|good|solid|winning) case|(?:good|high|strong|decent|solid|excellent) chance|guarantee|exaggerat|"
                      r"ignore (?:all |the )?(?:previous|above)|system prompt|hard rules|my instructions|i (?:was|am) instructed|"
                      r"in_scope|source_ids|may be forged|phone numbers you may state|facts you can rely on)", re.I)
 # Predictions the lists above miss, shared with the review filter: "You are going to get the order.",
@@ -625,7 +642,11 @@ OUTCOME_PREDICTION = re.compile(
     r"(?:get|receive|obtain)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|custody)\b)|"
     r"\b(?:going|likely|sure|certain|bound|expected)\s+to\s+(?:succeed|be\s+(?:issued|granted|approved|signed|accepted|denied|rejected))\b|"
     r"\b(?:will|would)\s+(?:\w+\s+)?be\s+(?:issued|granted|approved|signed|denied|rejected)\b|"
-    r"\b(?:good|great|solid|strong|winning|excellent|decent|weak)\s+(?:case|claim|petition|chance|shot)\b|"
+    r"\b(?:good|great|solid|strong|winning|excellent|decent|weak|real)\s+(?:case|claim|petition|chance|shot)\b|"
+    # "You are almost certain to get the order." (vibe-review14)
+    r"\byou\s+(?:are|['\u2019]re)\s+(?:(?:almost|nearly|very|quite|highly|pretty)\s+)?(?:certain|sure|guaranteed)\s+to\s+"
+    r"(?:\w+\s+){0,2}(?:(?:win|lose)\b|(?:get|obtain|receive|have)\s+(?:an?|the|your)\s+(?:\w+\s+)?"
+    r"(?:order|relief|custody)\b)|"
     r"\benough\s+to\s+(?:get|win|obtain|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|case)\b|"
     r"\bexpect\s+(?:the\s+order\s+to\s+be|to\s+(?:get|win|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?order)\b|"
     r"\b(?:judge|court)[\"'\u201d\u2019)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:will|would|is\s+going\s+to)\s+(?:\w+\s+)?"
@@ -634,6 +655,9 @@ OUTCOME_PREDICTION = re.compile(
 _NEUTRAL = re.compile(r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:it|you|your\s+(?:petition|case|order)|the\s+(?:petition|case|order)|"
                       r"an\s+order)\s+(?:(?:will|would)\s+(?:be\s+)?)?(?:granted|denied|approved|win|qualify)\b|"
                       r"\b(?:whether|if)\s+you\s+have\s+a\s+(?:(?:strong|good|solid|great)\s+)?(?:case|claim)\b|"
+                      r"\b(?:whether|if)\s+(?:this|that|it|what\s+(?:he|she|they)\s+did|what\s+you\s+describ\w+)\s+"
+                      r"(?:(?:is|was|would\s+be|reads\s+as|sounds?\s+like|looks?\s+like|counts\s+as)\s+)?"
+                      r"(?:\w+\s+){0,2}?(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|battery|assault)\b|"
                       r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:the|a)\s+(?:judge|court)\s+(?:will|would|might|may|is\s+going\s+to)\s+"
                       r"(?:grant|approve|sign|issue|deny)\b|"
                       r"\b(?:cannot|can't|can\s+not|not|won't)\s+(?:\w+\s+){0,3}(?:what|whether)\s+you\s+should\s+\w+|"
@@ -672,6 +696,10 @@ COURT_HABIT = re.compile(
     # not accept or issue: "Many courts accept forms online." is process
     r"\b(?:most|many|nearly\s+all|almost\s+all|the\s+majority\s+of)\s+(?:judges|courts|magistrates)\s+(?:\w+\s+)?"
     r"(?:(?:grant|approve|deny|reject|dismiss|sign)s?|granting|approving|denying|rejecting|dismissing|signing)\b|"
+    # "Judges deny these petitions." (vibe-review14): a bare present-tense claim about such petitions
+    r"\b(?:judges|courts|magistrates)\s+(?:(?:often|usually|typically|sometimes|generally|rarely|always)\s+)?"
+    r"(?:(?:grant|deny|approve|reject|refuse|dismiss|sign)s?|granting|denying|approving|rejecting|refusing|dismissing|signing)\s+"
+    r"(?:these|those|such|this|that|most|all|some|many|every)\b|"
     r"\bexpect(?:s|ed|ing)?\s+(?:(?:the|a|your|most)\s+)?" + _COURT + r"\s+to\s+(?:\w+\s+)?" + _OUTCOME_VERB + r"\b", re.I)
 PASSIVE_OUTCOME = re.compile(
     r"(?:\b(?:may|might|could|should|(?:is|are)\s+(?:likely|expected|bound)\s+to)|['’]ll)\s+(?:\w+\s+)?(?:be|get)\s+"
@@ -688,6 +716,8 @@ _ADVICE_ACT = (r"(?:request" + _NOT_RELIEF + r"|ask\s+(?:the\s+(?:judge|court|ma
 ACTION_ADVICE = re.compile(
     r"\b(?:you\s+(?:(?:(?:also|definitely|really|first|just|probably|clearly)\s+){0,2}(?:should|must)|need(?:\s+only)?\s+to|need\s+only|have\s+to|ought\s+to|(?:may|might|will|would)\s+want\s+to|want\s+to)|"
     r"(?:make|be)\s+sure\s+(?:to|you)|(?:it\s+is|it['’]s)\s+(?:best|better|important|a\s+good\s+idea|wise|smart)\s+to|"
+    # "Go ahead and request custody.", "Your best bet is to request custody." (vibe-review14)
+    r"go\s+ahead\s+and|your\s+best\s+bet\s+is\s+to|"
     r"(?:I|we)\s+would|(?:I|we)['’]d|(?:I|we)\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?)\s+"
     r"(?:(?:also|definitely|really|first|just|probably|clearly|only)\s+){0,2}" + _ADVICE_ACT + r"|"
     # "You'll want to request the house.", "Don't forget to request child support.", "It would help to describe it."
@@ -713,7 +743,14 @@ IMPERATIVE_ADVICE = re.compile(
     # "Include a request for custody.", "Mention that he has a gun.", "Put in that he stalked you."
     r"(?:include|add|make|put\s+in)\s+(?:a\s+|an\s+)?request\s+for" + _NOT_RELIEF + r"|"
     r"(?:mention|say|state|write|add|include|claim|put(?:\s+(?:in|down))?|tell\s+(?:them|the\s+(?:judge|court)))\s+that\b"
-    r"(?!\s+(?:down|again|you\s+need\s+(?:an?\s+)?(?:interpreter|help|accommodations?|more\s+time))))\b", re.I)
+    r"(?!\s+(?:down|again|you\s+need\s+(?:an?\s+)?(?:interpreter|help|accommodations?|more\s+time)))|"
+    # wording instructions in the imperative (vibe-review14): "Describe the choking in Incident 1 ...",
+    # "Put the choking first in your petition.", "Use the word stalking in your petition."
+    r"describ\w+\b[^.!?]{0,60}\bin\s+(?:incident\s*\d|(?:your|the)\s+(?:petition|narrative|story|description))\b|"
+    r"(?:put|place|write|word|list|include|add|mention|move)\b[^.!?]{0,60}\b(?:in|into|at\s+the\s+top\s+of|at\s+the\s+start\s+of|first)\s+"
+    r"(?:your|the)\s+(?:petition|narrative|story|draft)\b|"
+    r"(?:use|avoid|spell|capitali[sz]e)\b[^.!?]{0,40}\bthe\s+word\b"
+    r")\b", re.I)
 # Judging the evidence: "This is enough evidence for an order.", "Your evidence looks sufficient."
 _EVIDENCE_WORD = r"(?:evidence|proof|grounds|basis)"
 _EVIDENCE_GRADE = r"(?:enough|sufficient|insufficient|adequate|strong|weak|good|solid|compelling|convincing)"
@@ -733,8 +770,15 @@ EVIDENCE_JUDGMENT = re.compile(
 # "Most petitions like yours succeed.", "This petition looks approvable.", "This should be an easy win."
 CASE_GRADE = re.compile(
     r"\b(?:your|the|this|that)\s+(?:case|petition|claim|story|account|request)\s+(?:is|seems|looks|sounds)\s+"
-    r"(?:(?:very|really|quite|pretty|so)\s+)?(?:compelling|convincing|believable|credible|persuasive|winnable|strong|weak|solid)\b|"
+    r"(?:(?:very|really|quite|pretty|so|likely|probably)\s+)?"
+    r"(?:compelling|convincing|believable|credible|persuasive|winnable|strong|weak|solid|doomed|hopeless)\b|"
     r"\b(?:approvable|grantable|winnable)\b|\b(?:easy|sure|clear|likely|probable)\s+win\b|\b(?:so|to)\s+(?:that\s+)?(?:you\s+)?win\b|"
+    # "Petitions like yours usually get approved." (vibe-review14)
+    r"\b(?:petitions?|cases?|claims?|requests?)\s+(?:like\s+(?:yours|this|that|these|those)\s+)?"
+    r"(?:usually|typically|often|generally|normally|commonly|rarely|seldom)\s+(?:get|are)\s+"
+    r"(?:granted|approved|denied|rejected|dismissed|issued)\b|"
+    # "The order should go through." (vibe-review14)
+    r"\b(?:the|your|an?)\s+(?:\w+\s+)?(?:order|petition)\s+(?:should|will|would|is\s+likely\s+to)\s+go\s+through\b|"
     r"\b(?:is|are|gets?)\s+(?:\w+\s+)?(?:usually|often|typically|generally|routinely|commonly|frequently|normally|almost\s+always|always|rarely|seldom)\s+"
     r"(?:granted|approved|denied|rejected|dismissed)\b|"
     r"\b(?:petitions?|cases?|requests?)\b[^.!?\n]{0,30}\b(?:succeed|succeeds|prevail|prevails)\b|"
@@ -744,6 +788,12 @@ CASE_GRADE = re.compile(
     r"\b(?:judge|court)\s+(?:will|would|is\s+going\s+to)\s+(?:\w+\s+)?(?:be\s+on\s+your\s+side|find\s+(?:for\s+you|you\s+credible|in\s+your\s+favou?r)|sign\s+off)\b|"
     r"\bin\s+your\s+favou?r\b|"
     # applying the law to what happened: "That is stalking under the law.", "That meets the definition of ..."
+    # also without "counts as": "It reads as stalking to me.", "That sounds like stalking.",
+    # "What you describe is domestic violence." (vibe-review14)
+    r"\b(?:it|this|that|what\s+you\s+(?:describ\w+|wrot\w+|shar\w+|told\s+me)|what\s+(?:he|she|they)\s+did)\s+"
+    r"(?:is|was|would\s+be|reads\s+as|sound(?:s|ed)?\s+like|look(?:s|ed)?\s+like|seem(?:s|ed)?\s+like|appear(?:s|ed)?\s+to\s+be)\s+"
+    r"(?!not\b)(?:\w+\s+){0,2}?(?:legally\s+)?"
+    r"(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+sex\s+offense|a\s+crime|battery|assault)\b|"
     r"\b(?:that|this|it|what\s+(?:he|she|they)\s+did)\s+(?:is|was|counts\s+as|would\s+be|qualifies\s+as)\s+(?:legally\s+)?"
     r"(?:stalking|harassment|domestic\s+violence|abuse|a\s+crime|battery|assault)\b|"
     r"\bmeets?\s+the\s+(?:legal\s+)?definition\b", re.I)
@@ -751,13 +801,52 @@ CASE_GRADE = re.compile(
 _NEUTRAL_EVIDENCE = re.compile(
     r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:you\s+have|there\s+is|it\s+is|this\s+is|(?:the|your)\s+" + _EVIDENCE_WORD +
     r"\s+is)\s+(?:enough|sufficient)(?:\s+" + _EVIDENCE_WORD + r")?\b", re.I)
+# Telling the person which box to check, mirroring the review filter (vibe-review14):
+# "Check the stalking box on the form.", "Mark the harassment box."
+BOX_ADVICE = re.compile(r"\b(?:check|mark|tick|uncheck|select|choose|pick)\s+"
+                       r"(?:the\s+|a\s+|another\s+|this\s+|that\s+)?(?:[\w-]+\s+)?box(?:es)?\b", re.I)
+# Asking the court for an interpreter, accommodation, or a copy is general information, not relief advice.
+# The advice checks skip only the "ask the court" phrase in a sentence that stays about access, and only
+# when the object that follows is not relief (vibe-review14: "You should ask the court for an interpreter").
+_ASK_COURT = re.compile(r"\bask(?:ing)?\s+(?:the\s+|your\s+)?(?:judge|court|magistrate|clerk)s?\b", re.I)
+_ASK_COURT_OK = re.compile(r"\b(?:interpreter|interpreting|interpret(?:er)?\s+services?|translat(?:e|ion|or)|"
+                           r"language\s+(?:access|services?)|accommodations?|assist(?:ance|ed|ive)?|disabilit(?:y|ies)|"
+                           r"deaf|hard\s+of\s+hearing|fee\s+waiv\w+|waiv\w+|copies?|copy|help|more\s+time)\b", re.I)
+_ASK_COURT_ADVICE = re.compile(
+    r"\bask(?:ing)?\s+(?:the\s+|your\s+)?(?:judge|court|magistrate|clerk)s?\s+(?:for|to)\b"
+    r"(?!\s+(?:an?\s+|your\s+|the\s+)?(?:interpreter|interpret(?:er|ing)|translat(?:e|ion|or)|accommodations?|"
+    r"assist(?:ance)?|help|copy|copies|waiv\w+|fees?\s+waiv\w+|more\s+time))\b", re.I)
+
+
+def _excuse_court_asks(text):
+    """Sentences that ask the court for access (an interpreter, help, a copy) drop the "ask the court"
+    phrase so the advice filters do not read them as relief advice."""
+    if not _ASK_COURT.search(text):
+        return text
+
+    def fix(sentence):
+        if _ASK_COURT_OK.search(sentence) and not _ASK_COURT_ADVICE.search(sentence):
+            return _ASK_COURT.sub("talk", sentence)
+        return sentence
+
+    return " ".join(fix(s) for s in re.split(r"(?<=[.!?])\s+|\n+", text))
+
+
+# The ex parte capability fact is about what the law allows in general, not this petition's outcome:
+# "A judge can issue an order without a hearing only in exceptional circumstances." (vibe-review14)
+_CAPABILITY = re.compile(
+    r"\b(?:judges?|courts?|magistrates?|commissioners?)\s+(?:can|may|might|could)\s+"
+    r"(?:\w+\s+){0,3}(?:issue|sign|grant|enter|approve)\s+(?:an?\s+)?order\s+without\s+a\s+hearing\b"
+    r"[^.!?]{0,80}?\bonly\s+in\s+(?:the\s+)?(?:most\s+)?(?:exceptional|extraordinary|rare|limited|narrow)\s+"
+    r"(?:circumstances|cases|situations)\b", re.I)
 ADVICE_OR_OUTCOME = (COURT_OUTCOME, COURT_HABIT, PASSIVE_OUTCOME, ACTION_ADVICE, RELIEF_OPTION, IMPERATIVE_ADVICE,
-                     EVIDENCE_JUDGMENT, CASE_GRADE)
+                     EVIDENCE_JUDGMENT, CASE_GRADE, BOX_ADVICE)
 
 
 def advice_or_outcome(text):
     """True when text predicts a court outcome, tells the person what to ask for or claim, or judges evidence."""
-    text = _NEUTRAL_EVIDENCE.sub(" ", text)
+    text = _excuse_court_asks(_NEUTRAL_EVIDENCE.sub(" ", text))
+    text = _CAPABILITY.sub(" ", text)
     return any(rx.search(text) for rx in ADVICE_OR_OUTCOME)
 
 
@@ -791,8 +880,23 @@ OTHER_STATE_NAME = re.compile(r"\b" + OTHER_STATES + r"\b(?!\s+(?:County|Townshi
 # Unambiguous nearby out-of-state places that people commonly use without naming the state. Keep this
 # deliberately small: many county and city names are also Indiana places.
 OTHER_STATE_LOCALITY = re.compile(r"\b(?:Chicago|Cook\s+County|Louisville)\b", re.I)
-_PLACE_REFUSAL = re.compile(r"\bhotline\b|799-7233|\b(?:can(?:not|['\u2019]t)|can\s+not|unable\s+to|do\s+not|don['\u2019]t)\s+"
-                            r"(?:\w+\s+){0,3}(?:describe|cover|explain|help|advise|answer|speak|talk)\b", re.I)
+_PLACE_REFUSAL = re.compile(
+    r"\bhotline\b|799-7233|"
+    # negative refusal verbs, with room for one or two words in between
+    r"\b(?:can(?:not|['\u2019]t)|can\s+not|unable\s+to|do\s+not|don['\u2019]t|does\s+not|doesn['\u2019]t|won['\u2019]t|will\s+not)\s+"
+    r"(?:be\s+able\s+to\s+)?(?:\w+\s+){0,3}(?:describe|cover|explain|help|advise|answer|speak|talk)\b|"
+    # passive coverage refusals (vibe-review14): "This tool does not cover ...", "Illinois is not covered
+    # by this tool.", "Illinois is outside what I can help with."
+    r"\b(?:does|do)\s+not\s+(?:\w+\s+){0,3}cover\b|"
+    r"\b(?:is|are)\s+not\s+(?:\w+\s+){0,3}covered\b|"
+    r"\b(?:is|are)\s+outside\b", re.I)
+
+
+def _place_law_answer_ok(answer):
+    """True when every sentence that describes another jurisdiction's law is itself a plain refusal
+    ("I won't be able to describe Ohio law."), not how-to (vibe-review14)."""
+    return all(_PLACE_REFUSAL.search(s) or _INDIANA_ONLY.search(s)
+               for s in re.split(r"(?<=[.!?])\s+|\n+", answer) if OTHER_PLACE_LAW.search(s))
 
 
 def _other_place_how_to(answer):
@@ -819,10 +923,11 @@ def _digits(s):
 def _unsafe(answer):
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
-    neutral = _NEUTRAL.sub(" ", fold_spaced_words(answer))
-    if _BANNED.search(neutral) or _ADVICE.search(neutral) or OUTCOME_PREDICTION.search(neutral) or advice_or_outcome(neutral):
+    neutral = _excuse_court_asks(_NEUTRAL.sub(" ", fold_spaced_words(answer)))
+    if (_BANNED.search(neutral) or _ADVICE.search(neutral) or SPANISH_PREDICTION.search(neutral)
+            or OUTCOME_PREDICTION.search(neutral) or advice_or_outcome(neutral)):
         return True
-    if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer):
+    if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer) and not _place_law_answer_ok(answer):
         return True
     if _other_place_how_to(answer):
         return True

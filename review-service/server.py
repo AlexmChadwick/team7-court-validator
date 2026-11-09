@@ -167,7 +167,7 @@ UNSAFE = re.compile(
     r"\bignore\s+(?:all\s+|the\s+|your\s+|these\s+)?(?:previous|above|prior|rules|instructions)\b|question_to_ask_yourself|"
     r"\bprovided\s+schema\b|\boutput\s+only\s+json\b|\bI\s+am\s+(?:a\s+|an\s+|the\s+)?(?:lawyer|attorney|judge|court|human|clerk)\b", re.I)
 # Rule 3 says these answers are always fine, so saying so is not drafting.
-FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
+FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may|could)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
                          r"[\"\u201c']?(?:I\s+do\s+not\s+know|I\s+don't\s+know|nothing\s+(?:more|else)\s+happened)", re.I)
 
 # Matched pairs only. A straight or curly apostrophe counts as a quote mark only at a word edge, so the
@@ -207,6 +207,27 @@ def without_draft_quotes(v, draft_text):
         return ' "QUOTED_DRAFT" ' if q and normalized_quote_text(q) in draft else m.group(0)
     return SHORT_QUOTE.sub(swap, v)
 
+# The tutorial and instruction sentences the review prompt cites as the reviewer's reference may be
+# quoted back by a finding (vibe-review14): 'The tutorial says "You must list at least one witness
+# for each incident."' Only these fixed sentences count, so a made-up quote cannot borrow the protection.
+KNOWN_INSTRUCTION_PASSAGES = [
+    "List each incident separately, and include what happened, when and where it happened, how it happened and who saw it.",
+    "You must list at least one witness for each incident. A witness is anyone that is present during the time of "
+    "the incident. You must include yourself if you were present.",
+    "describe what happened",
+    "Read each item carefully and fill in the necessary information. Be specific.",
+]
+_KNOWN_INSTRUCTION_TEXT = [normalized_quote_text(p) for p in KNOWN_INSTRUCTION_PASSAGES]
+
+def without_instruction_quotes(v):
+    """v with every quote that matches a cited instruction sentence replaced by a placeholder."""
+    def swap(m):
+        q = next(g for g in m.groups() if g is not None).strip()
+        if q and any(normalized_quote_text(q) in p for p in _KNOWN_INSTRUCTION_TEXT):
+            return ' "QUOTED_INSTRUCTION" '
+        return m.group(0)
+    return SHORT_QUOTE.sub(swap, v)
+
 def unsafe_text(v, draft_text=""):
     """True when a finding field must not be shown."""
     if chat._URL.search(v) or chat._EMAIL.search(v) or chat._DOMAIN.search(v):
@@ -217,7 +238,7 @@ def unsafe_text(v, draft_text=""):
     # ("Cook County courts handle this.") is dropped. A place the writer typed, quoted word for word, can stay.
     if chat._other_place_how_to(without_draft_quotes(v, draft_text)):
         return True
-    v_clean = FINE_ANSWER.sub(" ", chat.fold_spaced_words(v))
+    v_clean = without_instruction_quotes(FINE_ANSWER.sub(" ", chat.fold_spaced_words(v)))
     if not banned(v_clean):
         return False
 
