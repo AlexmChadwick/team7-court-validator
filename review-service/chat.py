@@ -113,8 +113,16 @@ DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
 SPELLED_NUMBER = re.compile(r"\b(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
                             + DIGIT_WORD + r"\b|\d)", re.I)
 # "jane(at)doe(dot)com", "jane [at] doe . com", "jane at doe dot com"
+# The tool's own source hosts (the model may name them, so the third alternative skips them).
+_ALLOWED_HOSTS = {re.sub(r"^https://(?:www\.)?([^/]+).*$", r"\1", u).lower() for _, u in SOURCES.values() if u.startswith("https://")}
 OBFUSCATED_EMAIL = re.compile(r"\b[\w.+-]{1,64}\s*[(\[{]\s*at\s*[)\]}]\s*[\w-]+(?:\s*(?:[(\[{]\s*dot\s*[)\]}]|\.)\s*[\w-]+)+|"
-                              r"\b[\w.+-]{1,64}\s+at\s+[\w-]+(?:\s+dot\s+[\w-]+)*\s+dot\s+(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I)
+                              r"\b[\w.+-]{1,64}\s+at\s+[\w-]+(?:\s+dot\s+[\w-]+)*\s+dot\s+(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b|"
+                              # "jane.doe at gmail.com": a spoken "at" with a normal dotted domain. The domain
+                              # has to start with a letter, and gov, edu, and us endings stay out so
+                              # "file at in.gov" keeps its words.
+                              r"\b[\w.+-]{1,64}\s+at\s+(?!(?:www\.)?(?:" +
+                              "|".join(sorted(re.escape(h) for h in _ALLOWED_HOSTS)) +
+                              r")\b)[a-z][\w-]*(?:\s*\.\s*[\w-]+)*\s*\.\s*(?:com|net|org|info|biz|io|co|me)\b", re.I)
 
 INDIANA_COUNTIES = {
     "adams", "allen", "bartholomew", "benton", "blackford", "boone", "brown", "carroll", "cass",
@@ -297,13 +305,18 @@ IDENTITY_NAME_PATTERNS = [
     re.compile(r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+practice)?(?:\s+(?:#\s*)?\d{1,2})?"
                r"(?:[ \t]*(?:#[ \t]*)?(?:[:=#–—;…]|\.{2,}|\(\s*" + _NAME_KIND + r"\s*\)(?:[ \t]*:)?)\s*|[ \t]+-\s*|-[ \t]+)"
                + _OPEN_QUOTE + r")(?!name\b)" + _LOOSE_NAME),
-    # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane", "your name is jo"
-    re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL + r"|my|his|her|their|your|the)(?:['’]s)?\s+" + _NAME_KIND +
-               r"(?:\s+is|\s+was|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*"
+    # "respondent name: john smith", "his name is john", "my full name's jane doe", "Name: jane", "your name is jo",
+    # a relative's name in any case: "My daughter's name is ana", "His mother's name is Rosa Diaz" (vibe-review14)
+    re.compile(r"(?i)\b(?P<lead>(?:(?:" + _PERSON_LABEL +
+               r"|my|his|her|their|your|the|daughter|daughters|son|sons|mother|father|mom|dad|grandma|grandpa|grandmother|grandfather|"
+               r"sister|brother|husband|wife|boyfriend|girlfriend|partner|ex|aunt|uncle|cousin|niece|nephew|baby|children)"
+               r"(?:['’]s)?\s+" + _NAME_KIND +
+               r"(?:\s+(?:is|was|es)|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*"
                + _OPEN_QUOTE + r")" + _LOOSE_NAME),
-    # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana", "everyone calls me jo"
+    # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana", "everyone calls me jo",
+    # third-person Spanish: "se llama juan perez", "su nombre es juan perez" (vibe-review14)
     re.compile(r"(?i)\b(?P<lead>(?:i\s+am|i['’]m|im)\s+(?:called|named)\s+|i\s+go\s+by\s+|me\s+llamo\s+|"
-               r"mi\s+nombre\s+es\s+|i\s+identify\s+myself\s+as\s+|you\s+can\s+call\s+me\s+|named\s+|"
+               r"mi\s+nombre\s+es\s+|se\s+llama\s+|su\s+nombre\s+es\s+|i\s+identify\s+myself\s+as\s+|you\s+can\s+call\s+me\s+|named\s+|"
                r"(?:people|everyone|friends|family)\s+calls?\s+me\s+)" + _LOOSE_NAME),
     # "Call me jo" opening a sentence or a field; not "he would call me" in the middle of one
     re.compile(r"(?im)(?:^|(?<=[.!?:])|(?<=[.!?:][ \t]))(?P<lead>call\s+me\s+)" + _LOOSE_NAME),
@@ -311,6 +324,12 @@ IDENTITY_NAME_PATTERNS = [
     # or after one blank line. Not after other words: "...told the respondent\ndrove off" is a wrapped sentence.
     re.compile(r"(?im)^(?P<lead>(?:[^\n:]{0,40}:){0,3}[ \t]*" + _PERSON_LABEL + r"(?:[ \t]+(?:#[ \t]*)?\d{1,2})?[ \t]*(?::[ \t]*)?\n(?:[ \t]*\n)?[ \t]*)" + _LOOSE_NAME),
 ]
+# "Respondent, John Smith" or "Respondent (John Smith)": a label followed by a comma or a parenthesis
+# (vibe-review14). The candidate has to start with a capital, so "The respondent, dressed in black,
+# hit me" and "Respondent (not him)" keep their words.
+CAPITAL_LABEL_NAME = re.compile(
+    r"(?i)\b(?P<lead>" + _PERSON_LABEL + r"(?:\s+(?:#[ \t]*)?\d{1,2})?[ \t]{0,2}(?:,|\()[ \t]*"
+    + _OPEN_QUOTE + r")(?!name\b)" + _LOOSE_NAME)
 # "I am Jane", "I'm Jane Doe", "This is Bo": only capitalized, because "I am scared" is not a name.
 CAPITAL_INTRO = re.compile(r"\b(?P<lead>(?:I\s+am|I['’]m|[Tt]his\s+is)\s+)(?P<name>[A-Z][a-z'’-]+(?:[ \t]+[A-Z][a-z'’-]+){0,2})\b")
 
@@ -361,6 +380,7 @@ def _identity_pass(text, names):
     text = DOB_TEXT.sub(lambda m: m.group("lead") + "[DOB]", text)
     for rx in IDENTITY_NAME_PATTERNS:
         text = rx.sub(lambda m: replace(m, NAME_END_WORDS, False), text)
+    text = CAPITAL_LABEL_NAME.sub(lambda m: replace(m, NAME_END_WORDS, True), text)
     return CAPITAL_INTRO.sub(lambda m: replace(m, NON_NAME_WORDS, True), text)
 
 
@@ -391,8 +411,15 @@ PII_PATTERNS = [
     # OCR spacing ("jane . doe @ example . com"); the common ending keeps "he was @ home. Then" intact
     (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
+    # labeled SSN with separators missing: "My SSN is 123456789" (vibe-review14)
+    (re.compile(r"\b(?:ssn|soc\s*sec|social\s+security(?:\s+number)?)\b\D{0,40}\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
     # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
     (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    # ten digits with any separators missing: "3175550199", "+13175550199", "317-5550199" (vibe-review14).
+    # The leading "1" branch stays bounded so a run of spaces cannot be rescanned from every position.
+    (re.compile(r"(?<!\d)(?:(?:\+\s*)?1[\s().-]{0,3})?(?:\d[\s().-]{0,2}){9}\d(?!\d)"), "[PHONE]"),
+    # a local number with no area code, separator kept: "555-0199", "555 0199" (vibe-review14)
+    (re.compile(r"(?<!\d)\d{3}[\s.-]+\d{4}(?!\d)"), "[PHONE]"),
     (re.compile(r"\b(?:\d\s*){2}[A-Za-z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Za-z]\s*[A-Za-z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
     # no re.I here: it would turn "2 times on the drive home" or "drove me to court" into an address
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
@@ -576,7 +603,6 @@ OTHER_PLACE_LAW = re.compile(
 LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\bstatut|\bU\.?S\.?C\.?\s*§?\s*\d", re.I)
 
 _URL = re.compile(r"(?:https?://|www\.|javascript:|data:)\S*", re.I)
-_ALLOWED_HOSTS = {re.sub(r"^https://(?:www\.)?([^/]+).*$", r"\1", u).lower() for _, u in SOURCES.values() if u.startswith("https://")}
 # bare domains like "evil.com" or "evil.example/x"; links only ever come from source ids
 _DOMAIN = re.compile(r"\b((?:[a-z0-9-]+\.)+(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
 _EMAIL = re.compile(r"\S+@\S+\.\w+")

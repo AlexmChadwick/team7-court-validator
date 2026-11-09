@@ -105,8 +105,15 @@ PII_PATTERNS = [
     # the lookahead keeps long runs with no "@" nearby from going quadratic
     (re.compile(r"(?=[^@\n]{0,200}@)[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b", re.I), "[EMAIL]"),
     (re.compile(r"\b(?:\d\s*){3}[- ]\s*(?:\d\s*){2}[- ]\s*(?:\d\s*){4}\b"), "[SSN]"),
+    # labeled SSN with separators missing: "My SSN is 123456789" (vibe-review14)
+    (re.compile(r"\b(?:ssn|soc\s*sec|social\s+security(?:\s+number)?)\b\D{0,40}\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
     # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
     (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    # ten digits with any separators missing: "3175550199", "+13175550199", "317-5550199"; then a local
+    # "555-0199" with no area code (vibe-review14). The leading "1" branch stays bounded so a run of
+    # spaces cannot be rescanned from every position.
+    (re.compile(r"(?<!\d)(?:(?:\+\s*)?1[\s().-]{0,3})?(?:\d[\s().-]{0,2}){9}\d(?!\d)"), "[PHONE]"),
+    (re.compile(r"(?<!\d)\d{3}[\s.-]+\d{4}(?!\d)"), "[PHONE]"),
     (re.compile(r"\b(?:\d\s*){2}[A-Z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Z]\s*[A-Z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DOB]"),
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
