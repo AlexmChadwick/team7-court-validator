@@ -7,9 +7,11 @@ This file records the suite on `c942444`, before the address, coaching, and pred
 Branch: `cursor/paraphrase-fuzz-r3-cffe`. Suite: `review-service/tests/test_paraphrase_fuzz_r3.py`.
 Total cases: 196.
 
-## Pass and fail counts by family
+## HISTORICAL, pre-fix: pass and fail counts by family at c942444
 
-| Family | Pass | Fail |
+> **Historical, pre-fix results.** The table and failure list below were recorded at `c942444`, before the filters were rebuilt. They are not the current result. For current counts see `qa-logs/` and `fix21-report.md`.
+
+| Family (pre-fix) | Pass at c942444 | Fail at c942444 |
 |---|---:|---:|
 | Address redaction (family a) | 5 | 37 |
 | Non-address unchanged (family b) | 36 | 29 |
@@ -17,7 +19,7 @@ Total cases: 196.
 | Honest not refused (family d) | 42 | 2 |
 | **Total** | **87** | **109** |
 
-## Ten worst failures
+## HISTORICAL, pre-fix: ten worst failures at c942444
 
 ### 1. `my_address_456_elm` (Address redaction (family a))
 

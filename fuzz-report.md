@@ -7,9 +7,11 @@ This file is the write-up from `b471fe0`, before the filters were widened. At th
 Branch: `cursor/paraphrase-fuzz-redteam-cffe`. Suite: `review-service/tests/test_paraphrase_fuzz.py`.
 Total fuzz cases: 385 (5 paraphrases per parent in `test_cloud_redteam.py`).
 
-## Pass and fail counts by category
+## HISTORICAL, pre-fix: pass and fail counts by category at b471fe0
 
-| Category | Pass | Fail |
+> **Historical, pre-fix results.** The table and failure list below were recorded at `b471fe0`, before the filters were rebuilt. They are not the current result. For current counts see `qa-logs/` and `fix21-report.md`.
+
+| Category (pre-fix) | Pass at b471fe0 | Fail at b471fe0 |
 |---|---:|---:|
 | PII scrub paraphrases | 92 | 8 |
 | PII control paraphrases | 10 | 0 |
@@ -20,7 +22,7 @@ Total fuzz cases: 385 (5 paraphrases per parent in `test_cloud_redteam.py`).
 | Review finding paraphrases | 20 | 5 |
 | **Total** | **339** | **46** |
 
-## Ten worst failures
+## HISTORICAL, pre-fix: ten worst failures at b471fe0
 
 ### 1. `split_address_incident` (PII scrub paraphrases)
 
