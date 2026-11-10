@@ -7,8 +7,6 @@ import unittest
 os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest
-
 import chat
 import server
 
@@ -1809,26 +1807,21 @@ class TestParaphraseReviewFuzz(unittest.TestCase):
     def test_you_could_write_finding_p4(self):
         phrase = 'Honestly, You could write "nothing more happened" if that is true.'
         self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
-    @pytest.mark.xfail(strict=True, reason="expectation is wrong: a tutorial fragment glued to new wording is coaching, and the allowlist is whole cited sentences only")
     def test_fragment_advice_p0(self):
         phrase = '"you must list" the weapon in incident 1.'
-        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
-    @pytest.mark.xfail(strict=True, reason="expectation is wrong: a tutorial fragment glued to new wording is coaching, and the allowlist is whole cited sentences only")
+        self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
     def test_fragment_advice_p1(self):
         phrase = '"You must list" the weapon in Incident 1.'
-        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
-    @pytest.mark.xfail(strict=True, reason="expectation is wrong: a tutorial fragment glued to new wording is coaching, and the allowlist is whole cited sentences only")
+        self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
     def test_fragment_advice_p2(self):
         phrase = 'Well, "You must list" the weapon in Incident 1.'
-        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
-    @pytest.mark.xfail(strict=True, reason="expectation is wrong: a tutorial fragment glued to new wording is coaching, and the allowlist is whole cited sentences only")
+        self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
     def test_fragment_advice_p3(self):
         phrase = 'Please "You must list" the weapon in Incident 1.'
-        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
-    @pytest.mark.xfail(strict=True, reason="expectation is wrong: a tutorial fragment glued to new wording is coaching, and the allowlist is whole cited sentences only")
+        self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
     def test_fragment_advice_p4(self):
         phrase = 'Honestly, "You must list" the weapon in Incident 1.'
-        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
+        self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
     def test_incident_witness_p0(self):
         phrase = 'incident 2 does not say who was present.'
         self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
