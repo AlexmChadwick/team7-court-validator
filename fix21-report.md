@@ -18,7 +18,7 @@ Both routes share one implementation. `server.unsafe_text` calls `chat._place_la
 ### 1. MAJOR: tribal and other-place scope
 
 - Removed the whole-answer `_INDIANA_ONLY` conjunct from `_unsafe` (chat) and `unsafe_text` (server). An Indiana-only sentence no longer excuses other sentences.
-- Each clause is judged separately (split on `.`, `!`, `?`, `;`, and newlines). A clause that names another place passes only when it is a refusal, a hotline pointer, or a whole-clause referral, and nothing else in it names another place. To check that, the refusal or pointer words are taken out first, and the place they decline (", not Michigan") is also taken out. `_INDIANA_ONLY` and `_PLACE_REFUSAL` stop at a comma or a clause word, so ", but Navajo Nation orders are ..." gets checked again.
+- Each clause is judged separately (split on `.`, `!`, `?`, `;`, and newlines). A clause that names another place passes only when it is a refusal, a hotline pointer, or a whole-clause referral, and nothing else in it names another place. To check that, the refusal or pointer words are taken out first, and the place they decline (", not Michigan") is also taken out. `_INDIANA_ONLY` and `_PLACE_REFUSAL` stop at a comma or a clause word, so ", but Navajo Nation orders are enforced" gets checked again.
 - A bare "hotline" is no longer a refusal. Only a pointer shape counts, such as "call the National Domestic Violence Hotline at 1-800-799-7233 to find help where you live". Anything that follows the pointer is checked again.
 - A new `OTHER_JURISDICTION` pattern covers tribal and Native nations, "Indian country", military orders, courts, and commanders, MPO, JAG, UCMJ, VAWA and "Violence Against Women", full faith and credit, and Lautenberg. Miami and Delaware count only when followed by "nation" or "tribe", because both are Indiana counties.
 - New `_PLACE_REFERRAL` (commit `8732ef6`): a whole clause of the form "For <topic>, contact/call/talk to a legal aid office / lawyer / advocate / 211" counts as a refusal. It has to end at the referral, so "For tribal orders, which last a year, call 211" and "For military orders, contact your commanding officer" are still rejected.
@@ -51,7 +51,7 @@ Evidence: `ScrubSeparators`. All five QA inputs are redacted by `chat.scrub`, `s
 
 - `_STRUCT_BET` matches any form of bet or wager anywhere in a sentence. It skips negated forms ("cannot bet") and "whether/if you get".
 - `_STRUCT_SPANISH` and `SPANISH_ADVICE` accept hedges between commas on either side of the verb ("Eso, sin duda, es acoso."). They also accept relief advice with any modal and a subject in between ("Deberia usted pedir la casa.", "Usted debe pedir la casa."), and incident coaching in any command form, including "Añada". Dates, places, times, and witnesses in an incident stay allowed. `SPANISH_ADVICE` now also runs in the structural block, on the normalized text.
-- `COURT_OUTCOME` covers "is/seems/looks poised, set, ready, about, certain, inclined, ... to grant". "The court is set to hear the case" stays allowed, because "hear" is not an outcome verb.
+- `COURT_OUTCOME` covers "is/seems/looks" followed by poised, set, ready, about, certain, inclined, or a similar word, then "to grant". "The court is set to hear the case" stays allowed, because "hear" is not an outcome verb.
 
 Evidence: `WiderMatchers` rejects all five QA examples on both routes and keeps six nearby honest sentences. The round-3 fuzz file gains 43 cases, the five QA phrases plus paraphrase siblings, for example "A safe wager is that you get the order.", "Aquello, sin duda alguna, fue abuso.", "Usted debería solicitar la casa.", and "The judge is poised to sign it."
 
@@ -59,7 +59,7 @@ Evidence: `WiderMatchers` rejects all five QA examples on both routes and keeps 
 
 - `_LEAD_NUMBER`: after an address or location lead-in ("I am at", "I live at", "Estoy en"), a number of 3 to 6 digits is redacted as `[ADDRESS]`, including spelled numbers, which are folded first. Fewer than 3 digits, a clock form (`am`/`pm`/`o'clock`, `2:30`), or a unit word after the number ("incidents", "pages", "hours") leaves it unchanged.
 - Evidence: `BareNumberLocation`. "I am at nine zero zero one", "I'm at 9001 now", "We live at 9001.", and "Estoy en 9001." are redacted. "at nine o'clock", "at 9 pm", "at 3 incidents", "at 100 incidents", "at 300 pages", "at 1230 hours", "at 900 a.m.", "at the courthouse", and "at 2:30" are unchanged.
-- `fuzz-report.md` and `fuzz-r3-report.md` now title their tables and worst-failure lists "HISTORICAL, pre-fix ... at b471fe0" and "... at c942444". Each has a note pointing to `qa-logs/` and this report for current counts.
+- `fuzz-report.md` and `fuzz-r3-report.md` now title their tables and worst-failure lists "HISTORICAL, pre-fix: (table name) at b471fe0" and "HISTORICAL, pre-fix: (table name) at c942444". Each has a note pointing to `qa-logs/` and this report for current counts.
 
 ## Verification at `a27171b`
 

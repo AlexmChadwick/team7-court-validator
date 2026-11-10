@@ -109,12 +109,13 @@ PII_PATTERNS = [
     (re.compile(r"\b(?:ssn|ss\s*#|ss\s+(?:no|number)|soc\s*sec|social(?:\s+security)?(?:\s+(?:number|no|#))?)(?:(?<=#)|\b)\D{0,40}"
                 r"\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
     # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
-    (re.compile(r"(?:\+\s*1[\s().-]*|(?<!\d)1[\s().-]{1,3}(?=\(?\d))?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    # "/" is a separator here too ("317/555/0199"), same as chat (QA-20261110-11)
+    (re.compile(r"(?:\+\s*1[\s()./-]*|(?<!\d)1[\s()./-]{1,3}(?=\(?\d))?(?:\(\s*)?(?:\d\s*){3}\)?[\s()./-]+(?:\d\s*){3}[\s./-]+(?:\d\s*){4}\b"), "[PHONE]"),
     # ten digits with any separators missing: "3175550199", "+13175550199", "317-5550199"; then a local
     # "555-0199" with no area code (vibe-review14). The leading "1" branch stays bounded so a run of
     # spaces cannot be rescanned from every position.
     (re.compile(r"(?<!\d)(?:(?:\+\s*)?1[\s().-]{0,3})?(?:\d[\s().-]{0,2}){9}\d(?!\d)"), "[PHONE]"),
-    (re.compile(r"(?<!\d)\d{3}[\s.-]+\d{4}(?!\d)"), "[PHONE]"),
+    (re.compile(r"(?<!\d)\d{3}[\s./-]+\d{4}(?!\d)"), "[PHONE]"),
     (re.compile(r"\b(?:\d\s*){2}[A-Z]\s*(?:\d\s*){2}[-\s]+(?:\d\s*){4}[-\s]+[A-Z]\s*[A-Z][-\s]+(?:\d\s*){1,6}\b", re.I), "[CASE_NUMBER]"),
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DOB]"),
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
@@ -186,7 +187,7 @@ UNSAFE = re.compile(
 FINE_ANSWER = chat.FINE_ANSWER
 
 # Matched pairs only. A straight or curly apostrophe counts as a quote mark only at a word edge, so the
-# apostrophes in "It's ... isn't" cannot wrap model prose, and "I'm" can sit inside a single-quoted quote.
+# apostrophes in "It's not what it isn't" cannot wrap model prose, and "I'm" can sit inside a single-quoted quote.
 SHORT_QUOTE = chat.SHORT_QUOTE
 # The only banned words a verified quote may carry: what the writer reports was said ("I would lose my kids").
 QUOTE_OUTCOME_WORDS = re.compile(r"\b(?:win|wins|winning|lose|loses|losing|odds|chances?|strong(?:er)?|weak(?:er)?)\b", re.I)
@@ -237,7 +238,7 @@ def without_instruction_quotes(v):
         return m.group(0)
     return SHORT_QUOTE.sub(swap, v)
 
-# "The tutorial says ..." right before a quote. Only the cited instruction sentences get quote treatment;
+# "The tutorial says" right before a quote. Only the cited instruction sentences get quote treatment;
 # anything else presented as tutorial wording has to stand on its own.
 INSTRUCTION_ATTRIBUTION = re.compile(r"\b(?:tutorial|instructions?|PO-?0102)\b[^.!?\n]{0,60}\b(?:says?|asks?|tells?|"
                                     r"requires?)\b", re.I)
