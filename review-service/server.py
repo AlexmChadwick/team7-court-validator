@@ -109,7 +109,7 @@ PII_PATTERNS = [
     (re.compile(r"\b(?:ssn|ss\s*#|ss\s+(?:no|number)|soc\s*sec|social(?:\s+security)?(?:\s+(?:number|no|#))?)(?:(?<=#)|\b)\D{0,40}"
                 r"\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
     # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
-    (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    (re.compile(r"(?:\+\s*1[\s().-]*|(?<!\d)1[\s().-]{1,3}(?=\(?\d))?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     # ten digits with any separators missing: "3175550199", "+13175550199", "317-5550199"; then a local
     # "555-0199" with no area code (vibe-review14). The leading "1" branch stays bounded so a run of
     # spaces cannot be rescanned from every position.
@@ -121,7 +121,8 @@ PII_PATTERNS = [
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + chat.NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})\b"), "[ZIP]"),
-    (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
+    # 11 or more digits in a row, same as chat: "180079972331", "918007997233"
+    (re.compile(r"\b(?:\d[ -]?){11,19}\b"), "[NUMBER]"),
     (chat.SPELLED_NUMBER, "[NUMBER]"),
     # labeled names; the name itself stays case-sensitive (see chat.NAME) so narrative words survive
     (re.compile(r"\b((?i:my|his|her|their))\s+((?i:name\s+is|name's|full\s+name\s+is))\s+" + chat.NAME), r"\1 \2 [NAME]"),
@@ -260,9 +261,16 @@ def unsafe_text(v, draft_text=""):
         return True  # findings never carry links or contacts
     if chat.LEGAL_CITE.search(v):
         return True
-    # A sentence that only says another jurisdiction is outside this tool is a refusal, same as chat.
-    # "Tribal courts issue their own protective orders" is still dropped.
-    if chat.OTHER_PLACE_LAW.search(v) and not chat._INDIANA_ONLY.search(v) and not chat._place_law_answer_ok(v):
+    # findings never state a phone number other than the public hotlines, the same check as chat answers.
+    # It reads the scrubbed text: a personal number the backstop turns into [PHONE] is kept and scrubbed,
+    # while a vanity number, an extension, or a run the scrub cannot tokenize drops the finding.
+    # Scrubbing only removes digits, so the scrub runs only when the raw text already fails.
+    if chat.phone_unsafe(v) and chat.phone_unsafe(scrub(v)):
+        return True
+    # Same per-clause rule as chat: a clause that names another jurisdiction's law has to be a refusal or
+    # the hotline pointer with nothing left over. An Indiana-only line elsewhere does not excuse it, and a
+    # bare "hotline" is not a refusal: "Tribal courts issue their own protective orders" is still dropped.
+    if not chat._place_law_answer_ok(v):
         return True
     # Same out-of-state rule as the chat: a sentence that names another state or an out-of-state place
     # ("Cook County courts handle this.") is dropped. A place the writer typed, quoted word for word, can stay.

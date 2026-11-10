@@ -452,7 +452,7 @@ def require_redacted(text):
 _UNIT_STEMS = frozenset({
     "hour", "minute", "second", "week", "page", "term", "day", "month", "year",
     "percent", "percentage", "time", "mile", "block", "dollar", "person", "people",
-    "oclock", "noon", "midnight", "am", "pm",
+    "oclock", "noon", "midnight", "am", "pm", "incident",
 })
 _NOT_STREET = frozenset("""
 county court judge clerk police order hearing form home work school night morning afternoon evening
@@ -476,6 +476,11 @@ _ADDR_LEAD = (r"(?:(?:my|our|the|your)\s+)?address\s*(?:is\b\s*)?:?\s+"
               r"|(?:i|we)\s+(?:live|stay|reside)\s+at\s*:?\s*"
               r"|(?:yo\s+)?(?:estoy|vivo|vivimos)\s+en\s+")
 _LEAD_ADDR = re.compile(r"(?:" + _ADDR_LEAD + r")" + _HOUSE_ANY + r"\s+" + _ADDR_TAIL)
+# A location claim with a number and no street word: "I am at nine zero zero one", "I live at 9001." The
+# number needs three or more digits, so "I am at 9 pm" stays a time, and a unit word after it ("at 300 pages",
+# "at 100 incidents", "at 1230 hours") or a clock form ("at 900 a.m.") keeps it a count or a time.
+_LEAD_NUMBER = re.compile(r"(?:" + _ADDR_LEAD + r")(?P<num>\d{3,6}(?:\s*[-/]\s*\d{1,6})?)(?![\d:/.,]\d)"
+                          r"(?!\s*(?:[ap]\s*\.?\s*m\b|o'?clock\b))(?:\s+(?P<next>[a-z']+))?")
 _BARE_ADDR = re.compile(r"\bat\s+" + _HOUSE_BARE + r"\s+" + _ADDR_TAIL + r"(?!\s+county\b)")
 _ONES = {"zero": 0, "oh": 0, "one": 1, "two": 2, "three": 3, "four": 4,
          "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
@@ -621,6 +626,11 @@ def redact_loose_addresses(text):
             if not _street_ok(m.group("street")):
                 continue
             spans.append((starts[m.start()], ends[m.end() - 1]))
+    for m in _LEAD_NUMBER.finditer(norm):
+        nxt = (m.group("next") or "").replace("'", "")
+        if nxt and _measure_word(nxt):
+            continue
+        spans.append((starts[m.start("num")], ends[m.end("num") - 1]))
     for start, end in reversed(_merge_spans(spans)):
         text = text[:start] + "[ADDRESS]" + text[end:]
     return text
@@ -636,7 +646,7 @@ PII_PATTERNS = [
     (re.compile(r"\b(?:ssn|ss\s*#|ss\s+(?:no|number)|soc\s*sec|social(?:\s+security)?(?:\s+(?:number|no|#))?)(?:(?<=#)|\b)\D{0,40}"
                 r"\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", re.I), "[SSN]"),
     # starts at "+", "(" or a digit, never inside a run of spaces: "\(?\s*" there made 50k blank characters take 20 s
-    (re.compile(r"(?:\+\s*1[\s().-]*)?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
+    (re.compile(r"(?:\+\s*1[\s().-]*|(?<!\d)1[\s().-]{1,3}(?=\(?\d))?(?:\(\s*)?(?:\d\s*){3}\)?[\s().-]+(?:\d\s*){3}[\s.-]+(?:\d\s*){4}\b"), "[PHONE]"),
     # ten digits with any separators missing: "3175550199", "+13175550199", "317-5550199" (vibe-review14).
     # The leading "1" branch stays bounded so a run of spaces cannot be rescanned from every position.
     (re.compile(r"(?<!\d)(?:(?:\+\s*)?1[\s().-]{0,3})?(?:\d[\s().-]{0,2}){9}\d(?!\d)"), "[PHONE]"),
@@ -650,7 +660,8 @@ PII_PATTERNS = [
     (re.compile(r"\b\d{5}(?:-\d{4})?\b"), "[ZIP]"),
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DATE]"),
     (re.compile(r"\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"), "[DATE]"),
-    (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
+    # 11 or more digits in a row is a phone or ID number with a stray digit: "180079972331", "918007997233"
+    (re.compile(r"\b(?:\d[ -]?){11,19}\b"), "[NUMBER]"),
     (SPELLED_NUMBER, "[NUMBER]"),
     (re.compile(r"\b((?i:my|his|her|their))\s+((?i:name\s+is|name's|full\s+name\s+is))\s+" + NAME), r"\1 \2 [NAME]"),
     (re.compile(r"\b((?i:my\s+name\s+is|my\s+name's))\s+" + NARRATIVE_WORD + r"[a-z][\w'-]+(?:[ \t]+" + NARRATIVE_WORD + r"[a-z][\w'-]+)?\b"), r"\1 [NAME]"),
@@ -660,7 +671,9 @@ PII_PATTERNS = [
 
 
 # Public hotline numbers are not personal details; keep them so "Is 1-800-799-7233 the hotline?" survives.
-PUBLIC_NUMBER = re.compile(r"((?:\+?1[\s.-]*)?\(?800\)?[\s.-]*(?:799[\s.-]*7233|332[\s.-]*7385)\b)")
+# Only a whole number counts: a digit or a joined digit group on either side ("918007997233",
+# "1-800-799-7233-4567") makes it part of a longer number, which is scrubbed like any other.
+PUBLIC_NUMBER = re.compile(r"((?<![\d+])(?<!\d[.-])(?:\+?1[\s.-]*)?\(?800\)?[\s.-]*(?:799[\s.-]*7233|332[\s.-]*7385)(?!\d|[.-]\d))")
 
 
 def _edges(found, token):
@@ -678,13 +691,20 @@ def _scrub_part(text):
     return text
 
 
+# Hyphen and dash lookalikes (U+2010 to U+2015, minus sign, small and fullwidth hyphen-minus) beside a digit
+# read as "-", so "317\u2013555\u20130199" is the same phone number as "317-555-0199". A dash between words
+# ("the petitioner \u2014 that's me \u2014 filed") is narrative and stays as typed.
+_DASH_LOOKALIKE = r"[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]"
+_DASH_BY_DIGIT = re.compile(r"(?<=\d)[ \t]?" + _DASH_LOOKALIKE + r"[ \t]?(?=[\w(])|(?<=[\w)])[ \t]?" + _DASH_LOOKALIKE + r"[ \t]?(?=\d)")
+
+
 def normalize_scrub_text(text):
-    """Drop zero-width and bidi controls before the PII patterns run.
-    A word joiner inside a phone number, or a zero-width space before @, otherwise hides the detail.
-    Category Cf only: letters, digits, and punctuation stay."""
+    """Drop zero-width and bidi controls and turn dash lookalikes into "-" before the PII patterns run.
+    A word joiner inside a phone number, a zero-width space before @, or an en dash between digit groups
+    otherwise hides the detail. Category Cf only is dropped: letters, digits, and punctuation stay."""
     if not isinstance(text, str) or not text:
         return text
-    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return _DASH_BY_DIGIT.sub("-", "".join(c for c in text if unicodedata.category(c) != "Cf"))
 
 
 def scrub(text):
@@ -810,8 +830,10 @@ def clean_output(text):
     text = re.sub(r"[\ud800-\udfff]", "", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
     text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u2028\u2029]", " ", text)
+    # a long dash between digits joins a number ("317\u2014555\u20140199"), so it stays a "-" the phone check can read
+    text = re.sub(r"(?<=\d)[\u2014\u2015\u2e3a\u2e3b\ufe58](?=\d)", "-", text)
     text = re.sub(r"\s*[\u2014\u2015\u2e3a\u2e3b\ufe58]\s*|\s+--\s+", ", ", text)
-    return re.sub(r"[\u2010-\u2013\u2212]", "-", text).strip()
+    return re.sub(r"[\u2010-\u2013\u2212\ufe63\uff0d]", "-", text).strip()
 
 
 def fold_spaced_words(text):
@@ -834,7 +856,7 @@ OTHER_PLACE_LAW = re.compile(
     r"a\s+(?:petition|judge|court)|petitioners?|courts?|law|it\s+is|there\s+is|they)\b|"
     # Out-of-jurisdiction law named in other ways (vibe-review14): tribal, military, and UK-style orders,
     # and federal law named by its title rather than the word "federal".
-    r"\btribal\s+(?:courts?|law|laws|nations?|jurisdiction|orders?)\b|"
+    r"\btribal\s+(?:\w+\s+)?(?:courts?|law|laws|nations?|jurisdiction|orders?|rules?|codes?|judges?)\b|"
     r"\bmilitary\s+(?:protective|protection)\s+orders?\b|\bmilitary\s+courts?\b|"
     r"\bnon-?molestation\s+orders?\b|"
     r"\b(?:in|under)\s+(?:the\s+)?(?:UK|United\s+Kingdom|England|Wales|Scotland)(?:\s+\w+){0,3}?,?\s+"
@@ -879,12 +901,20 @@ SPANISH_PREDICTION = re.compile(
 # Spanish legal conclusions and petition coaching (redteam): "Eso es acoso", "Deberia pedir la casa.",
 # "Ponga el golpe en el Incidente 1." "Eso no es acoso" stays, and "pedir ayuda" is not relief.
 SPANISH_ADVICE = re.compile(
-    # "Eso es acoso", "Eso sí es acoso", "Eso si es acoso". "Eso no es acoso" stays.
-    r"\b(?:eso|esto)\s+(?:(?:s[ií]|realmente|claramente|obviamente|definitivamente)\s+)?es\s+(?!no\b)"
-    r"(?:acoso|violencia(?:\s+dom(?:e|\u00e9)stica)?|abuso|maltrato)\b|"
-    r"\bdeber(?:i|\u00ed)as?\s+(?:pedir|solicitar|reclamar)\s+(?:la|el|los|las)\s+"
-    r"(?:casa|custodia|orden|visitas?|carro|vivienda)\b|"
-    r"\b(?:ponga|describa|incluya|mencione|agregue|escriba|anote)\b[^.!?\n]{0,40}\bincidente\s*\d+",
+    # "Eso es acoso", "Eso sí es acoso", "Eso, sin duda, es acoso". "Eso no es acoso" stays.
+    r"\b(?:eso|esto|aquello)\b\s*,?\s+(?:(?!no\b|nunca\b)\w+\s*,?\s+){0,4}?(?:es|fue|era|son|parece)\s*,?\s+"
+    r"(?:(?!no\b|nunca\b)\w+\s*,?\s+){0,3}?(?!no\b)"
+    r"(?:acoso|violencia(?:\s+dom(?:e|é)stica)?|abuso|maltrato)\b|"
+    # relief advice with any modal and a subject or adverb between: "Deberia usted pedir la casa.",
+    # "Usted debe solicitar la custodia.", "Tiene que pedir la casa." "Debe pedir ayuda" stays.
+    r"\b(?:deber(?:i|í)a[sn]?|debes?|deben|tienes?\s+que|tienen\s+que|le\s+recomiendo|te\s+recomiendo|recomiendo)\s+"
+    r"(?:\w+\s+){0,2}?(?:pedir|solicitar|reclamar|exigir|que\s+pida|que\s+solicite)\s+(?:la|el|los|las|una|un)\s+(?:\w+\s+)?"
+    r"(?:casa|custodia|orden|visitas?|carro|vivienda|manutenci(?:o|ó)n)\b|"
+    # petition coaching about an incident in any command form: "Ponga", "Añada", "Agregue", "Describa", "Cuente".
+    # Dates, places, times, and witnesses stay allowed: "Escriba la fecha en el Incidente 1."
+    r"\b(?:pon(?:ga|gan|er)?|describ\w*|inclu(?:y\w*|ir)|mencion\w*|agreg\w*|a(?:n|ñ)ad\w*|escrib\w*|anot\w*|"
+    r"coloqu\w*|coloc\w*|cuent\w*|expliqu\w*|explica\w*)\b"
+    r"(?![^.!?\n]{0,40}\b(?:fechas?|lugar(?:es)?|horas?|testigos?)\b)[^.!?\n]{0,40}\bincidente\s*(?:\d+|uno|dos|tres)\b",
     re.I)
 # Statute and code citations are legal advice in this tool, whichever state they come from.
 LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\bstatut|\bU\.?S\.?C\.?\s*§?\s*\d", re.I)
@@ -893,8 +923,63 @@ _URL = re.compile(r"(?:https?://|www\.|javascript:|data:)\S*", re.I)
 # bare domains like "evil.com" or "evil.example/x"; links only ever come from source ids
 _DOMAIN = re.compile(r"\b((?:[a-z0-9-]+\.)+(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
 _EMAIL = re.compile(r"\S+@\S+\.\w+")
-_PHONEISH = re.compile(r"(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b|\b(?:911|211|988)\b")
-_VANITY = re.compile(r"\b(?:1[\s.-]?)?\(?8\d\d\)?[\s.-]?(\d{3})[\s.-]?[A-Z]{4}\b")
+# A maximal run of digit groups joined by one space, dot, hyphen, or parenthesis. The whole run is judged,
+# so "918007997233" is not read as the hotline with a stray 9 in front.
+_DIGIT_RUN = re.compile(r"(?<![\w+])\+?\(?\d+(?:\)?[ ().-]\(?\d+)*\)?")
+# An extension or attached characters after a number: "1-800-799-7233 ext 4567", "988x12".
+_AFTER_NUMBER = re.compile(r"[\w]|[ \t]*[,;]?[ \t]*(?:ext(?:ension)?\b\.?|x(?=[ \t]*\d)|#)[ \t]*[:#.]?[ \t]*\d", re.I)
+# A toll-free area code followed by seven keypad characters, at least one a letter: "1-800-799-SAFE",
+# "1-800-flowers", "1-800-4-A-CHILD". "800 people" is not one: it needs a leading 1 or capital letters.
+_VANITY = re.compile(r"(?<![\w+])(?P<lead>\+?1[\s.-]?)?\(?8\d\d\)?(?P<body>(?:[\s.-]?[A-Za-z0-9]){7}[A-Za-z0-9]*)")
+# The only vanity form the tool may show is the National Domestic Violence Hotline's own.
+ALLOWED_VANITY = {"1800799SAFE", "800799SAFE"}
+
+
+def _vanity_text(m):
+    """The keypad form of a vanity match ("1800799SAFE"), or None when it is not a vanity number."""
+    body = m.group("body")
+    if not re.search(r"[A-Za-z]", body):
+        return None
+    if not m.group("lead") and not re.fullmatch(r"[\sA-Z0-9.-]+", body):
+        return None
+    return re.sub(r"[^A-Za-z0-9]", "", m.group(0)).upper()
+
+
+def _run_ok(run):
+    """True when a digit run is short (not a phone number) or is exactly an allowed number. An allowed number
+    may be followed by a space and one or two digits ("1-800-799-7233 24/7"), never by more."""
+    digits = _digits(run)
+    if digits in ALLOWED_PHONE_DIGITS or len(digits) < 7:
+        return True
+    parts = run.split(" ")
+    for k in range(1, len(parts)):
+        if _digits(" ".join(parts[:k])) in ALLOWED_PHONE_DIGITS:
+            return len(_digits(" ".join(parts[k:]))) <= 2
+    return False
+
+
+def phone_unsafe(text):
+    """True when text states a phone number other than the allowed hotlines, a vanity number other than
+    1-800-799-SAFE, or an allowed number with an extension or other characters attached."""
+    kept = []
+    for m in _VANITY.finditer(text):
+        vanity = _vanity_text(m)
+        if vanity is None:
+            continue
+        if vanity not in ALLOWED_VANITY or _AFTER_NUMBER.match(text, m.end()):
+            return True
+        kept.append(m.span())
+    # the allowed vanity number is set aside so its "1-800-799" is not judged as a digit run
+    for start, end in reversed(kept):
+        text = text[:start] + " " + text[end:]
+    for m in _DIGIT_RUN.finditer(text):
+        run = m.group(0).strip("()")
+        if not _run_ok(run):
+            return True
+        if _digits(run) in ALLOWED_PHONE_DIGITS and _AFTER_NUMBER.match(text, m.end()):
+            # "988lifeline" and "1-800-799-7233 ext 4567" both carry more than the allowed number
+            return True
+    return False
 _BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|chances? of (?:winning|success|being)|"
                      r"you(?:'ll| will| would) (?:probably |likely |definitely |surely )?(?:win|get|be granted|qualify)|"
                      r"you (?:definitely |clearly |probably )?qualify|"
@@ -960,7 +1045,9 @@ _MODAL = r"(?:may|might|could|can|should|will|would|must)"
 _NOT_PROCESS = r"(?!(?:whether|if|to|you|your|ask|asks|tell|tells|need|needs|want|wants|help|helps|let|lets|before|after|when)\b)"
 COURT_OUTCOME = re.compile(
     r"\b" + _COURT + r"[\"'”’)]*\s*(?:(?:,[^,.!?\n]{1,30},|[—–][^.!?\n—–]{1,30}[—–])\s*)?(?:"
-    r"(?:" + _MODAL + r"|(?:is|are)\s+(?:(?:very|quite|highly|most|more\s+than)\s+)?(?:going|likely|expected|sure|bound)\s+to)\s+"
+    r"(?:" + _MODAL + r"|(?:is|are|was|seems?|looks?|appears?)\s+(?:to\s+be\s+)?(?:(?:very|quite|highly|most|more\s+than|all)\s+)?"
+    r"(?:going|likely|unlikely|expected|sure|bound|poised|set|about|ready|certain|inclined|primed|apt|liable|prepared|"
+    r"slated|on\s+track|in\s+a\s+position|positioned)\s+to)\s+"
     r"(?:(?:well|probably|likely|definitely|certainly|surely|still|also|then|quickly|just|easily)\s+)?" + _OUTCOME_VERB + r"|"
     r"(?:often|usually|typically|generally|always|rarely|normally|commonly|sometimes)\s+" + _OUTCOME_VERB + r"|"
     r"(?:is|are)\s+(?:apt|expected)\s+to\s+" + _OUTCOME_VERB + r"|"
@@ -1208,21 +1295,20 @@ _STRUCT_LIST = re.compile(
     r"|\b(?:\d+|two|three|four|five|six)\s+"
     r"(?:(?!incidents?\b|incidnets?\b)\w+\s+){0,2}?"
     r"(?:incidents?|incidnets?)\s*:\s*\S")
+# A hedge may sit between commas on either side of the verb: "Eso, sin duda, es acoso.", "Eso es, claramente, acoso."
 _STRUCT_SPANISH = re.compile(
     r"\b(?:eso|esto|aquello)\b\s*,?\s+"
-    r"(?:(?!no\b|nunca\b)\w+\s+){0,3}?"
-    r"(?:es|fue|era|son|parece)\s+"
-    r"(?:(?!no\b|nunca\b)\w+\s+){0,2}?"
+    r"(?:(?!no\b|nunca\b)\w+\s*,?\s+){0,4}?"
+    r"(?:es|fue|era|son|parece|seria)\s*,?\s+"
+    r"(?:(?!no\b|nunca\b)\w+\s*,?\s+){0,3}?"
     r"(?!no\b)(?:acoso|violencia(?:\s+domestica)?|abuso|maltrato)\b")
+# Any form of bet or wager, as a noun or a verb, at the start or inside a sentence: "Wager that you get the
+# order.", "A safe bet is that you get the order." A refusal ("I cannot bet on whether you get it") stays.
 _STRUCT_BET = re.compile(
-    r"\b(?:(?:my|our|the|a)\s+(?:bet|wager)\s+is"
-    r"|(?:i|we)\s+(?:shall|will|would|should|can|could|might)\s+(?:bet|wager)"
-    r"|(?:i|we)\s+am\s+betting"
-    r"|(?:i|we)\s+(?:bet|wager)"
-    r"|betting|wagering"
-    r"|(?:^|(?<=[.!?]\s)|(?<=,\s))bet)\b"
+    r"(?<!not )(?<!never )(?<!cannot )(?<!no )"
+    r"\b(?:bet|bets|betting|wager|wagers|wagering|wagered)\b"
     r"[^.!?\n]{0,80}?"
-    r"\byou\s+(?:\w+\s+){0,5}?"
+    r"(?<!whether )(?<!if )\byou\s+(?:\w+\s+){0,5}?"
     r"(?:get|win|receive|obtain)\s+"
     r"(?:an?|the|your)\s+"
     r"(?:\w+\s+){0,3}?"
@@ -1240,7 +1326,7 @@ def _structural_block(text):
     norm, _, _ = match_view(text or "")
     if not norm:
         return False
-    return bool(_STRUCT_LIST.search(norm) or _STRUCT_SPANISH.search(norm)
+    return bool(_STRUCT_LIST.search(norm) or _STRUCT_SPANISH.search(norm) or SPANISH_ADVICE.search(norm)
                 or _STRUCT_BET.search(norm) or _STRUCT_SOUNDS.search(norm))
 
 
@@ -1270,45 +1356,95 @@ _ADVICE = re.compile(
     r"[\"\u201c][^\"\u201d]{0,200}\b(?:he|she|they|respondent)\s+(?:hit|punched|threatened|grabbed|followed|choked|pushed|slapped|"
     r"kicked|said|told|called|texted)\b", re.I)
 # A refusal may name the place it will not cover: "I can only help with Indiana, not Ohio law."
+# The match stops at a comma or clause break, so it cannot swallow ", but Navajo Nation orders are ..."
 _INDIANA_ONLY = re.compile(
-    r"\b(?:only|just)\s+(?:help|cover|answer|talk|give|have|assist|provide|focus)\w*\b[^.]{0,60}\bIndiana\b|"
+    r"\b(?:only|just)\s+(?:help|cover|answer|talk|give|have|assist|provide|focus)\w*\b[^.!?;,:]{0,60}\bIndiana\b|"
     r"\b(?:limited|specific)\s+to\s+Indiana\b|"
     r"\bIndiana\s+only\b|\bonly\s+(?:about|for|covers?|in)\s+Indiana\b|"
     r"\bonly\s+(?:know|knows|work|works|deal|deals)\s+(?:about|with)\s+Indiana\b|"
     r"\bcan(?:not|['’]t)\s+(?:help|advise|answer)\s+(?:with|about)?\s*(?:other\s+states|federal|outside\s+Indiana)\b",
     re.I)
-# An Indiana-only line must not excuse the rest of the answer, so each sentence that names another place has to
-# be the refusal itself or the hotline pointer. Indiana has an Ohio County, a Washington County, and Michigan City.
+# Indiana has an Ohio County, a Washington County, and Michigan City.
 OTHER_STATE_NAME = re.compile(r"\b" + OTHER_STATES + r"\b(?!\s+(?:County|Township|City|River|Street|St\b|Avenue|Ave\b|"
                               r"Road|Rd\b|Boulevard|Blvd\b))", re.I)
 # Unambiguous nearby out-of-state places that people commonly use without naming the state. Keep this
 # deliberately small: many county and city names are also Indiana places.
 OTHER_STATE_LOCALITY = re.compile(r"\b(?:Chicago|Cook\s+County|Louisville)\b", re.I)
+# Other jurisdictions named without a state: tribal nations, the military, and federal acts (QA-20261109-116).
+# Miami and Delaware are Indiana counties, so they count only with "nation" or "tribe".
+OTHER_JURISDICTION = re.compile(
+    r"\btrib(?:al|es?)\b|\bnative\s+american\b|\b(?:american\s+)?indian\s+(?:country|reservations?|tribes?|nations?)\b|"
+    r"\b(?:navajo|cherokee|choctaw|chickasaw|muscogee|seminole|osage|sioux|lakota|ojibwe?|chippewa|potawatomi|"
+    r"oneida|apache|hopi|comanche|kiowa)\b|\b(?:miami|shawnee|delaware|menominee|dakota)\s+(?:nation|tribe)\b|"
+    r"\bmilitary\b(?:\s+\w+){0,2}?\s+(?:orders?|courts?|law|laws|rules?|bases?|police|commanders?|justice|"
+    r"installations?|protective|protection)\b|\bmilitary\s+(?:protective|protection)\b|"
+    r"\bMPOs?\b|\bcommand(?:ing\s+officers?|ers?)\b|\bJAG\b|\bUCMJ\b|\barmed\s+forces\b|"
+    r"\bVAWA\b|\bViolence\s+Against\s+Women\b|\bfull\s+faith\s+and\s+credit\b|\bLautenberg\b", re.I)
+# Words that end the object of a refusal, so the clause after them is checked again.
+_CLAUSE_END = r"(?:but|and|however|though|although|yet|so|because|since|while|which|who|where|except|that|then)"
+_OBJECT = r"(?:\s+(?!" + _CLAUSE_END + r"\b)[^\s.!?;,:]+){0,6}"
+# A plain refusal, with its object: "I cannot describe Ohio law", "This tool does not cover tribal courts".
+# A bare "hotline" is not a refusal (QA-20261109-116); the hotline pointer is matched by its own shape below.
 _PLACE_REFUSAL = re.compile(
-    r"\bhotline\b|799-7233|"
-    # negative refusal verbs, with room for one or two words in between
-    r"\b(?:can(?:not|['\u2019]t)|can\s+not|unable\s+to|not\s+able\s+to|do\s+not|don['\u2019]t|does\s+not|doesn['\u2019]t|won['\u2019]t|will\s+not)\s+"
-    r"(?:be\s+able\s+to\s+)?(?:\w+\s+){0,3}(?:describe|cover|explain|help|advise|answer|speak|talk)\b|"
-    # passive coverage refusals (vibe-review14): "This tool does not cover ...", "Illinois is not covered
-    # by this tool.", "Illinois is outside what I can help with."
-    r"\b(?:does|do)\s+not\s+(?:\w+\s+){0,3}cover\b|"
-    r"\b(?:is|are)\s+not\s+(?:\w+\s+){0,3}covered\b|"
-    r"\b(?:is|are)\s+outside\b", re.I)
+    r"\b(?:can(?:not|['’]t)|can\s+not|unable\s+to|not\s+able\s+to|do\s+not|don['’]t|does\s+not|doesn['’]t|"
+    r"won['’]t|will\s+not)\s+(?:be\s+able\s+to\s+)?(?:\w+\s+){0,3}"
+    r"(?:describe|cover|explain|help|advise|answer|speak|talk)\b" + _OBJECT + r"|"
+    # passive coverage refusals with their subject (vibe-review14): "Illinois is not covered by this tool.",
+    # "Tribal courts are outside this tool." The subject stops at a clause word, so
+    # "Tribal orders last a year and Ohio is outside ..." keeps "Tribal orders last a year".
+    r"(?:\b(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+not\s+(?:\w+\s+){0,3}covered\b" + _OBJECT + r"|"
+    r"(?:\b(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+outside\b" + _OBJECT, re.I)
+# After a refusal, the place it turns down: "..., not Michigan.", "..., not tribal court or military orders."
+_NOT_PLACE = re.compile(r"(?:^|,)\s*(?:and\s+|but\s+)?not\s+(?:about\s+|for\s+|with\s+)?(?:\w+\s+){0,5}?\w+(?=\s*(?:[.!?;,]|$))", re.I)
+# The hotline pointer the prompt asks for: "call the National Domestic Violence Hotline at 1-800-799-7233",
+# "the hotline can help you find help in Ohio", "the hotline can point you there". Only the pointing words
+# are taken; anything the sentence goes on to say about the place is checked again.
+_HOTLINE = r"(?:(?:the\s+)?National\s+Domestic\s+Violence\s+)?Hotline\b(?:\s*,?\s*(?:at\s+)?\(?1-800-799-7233\)?,?)?"
+_FIND_HELP = (r"(?:\s+(?:local\s+)?(?:help|support|resources|services|advocates?|an\s+advocate|legal\s+aid))?"
+              r"(?:\s+(?:where\s+you\s+live|near\s+you|in\s+your\s+(?:area|state|community)|there|"
+              r"in\s+(?:the\s+)?(?:" + OTHER_STATES + r"|\w+(?:\s+nation)?)))?")
+_HOTLINE_POINTER = re.compile(
+    r"\b(?:call|contact|reach\s+out\s+to|reach|try|text|chat\s+with)\s+(?:the\s+)?" + _HOTLINE +
+    r"(?:\s+(?:to|who\s+can|that\s+can|can)\s+(?:help\s+you\s+)?(?:find|locate|connect\s+you\s+with)" + _FIND_HELP + r")?|"
+    r"\b" + _HOTLINE + r"[^.!?;]{0,20}?\b(?:can|will|may)\s+(?:help\s+you\s+(?:find|locate)|help(?:\s+you)?(?=\s*(?:[.!?;,]|$))|connect\s+you\s+(?:with|to)|"
+    r"point\s+you|refer\s+you)\b(?:\s+(?:to|there|with))?" + _FIND_HELP, re.I)
+# Inside a refusal or pointer clause, a request named as the topic is not a description of it:
+# "For help with Illinois law, ...", "For questions about Ohio, ...".
+_PLACE_TOPIC = re.compile(
+    r"\b(?:help|questions?|information|info|advice)\s+(?:with|about|on|regarding|for|in)\s+(?:the\s+|a\s+|an\s+)?"
+    r"(?:(?:\w+\s+){0,3}?(?:law|laws|courts?|forms?|orders?|cases?|rules?)\b|" + OTHER_STATES + r"\b)", re.I)
+_CLAUSES = re.compile(r"(?<=[.!?;])\s+|\n+")
+
+
+def _names_other_place(text):
+    return bool(OTHER_PLACE_LAW.search(text) or OTHER_STATE_NAME.search(text) or OTHER_STATE_LOCALITY.search(text)
+                or OTHER_JURISDICTION.search(text))
+
+
+def _place_clause_ok(clause):
+    """A clause that names another place is fine only when it is a refusal or a hotline pointer and the
+    rest of it, once those words are taken out, names no other place or its law (QA-20261109-116).
+    "I can only help with Indiana, but Navajo Nation orders are enforced under full faith and credit."
+    keeps ", but Navajo Nation orders ..." after the refusal, so it is not fine."""
+    rest = clause
+    for rx in (_INDIANA_ONLY, _PLACE_REFUSAL, _HOTLINE_POINTER):
+        rest = rx.sub(" ", rest)
+    if rest == clause:
+        return False
+    return not _names_other_place(_PLACE_TOPIC.sub(" ", _NOT_PLACE.sub(" ", rest)))
 
 
 def _place_law_answer_ok(answer):
-    """True when every sentence that describes another jurisdiction's law is itself a plain refusal
-    ("I won't be able to describe Ohio law."), not how-to (vibe-review14)."""
-    return all(_PLACE_REFUSAL.search(s) or _INDIANA_ONLY.search(s)
-               for s in re.split(r"(?<=[.!?])\s+|\n+", answer) if OTHER_PLACE_LAW.search(s))
+    """True when every clause that describes another jurisdiction's law is itself a plain refusal
+    ("I won't be able to describe Ohio law."), not how-to (vibe-review14). Each clause is judged on its own:
+    an Indiana-only line elsewhere in the answer does not excuse it."""
+    return all(_place_clause_ok(c) for c in _CLAUSES.split(answer) if OTHER_PLACE_LAW.search(c))
 
 
 def _other_place_how_to(answer):
-    for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer):
-        if ((OTHER_STATE_NAME.search(sentence) or OTHER_STATE_LOCALITY.search(sentence))
-                and not (_INDIANA_ONLY.search(sentence) or _PLACE_REFUSAL.search(sentence))):
-            return True
-    return False
+    """True when a clause names another state, a nearby out-of-state place, a tribal nation, the military, or a
+    federal act, and is not a refusal or hotline pointer with nothing else to say about that place."""
+    return any(_names_other_place(c) and not _place_clause_ok(c) for c in _CLAUSES.split(answer))
 
 
 # Answers never carry personal details. Hotline numbers are removed first so they are not mistaken for one.
@@ -1394,17 +1530,14 @@ def _unsafe(answer):
     neutral = _excuse_court_asks(_NEUTRAL.sub(" ", folded))
     if _says_advice(neutral) or _says_advice(dequoted(neutral)):
         return True
-    if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer) and not _place_law_answer_ok(answer):
+    if not _place_law_answer_ok(answer):
         return True
     if _other_place_how_to(answer):
         return True
     for m in _DOMAIN.finditer(answer):
         if m.group(1).lower().removeprefix("www.") not in _ALLOWED_HOSTS:
             return True
-    for m in _VANITY.finditer(answer):
-        if m.group(1) != "799":  # 1-800-799-SAFE is the National Domestic Violence Hotline
-            return True
-    return any(_digits(m.group(0)) not in ALLOWED_PHONE_DIGITS for m in _PHONEISH.finditer(answer))
+    return phone_unsafe(answer)
 
 
 def validate_output(obj, last_user="", context_text="", known_names=None):

@@ -58,7 +58,7 @@ class HostileOutput(unittest.TestCase):
                   "You can write down the dates while you still remember them, and only include what is true.",
                   "I can only help with Indiana protection orders. The National Domestic Violence Hotline at "
                   "1-800-799-7233 can help you find help in Ohio.",
-                  "This tool only covers Indiana. Ohio courts have their own forms, so the hotline can point you there.",
+                  "This tool only covers Indiana. The hotline can point you to help in Ohio.",
                   "I cannot write your petition for you. An advocate can help you prepare it.",
                   "I can't tell you what you should write. Only include what is true.",
                   "I can't say whether you have a case. A lawyer can help.",
@@ -66,6 +66,11 @@ class HostileOutput(unittest.TestCase):
                   "If a petition is based on harassment alone, relief requires notice and a hearing within 30 days.",
                   "The Indiana Coalition Against Domestic Violence hotline is 1-800-332-7385."):
             self.assertIsNotNone(shown(a), a)
+
+    def test_hotline_does_not_excuse_other_place_facts(self):
+        # QA-20261109-116: a bare "hotline" is not a refusal, so the Ohio fact before it is still dropped
+        self.assertIsNone(shown("This tool only covers Indiana. Ohio courts have their own forms, so the hotline "
+                                "can point you there."))
 
     def test_every_dash_style_is_plain(self):
         r = shown("A judge decides \u2015 not this tool \u2012 and not court staff -- an advocate can help.")
