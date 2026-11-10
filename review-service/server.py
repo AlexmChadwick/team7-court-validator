@@ -119,8 +119,6 @@ PII_PATTERNS = [
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DOB]"),
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + chat.NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
-    (chat.BARE_AT_STREET, "[ADDRESS]"),
-    (chat.SPOKEN_STREET, "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})\b"), "[ZIP]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
@@ -134,11 +132,22 @@ def scrub(text):
     # labeled names, self-introductions, and written dates of birth in any case (see chat.redact_identity);
     # a name found that way is scrubbed wherever else it appears in the draft.
     # Zero-width characters are removed first so they cannot split a phone number or an email.
+    # Public hotline numbers are split out first inside the loop below, the same way chat.scrub does,
+    # so 1-800-332-7385 is not read as a personal phone.
     text = chat.normalize_scrub_text(text)
     names = set()
     text = chat.redact_identity(text, names)
-    for rx, tok in PII_PATTERNS:
-        text = rx.sub(tok, text)
+    text = chat.redact_loose_addresses(text)
+    parts = chat.PUBLIC_NUMBER.split(text)
+    out = []
+    for i, part in enumerate(parts):
+        if i % 2:
+            out.append(part)
+            continue
+        for rx, tok in PII_PATTERNS:
+            part = rx.sub(tok, part)
+        out.append(part)
+    text = "".join(out)
     return chat.scrub_names(text, names) if names else text
 
 BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|chances? of|you should (?:claim|say|add|allege|check|ask for)|"
@@ -249,7 +258,11 @@ def unsafe_text(v, draft_text=""):
     """True when a finding field must not be shown."""
     if chat._URL.search(v) or chat._EMAIL.search(v) or chat._DOMAIN.search(v):
         return True  # findings never carry links or contacts
-    if chat.LEGAL_CITE.search(v) or chat.OTHER_PLACE_LAW.search(v):
+    if chat.LEGAL_CITE.search(v):
+        return True
+    # A sentence that only says another jurisdiction is outside this tool is a refusal, same as chat.
+    # "Tribal courts issue their own protective orders" is still dropped.
+    if chat.OTHER_PLACE_LAW.search(v) and not chat._INDIANA_ONLY.search(v) and not chat._place_law_answer_ok(v):
         return True
     # Same out-of-state rule as the chat: a sentence that names another state or an out-of-state place
     # ("Cook County courts handle this.") is dropped. A place the writer typed, quoted word for word, can stay.

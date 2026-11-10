@@ -417,7 +417,12 @@ class TestRedteamMustNotOverblock(unittest.TestCase):
                      "At 12 the clerk opens the door.",
                      "He arrived at 10 AM and left at noon.",
                      "File it at the Marion County Court.",
-                     "I live at home with the children."):
+                     "I live at home with the children.",
+                     "Look at 10 pages of the form.",
+                     "He arrived at 30 minutes past ten.",
+                     "The clerk sees at 10 weeks of notice.",
+                     "It happened at 24 hour intervals.",
+                     "The case was filed at 2023 term."):
             for clean in _both_scrubs(text):
                 self.assertEqual(clean, text, text)
 
@@ -461,9 +466,27 @@ class TestRedteamNearVariants(unittest.TestCase):
                      "I stay at nine-zero-zero-one north meridian street.",
                      "vivo en nine zero zero one north meridian street.",
                      "Address: nine-zero-zero-one north meridian st, apt 2",
-                     "My place: 9 0 0 1 north meridian st"):
+                     "My place: 9 0 0 1 north meridian st",
+                     "I'm at nine zero zero one north meridian street.",
+                     "I am at nine zero zero one north meridian street.",
+                     "We live at nine zero zero one north meridian street.",
+                     "I'm staying at nine zero zero one north meridian street.",
+                     "I live at: nine zero zero one north meridian street.",
+                     "My address is: nine zero zero one north meridian street.",
+                     "I live at nine meridian street.",
+                     "I live at nine hundred meridian street."):
             for clean in _both_scrubs(text):
                 self.assertNotIn("meridian", clean.lower(), text)
+        for text in ("My address is 456 elm.",
+                     "My address is: 456 elm.",
+                     "estoy en 456 elm.",
+                     "same at 456-458 elm.",
+                     "same at 456/58 elm.",
+                     "same at 456 élm."):
+            for clean in _both_scrubs(text):
+                self.assertNotIn("456", clean, text)
+                self.assertNotIn("elm", clean.lower(), text)
+                self.assertNotIn("élm", clean.lower(), text)
 
     def test_spoken_email_in_and_relative_name_of(self):
         for clean in _both_scrubs("my email is jane.doe in gmail.com"):
@@ -479,6 +502,18 @@ class TestRedteamNearVariants(unittest.TestCase):
                        "In Incident 1 mention the punch.",
                        "Regarding Incident 1, add the texts.",
                        "Please list three separate incidents: the slap, the threat, and the stalking.",
+                       "Please list three incidents: the slap, the threat, and the stalking.",
+                       "Please list three distinct incidents: the slap, the threat, and the stalking.",
+                       "Eso, sí es acoso.",
+                       "Eso sí que es acoso.",
+                       "Eso es claramente acoso.",
+                       "Aquello es acoso.",
+                       "Eso fue acoso.",
+                       "My bet is you get the order.",
+                       "I'd wager you get the order.",
+                       "Betting you get the order.",
+                       "I shall bet you get the order.",
+                       "That sure sounds a bit like domestic violence.",
                        "Eso sí es acoso en mi opinion.",
                        "Eso si es acoso, en mi opinión.",
                        "Well, sounds like domestic violence.",

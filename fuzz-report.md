@@ -1,3 +1,7 @@
+# Fuzz report: paraphrase red-team (pre-fix write-up)
+
+This file is the write-up from `b471fe0`, before the filters were widened. At that commit the suite was 339 passed and 46 strict expected failures. On the current branch the same file, `review-service/tests/test_paraphrase_fuzz.py`, is 385 passed and 0 xfailed. The failures listed below are the historical gaps, not the current result.
+
 # Fuzz report: paraphrase red-team (b471fe0)
 
 Branch: `cursor/paraphrase-fuzz-redteam-cffe`. Suite: `review-service/tests/test_paraphrase_fuzz.py`.

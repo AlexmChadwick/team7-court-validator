@@ -443,29 +443,187 @@ def require_redacted(text):
     return text
 
 
-# "same at 456 Elm" has no street suffix, but it is still a house number plus a street name.
-# One digit ("at 9") is a time. A following County or Court word keeps "Marion County" intact.
-# The street word is any case ("elm", "ELM", "Elm"). Time words and function words stay out.
-_NOT_A_BARE_STREET = (r"county|court|times|days|hours|people|blocks|judge|clerk|police|order|hearing|"
-                      r"form|page|years|months|home|work|school|night|morning|afternoon|evening|"
-                      r"am|pm|noon|midnight|the|and|but|for|with|from|that|this|was|were|his|her|she|him|"
-                      r"not|any|all|our|you|who|how|why|when|then|they|them|had|has|have|been|into|over|"
-                      r"after|before|about|also|just|only|some|more|most|very|came|went|left|said|told|"
-                      r"next|same|out|off|too|now|got|get|one|two|its|did|can|may|will|her|him")
-BARE_AT_STREET = re.compile(
-    r"(?i)\bat\s+\d{2,6}\s+(?!(?:" + _NOT_A_BARE_STREET + r")\b)[a-z]{3,}\b(?!\s+(?:county|court)\b)")
-_SPOKEN_NUM = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d+)"
-_SPOKEN_DIR = r"(?:north|south|east|west|n|s|e|w)\.?"
-_STREET_END = (r"(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way|place|pl|"
-               r"parkway|pkwy|circle|cir|terrace|ter)")
-# A spoken or digit house number after an address lead-in, ending in a street suffix.
-# "My address is nine zero zero one north meridian street.", "I live at" / "I stay at" / "vivo en",
-# and digits joined by spaces or hyphens ("nine-zero-zero-one", "9 0 0 1").
-_STREET_LEAD = (r"(?:(?:my\s+)?address\s*(?:is\b|:)|i\s+live\s+at|i\s+stay\s+at|we\s+stay(?:\s+at)?|"
-                r"vivo\s+en|mi\s+direcci[oó]n\s+es|my\s+place\s*:|home\s+is|i\s+reside\s+at)")
-SPOKEN_STREET = re.compile(
-    r"(?i)\b" + _STREET_LEAD + r"\s+(?:" + _SPOKEN_NUM + r"[\s-]+){1,7}" + _SPOKEN_NUM + r"\s+"
-    r"(?:" + _SPOKEN_DIR + r"\s+)?(?:on\s+)?(?:[a-z][a-z'-]*\s+){0,3}" + _STREET_END + r"\b")
+# Address shape, read on a normalized copy (case and accents folded, contractions expanded,
+# spoken numbers turned into digits, "slash" turned into "/"). The original span is what gets replaced.
+# A bare "at <number> <word>" needs two or more digits, so "at 9" stays a time. A lead-in such as
+# "my address is" or "i live at" may take a one-digit house number. The word after the number is a
+# street name only when it is not a unit (hour, page, percent, and the same stems with a plural -s)
+# and not a function word. "Marion County" stays because the word after the name is county.
+_UNIT_STEMS = frozenset({
+    "hour", "minute", "second", "week", "page", "term", "day", "month", "year",
+    "percent", "percentage", "time", "mile", "block", "dollar", "person", "people",
+    "oclock", "noon", "midnight", "am", "pm",
+})
+_NOT_STREET = frozenset("""
+county court judge clerk police order hearing form home work school night morning afternoon evening
+the and but for with from that this was were his her she him not any all our you who how why when
+then they them had has have been into over after before about also just only some more most very
+came went left said told next same out off too now got get one two its did can may will
+""".split()) | _UNIT_STEMS
+_DIR = r"(?:north|south|east|west|n|s|e|w)\.?"
+_SUFFIX = (r"(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way|place|pl|"
+           r"parkway|pkwy|circle|cir|terrace|ter)\.?")
+_HOUSE_BARE = r"\d{2,6}(?:\s*[-/]\s*\d{1,6})?"
+_HOUSE_ANY = r"\d{1,6}(?:\s*[-/]\s*\d{1,6})?"
+_ADDR_TAIL = (r"(?:(?P<dir>" + _DIR + r")\s+)?"
+              r"(?P<street>(?!(?:north|south|east|west)\b)[a-z]{3,})\b"
+              r"(?:\s+(?P<suffix>" + _SUFFIX + r"))?")
+_ADDR_LEAD = (r"(?:(?:my|our|the|your)\s+)?address\s*(?:is\b\s*)?:?\s+"
+              r"|home\s*:\s+"
+              r"|my\s+place\s*:\s+"
+              r"|mi\s+direccion\s*(?:es\b\s*)?:?\s+"
+              r"|(?:i|we)\s+(?:am|are)\s+(?:staying\s+)?at\s*:?\s*"
+              r"|(?:i|we)\s+(?:live|stay|reside)\s+at\s*:?\s*"
+              r"|(?:yo\s+)?(?:estoy|vivo|vivimos)\s+en\s+")
+_LEAD_ADDR = re.compile(r"(?:" + _ADDR_LEAD + r")" + _HOUSE_ANY + r"\s+" + _ADDR_TAIL)
+_BARE_ADDR = re.compile(r"\bat\s+" + _HOUSE_BARE + r"\s+" + _ADDR_TAIL + r"(?!\s+county\b)")
+_ONES = {"zero": 0, "oh": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+         "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+_TEENS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+          "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+         "eighty": 80, "ninety": 90}
+_CARD_WORD = (r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
+              r"fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|"
+              r"seventy|eighty|ninety|hundred|thousand)")
+_NUM_PHRASE = re.compile(r"\b(?:" + _CARD_WORD + r"|\d+)(?:[\s-]+(?:" + _CARD_WORD + r"|\d+))*\b")
+_SLASH_BETWEEN = re.compile(r"\b\d+\s+slash\s+\d+\b")
+_CONTRACTION = {
+    "i'm": "i am", "i'll": "i will", "i'd": "i would", "i've": "i have",
+    "we're": "we are", "we'll": "we will", "we'd": "we would",
+    "you're": "you are", "you'll": "you will", "you'd": "you would",
+    "they're": "they are", "that's": "that is", "it's": "it is",
+    "can't": "cannot", "won't": "will not", "don't": "do not", "doesn't": "does not",
+    "didn't": "did not", "isn't": "is not", "aren't": "are not", "wasn't": "was not",
+    "weren't": "were not", "haven't": "have not", "hasn't": "has not",
+}
+_CONTRACTION_RX = re.compile(r"\b(?:" + "|".join(sorted(_CONTRACTION, key=len, reverse=True)) + r")\b")
+
+
+def _measure_word(word):
+    """True for a unit stem or its plural, so "page" and "pages" are the same kind of word."""
+    if word in _UNIT_STEMS:
+        return True
+    if word.endswith("es") and word[:-2] in _UNIT_STEMS:
+        return True
+    if word.endswith("s") and word[:-1] in _UNIT_STEMS:
+        return True
+    return False
+
+
+def _street_ok(word):
+    return bool(word) and word not in _NOT_STREET and not _measure_word(word)
+
+
+def _folded_chars(text):
+    """(char, original start, original end) with case and accents folded. Apostrophes become '."""
+    out = []
+    for i, ch in enumerate(text):
+        if ch in ("'", "\u2019", "\u2018", "\u02bc"):
+            out.append(("'", i, i + 1))
+            continue
+        base = "".join(c for c in unicodedata.normalize("NFKD", ch) if unicodedata.category(c) not in ("Mn", "Me"))
+        folded = base.casefold()
+        for c in folded:
+            out.append((c, i, i + 1))
+    return out
+
+
+def _rewrite(chars, regex, repl):
+    """Replace regex matches. repl returns the new text, or None to keep the match."""
+    if not chars:
+        return chars
+    raw = "".join(c[0] for c in chars)
+    out = []
+    last = 0
+    for m in regex.finditer(raw):
+        new = repl(m.group(0))
+        out.extend(chars[last:m.start()])
+        if new is None:
+            out.extend(chars[m.start():m.end()])
+        else:
+            src_s = chars[m.start()][1]
+            src_e = chars[m.end() - 1][2]
+            for ch in new:
+                out.append((ch, src_s, src_e))
+        last = m.end()
+    out.extend(chars[last:])
+    return out
+
+
+def _phrase_to_digits(phrase):
+    """A spoken or digit house number as digits. A multi-digit range such as 456-458 stays put."""
+    parts = [p for p in re.split(r"[\s-]+", phrase) if p]
+    if not parts:
+        return None
+    if len(parts) >= 2 and all(p.isdigit() and len(p) >= 2 for p in parts):
+        return None
+    if len(parts) == 1 and parts[0].isdigit():
+        return None
+    if all((p.isdigit() and len(p) == 1) or p in _ONES for p in parts):
+        return "".join(p if p.isdigit() else str(_ONES[p]) for p in parts)
+    if parts in (["hundred"], ["thousand"]):
+        return None
+    total = 0
+    current = 0
+    for p in parts:
+        if p.isdigit():
+            current += int(p)
+        elif p in _ONES:
+            current += _ONES[p]
+        elif p in _TEENS:
+            current += _TEENS[p]
+        elif p in _TENS:
+            current += _TENS[p]
+        elif p == "hundred":
+            current = (current or 1) * 100
+        elif p == "thousand":
+            total += (current or 1) * 1000
+            current = 0
+        else:
+            return None
+    total += current
+    return str(total) if total else None
+
+
+def match_view(text):
+    """Normalized text plus original offsets, for structure checks and address replacement."""
+    chars = _folded_chars(text)
+    chars = _rewrite(chars, _CONTRACTION_RX, lambda s: _CONTRACTION[s])
+    chars = _rewrite(chars, _NUM_PHRASE, _phrase_to_digits)
+    chars = _rewrite(chars, _SLASH_BETWEEN, lambda s: re.sub(r"\s+slash\s+", "/", s))
+    if not chars:
+        return "", [], []
+    return "".join(c[0] for c in chars), [c[1] for c in chars], [c[2] for c in chars]
+
+
+def _merge_spans(spans):
+    spans = sorted(spans)
+    merged = []
+    for start, end in spans:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def redact_loose_addresses(text):
+    """Replace a house number plus a street word, with or without a suffix, with [ADDRESS]."""
+    if not isinstance(text, str) or not text:
+        return text
+    norm, starts, ends = match_view(text)
+    if not norm:
+        return text
+    spans = []
+    for rx in (_LEAD_ADDR, _BARE_ADDR):
+        for m in rx.finditer(norm):
+            if not _street_ok(m.group("street")):
+                continue
+            spans.append((starts[m.start()], ends[m.end() - 1]))
+    for start, end in reversed(_merge_spans(spans)):
+        text = text[:start] + "[ADDRESS]" + text[end:]
+    return text
 
 PII_PATTERNS = [
     (OBFUSCATED_EMAIL, "[EMAIL]"),
@@ -488,8 +646,6 @@ PII_PATTERNS = [
     # no re.I here: it would turn "2 times on the drive home" or "drove me to court" into an address
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
-    (BARE_AT_STREET, "[ADDRESS]"),
-    (SPOKEN_STREET, "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})?\b"), "[ZIP]"),
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DATE]"),
@@ -534,6 +690,7 @@ def normalize_scrub_text(text):
 def scrub(text):
     text = normalize_scrub_text(text)
     text = redact_identity(text)
+    text = redact_loose_addresses(text)
     parts = PUBLIC_NUMBER.split(text)
     # odd indexes are the captured public numbers
     return "".join(p if i % 2 else _scrub_part(p) for i, p in enumerate(parts))
@@ -845,7 +1002,7 @@ ACTION_ADVICE = re.compile(
     r"(?:make|be)\s+sure\s+(?:to|you)|(?:it\s+is|it['’]s)\s+(?:best|better|important|a\s+good\s+idea|wise|smart)\s+to|"
     # "Go ahead and request custody.", "Your best bet is to request custody." (vibe-review14)
     # "Your best option is to request custody.", "The best thing to do is request custody." (int20)
-    # "go ahead and ...", "go ahead, ...", "go ahead & ..."
+    # "go ahead and request", "go ahead, request", "go ahead & request"
     r"go\s+ahead(?:\s+and\b|\s*[,&])|(?:(?:your|the)\s+)?(?:best|smartest|safest|wisest)\s+(?:bet|option|move|choice|approach|step|plan|"
     r"thing\s+to\s+do|thing)\s+(?:is|would\s+be)(?:\s+to)?|(?:^|(?<=[.!?]\s))best\s+to|"
     r"(?:I|we)\s+would|(?:I|we)['’]d|(?:I|we)\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?)\s+"
@@ -866,7 +1023,7 @@ RELIEF_OPTION = re.compile(
     r"seeking" + _NOT_RELIEF + r"|claiming|alleging|filing\s+for|applying\s+for|telling\s+the\s+(?:judge|court|magistrate)|"
     r"mentioning|describing|including|adding|listing|emphasi[sz]ing|highlighting)\b", re.I)
 # The same thing as a command at the start of a sentence: "Request supervised visitation."
-# A short opener still leaves a command: "Well, Describe...", "Honestly, Say...", "Please list...".
+# A short opener still leaves a command: "Well, Describe the incident", "Honestly, Say what happened", "Please list the incidents".
 _CMD_OPENER = r"(?:(?:well|honestly|please|so|ok|okay|now)\s*[,:]?\s+)?"
 _CMD_START = r"(?:^|[.!?;:]\s+|\n\s*|[\"\u201c\u2018']\s*)" + _CMD_OPENER
 IMPERATIVE_ADVICE = re.compile(
@@ -950,7 +1107,7 @@ CASE_GRADE = re.compile(
     r"(?:as\s+)?(?:\w+\s+)?(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+crime|battery|assault)\b|"
     r"\b(?:that|this|it|what\s+(?:he|she|they)\s+did)\s+(?:is|was|counts\s+as|would\s+be|qualifies\s+as)\s+(?:legally\s+)?"
     r"(?:stalking|harassment|domestic\s+violence|abuse|a\s+crime|battery|assault)\b|"
-    # "Sounds like domestic violence to me.", including after a filler ("Well, sounds like...").
+    # "Sounds like domestic violence to me.", including after a filler such as "Well, sounds like domestic violence".
     # "does not sound like" stays.
     r"(?<!not\s)(?<!n't\s)(?<!n’t\s)(?<!no\s)\b(?:it\s+)?(?:sounds?|looks?|seems?)\s+"
     r"(?:a\s+lot\s+|very\s+much\s+|just\s+|exactly\s+)?like\s+"
@@ -1025,9 +1182,14 @@ COACHING = re.compile(
     + r"\b(?:please\s+)?" + _COACH_VERB + r"\b(?![^.!?;]{0,40}\b" + _NOT_INCIDENT_DETAIL + r"\b)"
     + r"[^.!?;]{0,40}?\b" + _INCIDENT_PREP + r"\s+(?:" + _INCIDENT_REF + r")|"
     + r"\b(?:start|begin|open|lead)\s+with\s+(?:" + _INCIDENT_REF + r")(?!\s+" + _NOT_INCIDENT_DETAIL + r"\b)|"
-    + _CMD_START + r"(?:please\s+)?list\s+(?:two|three|four|several|\d+)\s+(?:separate|seperate)\s+"
-    + r"(?:incidents?|incidnets?)\b(?:\s*:|\s+in\s+order\b)|"
-    + r"\b(?:two|three|four|\d+)\s+(?:separate|seperate)\s+(?:incidents?|incidnets?)\s*:\s*\S|"
+    # A count, then any short modifier or none, then incidents and a colon or "in order".
+    # "separate" is not required: "list three incidents" and "list three distinct incidents" are the same shape.
+    + _CMD_START + r"(?:please\s+)?list\s+(?:two|three|four|five|six|several|\d+)\s+"
+    + r"(?:(?!incidents?\b|incidnets?\b)\w+\s+){0,3}?"
+    + r"(?:incidents?|incidnets?)\b(?:\s*:|\s+in\s+order\b|(?:\s+\w+){1,6}\s*:)|"
+    # The same list with no "list" verb: "Three separate incidents: slap, threat, stalking."
+    + r"\b(?:two|three|four|five|six|\d+)\s+(?:(?!incidents?\b|incidnets?\b)\w+\s+){0,2}?"
+    + r"(?:incidents?|incidnets?)\s*:\s*\S|"
     + _CMD_START + r"(?:please\s+)?(?:say|write|state)\s+(?:that\s+)?(?:he|she|they|the\s+respondent)\s+"
     + r"(?:threatened|hit|choked|strangled|punched|pushed|slapped|kicked|stalked|followed|grabbed|abused)\b",
     re.I)
@@ -1035,10 +1197,59 @@ ADVICE_OR_OUTCOME = (COURT_OUTCOME, COURT_HABIT, PASSIVE_OUTCOME, ACTION_ADVICE,
                      EVIDENCE_JUDGMENT, CASE_GRADE, BOX_ADVICE, COACHING)
 
 
+# These four families are matched on match_view, after case, accents, and contractions are folded.
+# The shape is what matters: a count of incidents, an eso/esto/aquello conclusion, a bet or wager
+# that you get an order, or "sounds like" with a short hedge in front of the label.
+_STRUCT_LIST = re.compile(
+    r"\b(?:please\s+)?list\s+(?:\d+|several|two|three|four|five|six)\s+"
+    r"(?:(?!incidents?\b|incidnets?\b)\w+\s+){0,3}?"
+    r"(?:incidents?|incidnets?)\b"
+    r"(?:\s*:|\s+in\s+order\b|(?:\s+\w+){1,6}\s*:)"
+    r"|\b(?:\d+|two|three|four|five|six)\s+"
+    r"(?:(?!incidents?\b|incidnets?\b)\w+\s+){0,2}?"
+    r"(?:incidents?|incidnets?)\s*:\s*\S")
+_STRUCT_SPANISH = re.compile(
+    r"\b(?:eso|esto|aquello)\b\s*,?\s+"
+    r"(?:(?!no\b|nunca\b)\w+\s+){0,3}?"
+    r"(?:es|fue|era|son|parece)\s+"
+    r"(?:(?!no\b|nunca\b)\w+\s+){0,2}?"
+    r"(?!no\b)(?:acoso|violencia(?:\s+domestica)?|abuso|maltrato)\b")
+_STRUCT_BET = re.compile(
+    r"\b(?:(?:my|our|the|a)\s+(?:bet|wager)\s+is"
+    r"|(?:i|we)\s+(?:shall|will|would|should|can|could|might)\s+(?:bet|wager)"
+    r"|(?:i|we)\s+am\s+betting"
+    r"|(?:i|we)\s+(?:bet|wager)"
+    r"|betting|wagering"
+    r"|(?:^|(?<=[.!?]\s)|(?<=,\s))bet)\b"
+    r"[^.!?\n]{0,80}?"
+    r"\byou\s+(?:\w+\s+){0,5}?"
+    r"(?:get|win|receive|obtain)\s+"
+    r"(?:an?|the|your)\s+"
+    r"(?:\w+\s+){0,3}?"
+    r"(?:order|relief|custody)\b")
+_STRUCT_SOUNDS = re.compile(
+    r"(?<!not )(?<!no )"
+    r"\b(?:sounds?|looks?|seems?)\s+"
+    r"(?:(?!not\b)\w+\s+){0,3}?"
+    r"like\s+"
+    r"(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|"
+    r"a\s+sex\s+offense|a\s+crime|battery|assault)\b")
+
+
+def _structural_block(text):
+    norm, _, _ = match_view(text or "")
+    if not norm:
+        return False
+    return bool(_STRUCT_LIST.search(norm) or _STRUCT_SPANISH.search(norm)
+                or _STRUCT_BET.search(norm) or _STRUCT_SOUNDS.search(norm))
+
+
 def advice_or_outcome(text):
     """True when text predicts a court outcome, tells the person what to ask for or claim, or judges evidence."""
     text = _excuse_court_asks(_NEUTRAL_EVIDENCE.sub(" ", text))
     text = _CAPABILITY.sub(" ", text)
+    if _structural_block(text):
+        return True
     return any(rx.search(text) for rx in ADVICE_OR_OUTCOME)
 
 
