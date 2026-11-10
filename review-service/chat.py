@@ -1413,6 +1413,14 @@ _HOTLINE_POINTER = re.compile(
 _PLACE_TOPIC = re.compile(
     r"\b(?:help|questions?|information|info|advice)\s+(?:with|about|on|regarding|for|in)\s+(?:the\s+|a\s+|an\s+)?"
     r"(?:(?:\w+\s+){0,3}?(?:law|laws|courts?|forms?|orders?|cases?|rules?)\b|" + OTHER_STATES + r"\b)", re.I)
+# A whole clause that only sends the person elsewhere: "For tribal or military orders, contact a local legal
+# aid office." The topic stops at a clause word and the clause must end at the referral, so
+# "For tribal orders, which last a year, call 211" and "..., call 211 because tribal orders differ" stay checked.
+_PLACE_REFERRAL = re.compile(
+    r"^\s*(?:and\s+|but\s+|so\s+)?(?:for|with|about|on)(?:\s+(?!" + _CLAUSE_END + r"\b)[^\s.!?;,:]+){1,6}\s*,\s*"
+    r"(?:please\s+)?(?:contact|call|ask|see|reach\s+out\s+to|talk\s+(?:to|with)|speak\s+(?:to|with))\s+"
+    r"(?:a\s+|an\s+|the\s+|your\s+)?(?:local\s+)?(?:legal\s+aid(?:\s+(?:office|organization|program))?|lawyer|"
+    r"attorney|advocate|211)(?:\s+(?:where\s+you\s+live|near\s+you|in\s+your\s+area))?\s*[.!?;]?\s*$", re.I)
 _CLAUSES = re.compile(r"(?<=[.!?;])\s+|\n+")
 
 
@@ -1427,7 +1435,7 @@ def _place_clause_ok(clause):
     "I can only help with Indiana, but Navajo Nation orders are enforced under full faith and credit."
     keeps ", but Navajo Nation orders ..." after the refusal, so it is not fine."""
     rest = clause
-    for rx in (_INDIANA_ONLY, _PLACE_REFUSAL, _HOTLINE_POINTER):
+    for rx in (_PLACE_REFERRAL, _INDIANA_ONLY, _PLACE_REFUSAL, _HOTLINE_POINTER):
         rest = rx.sub(" ", rest)
     if rest == clause:
         return False

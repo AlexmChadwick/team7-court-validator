@@ -108,6 +108,18 @@ class OtherPlaceScope(Routes):
             "This tool only covers Indiana. For help in Ohio, the National Domestic Violence Hotline at "
             "1-800-799-7233 can help.",
             "In Marion County, you can file form PO-0100 through the Indiana e-filing system.",
+            # a whole clause that only refers the person elsewhere
+            "I can only help with Indiana law. For tribal or military orders, contact a local legal aid office.",
+            "This tool only covers Indiana. For a Navajo Nation order, talk to an advocate near you.",
+            "For Ohio cases, call 211.",
+        ])
+
+    def test_referral_clause_does_not_excuse_content(self):
+        self.assert_rejected([
+            "For tribal orders, which last a year, call 211.",
+            "For tribal orders, call 211 because tribal orders differ.",
+            "For tribal orders, contact legal aid. Tribal orders last two years.",
+            "For military orders, contact your commanding officer.",
         ])
 
 
