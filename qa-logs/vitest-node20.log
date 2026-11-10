@@ -1,0 +1,17 @@
+head: 5e374d2891cc6f4b298182d6325e24d3052488cb
+command: bash -lc export\ PATH=/tmp/node20/bin:\$PATH\;\ node\ -v\;\ npm\ test 
+v20.19.2
+
+> court-document-validator@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /workspace
+
+
+ Test Files  34 passed (34)
+      Tests  621 passed (621)
+   Start at  01:48:57
+   Duration  56.61s (transform 1.43s, setup 0ms, import 3.32s, tests 105.25s, environment 2ms)
+
+exit: 0

@@ -35,6 +35,9 @@ def hostile(n):
     yield "names are a, " * (n // 13)
     yield "ssn " * (n // 4)
     yield "social " + " " * n
+    yield "address is " + "one " * (n // 4)
+    yield "at 12 " * (n // 6)
+    yield "phone 317" + "\u2060" * n
 
 
 class Speed(unittest.TestCase):
@@ -76,7 +79,10 @@ class Speed(unittest.TestCase):
                      # int20 rules
                      "lead with the ", "describe the ", "put the x ", "include x ", "make sure ", '"a" ', "\u201ca ",
                      "the chances are ", "his behavior is ", "I'd call that ", "your best ", "es probable que ",
-                     "probablemente ", "petitions like yours ", "the order should ", "check the ", "commander "):
+                     "probablemente ", "petitions like yours ", "the order should ", "check the ", "commander ",
+                     "for incident 1 ", "sounds like ", "seguro que ", "deberia ", "list three ", "ponga ",
+                     "in incident ", "regarding incident ", "i'll bet ", "well, describe ",
+                     "eso si es ", "go ahead, ", "suelen otorg"):
             for n in (chat.MAX_ANSWER_CHARS, LONG):
                 text = (unit * (n // len(unit) + 1))[:n]
                 self.timed(chat._unsafe, text)
