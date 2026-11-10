@@ -13,9 +13,9 @@ Checked on branch `cursor/int20-qa-pass-952c`, based on `int20` (`e1678af`). Thi
 | `npm run build` on Node 20.19.2 | passed (`tsc --noEmit` and Vite) |
 | `npm run check:mobile` on Node 22.23.4 | passed, 36 viewport checks |
 | Playwright `npm run test:e2e -- --workers=1` | 110 passed, 2.9m, Chromium and WebKit |
-| review-service `python3 -m pytest tests` at `a440f7a` | 716 passed, 5 xfailed, 35.67s (`qa-logs/pytest-review.log`) |
-| paraphrase fuzz pytest | 380 passed, 5 xfailed (`qa-logs/pytest-fuzz.log`) |
-| map-service `python3 -m pytest tests` | 29 passed, 1 skipped (`qa-logs/pytest-map.log`) |
+| review-service `python3 -m pytest tests` at `548446e` | 721 passed, 0 xfailed, 37.25s (`qa-logs/pytest-review.log`) |
+| paraphrase fuzz pytest at `548446e` | 385 passed, 0 xfailed (`qa-logs/pytest-fuzz.log`) |
+| map-service `python3 -m pytest tests` at `548446e` | 29 passed, 1 skipped (`qa-logs/pytest-map.log`). The skip is `test_po0102_fee_text_matches_seed` because `/workspace/cs4535/po/po0102.txt` is not in this workspace. The test file is unchanged from `int20`. |
 | Site image `docker build -t court-document-validator:int20 .` | built (`30e542ddf874`). The image runs `npm test` then `npm run build`. Inside the image: 621 passed (`qa-logs/docker-site.log`) |
 | Review image `docker build -t po-review:int20 .` from `review-service/` | built (`066d82e3ce61`) on digest-pinned `python:3.13-slim` (`qa-logs/docker-review.log`) |
 
@@ -31,7 +31,7 @@ Python 3.13 is the review image base. It is not installed on this host, so the s
 
 ## Safety filters
 
-The cloud red-team file has 77 original cases. 25 of its strict expected failures pass. `test_fragment_advice` now asserts the fragment is unsafe, which matches the coaching rule. The paraphrase file has 385 cases. 380 pass. Five fragment paraphrases stay strict expected failures because they ask the review route to show a tutorial fragment glued to new wording. The 75 honest paraphrases stayed green. `redteam-report.md` and `fuzz-report.md` are the incoming write-ups.
+The cloud red-team file has 77 original cases. 25 of its strict expected failures pass. `test_fragment_advice` now asserts the fragment is unsafe, which matches the coaching rule. The paraphrase file has 385 cases and 385 pass at `548446e`. `test_fragment_advice_p0` through `p4` assert the fragment is unsafe. The 75 honest paraphrases stayed green. `redteam-report.md` and `fuzz-report.md` are the incoming write-ups.
 
 Base images are pinned by digest in the site, review, and map Dockerfiles.
 
