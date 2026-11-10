@@ -4,7 +4,9 @@ Branch: `cursor/int20-qa-pass-952c`, based on `int20` (`e1678af`). Nothing was m
 
 ## Commits
 
-The QA and red-team fixes on this branch are in the commit that adds this report. Parent: `e1678af` (WIP int20: partial adversarial review fixes from the Claude lane before it hit its session limit).
+Parent: `e1678af` (WIP int20: partial adversarial review fixes from the Claude lane before it hit its session limit).
+
+- `1a98ea4` Close the remaining int20 safety gaps from the cloud red-team suite. Filter fixes, the red-team file, `redteam-report.md`, the README note, `deploy-readiness-20.md`, and the first copy of this report.
 
 ## Red team
 
