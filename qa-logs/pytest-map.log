@@ -1,0 +1,5 @@
+head: a440f7ac1c18c61e1c8fb970701d94768987984b
+command: python3 -m pytest tests -q --tb=line 
+..................s...........                                           [100%]
+29 passed, 1 skipped in 0.87s
+exit: 0

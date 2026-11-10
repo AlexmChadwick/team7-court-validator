@@ -13,11 +13,11 @@ Checked on branch `cursor/int20-qa-pass-952c`, based on `int20` (`e1678af`). Thi
 | `npm run build` on Node 20.19.2 | passed (`tsc --noEmit` and Vite) |
 | `npm run check:mobile` on Node 22.23.4 | passed, 36 viewport checks |
 | Playwright `npm run test:e2e -- --workers=1` | 110 passed, 2.9m, Chromium and WebKit |
-| review-service `python3 -m pytest tests` | 331 passed, 1 xfailed, 30.85s (Python 3.12.3, pytest 9.2.0) |
-| review-service `python3 -m unittest discover -s tests` | 332 tests, OK, 1 expected failure, 28.878s |
-| map-service `python3 -m unittest discover -s tests` | 30 tests, OK, 1 skipped |
-| Site image `docker build -t court-document-validator:int20 .` | built (`30e542ddf874`). The image runs `npm test` then `npm run build`. Inside the image: 34 files, 621 passed |
-| Review image `docker build -t po-review:int20 .` from `review-service/` | built (`c2592b81632e`) on `python:3.13-slim` |
+| review-service `python3 -m pytest tests` at `a440f7a` | 716 passed, 5 xfailed, 35.67s (`qa-logs/pytest-review.log`) |
+| paraphrase fuzz pytest | 380 passed, 5 xfailed (`qa-logs/pytest-fuzz.log`) |
+| map-service `python3 -m pytest tests` | 29 passed, 1 skipped (`qa-logs/pytest-map.log`) |
+| Site image `docker build -t court-document-validator:int20 .` | built (`30e542ddf874`). The image runs `npm test` then `npm run build`. Inside the image: 621 passed (`qa-logs/docker-site.log`) |
+| Review image `docker build -t po-review:int20 .` from `review-service/` | built (`066d82e3ce61`) on digest-pinned `python:3.13-slim` (`qa-logs/docker-review.log`) |
 
 A one-off `python3` run inside `po-review:int20` (Python 3.13.18) scrubbed a zero-width phone to `[PHONE]`, a zero-width email to `[EMAIL]`, `at 456 Elm` to `[ADDRESS]`, and the spoken Meridian street to `[ADDRESS]`. It still treated `"You must list" the weapon in Incident 1.` as unsafe, and it still allowed `I cannot predict whether the judge will grant relief.` and `Tell the judge you need an interpreter at the hearing.`
 
@@ -31,9 +31,9 @@ Python 3.13 is the review image base. It is not installed on this host, so the s
 
 ## Safety filters
 
-The cloud red-team file `review-service/tests/test_cloud_redteam.py` has 77 original cases. 25 strict expected failures now pass. `test_fragment_advice` stays a strict expected failure: a tutorial fragment glued to new wording is coaching, and the allowlist is whole cited sentences only. `unittest.expectedFailure` is on that one test so `python3 -m unittest discover` agrees with pytest. Three extra cases in `TestRedteamMustNotOverblock` keep nearby honest sentences available. Pytest on that file: 79 passed, 1 xfailed.
+The cloud red-team file has 77 original cases. 25 of its strict expected failures pass. `test_fragment_advice` now asserts the fragment is unsafe, which matches the coaching rule. The paraphrase file has 385 cases. 380 pass. Five fragment paraphrases stay strict expected failures because they ask the review route to show a tutorial fragment glued to new wording. The 75 honest paraphrases stayed green. `redteam-report.md` and `fuzz-report.md` are the incoming write-ups.
 
-`redteam-report.md` is the red team's original write-up, copied from `cursor/cloud-redteam-safety-filters-cffe`.
+Base images are pinned by digest in the site, review, and map Dockerfiles.
 
 ## Left alone
 

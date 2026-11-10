@@ -1,0 +1,54 @@
+head: a440f7ac1c18c61e1c8fb970701d94768987984b
+command: sudo docker build -t po-review:int20 . 
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+Sending build context to Docker daemon  1.206MB
+Step 1/14 : FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS fetch
+ ---> e48f59cdba69
+Step 2/14 : ARG CLAUDE_VERSION=2.1.307
+ ---> Using cache
+ ---> 923fdcce3ac4
+Step 3/14 : ARG TARGETARCH=amd64
+ ---> Using cache
+ ---> bb21f4f978fd
+Step 4/14 : COPY fetch_claude.py /fetch_claude.py
+ ---> Using cache
+ ---> e53b9a4581b3
+Step 5/14 : RUN python3 /fetch_claude.py "$CLAUDE_VERSION" "$TARGETARCH" /claude && chmod 0555 /claude
+ ---> Using cache
+ ---> 3782543e019d
+Step 6/14 : FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+ ---> e48f59cdba69
+Step 7/14 : RUN useradd -u 10001 -M -d /tmp/home -s /usr/sbin/nologin review
+ ---> Using cache
+ ---> 547f85d4f043
+Step 8/14 : COPY --from=fetch /claude /usr/local/bin/claude
+ ---> Using cache
+ ---> 796342c29291
+Step 9/14 : COPY server.py chat.py /app/
+ ---> 99fc7d351398
+Step 10/14 : RUN chmod 0555 /usr/local/bin/claude /app/server.py /app/chat.py
+ ---> Running in 3304e974d3eb
+ ---> Removed intermediate container 3304e974d3eb
+ ---> 32ebd80f765f
+Step 11/14 : USER 10001:10001
+ ---> Running in c8de341cf8a5
+ ---> Removed intermediate container c8de341cf8a5
+ ---> 19bc8d547031
+Step 12/14 : ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ ---> Running in 53de4f617e47
+ ---> Removed intermediate container 53de4f617e47
+ ---> 81fcc7b774cc
+Step 13/14 : EXPOSE 8080
+ ---> Running in 8963e0a7f089
+ ---> Removed intermediate container 8963e0a7f089
+ ---> d0523cdbd9b1
+Step 14/14 : CMD ["python3", "/app/server.py"]
+ ---> Running in c47fe5011fae
+ ---> Removed intermediate container c47fe5011fae
+ ---> 066d82e3ce61
+Successfully built 066d82e3ce61
+Successfully tagged po-review:int20
+exit: 0

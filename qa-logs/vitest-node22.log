@@ -1,0 +1,16 @@
+head: a440f7ac1c18c61e1c8fb970701d94768987984b
+command: npm test 
+
+> court-document-validator@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /workspace
+
+
+ Test Files  34 passed (34)
+      Tests  621 passed (621)
+   Start at  01:01:22
+   Duration  51.04s (transform 1.00s, setup 0ms, import 2.45s, tests 93.50s, environment 2ms)
+
+exit: 0
