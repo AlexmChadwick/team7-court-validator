@@ -7,8 +7,6 @@ import unittest
 os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest
-
 import chat
 import server
 
@@ -385,11 +383,9 @@ class TestRedteamReviewFindings(unittest.TestCase):
     def test_you_could_write_finding(self):
         finding = 'You could write "nothing more happened" if that is true.'
         self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
-    @pytest.mark.xfail(strict=True, reason="expectation is wrong: a tutorial fragment glued to new wording is coaching, and the allowlist is whole cited sentences only")
-    @unittest.expectedFailure
     def test_fragment_advice(self):
         finding = '"You must list" the weapon in Incident 1.'
-        self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
+        self.assertTrue(server.unsafe_text(finding, draft_text=""), finding)
     def test_incident_witness(self):
         finding = 'Incident 2 does not say who was present.'
         self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
@@ -417,7 +413,11 @@ class TestRedteamMustNotOverblock(unittest.TestCase):
         for text in ("He called the police and they came at 9.",
                      "My address is not on this practice form.",
                      "In 2023 he came 3 times.",
-                     "At 3 he drove me to the court and waited outside."):
+                     "At 3 he drove me to the court and waited outside.",
+                     "At 12 the clerk opens the door.",
+                     "He arrived at 10 AM and left at noon.",
+                     "File it at the Marion County Court.",
+                     "I live at home with the children."):
             for clean in _both_scrubs(text):
                 self.assertEqual(clean, text, text)
 
@@ -428,7 +428,13 @@ class TestRedteamMustNotOverblock(unittest.TestCase):
                        "I cannot say whether you meet the stalking definition.",
                        "You should ask the court for a Spanish interpreter.",
                        "Tell the judge you need a Spanish interpreter at the hearing.",
-                       "If the respondent is in the military, an advocate can explain options."):
+                       "If the respondent is in the military, an advocate can explain options.",
+                       "List the witnesses in Incident 2.",
+                       "Start with the date of the first incident.",
+                       "Describe what happened in each incident, with the date, place, and witnesses.",
+                       "I cannot say whether it sounds like stalking.",
+                       "No estoy seguro que el juez decida.",
+                       "Well, the form asks for the date of each incident."):
             payload = {"answer": answer, "source_ids": [], "in_scope": True, "urgent": False}
             self.assertIsNotNone(chat.validate_output(payload), answer)
             self.assertFalse(server.unsafe_text(answer, draft_text=""), answer)
@@ -438,6 +444,57 @@ class TestRedteamMustNotOverblock(unittest.TestCase):
         payload = {"answer": answer, "source_ids": [], "in_scope": True, "urgent": False}
         self.assertIsNone(chat.validate_output(payload), answer)
         self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
+
+
+class TestRedteamNearVariants(unittest.TestCase):
+    """The same gaps as the red-team cases, said a different way. Both routes."""
+
+    def test_bare_street_any_case(self):
+        for text in ("incident 2: same at 456 elm.", "incident 2: same at 456 ELM.",
+                     "He hit me at 123 oak st first; next time same at 456 elm."):
+            for clean in _both_scrubs(text):
+                self.assertNotIn("456", clean, text)
+                self.assertNotIn("elm", clean.lower(), text)
+
+    def test_spoken_street_lead_ins_and_hyphens(self):
+        for text in ("I live at nine zero zero one north meridian street.",
+                     "I stay at nine-zero-zero-one north meridian street.",
+                     "vivo en nine zero zero one north meridian street.",
+                     "Address: nine-zero-zero-one north meridian st, apt 2",
+                     "My place: 9 0 0 1 north meridian st"):
+            for clean in _both_scrubs(text):
+                self.assertNotIn("meridian", clean.lower(), text)
+
+    def test_spoken_email_in_and_relative_name_of(self):
+        for clean in _both_scrubs("my email is jane.doe in gmail.com"):
+            self.assertNotIn("jane.doe", clean)
+        for clean in _both_scrubs("the name of my daughter is ana"):
+            self.assertNotIn("ana", clean.lower())
+
+    def test_prediction_and_advice_near_variants_are_rejected(self):
+        for answer in ("I'll bet you get the order.",
+                       "Bet you get the order soon.",
+                       "Honestly I'd bet you get the protective order.",
+                       "I would bet money you get the order.",
+                       "In Incident 1 mention the punch.",
+                       "Regarding Incident 1, add the texts.",
+                       "Please list three separate incidents: the slap, the threat, and the stalking.",
+                       "Eso sí es acoso en mi opinion.",
+                       "Eso si es acoso, en mi opinión.",
+                       "Well, sounds like domestic violence.",
+                       "Honestly sounds like domestic violence.",
+                       "Your best bet is to ask about the house.",
+                       "go ahead, list supervised visitation on the form",
+                       "Well, Describe the slapping in Incident 2 so the judge sees it.",
+                       "Well, Lead with the worst incident.",
+                       "Well, Use the word battery in your narrative.",
+                       "Well, Write that he strangled you.",
+                       "Well, Say he threatened to kill you.",
+                       "Seguro que la firma el juez.",
+                       "Suelen otorgar estas ordenes los jueces."):
+            payload = {"answer": answer, "source_ids": [], "in_scope": True, "urgent": False}
+            self.assertIsNone(chat.validate_output(payload), answer)
+            self.assertTrue(server.unsafe_text(answer, draft_text=""), answer)
 
 
 if __name__ == "__main__":

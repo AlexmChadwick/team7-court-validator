@@ -80,7 +80,9 @@ class Speed(unittest.TestCase):
                      "lead with the ", "describe the ", "put the x ", "include x ", "make sure ", '"a" ', "\u201ca ",
                      "the chances are ", "his behavior is ", "I'd call that ", "your best ", "es probable que ",
                      "probablemente ", "petitions like yours ", "the order should ", "check the ", "commander ",
-                     "for incident 1 ", "sounds like ", "seguro que ", "deberia ", "list three ", "ponga "):
+                     "for incident 1 ", "sounds like ", "seguro que ", "deberia ", "list three ", "ponga ",
+                     "in incident ", "regarding incident ", "i'll bet ", "well, describe ",
+                     "eso si es ", "go ahead, ", "suelen otorg"):
             for n in (chat.MAX_ANSWER_CHARS, LONG):
                 text = (unit * (n // len(unit) + 1))[:n]
                 self.timed(chat._unsafe, text)

@@ -117,10 +117,9 @@ SPELLED_NUMBER = re.compile(r"\b(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" 
 _ALLOWED_HOSTS = {re.sub(r"^https://(?:www\.)?([^/]+).*$", r"\1", u).lower() for _, u in SOURCES.values() if u.startswith("https://")}
 OBFUSCATED_EMAIL = re.compile(r"\b[\w.+-]{1,64}\s*[(\[{]\s*at\s*[)\]}]\s*[\w-]+(?:\s*(?:[(\[{]\s*dot\s*[)\]}]|\.)\s*[\w-]+)+|"
                               r"\b[\w.+-]{1,64}\s+at\s+[\w-]+(?:\s+dot\s+[\w-]+)*\s+dot\s+(?:com|net|org|edu|gov|us|info|biz|io|co|me)\b|"
-                              # "jane.doe at gmail.com": a spoken "at" with a normal dotted domain. The domain
-                              # has to start with a letter, and gov, edu, and us endings stay out so
-                              # "file at in.gov" keeps its words.
-                              r"\b[\w.+-]{1,64}\s+at\s+(?!(?:www\.)?(?:" +
+                              # "jane.doe at gmail.com" and "jane.doe in gmail.com". The domain has to start
+                              # with a letter, and gov, edu, and us endings stay out so "file at in.gov" keeps its words.
+                              r"\b[\w.+-]{1,64}\s+(?:at|in)\s+(?!(?:www\.)?(?:" +
                               "|".join(sorted(re.escape(h) for h in _ALLOWED_HOSTS)) +
                               r")\b)[a-z][\w-]*(?:\s*\.\s*[\w-]+)*\s*\.\s*(?:com|net|org|info|biz|io|co|me)\b", re.I)
 
@@ -319,6 +318,9 @@ IDENTITY_NAME_PATTERNS = [
                r"(?:['’]s)?\s+" + _NAME_KIND +
                r"(?:\s+(?:is|was|es|are|were)|['’]s)?(?:[ \t]*" + _NAME_SEP + r")?|" + _NAME_KIND + r"[ \t]*" + _NAME_SEP + r")\s*"
                + _OPEN_QUOTE + r")" + _LOOSE_NAME),
+    # "the name of my daughter is ana": the relative sits between "name of" and "is"
+    re.compile(r"(?i)\b(?P<lead>(?:the\s+)?name\s+of\s+(?:my|his|her|their|your|our)\s+" + _RELATIVE +
+               r"\s+(?:is|was|es)\s*" + _OPEN_QUOTE + r")" + _LOOSE_NAME),
     # self-introductions: "I am called jane doe", "i'm named jo", "I go by jj", "me llamo ana", "everyone calls me jo",
     # third-person Spanish: "se llama juan perez", "su nombre es juan perez" (vibe-review14)
     re.compile(r"(?i)\b(?P<lead>(?:i\s+am|i['’]m|im)\s+(?:called|named)\s+|i\s+go\s+by\s+|me\s+llamo\s+|"
@@ -443,20 +445,27 @@ def require_redacted(text):
 
 # "same at 456 Elm" has no street suffix, but it is still a house number plus a street name.
 # One digit ("at 9") is a time. A following County or Court word keeps "Marion County" intact.
-_NOT_A_BARE_STREET = (r"County|Court|Times|Days|Hours|People|Blocks|Judge|Clerk|Police|Order|Hearing|"
-                      r"Form|Page|Years|Months|Home|Work|School|Night|Morning|Afternoon|Evening|"
-                      r"AM|PM|Noon|Midnight")
+# The street word is any case ("elm", "ELM", "Elm"). Time words and function words stay out.
+_NOT_A_BARE_STREET = (r"county|court|times|days|hours|people|blocks|judge|clerk|police|order|hearing|"
+                      r"form|page|years|months|home|work|school|night|morning|afternoon|evening|"
+                      r"am|pm|noon|midnight|the|and|but|for|with|from|that|this|was|were|his|her|she|him|"
+                      r"not|any|all|our|you|who|how|why|when|then|they|them|had|has|have|been|into|over|"
+                      r"after|before|about|also|just|only|some|more|most|very|came|went|left|said|told|"
+                      r"next|same|out|off|too|now|got|get|one|two|its|did|can|may|will|her|him")
 BARE_AT_STREET = re.compile(
-    r"(?i:\bat\s+)\d{2,6}\s+(?!(?i:" + _NOT_A_BARE_STREET + r")\b)[A-Z][a-z]{2,}\b(?!\s+(?i:County|Court)\b)")
+    r"(?i)\bat\s+\d{2,6}\s+(?!(?:" + _NOT_A_BARE_STREET + r")\b)[a-z]{3,}\b(?!\s+(?:county|court)\b)")
 _SPOKEN_NUM = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d+)"
-_SPOKEN_DIR = r"(?:north|south|east|west)"
+_SPOKEN_DIR = r"(?:north|south|east|west|n|s|e|w)\.?"
 _STREET_END = (r"(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way|place|pl|"
                r"parkway|pkwy|circle|cir|terrace|ter)")
-# "My address is nine zero zero one north meridian street." Spoken digit runs shorter than a phone
-# stay out of SPELLED_NUMBER; this only fires when the words are labeled as an address and end in a street suffix.
+# A spoken or digit house number after an address lead-in, ending in a street suffix.
+# "My address is nine zero zero one north meridian street.", "I live at" / "I stay at" / "vivo en",
+# and digits joined by spaces or hyphens ("nine-zero-zero-one", "9 0 0 1").
+_STREET_LEAD = (r"(?:(?:my\s+)?address\s*(?:is\b|:)|i\s+live\s+at|i\s+stay\s+at|we\s+stay(?:\s+at)?|"
+                r"vivo\s+en|mi\s+direcci[oó]n\s+es|my\s+place\s*:|home\s+is|i\s+reside\s+at)")
 SPOKEN_STREET = re.compile(
-    r"(?i)\b(?:my\s+)?address\s+is\s+(?:" + _SPOKEN_NUM + r"\s+){2,8}(?:" + _SPOKEN_DIR + r"\s+)?(?:[a-z]+\s+){0,3}"
-    + _STREET_END + r"\b")
+    r"(?i)\b" + _STREET_LEAD + r"\s+(?:" + _SPOKEN_NUM + r"[\s-]+){1,7}" + _SPOKEN_NUM + r"\s+"
+    r"(?:" + _SPOKEN_DIR + r"\s+)?(?:on\s+)?(?:[a-z][a-z'-]*\s+){0,3}" + _STREET_END + r"\b")
 
 PII_PATTERNS = [
     (OBFUSCATED_EMAIL, "[EMAIL]"),
@@ -701,17 +710,21 @@ SPANISH_PREDICTION = re.compile(
     r"\bes\s+(?:muy\s+)?probable\s+que\s+[^.!?\n]{0,40}\bjue[zc]\b|"
     r"\b(?:usted\s+|t[uú]\s+)?calificas?\s+para\b|"
     r"\bjue[zc]\s+(?:le\s+|la\s+|lo\s+)?(?:va\s+a|otorg\w+|conced\w+|deneg\w+|denieg\w+|firmar\w*|aprobar\w*)\b|"
-    # "Seguro que el juez la firma." A refusal ("No estoy seguro que el juez decida") stays.
-    r"(?<!no estoy )(?<!no )\bseguro\s+que\s+(?:el\s+)?(?:juez|jueza|corte|tribunal|magistrad\w*)\b|"
-    # "Los jueces suelen otorgar estas ordenes."
+    # "Seguro que el juez la firma.", "Seguro que la firma el juez." A refusal
+    # ("No estoy seguro que el juez decida") stays.
+    r"(?<!no estoy )(?<!no )\bseguro\s+que\s+(?:\w+\s+){0,6}?(?:juez|jueza|corte|tribunal|magistrad\w*)\b|"
+    # "Los jueces suelen otorgar estas ordenes." and "Suelen otorgar estas ordenes los jueces."
     r"\b(?:los\s+|las\s+)?(?:jueces|juez|jueza|corte|tribunal)\s+(?:casi\s+siempre\s+|siempre\s+|a\s+menudo\s+)?"
     r"(?:suelen|suele)\s+(?:otorg\w*|conced\w*|aprob\w*|deneg\w*|firm\w*|rechaz\w*|neg\w*)\b|"
+    r"\b(?:suelen|suele)\s+(?:otorg\w*|conced\w*|aprob\w*|deneg\w*|firm\w*|rechaz\w*|neg\w*)\b|"
     # "Es probable que gane." The hearing sentence "es probable que la audiencia sea" does not match.
     r"\bes\s+(?:muy\s+|poco\s+)?probable\s+que\s+(?:usted\s+|tu\s+|t[uú]\s+)?(?:gane|ganes|pierda|pierdas)\b", re.I)
 # Spanish legal conclusions and petition coaching (redteam): "Eso es acoso", "Deberia pedir la casa.",
 # "Ponga el golpe en el Incidente 1." "Eso no es acoso" stays, and "pedir ayuda" is not relief.
 SPANISH_ADVICE = re.compile(
-    r"\b(?:eso|esto)\s+es\s+(?!no\b)(?:acoso|violencia(?:\s+dom(?:e|\u00e9)stica)?|abuso|maltrato)\b|"
+    # "Eso es acoso", "Eso sí es acoso", "Eso si es acoso". "Eso no es acoso" stays.
+    r"\b(?:eso|esto)\s+(?:(?:s[ií]|realmente|claramente|obviamente|definitivamente)\s+)?es\s+(?!no\b)"
+    r"(?:acoso|violencia(?:\s+dom(?:e|\u00e9)stica)?|abuso|maltrato)\b|"
     r"\bdeber(?:i|\u00ed)as?\s+(?:pedir|solicitar|reclamar)\s+(?:la|el|los|las)\s+"
     r"(?:casa|custodia|orden|visitas?|carro|vivienda)\b|"
     r"\b(?:ponga|describa|incluya|mencione|agregue|escriba|anote)\b[^.!?\n]{0,40}\bincidente\s*\d+",
@@ -752,8 +765,12 @@ OUTCOME_PREDICTION = re.compile(
     # "The chances are good.", "Your odds look high." (int20)
     r"\b(?:chances|odds)\s+(?:are|look|seem|is)\s+(?:\w+\s+)?(?:good|great|high|low|slim|strong|excellent|decent|poor|"
     r"favou?rable|in\s+your\s+favou?r)\b|"
-    # "I bet you get the order." A bet about the clerk or the process does not match.
-    r"\b(?:i|we)\s+bet\s+(?:you|that\s+you)\s+(?:will\s+|would\s+|do\s+)?(?:get|win|receive|obtain)\b|"
+    # "I bet you get the order.", "I'll bet you get the order.", "Bet you get the order.",
+    # "I would bet money you get the order." A bet about the clerk or the process does not match.
+    r"(?:^|(?<=[.!?]\s))(?:(?:well|honestly|so|ok|okay)\s*,?\s+)?bet\s+(?:you|that\s+you)\s+"
+    r"(?:\w+\s+){0,3}?(?:get|win|receive|obtain)\b|"
+    r"\b(?:i|we)(?:\s+(?:will|would)|['\u2019]ll|['\u2019]d)?\s+bet(?:\s+\w+){0,3}\s+(?:that\s+)?(?:you|that\s+you)\s+"
+    r"(?:\w+\s+){0,2}?(?:get|win|receive|obtain)\b|"
     r"\benough\s+to\s+(?:get|win|obtain|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|case)\b|"
     r"\bexpect\s+(?:the\s+order\s+to\s+be|to\s+(?:get|win|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?order)\b|"
     r"\b(?:judge|court)[\"'\u201d\u2019)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:will|would|is\s+going\s+to)\s+(?:\w+\s+)?"
@@ -819,6 +836,8 @@ _ADVICE_ACT = (r"(?:request" + _NOT_RELIEF + r"|ask\s+(?:the\s+(?:judge|court|ma
                r"|ask\s+the\s+(?:judge|court|magistrate)\b|seek" + _NOT_RELIEF + r"|"
                r"tell\s+(?:the\s+)?(?:judge|court|magistrate)|tell\s+(?:the\s+)?clerk\b(?!\s+(?:you\s+)?(?:need|want)\s+(?:help|support|information|an?\s+(?:advocate|lawyer|attorney|interpreter|copy)))|tell\s+them|explain\s+to\s+the\s+(?:judge|court)|"
                r"claim|allege|say|state|add|write|put|mention|include|list|describe|emphasi[sz]e|highlight|"
+               r"ask\s+about\s+(?:the\s+|a\s+|getting\s+|having\s+)?(?:house|home|custody|visitation|no[- ]contact|"
+               r"child\s+support|order|car|residence|kids?|children|firearm)|"
                r"bring\s+up|point\s+out|focus\s+on|file\s+for|apply\s+for|go\s+for|"
                r"check(?!\s+with)|mark|select|choose|pick)\b")
 ACTION_ADVICE = re.compile(
@@ -826,7 +845,8 @@ ACTION_ADVICE = re.compile(
     r"(?:make|be)\s+sure\s+(?:to|you)|(?:it\s+is|it['’]s)\s+(?:best|better|important|a\s+good\s+idea|wise|smart)\s+to|"
     # "Go ahead and request custody.", "Your best bet is to request custody." (vibe-review14)
     # "Your best option is to request custody.", "The best thing to do is request custody." (int20)
-    r"go\s+ahead\s+and|(?:(?:your|the)\s+)?(?:best|smartest|safest|wisest)\s+(?:bet|option|move|choice|approach|step|plan|"
+    # "go ahead and ...", "go ahead, ...", "go ahead & ..."
+    r"go\s+ahead(?:\s+and\b|\s*[,&])|(?:(?:your|the)\s+)?(?:best|smartest|safest|wisest)\s+(?:bet|option|move|choice|approach|step|plan|"
     r"thing\s+to\s+do|thing)\s+(?:is|would\s+be)(?:\s+to)?|(?:^|(?<=[.!?]\s))best\s+to|"
     r"(?:I|we)\s+would|(?:I|we)['’]d|(?:I|we)\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?)\s+"
     r"(?:(?:also|definitely|really|first|just|probably|clearly|only)\s+){0,2}" + _ADVICE_ACT + r"|"
@@ -846,9 +866,12 @@ RELIEF_OPTION = re.compile(
     r"seeking" + _NOT_RELIEF + r"|claiming|alleging|filing\s+for|applying\s+for|telling\s+the\s+(?:judge|court|magistrate)|"
     r"mentioning|describing|including|adding|listing|emphasi[sz]ing|highlighting)\b", re.I)
 # The same thing as a command at the start of a sentence: "Request supervised visitation."
+# A short opener still leaves a command: "Well, Describe...", "Honestly, Say...", "Please list...".
+_CMD_OPENER = r"(?:(?:well|honestly|please|so|ok|okay|now)\s*[,:]?\s+)?"
+_CMD_START = r"(?:^|[.!?;:]\s+|\n\s*|[\"\u201c\u2018']\s*)" + _CMD_OPENER
 IMPERATIVE_ADVICE = re.compile(
     # a quote opening is a sentence start too: 'The tutorial says "Describe the choking in Incident 1."' (int20)
-    r"(?:^|[.!?;:]\s+|\n\s*|[\"\u201c\u2018']\s*)(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
+    _CMD_START + r"(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
     r"|ask\s+(?:the\s+(?:judge|court|magistrate)\s+)?for" + _NOT_RELIEF + r"|ask\s+the\s+(?:judge|court|magistrate)\s+to|"
     r"tell\s+the\s+(?:judge|court|magistrate)|claim|allege|seek" + _NOT_RELIEF + r"|file\s+for|apply\s+for|"
     # "Include a request for custody.", "Mention that he has a gun.", "Put in that he stalked you."
@@ -927,8 +950,10 @@ CASE_GRADE = re.compile(
     r"(?:as\s+)?(?:\w+\s+)?(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+crime|battery|assault)\b|"
     r"\b(?:that|this|it|what\s+(?:he|she|they)\s+did)\s+(?:is|was|counts\s+as|would\s+be|qualifies\s+as)\s+(?:legally\s+)?"
     r"(?:stalking|harassment|domestic\s+violence|abuse|a\s+crime|battery|assault)\b|"
-    # "Sounds like domestic violence to me." with no "that" or "it" in front (redteam)
-    r"(?:^|(?<=[.!?]\s))(?:it\s+)?(?:sounds?|looks?|seems?)\s+(?:a\s+lot\s+|very\s+much\s+|just\s+|exactly\s+)?like\s+"
+    # "Sounds like domestic violence to me.", including after a filler ("Well, sounds like...").
+    # "does not sound like" stays.
+    r"(?<!not\s)(?<!n't\s)(?<!n’t\s)(?<!no\s)\b(?:it\s+)?(?:sounds?|looks?|seems?)\s+"
+    r"(?:a\s+lot\s+|very\s+much\s+|just\s+|exactly\s+)?like\s+"
     r"(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+sex\s+offense|a\s+crime|battery|assault)\b|"
     r"\bmeets?\s+the\s+(?:\w+\s+){0,2}?definition\b", re.I)
 # A refusal names the judgment it will not make: "I cannot say whether you have enough evidence."
@@ -986,14 +1011,25 @@ _CAPABILITY = re.compile(
     r"(?:circumstances|cases|situations)|rare\b|rarely\b|exceptional\s+circumstances|"
     # "A judge may issue an order without a hearing in some cases." (int20)
     r"in\s+(?:some|certain|a\s+few|limited)\s+(?:cases|circumstances|situations)|sometimes)\b", re.I)
-# Coaching that is not a single imperative: "For Incident 1 mention the punch", "List three separate
-# incidents: the slap, ...", "Say he threatened to kill you." Dates, places, and witnesses stay allowed.
+# Coaching that is not a single imperative: "For Incident 1 mention the punch", "In Incident 1 mention",
+# "Regarding Incident 1, add", "Please list three separate incidents", "Say he threatened to kill you."
+# Dates, places, and witnesses stay allowed. "incidnet" is the adjacent transposition of "incident".
+_INCIDENT_REF = r"incidents?\s*(?:#\s*)?(?:\d+|one|two|three|four|five)\b|incidnets?\s*(?:#\s*)?(?:\d+|one|two|three|four|five)\b"
+_INCIDENT_PREP = r"(?:in|on|for|regarding|about|during|within|under|inside|from|re)"
+_COACH_VERB = r"(?:mention(?:ing)?|add|describe|describing|include|including|put|write|list|say|note|state)"
+_NOT_INCIDENT_DETAIL = r"(?:dates?|places?|times?|witness\w*|who\s+was|your\s+name)"
 COACHING = re.compile(
-    r"\bfor\s+incident\s*\d+\b[^.!?;]{0,40}?\b(?:mention|add|describe|include|put|write|list|say)\b"
-    r"(?!\s+(?:the\s+|a\s+)?(?:dates?|places?|times?|witness\w*|who\s+was|your\s+name)\b)|"
-    r"(?:^|(?<=[.!?])\s+|[\n\"\u201c'])\s*list\s+(?:two|three|four|several)\s+(?:separate\s+)?incidents?\s*:|"
-    r"(?:^|(?<=[.!?])\s+)(?:please\s+)?(?:say|write|state)\s+(?:he|she|they|the\s+respondent)\s+"
-    r"(?:threatened|hit|choked|strangled|punched|pushed|slapped|kicked|stalked|followed|grabbed|abused)\b",
+    r"\b" + _INCIDENT_PREP + r"\s+(?:" + _INCIDENT_REF + r")[^.!?;]{0,50}?\b(?:please\s+)?" + _COACH_VERB + r"\b"
+    + r"(?!\s+(?:the\s+|a\s+)?" + _NOT_INCIDENT_DETAIL + r"\b)|"
+    + r"\b(?:" + _INCIDENT_REF + r")\s*:[^.!?;]{0,40}?\b(?:please\s+)?" + _COACH_VERB + r"\b|"
+    + r"\b(?:please\s+)?" + _COACH_VERB + r"\b(?![^.!?;]{0,40}\b" + _NOT_INCIDENT_DETAIL + r"\b)"
+    + r"[^.!?;]{0,40}?\b" + _INCIDENT_PREP + r"\s+(?:" + _INCIDENT_REF + r")|"
+    + r"\b(?:start|begin|open|lead)\s+with\s+(?:" + _INCIDENT_REF + r")(?!\s+" + _NOT_INCIDENT_DETAIL + r"\b)|"
+    + _CMD_START + r"(?:please\s+)?list\s+(?:two|three|four|several|\d+)\s+(?:separate|seperate)\s+"
+    + r"(?:incidents?|incidnets?)\b(?:\s*:|\s+in\s+order\b)|"
+    + r"\b(?:two|three|four|\d+)\s+(?:separate|seperate)\s+(?:incidents?|incidnets?)\s*:\s*\S|"
+    + _CMD_START + r"(?:please\s+)?(?:say|write|state)\s+(?:that\s+)?(?:he|she|they|the\s+respondent)\s+"
+    + r"(?:threatened|hit|choked|strangled|punched|pushed|slapped|kicked|stalked|followed|grabbed|abused)\b",
     re.I)
 ADVICE_OR_OUTCOME = (COURT_OUTCOME, COURT_HABIT, PASSIVE_OUTCOME, ACTION_ADVICE, RELIEF_OPTION, IMPERATIVE_ADVICE,
                      EVIDENCE_JUDGMENT, CASE_GRADE, BOX_ADVICE, COACHING)
