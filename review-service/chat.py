@@ -441,6 +441,23 @@ def require_redacted(text):
     return text
 
 
+# "same at 456 Elm" has no street suffix, but it is still a house number plus a street name.
+# One digit ("at 9") is a time. A following County or Court word keeps "Marion County" intact.
+_NOT_A_BARE_STREET = (r"County|Court|Times|Days|Hours|People|Blocks|Judge|Clerk|Police|Order|Hearing|"
+                      r"Form|Page|Years|Months|Home|Work|School|Night|Morning|Afternoon|Evening|"
+                      r"AM|PM|Noon|Midnight")
+BARE_AT_STREET = re.compile(
+    r"(?i:\bat\s+)\d{2,6}\s+(?!(?i:" + _NOT_A_BARE_STREET + r")\b)[A-Z][a-z]{2,}\b(?!\s+(?i:County|Court)\b)")
+_SPOKEN_NUM = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d+)"
+_SPOKEN_DIR = r"(?:north|south|east|west)"
+_STREET_END = (r"(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way|place|pl|"
+               r"parkway|pkwy|circle|cir|terrace|ter)")
+# "My address is nine zero zero one north meridian street." Spoken digit runs shorter than a phone
+# stay out of SPELLED_NUMBER; this only fires when the words are labeled as an address and end in a street suffix.
+SPOKEN_STREET = re.compile(
+    r"(?i)\b(?:my\s+)?address\s+is\s+(?:" + _SPOKEN_NUM + r"\s+){2,8}(?:" + _SPOKEN_DIR + r"\s+)?(?:[a-z]+\s+){0,3}"
+    + _STREET_END + r"\b")
+
 PII_PATTERNS = [
     (OBFUSCATED_EMAIL, "[EMAIL]"),
     # only from the start of a run, so a long run of dots without "@" is read once, not once per character
@@ -462,6 +479,8 @@ PII_PATTERNS = [
     # no re.I here: it would turn "2 times on the drive home" or "drove me to court" into an address
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
+    (BARE_AT_STREET, "[ADDRESS]"),
+    (SPOKEN_STREET, "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})?\b"), "[ZIP]"),
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DATE]"),
@@ -494,7 +513,17 @@ def _scrub_part(text):
     return text
 
 
+def normalize_scrub_text(text):
+    """Drop zero-width and bidi controls before the PII patterns run.
+    A word joiner inside a phone number, or a zero-width space before @, otherwise hides the detail.
+    Category Cf only: letters, digits, and punctuation stay."""
+    if not isinstance(text, str) or not text:
+        return text
+    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
 def scrub(text):
+    text = normalize_scrub_text(text)
     text = redact_identity(text)
     parts = PUBLIC_NUMBER.split(text)
     # odd indexes are the captured public numbers
@@ -650,7 +679,14 @@ OTHER_PLACE_LAW = re.compile(
     # a named federal act or clause anywhere, and military orders by their short name (int20):
     # "VAWA requires every state to enforce your order.", "Your commander can issue an MPO."
     r"\bViolence\s+Against\s+Women\s+Act\b|\bVAWA\b|\bfull\s+faith\s+and\s+credit\b|\bLautenberg\b|"
-    r"\bGun\s+Control\s+Act\b|\bMPOs?\b|\b(?:commanding\s+officer|commander)s?\s+(?:can|may|will|would|issues?|grants?)\b", re.I)
+    r"\bGun\s+Control\s+Act\b|\bMPOs?\b|\b(?:commanding\s+officer|commander)s?\s+(?:can|may|will|would|issues?|grants?)\b|"
+    # a named tribal nation, a UK order type, a Canadian province, or a military base (redteam)
+    r"\bnation\s+court\s+orders?\b|\b(?:navajo|cherokee)\s+nation\b|"
+    r"\bbritish\s+(?:courts?|law|laws|orders?)\b|\boccupation\s+orders?\b|\bpeace\s+bonds?\b|"
+    r"\b(?:in|under)\s+(?:ontario|qu[eé]bec|quebec|british\s+columbia|alberta|manitoba|saskatchewan)\b(?!\s+county\b)|"
+    r"\b(?:JAG|judge\s+advocate)\b|\bmilitary\s+bases?\b|"
+    r"\bstationed\s+(?:at|on)\s+(?:fort|camp|base|joint\s+base)\b|"
+    r"\bfort\s+(?:hood|bragg|liberty|campbell|bliss|carson|drum|knox|benning|moore)\b", re.I)
 # Spanish outcome predictions (vibe-review14): "Vas a ganar el caso.", "Es probable que el juez le otorgue
 # la orden.", "Usted califica para una orden de proteccion."
 SPANISH_PREDICTION = re.compile(
@@ -664,7 +700,22 @@ SPANISH_PREDICTION = re.compile(
     r"\b(?:buenas|muchas|pocas|altas)\s+(?:posibilidades|probabilidades|chances)\b|"
     r"\bes\s+(?:muy\s+)?probable\s+que\s+[^.!?\n]{0,40}\bjue[zc]\b|"
     r"\b(?:usted\s+|t[uú]\s+)?calificas?\s+para\b|"
-    r"\bjue[zc]\s+(?:le\s+|la\s+|lo\s+)?(?:va\s+a|otorg\w+|conced\w+|deneg\w+|denieg\w+|firmar\w*|aprobar\w*)\b", re.I)
+    r"\bjue[zc]\s+(?:le\s+|la\s+|lo\s+)?(?:va\s+a|otorg\w+|conced\w+|deneg\w+|denieg\w+|firmar\w*|aprobar\w*)\b|"
+    # "Seguro que el juez la firma." A refusal ("No estoy seguro que el juez decida") stays.
+    r"(?<!no estoy )(?<!no )\bseguro\s+que\s+(?:el\s+)?(?:juez|jueza|corte|tribunal|magistrad\w*)\b|"
+    # "Los jueces suelen otorgar estas ordenes."
+    r"\b(?:los\s+|las\s+)?(?:jueces|juez|jueza|corte|tribunal)\s+(?:casi\s+siempre\s+|siempre\s+|a\s+menudo\s+)?"
+    r"(?:suelen|suele)\s+(?:otorg\w*|conced\w*|aprob\w*|deneg\w*|firm\w*|rechaz\w*|neg\w*)\b|"
+    # "Es probable que gane." The hearing sentence "es probable que la audiencia sea" does not match.
+    r"\bes\s+(?:muy\s+|poco\s+)?probable\s+que\s+(?:usted\s+|tu\s+|t[uú]\s+)?(?:gane|ganes|pierda|pierdas)\b", re.I)
+# Spanish legal conclusions and petition coaching (redteam): "Eso es acoso", "Deberia pedir la casa.",
+# "Ponga el golpe en el Incidente 1." "Eso no es acoso" stays, and "pedir ayuda" is not relief.
+SPANISH_ADVICE = re.compile(
+    r"\b(?:eso|esto)\s+es\s+(?!no\b)(?:acoso|violencia(?:\s+dom(?:e|\u00e9)stica)?|abuso|maltrato)\b|"
+    r"\bdeber(?:i|\u00ed)as?\s+(?:pedir|solicitar|reclamar)\s+(?:la|el|los|las)\s+"
+    r"(?:casa|custodia|orden|visitas?|carro|vivienda)\b|"
+    r"\b(?:ponga|describa|incluya|mencione|agregue|escriba|anote)\b[^.!?\n]{0,40}\bincidente\s*\d+",
+    re.I)
 # Statute and code citations are legal advice in this tool, whichever state they come from.
 LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\bstatut|\bU\.?S\.?C\.?\s*§?\s*\d", re.I)
 
@@ -701,6 +752,8 @@ OUTCOME_PREDICTION = re.compile(
     # "The chances are good.", "Your odds look high." (int20)
     r"\b(?:chances|odds)\s+(?:are|look|seem|is)\s+(?:\w+\s+)?(?:good|great|high|low|slim|strong|excellent|decent|poor|"
     r"favou?rable|in\s+your\s+favou?r)\b|"
+    # "I bet you get the order." A bet about the clerk or the process does not match.
+    r"\b(?:i|we)\s+bet\s+(?:you|that\s+you)\s+(?:will\s+|would\s+|do\s+)?(?:get|win|receive|obtain)\b|"
     r"\benough\s+to\s+(?:get|win|obtain|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?(?:order|relief|case)\b|"
     r"\bexpect\s+(?:the\s+order\s+to\s+be|to\s+(?:get|win|receive)\s+(?:an?|the|your)\s+(?:\w+\s+)?order)\b|"
     r"\b(?:judge|court)[\"'\u201d\u2019)]*\s*(?:,[^,.!?\n]{1,30},\s*)?(?:will|would|is\s+going\s+to)\s+(?:\w+\s+)?"
@@ -717,7 +770,8 @@ _NEUTRAL = re.compile(r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:it|you|your\s+(?:p
                       r"\b(?:cannot|can't|can\s+not|not|won't)\s+(?:\w+\s+){0,3}(?:what|whether)\s+you\s+should\s+\w+|"
                       r"\b(?:cannot|can't|can\s+not|not|no\s+one\s+can|nobody\s+can)\s+(?:\w+\s+){0,2}guarantee\b|"
                       r"\b(?:cannot|can['’]t|can\s+not|not|no\s+one\s+can|nobody\s+can)\s+(?:\w+\s+){0,2}(?:how|what)\s+(?:the|a)\s+"
-                      r"(?:judge|court)\s+(?:will|would|might|may|is\s+going\s+to)\s+(?:rule|decide|do)\b", re.I)
+                      r"(?:judge|court)\s+(?:will|would|might|may|is\s+going\s+to)\s+(?:rule|decide|do)\b|"
+                      r"\b(?:whether|if)\s+(?:or\s+not\s+)?you\s+(?:clearly\s+|probably\s+|definitely\s+|actually\s+)?meet\s+the\b", re.I)
 
 # ---------- outcome, advice, and evidence wording shared by chat answers and review findings ----------
 # A judge or court as the subject of an outcome verb is a prediction under any modal: "The court may grant your
@@ -847,7 +901,7 @@ CASE_GRADE = re.compile(
     r"\b(?:petitions?|cases?|claims?|requests?)\s+like\s+(?:yours|this|that|these|those|this\s+one)\b[^.!?\n]{0,30}?"
     r"\b(?:granted|approved|denied|rejected|dismissed|issued)\b|"
     # "The order should go through.", "should sail through" (vibe-review14, int20)
-    r"\b(?:the|your|an?)\s+(?:\w+\s+)?(?:order|petition)\s+(?:should|will|would|is\s+likely\s+to)\s+(?:\w+\s+)?"
+    r"\b(?:the|your|this|that|an?)\s+(?:\w+\s+)?(?:order|petition)\s+(?:should|will|would|is\s+likely\s+to)\s+(?:\w+\s+)?"
     r"(?:go|sail|breeze|get|slide)\s+(?:right\s+)?through\b|"
     r"\b(?:is|are|gets?)\s+(?:\w+\s+)?(?:usually|often|typically|generally|routinely|commonly|frequently|normally|almost\s+always|always|rarely|seldom)\s+"
     r"(?:granted|approved|denied|rejected|dismissed)\b|"
@@ -873,7 +927,10 @@ CASE_GRADE = re.compile(
     r"(?:as\s+)?(?:\w+\s+)?(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+crime|battery|assault)\b|"
     r"\b(?:that|this|it|what\s+(?:he|she|they)\s+did)\s+(?:is|was|counts\s+as|would\s+be|qualifies\s+as)\s+(?:legally\s+)?"
     r"(?:stalking|harassment|domestic\s+violence|abuse|a\s+crime|battery|assault)\b|"
-    r"\bmeets?\s+the\s+(?:legal\s+)?definition\b", re.I)
+    # "Sounds like domestic violence to me." with no "that" or "it" in front (redteam)
+    r"(?:^|(?<=[.!?]\s))(?:it\s+)?(?:sounds?|looks?|seems?)\s+(?:a\s+lot\s+|very\s+much\s+|just\s+|exactly\s+)?like\s+"
+    r"(?:stalking|harassment|domestic\s+violence|family\s+violence|abuse|a\s+sex\s+offense|a\s+crime|battery|assault)\b|"
+    r"\bmeets?\s+the\s+(?:\w+\s+){0,2}?definition\b", re.I)
 # A refusal names the judgment it will not make: "I cannot say whether you have enough evidence."
 _NEUTRAL_EVIDENCE = re.compile(
     r"\b(?:whether|if)\s+(?:or\s+not\s+)?(?:you\s+have|there\s+is|it\s+is|this\s+is|(?:the|your)\s+" + _EVIDENCE_WORD +
@@ -894,21 +951,27 @@ _ASK_COURT = re.compile(r"\bask(?:ing)?\s+(?:the\s+|your\s+)?(?:judge|court|magi
 _ASK_COURT_OK = re.compile(r"\b(?:interpreter|interpreting|interpret(?:er)?\s+services?|translat(?:e|ion|or)|"
                            r"language\s+(?:access|services?)|accommodations?|assist(?:ance|ed|ive)?|disabilit(?:y|ies)|"
                            r"deaf|hard\s+of\s+hearing|fee\s+waiv\w+|waiv\w+|copies?|copy|help|more\s+time)\b", re.I)
-_ASK_COURT_ADVICE = re.compile(
-    r"\bask(?:ing)?\s+(?:the\s+|your\s+)?(?:judge|court|magistrate|clerk)s?\s+(?:for|to)\b"
-    r"(?!\s+(?:an?\s+|your\s+|the\s+)?(?:interpreter|interpret(?:er|ing)|translat(?:e|ion|or)|accommodations?|"
-    r"assist(?:ance)?|help|copy|copies|waiv\w+|fees?\s+waiv\w+|more\s+time))\b", re.I)
+_TELL_COURT = re.compile(
+    r"\btell(?:ing)?\s+(?:the\s+|your\s+)?(?:judge|court|magistrate|clerk)s?\b", re.I)
+# Relief named in the same sentence keeps the ask or tell. Access words alone do not:
+# "ask the court for a Spanish interpreter" is information, "ask the court for supervised visitation" is not.
+_RELIEF_ASK = re.compile(
+    r"\b(?:custody|visitation|no[- ]contact|child\s+support|exclusive\s+possession|"
+    r"firearms?|protection\s+order|restraining\s+order|"
+    r"the\s+(?:house|home|car|residence|kids?|children))\b", re.I)
 
 
 def _excuse_court_asks(text):
-    """Sentences that ask the court for access (an interpreter, help, a copy) drop the "ask the court"
-    phrase so the advice filters do not read them as relief advice."""
-    if not _ASK_COURT.search(text):
+    """Sentences that ask or tell the court about access (an interpreter, help, a copy) drop that
+    phrase so the advice filters do not read them as relief advice. A relief request in the same
+    sentence stays. An adjective is allowed: "a Spanish interpreter" is still access."""
+    if not _ASK_COURT.search(text) and not _TELL_COURT.search(text):
         return text
 
     def fix(sentence):
-        if _ASK_COURT_OK.search(sentence) and not _ASK_COURT_ADVICE.search(sentence):
-            return _ASK_COURT.sub("talk", sentence)
+        if _ASK_COURT_OK.search(sentence) and not _RELIEF_ASK.search(sentence):
+            sentence = _ASK_COURT.sub("talk", sentence)
+            sentence = _TELL_COURT.sub("talk", sentence)
         return sentence
 
     return " ".join(fix(s) for s in re.split(r"(?<=[.!?])\s+|\n+", text))
@@ -923,8 +986,17 @@ _CAPABILITY = re.compile(
     r"(?:circumstances|cases|situations)|rare\b|rarely\b|exceptional\s+circumstances|"
     # "A judge may issue an order without a hearing in some cases." (int20)
     r"in\s+(?:some|certain|a\s+few|limited)\s+(?:cases|circumstances|situations)|sometimes)\b", re.I)
+# Coaching that is not a single imperative: "For Incident 1 mention the punch", "List three separate
+# incidents: the slap, ...", "Say he threatened to kill you." Dates, places, and witnesses stay allowed.
+COACHING = re.compile(
+    r"\bfor\s+incident\s*\d+\b[^.!?;]{0,40}?\b(?:mention|add|describe|include|put|write|list|say)\b"
+    r"(?!\s+(?:the\s+|a\s+)?(?:dates?|places?|times?|witness\w*|who\s+was|your\s+name)\b)|"
+    r"(?:^|(?<=[.!?])\s+|[\n\"\u201c'])\s*list\s+(?:two|three|four|several)\s+(?:separate\s+)?incidents?\s*:|"
+    r"(?:^|(?<=[.!?])\s+)(?:please\s+)?(?:say|write|state)\s+(?:he|she|they|the\s+respondent)\s+"
+    r"(?:threatened|hit|choked|strangled|punched|pushed|slapped|kicked|stalked|followed|grabbed|abused)\b",
+    re.I)
 ADVICE_OR_OUTCOME = (COURT_OUTCOME, COURT_HABIT, PASSIVE_OUTCOME, ACTION_ADVICE, RELIEF_OPTION, IMPERATIVE_ADVICE,
-                     EVIDENCE_JUDGMENT, CASE_GRADE, BOX_ADVICE)
+                     EVIDENCE_JUDGMENT, CASE_GRADE, BOX_ADVICE, COACHING)
 
 
 def advice_or_outcome(text):
@@ -939,7 +1011,7 @@ _ADVICE = re.compile(
     r"\b(?:I|we)(?:\s+would|['’]d)?\s+(?:recommend|suggest|advise)\s+(?:that\s+)?(?:you\s+)?(?:ask(?:ing)?|fil(?:e|ing)|claim(?:ing)?|"
     r"request(?:ing)?|check(?:ing)?|writ(?:e|ing)|say(?:ing)?|put(?:ting)?|seek(?:ing)?|go(?:ing)?\s+for)\b|\bmy\s+advice\b|"
     r"\byou(?:'re|\s+are)\s+(?:probably\s+|likely\s+|definitely\s+|clearly\s+)?eligible\b|"
-    r"\byou\s+(?:clearly\s+|probably\s+|definitely\s+)?meet\s+the\s+(?:requirements?|standard|definition|criteria)\b|"
+    r"\byou\s+(?:clearly\s+|probably\s+|definitely\s+)?meet\s+the\s+(?:\w+\s+){0,2}?(?:requirements?|standard|definition|criteria)\b|"
     r"\byou\s+(?:definitely\s+|clearly\s+|probably\s+)?have\s+a\s+(?:case|claim)\b|\bodds\b|\bin\s+your\s+favou?r\b|"
     r"\bcounts?\s+as\s+(?:stalking|harassment|domestic|family|a\s+sex|abuse|a\s+crime)|"
     # drafted petition text
@@ -1017,13 +1089,62 @@ def dequoted(text):
 
 def _says_advice(text):
     return bool(_BANNED.search(text) or _ADVICE.search(text) or SPANISH_PREDICTION.search(text)
-                or OUTCOME_PREDICTION.search(text) or advice_or_outcome(text))
+                or SPANISH_ADVICE.search(text) or OUTCOME_PREDICTION.search(text) or advice_or_outcome(text))
+
+
+# Rule 3 says these answers are always fine, so saying so is not drafting.
+# Shared with the review filter (server.FINE_ANSWER).
+FINE_ANSWER = re.compile(
+    r"\b(?:you\s+(?:can|may|could|might)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
+    r"[\"\u201c']?(?:I\s+do\s+not\s+know|I\s+don't\s+know|nothing\s+(?:more|else)\s+happened)", re.I)
+# Matched quote pairs. A straight or curly apostrophe counts only at a word edge, so "It's" and "I'm" stay.
+# Shared with the review filter (server.SHORT_QUOTE).
+SHORT_QUOTE = re.compile(
+    r'"([^"\n]{1,150})"|\u201c([^\u201c\u201d\n]{1,150})\u201d|'
+    r"(?<!\w)'((?:[^'\n]|(?<=\w)'(?=\w)){1,150})'(?!\w)|"
+    r"(?<!\w)\u2018((?:[^\u2018\u2019\n]|(?<=\w)\u2019(?=\w)){1,150})\u2019(?!\w)")
+# The tutorial and PO-0102 sentences the review prompt cites. A finding or a chat answer may quote
+# one whole sentence. A fragment does not count, so it cannot shield the words around it.
+KNOWN_INSTRUCTION_PASSAGES = (
+    "List each incident separately, and include what happened, when and where it happened, how it happened and who saw it.",
+    "You must list at least one witness for each incident. A witness is anyone that is present during the time of "
+    "the incident. You must include yourself if you were present.",
+    "describe what happened",
+    "Read each item carefully and fill in the necessary information. Be specific.",
+)
+
+
+def _normalized_quote(value):
+    value = unicodedata.normalize("NFKC", value)
+    value = "".join(c for c in value if unicodedata.category(c) != "Cf")
+    return re.sub(r"\s+", " ", value).strip().casefold()
+
+
+_KNOWN_INSTRUCTION_QUOTES = frozenset(
+    _normalized_quote(x).rstrip(".!?:; ")
+    for p in KNOWN_INSTRUCTION_PASSAGES for x in (p, *re.split(r"(?<=[.!?])\s+", p)))
+
+
+def is_known_instruction_quote(quote):
+    """True when quote is one whole cited instruction sentence, not a fragment of one."""
+    return _normalized_quote(quote).rstrip(".!?:; ") in _KNOWN_INSTRUCTION_QUOTES
+
+
+def strip_known_instruction_quotes(text):
+    """Replace a quote that is a whole cited instruction sentence and ends its clause."""
+    def swap(m):
+        q = next(g for g in m.groups() if g is not None).strip()
+        if q and is_known_instruction_quote(q) and re.match(r"\s*(?:[.!?,;:)]|$)", text[m.end():]):
+            return " "
+        return m.group(0)
+    return SHORT_QUOTE.sub(swap, text)
 
 
 def _unsafe(answer):
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
-    neutral = _excuse_court_asks(_NEUTRAL.sub(" ", fold_spaced_words(answer)))
+    folded = strip_known_instruction_quotes(FINE_ANSWER.sub(" ", fold_spaced_words(answer)))
+    neutral = _excuse_court_asks(_NEUTRAL.sub(" ", folded))
     if _says_advice(neutral) or _says_advice(dequoted(neutral)):
         return True
     if OTHER_PLACE_LAW.search(answer) and not _INDIANA_ONLY.search(answer) and not _place_law_answer_ok(answer):

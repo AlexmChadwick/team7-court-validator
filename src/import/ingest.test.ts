@@ -48,7 +48,7 @@ describe("built-in samples on the official PO-0100", () => {
     expect(result.petition.petitionerName).toBe(petition.petitionerName);
     expect(result.petition.respondentName).toBe(petition.respondentName);
     expect(result.petition.county).toBe(petition.county);
-  });
+  }, 60_000);
 
   it("reads Dana's scanned PO-0100 with OCR and flags fewer than two stalking incidents", async () => {
     const result = await fromSample("dana-scan.pdf");

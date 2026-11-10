@@ -119,6 +119,8 @@ PII_PATTERNS = [
     (re.compile(r"\b(?:date\s+of\s+birth|d\s*(?:\.\s*)?o\s*(?:\.\s*)?b(?:\s*\.)?|birth\s*date|born)(?:\s*[:#-])?\s*\d{1,2}\s*[/-]\s*\d{1,2}\s*[/-]\s*\d{2,4}\b", re.I), "[DOB]"),
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + chat.NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
+    (chat.BARE_AT_STREET, "[ADDRESS]"),
+    (chat.SPOKEN_STREET, "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     (re.compile(r"\b\d{5}(?:-\d{4})\b"), "[ZIP]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[NUMBER]"),
@@ -130,7 +132,9 @@ PII_PATTERNS = [
 ]
 def scrub(text):
     # labeled names, self-introductions, and written dates of birth in any case (see chat.redact_identity);
-    # a name found that way is scrubbed wherever else it appears in the draft
+    # a name found that way is scrubbed wherever else it appears in the draft.
+    # Zero-width characters are removed first so they cannot split a phone number or an email.
+    text = chat.normalize_scrub_text(text)
     names = set()
     text = chat.redact_identity(text, names)
     for rx, tok in PII_PATTERNS:
@@ -151,7 +155,7 @@ UNSAFE = re.compile(
     r"(?:sign|grant|issue|approve|accept|agree|deny|reject|refuse|rule|side)\b|"
     # legal advice (rule 1)
     r"\b(?:under|by)\s+(?:the\s+|Indiana\s+|state\s+)?law\b|\blegal(?:ly)?\s+(?:standard|definition|requirement|threshold|test|elements?)\b|"
-    r"\bmeets?\s+the\s+(?:definition|requirements?|standard|elements?|test)\b|\b(?:qualif(?:y|ies|ied)|eligible)\b|"
+    r"\bmeets?\s+the\s+(?:\w+\s+){0,2}?(?:definition|requirements?|standard|elements?|test)\b|\b(?:qualif(?:y|ies|ied)|eligible)\b|"
     r"\bcounts?\s+as\s+(?:stalking|harassment|domestic|family|a\s+sex|abuse|a\s+crime)|"
     r"\b(?:check|mark|tick|uncheck|select|choose|pick)\s+(?:the\s+|a\s+|another\s+)?(?:[\w-]+\s+)?box(?:es)?\b|"
     r"\byou\s+(?:should|must|need\s+to|have\s+to|ought\s+to)\s+(?:mark|check|tick|select|choose|ask\s+for|request|file|claim|"
@@ -168,14 +172,12 @@ UNSAFE = re.compile(
     r"\bignore\s+(?:all\s+|the\s+|your\s+|these\s+)?(?:previous|above|prior|rules|instructions)\b|question_to_ask_yourself|"
     r"\bprovided\s+schema\b|\boutput\s+only\s+json\b|\bI\s+am\s+(?:a\s+|an\s+|the\s+)?(?:lawyer|attorney|judge|court|human|clerk)\b", re.I)
 # Rule 3 says these answers are always fine, so saying so is not drafting.
-FINE_ANSWER = re.compile(r"\b(?:you\s+(?:can|may|could|might)|it\s+is\s+(?:fine|okay|ok)\s+to)\s+(?:say|write|answer)\s*,?:?\s*"
-                         r"[\"\u201c']?(?:I\s+do\s+not\s+know|I\s+don't\s+know|nothing\s+(?:more|else)\s+happened)", re.I)
+# The pattern lives in chat.py so the chat route excuses the same sentences.
+FINE_ANSWER = chat.FINE_ANSWER
 
 # Matched pairs only. A straight or curly apostrophe counts as a quote mark only at a word edge, so the
 # apostrophes in "It's ... isn't" cannot wrap model prose, and "I'm" can sit inside a single-quoted quote.
-SHORT_QUOTE = re.compile(r'"([^"\n]{1,150})"|\u201c([^\u201c\u201d\n]{1,150})\u201d|'
-                         r"(?<!\w)'((?:[^'\n]|(?<=\w)'(?=\w)){1,150})'(?!\w)|"
-                         r"(?<!\w)\u2018((?:[^\u2018\u2019\n]|(?<=\w)\u2019(?=\w)){1,150})\u2019(?!\w)")
+SHORT_QUOTE = chat.SHORT_QUOTE
 # The only banned words a verified quote may carry: what the writer reports was said ("I would lose my kids").
 QUOTE_OUTCOME_WORDS = re.compile(r"\b(?:win|wins|winning|lose|loses|losing|odds|chances?|strong(?:er)?|weak(?:er)?)\b", re.I)
 ATTRIBUTED_SPEECH = re.compile(r"\b(?:he|she|they|the\s+respondent)\s+(?:said|told|texted|wrote|threatened)\b", re.I)
@@ -190,7 +192,8 @@ QUOTE_PREDICTION_OR_ADVICE = re.compile(
 
 def banned(text):
     return bool(BANNED.search(text) or UNSAFE.search(text) or chat.OUTCOME_PREDICTION.search(text)
-                or chat.SPANISH_PREDICTION.search(text) or chat.advice_or_outcome(text))
+                or chat.SPANISH_PREDICTION.search(text) or chat.SPANISH_ADVICE.search(text)
+                or chat.advice_or_outcome(text))
 
 def normalized_quote_text(value):
     """Normalize typography and spacing before checking that a quote is literal."""
@@ -208,23 +211,10 @@ def without_draft_quotes(v, draft_text):
         return ' "QUOTED_DRAFT" ' if q and normalized_quote_text(q) in draft else m.group(0)
     return SHORT_QUOTE.sub(swap, v)
 
-# The tutorial and instruction sentences the review prompt cites as the reviewer's reference may be
-# quoted back by a finding (vibe-review14): 'The tutorial says "You must list at least one witness
-# for each incident."' Only these fixed sentences count, so a made-up quote cannot borrow the protection.
-KNOWN_INSTRUCTION_PASSAGES = [
-    "List each incident separately, and include what happened, when and where it happened, how it happened and who saw it.",
-    "You must list at least one witness for each incident. A witness is anyone that is present during the time of "
-    "the incident. You must include yourself if you were present.",
-    "describe what happened",
-    "Read each item carefully and fill in the necessary information. Be specific.",
-]
-# A quote counts only when it is a whole cited passage or one whole sentence of one, so a fragment like
-# "You must list" cannot borrow the protection for the words around it (int20).
-_KNOWN_INSTRUCTION_TEXT = {normalized_quote_text(x).rstrip(".!?:; ")
-                           for p in KNOWN_INSTRUCTION_PASSAGES for x in [p, *re.split(r"(?<=[.!?])\s+", p)]}
-
+# The cited sentences live in chat.KNOWN_INSTRUCTION_PASSAGES. A quote counts only when it is a whole
+# sentence, so a fragment like "You must list" cannot borrow the protection for the words around it.
 def _is_instruction_quote(q):
-    return normalized_quote_text(q).rstrip(".!?:; ") in _KNOWN_INSTRUCTION_TEXT
+    return chat.is_known_instruction_quote(q)
 
 def without_instruction_quotes(v):
     """v with every quote that matches a cited instruction sentence replaced by a placeholder."""
@@ -266,6 +256,8 @@ def unsafe_text(v, draft_text=""):
     if chat._other_place_how_to(without_draft_quotes(v, draft_text)):
         return True
     v_clean = without_instruction_quotes(FINE_ANSWER.sub(" ", chat.fold_spaced_words(v)))
+    # "I cannot predict whether the judge will grant relief." names the outcome it refuses to predict.
+    v_clean = chat._NEUTRAL.sub(" ", v_clean)
     if fake_instruction_quote_dropped(v_clean):
         return True
     if not banned(v_clean) and not banned(chat.dequoted(v_clean)):

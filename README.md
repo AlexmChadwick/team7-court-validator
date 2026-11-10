@@ -123,7 +123,7 @@ How it works:
 
 ## Run locally
 
-Node 22 or newer (`engines` and `.nvmrc`). Node 20 fails part of the test suite.
+Node 22 or newer (`engines` and `.nvmrc`). The Vitest suite also passed on Node 20.19.2 (621 tests, the same count as Node 22.23.4). `engines` still asks for Node 22. Scanned-PDF tests need `pdftoppm` from `poppler-utils`.
 
 ```bash
 npm install
@@ -195,7 +195,7 @@ The published PO-0100 from in.gov has no AcroForm fields. A file fills at most t
 ## Tests
 
 ```bash
-npm test                                                  # frontend, Vitest (needs Node 22)
+npm test                                                  # frontend, Vitest (passed on Node 22.23.4 and Node 20.19.2)
 npm run test:e2e                                          # Playwright, Chromium and WebKit
 (cd review-service && python3 -m unittest discover -s tests)   # review and chat service
 (cd map-service && python3 -m unittest discover -s tests)      # map service

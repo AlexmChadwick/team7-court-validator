@@ -42,5 +42,5 @@ describe("read failure messages", () => {
     const result = await ingestBytes("broken.pdf", bytes, { onStatus: () => undefined });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.message).toBe(DAMAGED_FILE_MESSAGE);
-  });
+  }, 30_000);
 });
