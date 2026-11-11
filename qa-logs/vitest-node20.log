@@ -1,6 +1,7 @@
-a27171bb2f32cad3b605a8bb37e1e1763cee6a9e
+9ee07f5561e38dbab67dca318853ee873c508987
 command: timeout 3000 npm test (cwd: .)
-date: 2026-11-10T12:31:42-05:00
+date: 2026-11-10T22:13:11-05:00
+
 
 > court-document-validator@1.0.0 test
 > vitest run
@@ -11,7 +12,7 @@ date: 2026-11-10T12:31:42-05:00
 
  Test Files  34 passed (34)
       Tests  621 passed (621)
-   Start at  12:31:43
-   Duration  67.09s (transform 2.61s, setup 0ms, import 6.14s, tests 129.44s, environment 5ms)
+   Start at  22:13:12
+   Duration  65.22s (transform 2.55s, setup 0ms, import 7.57s, tests 124.17s, environment 4ms)
 
 exit: 0
