@@ -56,7 +56,7 @@ A second review of `9ee07f5` against the six findings found nothing missing, so 
 
 ### 6. MINOR: ASCII ellipses
 
-All "..." in comments in `chat.py` and `server.py`, and in `fix21-report.md`, were rewritten in words. The only ones left are inside the model prompt strings at `chat.py:76` and `server.py:63`. They are prompt text, not comments, and were left alone so model behavior does not change. No literal em or en dash was added.
+All three-dot ASCII ellipses in comments in `chat.py` and `server.py`, and in `fix21-report.md`, were rewritten in words. The only ones left are inside the model prompt strings at `chat.py:76` and `server.py:63`. They are prompt text, not comments, and were left alone so model behavior does not change. No literal em or en dash was added.
 
 ## Verification at `9ee07f5`
 
