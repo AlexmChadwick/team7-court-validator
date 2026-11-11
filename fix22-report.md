@@ -1,6 +1,6 @@
 # fix22 report: QA-20261110-11
 
-Branch `fix21`. Code fix: `9ee07f5`. Verification logs: `4faa0a2`. Nothing was pushed or merged. Nothing in `src/redact/`, `LICENSE`, or `.github/` changed.
+Branch `fix21`, pushed to GitHub as `fix22-qa1110`. Code fix: `9ee07f5`. Verification logs: `4faa0a2`. QA passed it as QA-20261111-07, and Alex approved the merge to main. Nothing in `src/redact/`, `LICENSE`, or `.github/` changed.
 
 QA's point was that the fixes in `935078e` matched the examples, not the class. Each finding below is now fixed by class. The tests are in `review-service/tests/test_qa_20261110_11.py` (23 tests in 7 classes, each looping over its cases). The shared helpers come from `test_qa_116.Routes`:
 
@@ -37,7 +37,7 @@ A second review of `9ee07f5` against the six findings found nothing missing, so 
 
 - `chat.py:683` `PUBLIC_NUMBER` no longer exempts a hotline that is followed by a slash and a digit, with or without spaces.
 - `_AFTER_NUMBER` treats a slash and a digit after an allowed number as an extension.
-- Results: "Call 1-800-799-7233/4567." and "Call 1-800-799-7233 / 4567." are blocked on both routes, and in input they are scrubbed rather than kept as the hotline. "Call 1-800-799-7233 24/7." stays allowed.
+- Results: "Call 1-800-799-7233/4567." and "Call 1-800-799-7233 / 4567." are dropped on the chat route, and on the review route the number is scrubbed ("Call [PHONE]/4567."). In input they are scrubbed rather than kept as the hotline. "Call 1-800-799-7233 24/7." stays allowed.
 - Tests: `HotlineSlashExtension` (4 tests) and `OverHttp.test_new_honest_answers_are_shown`.
 - `_run_ok` now makes a single pass, so long joined runs stay linear (`SlashRunTime.test_long_slash_and_space_runs_stay_fast`).
 
