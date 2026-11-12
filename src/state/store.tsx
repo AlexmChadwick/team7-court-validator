@@ -120,8 +120,10 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
       acceptUpload: (next, report) => {
         setPetition(next);
         setImportReport(report);
-        setStepState(0);
-        navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
+        // The person will fix the PDF itself, so the check runs on the read answers right away.
+        // The results page links back to the question form to fix a misread.
+        setStepState(7);
+        navigate({ pathname: "/results", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
         setPetition(emptyPetition());

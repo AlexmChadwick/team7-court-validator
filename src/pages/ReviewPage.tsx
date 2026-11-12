@@ -148,8 +148,8 @@ export function ReviewPage() {
               Here&apos;s what we read
             </h2>
             <p className="mt-2 text-sm leading-relaxed">
-              File: {importReport.fileName}. Correct anything that looks wrong, then continue. The
-              check runs after the last step.
+              File: {importReport.fileName}. Fix anything we read wrong, then check again. The check
+              runs after the last step. Changes here do not edit your file.
             </p>
             {importReport.warnings.map((warning) => (
               <p key={warning} className="mt-2 border-l-4 border-[#ffbe2e] bg-white px-3 py-2 text-sm">

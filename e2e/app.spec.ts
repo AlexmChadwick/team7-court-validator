@@ -18,11 +18,15 @@ async function isolateApis(context: BrowserContext) {
   });
 }
 
+const samples = path.resolve("public/samples");
+
+// An upload skips the question form: the check runs on the read answers and lands on results.
 async function upload(page: Page, file: string) {
   await page.goto("/upload");
   await page.getByLabel("Petition file").setInputFiles(file);
-  await expect(page).toHaveURL(/\/check$/, { timeout: 150_000 });
-  await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
+  await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+  await expect(page.getByRole("heading", { name: "What we read from your file" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 }
 
 async function openResults(page: Page) {
@@ -39,22 +43,94 @@ test.beforeEach(async ({ context }) => {
 test.describe("local PO-0100 uploads", () => {
   test("reads the filled typed official form and shows rule flags", async ({ page }) => {
     await upload(page, path.join(fixtures, "po0100-filled-fictional.pdf"));
-    await expect(page.getByText("Jordan Testcase", { exact: false }).first()).toBeVisible();
-    await openResults(page);
+    await expect(page.getByRole("group", { name: "Filter flags" })).toBeVisible();
     await expect(page.locator(".flag-card").first()).toBeVisible();
     await expect(page.getByText("Not legal advice", { exact: false }).first()).toBeVisible();
+    // The read answers are on the question form behind the fix link.
+    await page.getByRole("link", { name: "Fix what we read" }).first().click();
+    await expect(page).toHaveURL(/\/check$/);
+    await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
+    await expect(page.getByText("Jordan Testcase", { exact: false }).first()).toBeVisible();
   });
 
   test("reads the Adobe-authored official form without uploading it", async ({ page }) => {
     await upload(page, path.join(fixtures, "po0100-blank.pdf"));
     await expect(page.getByRole("heading", { name: /could not recognize this as form PO-0100/i })).toBeVisible();
     await expect(page.getByText(/File: po0100-blank\.pdf/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Fix what we read" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Answer the questions instead" })).toBeVisible();
   });
 
   test("reads an image-only scan with on-device OCR", async ({ page }) => {
     await upload(page, path.join(fixtures, "po0100-filled-fictional-scan.pdf"));
     await expect(page.getByText(/OCR|picture/i).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Letters can be misread" })).toBeVisible();
+    // The read answers are on the question form behind the fix link.
+    await page.getByRole("link", { name: "Fix what we read" }).first().click();
+    await expect(page).toHaveURL(/\/check$/);
+    await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
     await expect(page.getByText("Jordan Testcase", { exact: false }).first()).toBeVisible();
+  });
+});
+
+test.describe("bundled sample uploads go straight to the check", () => {
+  test("a fillable PDF lands on results with the read panel and a secondary fix link", async ({ page }) => {
+    await upload(page, path.join(samples, "dana.pdf"));
+    await expect(page.getByRole("group", { name: "Filter flags" })).toBeVisible();
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+    await expect(page.getByText("File: dana.pdf")).toBeVisible();
+    await expect(page.getByText("Make those changes in your PDF or on the paper form", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Letters can be misread" })).toHaveCount(0);
+    const panel = page.getByRole("region", { name: "What we read from your file" });
+    await expect(panel.getByRole("link", { name: "Fix what we read" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Fix what we read" })).toHaveCount(1);
+    // The form was never shown on the way to results.
+    await expect(page.getByRole("navigation", { name: "Practice check steps" })).toHaveCount(0);
+  });
+
+  test("a scanned PDF shows the misread note near the top with a fix link", async ({ page }) => {
+    await upload(page, path.join(samples, "dana-scan.pdf"));
+    const note = page.getByRole("region", { name: "Letters can be misread" });
+    await expect(note).toBeVisible();
+    await expect(note.getByRole("link", { name: "Fix what we read" })).toBeVisible();
+    // The note sits in the results header, above the flag list.
+    const noteBox = await note.boundingBox();
+    const firstFlag = await page.locator(".flag-card").first().boundingBox();
+    expect(noteBox && firstFlag && noteBox.y < firstFlag.y).toBeTruthy();
+    const target = await note.getByRole("link", { name: "Fix what we read" }).boundingBox();
+    expect(target?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+
+  test("Fix what we read opens the question form with the read answers", async ({ page }) => {
+    await upload(page, path.join(samples, "dana-scan.pdf"));
+    await page
+      .getByRole("region", { name: "Letters can be misread" })
+      .getByRole("link", { name: "Fix what we read" })
+      .click();
+    await expect(page).toHaveURL(/\/check$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Who is this about?" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
+    await expect(page.getByText("File: dana-scan.pdf", { exact: false })).toBeVisible();
+    const petitioner = page.getByLabel("Practice name for you (the petitioner)");
+    await expect(petitioner).toHaveValue(/Dana/);
+    await petitioner.fill("Dana Q. Morales");
+    await openResults(page);
+    // After a fix, the check uses the corrections and the misread warning steps back.
+    await expect(page.getByRole("heading", { name: "Letters can be misread" })).toHaveCount(0);
+    await expect(page.getByText("The check below uses your changes.", { exact: false })).toBeVisible();
+  });
+
+  test("the manual path from the upload page still opens a blank question form", async ({ page }) => {
+    await page.goto("/upload");
+    await page.getByRole("link", { name: "Answer the questions instead" }).click();
+    await expect(page).toHaveURL(/\/check$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Who is this about?" })).toBeVisible();
+    await expect(page.getByText("Step 1 of 8")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Here's what we read" })).toHaveCount(0);
+    await openResults(page);
+    await expect(page.getByRole("heading", { name: "What we read from your file" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Fix what we read" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Edit answers" })).toBeVisible();
   });
 });
 

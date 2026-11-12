@@ -18,6 +18,16 @@ describe("UploadPage wording", () => {
     expect(html).not.toContain("Primary path");
     expect(html).toContain("can get letters wrong");
   });
+
+  it("says the check runs right after the read, not after the questions", () => {
+    expect(html).not.toContain("correct every answer before the check runs");
+    expect(html).toContain("The check runs as soon as the file is read.");
+    expect(html).toContain("fix what we read");
+  });
+
+  it("keeps the Answer the questions instead link to the blank form", () => {
+    expect(html).toMatch(/<a[^>]*href="\/check"[^>]*>Answer the questions instead<\/a>/);
+  });
 });
 
 describe("sample file labels", () => {

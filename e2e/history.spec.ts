@@ -169,3 +169,18 @@ test("typed practice answers, Quick exit, Back: no app page and nothing typed co
   await expectBackIsSafe(page);
   await expect(page.locator("body")).not.toContainText("Zorvath");
 });
+
+test("upload goes straight to results without adding history, and Quick exit, Back stays safe", async ({ page, context }) => {
+  await offline(context);
+  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
+  await page.goto(PREVIOUS);
+  await page.goto("/upload");
+  const before = await page.evaluate(() => history.length);
+  await page.getByLabel("Petition file").setInputFiles("public/samples/dana.pdf");
+  await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+  await expect(page.getByText("File: dana.pdf")).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(before);
+  await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
+  await expectBackIsSafe(page);
+  await expect(page.locator("body")).not.toContainText("dana.pdf");
+});

@@ -20,6 +20,7 @@ import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/nar
 import type { RedactionMode } from "../redact/client";
 import { MODEL_NOT_LOADED, PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
 import { PERJURY_PLAIN } from "./perjury-plain";
+import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 
 function CitationList({ citations }: { citations: Citation[] }) {
   const [first, ...rest] = citations;
@@ -100,7 +101,10 @@ function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | 
 
 export function ResultsPage() {
   usePageTitle("Results");
-  const { petition, setStep, startFresh } = usePetition();
+  const { petition, setStep, startFresh, importReport } = usePetition();
+  const corrected = readWasCorrected(petition);
+  const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
+  const fixRead = () => setStep(0);
   const headingRef = useFocusHeading(petition.practiceLabel, true);
   const flags = useMemo(() => review(petition), [petition]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
@@ -267,7 +271,10 @@ export function ResultsPage() {
             {PATTERNS_ONLY}
           </p>
         ) : null}
-        {petition.formRecognized === false ? (
+        {showMisread && importReport ? (
+          <MisreadNote report={importReport} onFix={fixRead} onStartFresh={startFresh} />
+        ) : null}
+        {petition.formRecognized === false && !showMisread ? (
           <div className="mt-4 border-l-4 border-clay bg-white p-4" role="status">
             <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
             <p className="mt-2 leading-relaxed">
@@ -286,6 +293,12 @@ export function ResultsPage() {
           </p>
         ) : null}
       </header>
+
+      {importReport ? (
+        <div className="no-print">
+          <ReadFromFilePanel report={importReport} corrected={corrected} onFix={fixRead} />
+        </div>
+      ) : null}
 
       <div className="no-print flex flex-col gap-3 border border-ink/15 bg-white p-4">
         <label htmlFor="hide-personal-details" className="flex min-h-11 items-center gap-3 font-semibold">

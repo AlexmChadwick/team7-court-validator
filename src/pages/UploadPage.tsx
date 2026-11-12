@@ -75,7 +75,7 @@ export function UploadPage() {
         </h2>
         <p className="mt-2 text-sm leading-relaxed">
           PDF, JPG, or PNG. 15 MB and 20 pages at most. A scan or photo is read on this device, and it
-          can get letters wrong. After the read, you can correct every answer before the check runs.
+          can get letters wrong. The check runs as soon as the file is read. If something was read wrong, you can fix what we read and check again.
         </p>
         <p className="mt-2 text-sm leading-relaxed">{CLARITY_NOTICE}</p>
       </section>
