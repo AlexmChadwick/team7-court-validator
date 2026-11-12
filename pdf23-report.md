@@ -1,6 +1,6 @@
 # pdf23 report: uploaded files go straight to the check
 
-Branch `pdf-direct` from main `0adb4e7`. Local commits only. Nothing was pushed, merged, or deployed. Nothing in `src/redact/`, `LICENSE`, or `.github/` changed.
+Branch `pdf-direct` from main `0adb4e7`. Nothing in `src/redact/`, `LICENSE`, or `.github/` changed. It was pushed to main at 9009ead and deployed live as v13 on 2026-11-12 under Alex's go, then passed QA as QA-20261112-07.
 
 The PO asked for this: "it probably should just check instead of showing the form since the person will be modifying the PDF anyways."
 

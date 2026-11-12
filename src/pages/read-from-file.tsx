@@ -49,12 +49,16 @@ export function MisreadNote({ report, onFix, onStartFresh }: NoteProps) {
       </h2>
       <p className="mt-2 leading-relaxed">
         {report.recognized
-          ? "This file was read as a picture, from a scan or a photo. Some letters or boxes may have been read wrong, so a finding below can come from a misread, not from your petition."
+          ? `${
+              report.method === "mixed"
+                ? "Part of this file was read from an image (a scan or a photo)."
+                : "This file was read as a picture, from a scan or a photo."
+            } Some letters or boxes may have been read wrong, so a finding below can come from a misread, not from your petition.`
           : "Too little of the July 2026 form was readable, so nothing here is scored as a listed denial reason. Letters can be misread, or this may not be the July 2026 PO-0100."}
       </p>
       <p className="mt-2 leading-relaxed">
         Before you change your PDF, check what we read. If something was read wrong, fix it in the questions,
-        then check again. Nothing you fix here changes your file.
+        then check again.
       </p>
       <div className="no-print mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <FixReadLink onFix={onFix} primary />

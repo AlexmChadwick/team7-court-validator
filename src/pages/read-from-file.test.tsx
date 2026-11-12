@@ -93,11 +93,18 @@ describe("MisreadNote", () => {
   it("warns that letters can be misread and links prominently to the form", () => {
     const html = render(<MisreadNote report={report({ method: "ocr" })} onFix={noop} onStartFresh={noop} />);
     expect(html).toContain("Letters can be misread");
-    expect(html).toContain("Nothing you fix here changes your file.");
+    expect(html).not.toContain("changes your file");
+    expect(html).toContain("This file was read as a picture, from a scan or a photo.");
     expect(html).toContain("then check again.");
     expect(html).toMatch(/<a class="[^"]*min-h-11[^"]*bg-pine[^"]*" href="\/check"[^>]*>Fix what we read<\/a>/);
     expect(html).toContain(">Fix what we read</a>");
     expect(html).not.toContain("Answer the questions instead");
+  });
+
+  it("says part of the file was read from an image when the method is mixed", () => {
+    const html = render(<MisreadNote report={report({ method: "mixed" })} onFix={noop} onStartFresh={noop} />);
+    expect(html).toContain("Part of this file was read from an image (a scan or a photo).");
+    expect(html).not.toContain("was read as a picture");
   });
 
   it("says the form was not recognized and offers both ways forward", () => {
