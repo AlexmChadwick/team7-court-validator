@@ -27,4 +27,7 @@ Code commit tested: 43e78c420017f43f0374b67a59718c1d432dd0c4
 - No src/redact, LICENSE, .github, src/domain rule logic, or text was changed. No new em-dashes or "..." in comments.
 - Logs are in qa-logs/polish26/. Screens are in qa-logs/polish26/screens/.
 
-Final SHA f36e5b5a43264a1fb0e748e089d2b2f971fad681
+
+The report is committed after the code, so it cannot hold its own SHA. This is the code commit.
+
+Final SHA 43e78c420017f43f0374b67a59718c1d432dd0c4
