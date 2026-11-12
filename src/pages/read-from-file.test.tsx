@@ -84,8 +84,8 @@ describe("ReadFromFilePanel", () => {
     const html = render(
       <ReadFromFilePanel report={report({ missing: ["County"] })} corrected={false} onFix={noop} />,
     );
-    expect(html).not.toContain("—");
-    expect(html).not.toContain("...");
+    expect(html).not.toContain(String.fromCharCode(0x2014));
+    expect(html).not.toContain(".".repeat(3));
   });
 });
 
