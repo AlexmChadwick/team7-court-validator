@@ -1,0 +1,196 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+const samples = path.resolve("e2e/fixtures/samples");
+
+test.beforeEach(async ({ context }) => {
+  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
+});
+
+test.describe("upload drop zone", () => {
+  test("a dropped PDF is read and lands on results", async ({ page }) => {
+    await page.goto("/upload");
+    const zone = page.getByTestId("drop-zone");
+    await expect(zone).toContainText("Drop your PO-0100 here or choose a file");
+    await expect(zone).toContainText("PDF, JPG, or PNG · up to 15 MB and 20 pages");
+    const bytes = [...readFileSync(path.join(samples, "riley.pdf"))];
+    const transfer = await page.evaluateHandle((data) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([new Uint8Array(data)], "riley.pdf", { type: "application/pdf" }));
+      return dt;
+    }, bytes);
+    await zone.dispatchEvent("dragenter", { dataTransfer: transfer });
+    await expect(zone).toHaveAttribute("data-state", "dragging");
+    await zone.dispatchEvent("dragover", { dataTransfer: transfer });
+    await zone.dispatchEvent("drop", { dataTransfer: transfer });
+    await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+    await expect(page.getByRole("heading", { level: 1, name: "Your petition check" })).toBeVisible();
+    await expect(page.getByText("File: riley.pdf")).toBeVisible();
+  });
+
+  test("the Choose a file button is a keyboard-reachable control that opens the native picker", async ({ page }) => {
+    await page.goto("/upload");
+    const choose = page.getByRole("button", { name: "Choose a file" });
+    await choose.focus();
+    await expect(choose).toBeFocused();
+    const chooser = page.waitForEvent("filechooser");
+    await page.keyboard.press("Enter");
+    const picker = await chooser;
+    expect(picker.isMultiple()).toBe(false);
+    await expect(page.getByLabel("Petition file")).toHaveAttribute("type", "file");
+  });
+
+  test("shows a reading state, then a clear error state", async ({ page }) => {
+    await page.goto("/upload");
+    await page.getByLabel("Petition file").setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("not a petition"),
+    });
+    const zone = page.getByTestId("drop-zone");
+    await expect(zone).toHaveAttribute("data-state", "error");
+    await expect(zone.getByRole("alert")).toContainText("Use a PDF, JPG, or PNG");
+    await expect(zone.getByRole("button", { name: "Choose another file" })).toBeVisible();
+  });
+
+  test("a file dropped outside the zone does not open in the tab", async ({ page }) => {
+    await page.goto("/upload");
+    const prevented = await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.items.add(new File(["x"], "x.pdf", { type: "application/pdf" }));
+      const event = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true });
+      document.querySelector("footer")!.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+  });
+});
+
+test.describe("sample PDFs are test fixtures only", () => {
+  test("the site does not serve them and does not link to them", async ({ page, request }) => {
+    for (const name of ["riley.pdf", "dana.pdf", "dana-scan.pdf"]) {
+      const response = await request.get(`/samples/${name}`);
+      expect(response.headers()["content-type"] ?? "").not.toContain("application/pdf");
+      expect((await response.body()).subarray(0, 4).toString()).not.toBe("%PDF");
+    }
+    for (const route of ["/", "/upload", "/about"]) {
+      await page.goto(route);
+      await expect(page.locator("main h1").first()).toBeVisible();
+      await expect(page.locator('a[href*="/samples/"]')).toHaveCount(0);
+      await expect(page.getByText("Try a sample PDF")).toHaveCount(0);
+    }
+  });
+
+  test("the home page has no practice cards; About has one made-up example link that opens results", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Practice petitions" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "See the flags" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Check my finished petition" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Answer the questions instead" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What it checks" })).toBeVisible();
+
+    await page.goto("/about");
+    await page.getByRole("link", { name: "Try a made-up example" }).click();
+    await expect(page).toHaveURL(/\/results\?sample=dana$/);
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+  });
+});
+
+test.describe("results page", () => {
+  test("starts with a summary, folds details, and shows the truth reminder once", async ({ page }) => {
+    await page.goto("/results?sample=riley");
+    await expect(page.getByRole("region", { name: "Summary" })).toBeVisible();
+    const cards = page.locator(".flag-card");
+    await expect(cards.first()).toBeVisible();
+    const count = await cards.count();
+    await expect(page.locator("details.flag-details")).toHaveCount(count);
+    await expect(page.locator("details.flag-details[open]")).toHaveCount(0);
+    await expect(page.getByText(/^Only add what really happened\./)).toHaveCount(1);
+
+    const first = cards.first();
+    const summary = first.locator("details.flag-details > summary");
+    await expect(first.getByText("The Indiana rule in plain words")).toBeHidden();
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(first.getByText("The Indiana rule in plain words")).toBeVisible();
+    await expect(first.getByText("A question to ask yourself")).toBeVisible();
+  });
+
+  test("has one primary action and quieter secondary ones", async ({ page }) => {
+    await page.goto("/results?sample=riley");
+    const actions = page.getByRole("region", { name: "Save or share this check" });
+    const primary = actions.getByRole("button", { name: "Print or save as PDF" });
+    await expect(primary).toBeVisible();
+    const filled = await actions.locator("button, a").evaluateAll((els) =>
+      els.filter((el) => getComputedStyle(el).backgroundColor === "rgb(0, 94, 162)").map((el) => el.textContent?.trim()),
+    );
+    expect(filled).toEqual(["Print or save as PDF"]);
+    await expect(actions.getByRole("link", { name: "Edit answers" })).toBeVisible();
+    await expect(actions.getByRole("link", { name: "Talk with an advocate" })).toBeVisible();
+  });
+
+  test("the AI review shows a polite loading state while it waits", async ({ page, context }) => {
+    await context.unrouteAll({ behavior: "ignoreErrors" });
+    await context.route("**/api/review", () => new Promise(() => undefined));
+    await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
+    await page.goto("/results?sample=morgan");
+    const panel = page.getByRole("region", { name: "AI review" });
+    const status = panel.getByRole("status");
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
+    await expect(status).toContainText("up to 90 seconds");
+    await expect(panel).toHaveAttribute("aria-busy", "true");
+  });
+});
+
+test.describe("focus ring", () => {
+  test("a heading focused on page load has focus but no ring; keyboard focus still shows one", async ({ page }) => {
+    await page.goto("/results?sample=riley");
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toBeFocused();
+    const ring = await heading.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { outline: cs.outlineStyle, shadow: cs.boxShadow };
+    });
+    expect(ring.outline).toBe("none");
+    expect(ring.shadow).toBe("none");
+
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      return getComputedStyle(el).outlineStyle;
+    });
+    expect(focused).toBe("solid");
+  });
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the menu is a clean toggle named Menu", async ({ page }) => {
+    await page.goto("/upload");
+    const toggle = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Menu/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).not.toContainText("Open");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).not.toContainText("Close");
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" })).toBeVisible();
+  });
+
+  test("the chat button is a 44px or larger target that leaves the end of the page clear", async ({ page }) => {
+    await page.goto("/results?sample=riley");
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+    const toggle = page.getByRole("button", { name: "Ask a question" });
+    const box = (await toggle.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    // The page scrolls smoothly, so jump straight to the end before measuring.
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 1)).toBe(true);
+    const after = (await toggle.boundingBox())!;
+    const lastText = (await page.locator("footer p").last().boundingBox())!;
+    expect(lastText.y + lastText.height).toBeLessThanOrEqual(after.y);
+  });
+});

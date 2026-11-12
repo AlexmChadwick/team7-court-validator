@@ -22,7 +22,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BLANK = os.path.join(HERE, "official", "po0100-blank.docx")
-OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "..", "public", "samples")
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "..", "e2e", "fixtures", "samples")
 NOTICE = "FICTIONAL SAMPLE FOR PRACTICE. Not a real case. Every name, place, and number is made up."
 
 # Paragraph index of each line on the official form (see po0100 label map).

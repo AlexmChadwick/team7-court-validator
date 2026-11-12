@@ -176,7 +176,7 @@ test("upload goes straight to results without adding history, and Quick exit, Ba
   await page.goto(PREVIOUS);
   await page.goto("/upload");
   const before = await page.evaluate(() => history.length);
-  await page.getByLabel("Petition file").setInputFiles("public/samples/dana.pdf");
+  await page.getByLabel("Petition file").setInputFiles("e2e/fixtures/samples/dana.pdf");
   await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
   await expect(page.getByText("File: dana.pdf")).toBeVisible();
   expect(await page.evaluate(() => history.length)).toBe(before);

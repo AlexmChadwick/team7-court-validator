@@ -14,7 +14,7 @@ export function GlossaryPage() {
         </p>
       </header>
       {GLOSSARY.map((term) => (
-        <section key={term.id} id={term.id} className="border border-ink/15 bg-white p-4">
+        <section key={term.id} id={term.id} className="rounded-lg bg-white p-5 shadow-card">
           <h2 className="text-xl font-semibold text-navy">{term.term}</h2>
           <p className="mt-2 leading-relaxed">{term.plain}</p>
           <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d3832]">Source</h3>

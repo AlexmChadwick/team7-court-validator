@@ -201,12 +201,3 @@ export function getSample(id: string): Petition | undefined {
   const sample = SAMPLES.find((item) => item.id === id);
   return sample ? structuredClone(sample.petition) : undefined;
 }
-
-/** Fictional people typed onto the official PO-0100 (Rev. 07/2026). */
-export const UPLOAD_SAMPLES: { href: string; label: string }[] = [
-  { href: "/samples/dana.pdf", label: "Dana, typed PO-0100 (one stalking incident)" },
-  { href: "/samples/riley.pdf", label: "Riley, typed PO-0100 (vague, many gaps)" },
-  { href: "/samples/casey.pdf", label: "Casey, typed PO-0100 (harassment only)" },
-  { href: "/samples/morgan.pdf", label: "Morgan, typed PO-0100 (fuller story)" },
-  { href: "/samples/dana-scan.pdf", label: "Dana, PO-0100 scanned from paper" },
-];

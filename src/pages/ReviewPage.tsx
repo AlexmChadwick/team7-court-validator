@@ -143,7 +143,7 @@ export function ReviewPage() {
           </div>
         ) : null}
         {importReport ? (
-          <section className="border border-ink/15 bg-white p-4" aria-labelledby="read-heading">
+          <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="read-heading">
             <h2 id="read-heading" className="text-2xl font-semibold text-navy">
               Here&apos;s what we read
             </h2>

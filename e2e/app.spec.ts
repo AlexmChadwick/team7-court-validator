@@ -18,7 +18,7 @@ async function isolateApis(context: BrowserContext) {
   });
 }
 
-const samples = path.resolve("public/samples");
+const samples = path.resolve("e2e/fixtures/samples");
 
 // An upload skips the question form: the check runs on the read answers and lands on results.
 async function upload(page: Page, file: string) {

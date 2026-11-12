@@ -290,7 +290,7 @@ export function ChatWidget() {
       ref={launchRef}
       data-open={open}
       className={cn(
-        "chat-launch no-print fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2",
+        "chat-launch no-print fixed bottom-3 right-3 z-40 sm:bottom-4 sm:right-4 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2",
         pathname === "/map" && "map-chat-launch",
       )}
     >
@@ -439,15 +439,27 @@ export function ChatWidget() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={open ? "Hide assistant" : "Ask a question"}
-        className="chat-toggle min-h-12 min-w-12 border-2 border-navy bg-pine px-4 text-base font-semibold text-white shadow-lg hover:bg-navy"
+        className="chat-toggle inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-[1.5rem] border-2 border-navy bg-pine px-3 text-base font-semibold text-white shadow-lg hover:bg-navy sm:px-4"
       >
-        <span aria-hidden="true">
-          {open ? "Hide assistant" : (
-            <>
-              Ask<span className="hidden sm:inline"> a question</span>
-            </>
-          )}
-        </span>
+        {open ? (
+          <span aria-hidden="true">Hide assistant</span>
+        ) : (
+          <>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" className="size-6">
+              <path
+                d="M4 5.5h16v10H9l-4 3.5v-3.5H4z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {/* On a phone the button is a small round icon, so it covers less of the page. */}
+            <span aria-hidden="true" className="hidden sm:inline">
+              Ask a question
+            </span>
+          </>
+        )}
       </button>
     </div>
   );

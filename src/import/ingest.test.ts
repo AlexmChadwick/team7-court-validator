@@ -3,9 +3,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { review, ruleIds } from "../domain/engine";
-import { caseyPetition, danaPetition, morganPetition, rileyPetition, UPLOAD_SAMPLES } from "../domain/samples";
+import { caseyPetition, danaPetition, morganPetition, rileyPetition } from "../domain/samples";
 import type { Petition } from "../domain/types";
-import { SAMPLE_DIR } from "./build-fixtures";
+import { SAMPLE_DIR, SAMPLE_FILES } from "./build-fixtures";
 import { ingestBytes } from "./ingest";
 
 function ids(petition: Petition): string[] {
@@ -20,10 +20,9 @@ async function fromSample(name: string) {
 }
 
 describe("built-in samples on the official PO-0100", () => {
-  it("offers only sample files that exist", () => {
+  it("keeps exactly the listed sample files in the test fixtures", () => {
     const files = readdirSync(SAMPLE_DIR).sort();
-    const offered = UPLOAD_SAMPLES.map((sample) => sample.href.replace("/samples/", "")).sort();
-    expect(offered).toEqual(files);
+    expect([...SAMPLE_FILES].sort()).toEqual(files);
   });
 
   it.each([

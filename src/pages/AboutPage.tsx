@@ -1,9 +1,12 @@
+import { Link } from "react-router-dom";
 import { RULE_CATALOG } from "../domain/catalog";
 import { severityLabel } from "../domain/labels";
 import { usePageTitle } from "../lib/a11y";
+import { usePetition } from "../state/store";
 
 export function AboutPage() {
   usePageTitle("About");
+  const { openSample } = usePetition();
   return (
     <article className="grid max-w-3xl gap-8">
       <header>
@@ -27,6 +30,21 @@ export function AboutPage() {
           means the court may ask. “Good to know” is a procedure note, such as a hearing within 30
           days. None of these is a prediction. Where the sources are thin, the words stay at “the
           court may ask.”
+        </p>
+        <p className="mt-3 text-sm text-[#3d4551]">
+          The people and facts in the example are made up for class.{" "}
+          <Link
+            className="font-semibold text-pine underline"
+            to="/results?sample=dana"
+            replace
+            onClick={(event) => {
+              // The store reads ?sample= only when the app first loads, so load the story here.
+              event.preventDefault();
+              openSample("dana", "results");
+            }}
+          >
+            Try a made-up example
+          </Link>
         </p>
       </section>
 

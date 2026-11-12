@@ -22,20 +22,24 @@ test("results filter hides other flags on screen and print shows them all", asyn
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeHidden();
 });
 
-test("print shows the sources folded under More sources, then folds them back", async ({ page }) => {
+test("print shows each finding's folded Details and More sources, then folds them back", async ({ page }) => {
   await page.goto("/results?sample=riley");
-  const more = page.locator("details.more-sources").first();
-  await expect(more).toBeVisible();
-  const sources = more.locator("ul");
+  const details = page.locator("details.flag-details").first();
+  await expect(details.locator("> summary")).toBeVisible();
+  const rule = details.getByText("The Indiana rule in plain words");
+  await expect(rule).toBeHidden();
+  const sources = page.locator("details.more-sources ul").first();
   await expect(sources).toBeHidden();
 
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await page.emulateMedia({ media: "print" });
+  await expect(rule).toBeVisible();
   await expect(sources).toBeVisible();
   expect((await sources.boundingBox())?.height ?? 0).toBeGreaterThan(0);
 
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await page.emulateMedia({ media: "screen" });
+  await expect(rule).toBeHidden();
   await expect(sources).toBeHidden();
 });
 

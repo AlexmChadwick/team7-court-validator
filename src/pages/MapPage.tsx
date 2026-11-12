@@ -409,7 +409,7 @@ export function MapPage() {
         ) : null}
         <ul className="grid gap-3 md:grid-cols-2">
           {shown.map((p) => (
-            <li key={p.id} className="border border-ink/15 bg-white p-4">
+            <li key={p.id} className="rounded-lg bg-white p-5 shadow-card">
               <h3 className="text-lg font-semibold text-navy">{p.name}</h3>
               <p className="text-sm text-[#3d3832]">{CATEGORY_LABELS[p.category]}</p>
               <p className="mt-1">{[p.address, p.city].filter(Boolean).join(", ")}</p>
@@ -443,7 +443,7 @@ export function MapPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="add-heading" className="max-w-3xl border border-ink/15 bg-white p-4">
+      <section aria-labelledby="add-heading" className="max-w-3xl rounded-lg bg-white p-5 shadow-card">
         <h2 id="add-heading" className="text-xl font-semibold text-navy">
           Suggest a place
         </h2>

@@ -234,7 +234,7 @@ export function IncidentsStep({
         what happened, and who was there.
       </Note>
       {petition.incidents.map((incident, index) => (
-        <article key={incident.id} className="grid gap-4 border border-ink/15 bg-white p-4">
+        <article key={incident.id} className="grid gap-4 rounded-lg bg-white p-5 shadow-card">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold text-navy">Incident {index + 1}</h2>
             <Button

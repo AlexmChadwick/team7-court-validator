@@ -2,11 +2,15 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ActType, Ground, Petition, Relationship, ReliefId } from "../domain/types";
 
-// The sample files in public/samples are the real PO-0100 filled with fictional people.
-// They are built by scripts/make-official-samples.py, not by this file.
+// The sample files in e2e/fixtures/samples are the real PO-0100 filled with fictional people.
+// They are built by scripts/make-official-samples.py, not by this file. They are test fixtures only
+// and are not served by the site.
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const SAMPLE_DIR = resolve(here, "../../public/samples");
+export const SAMPLE_DIR = resolve(here, "../../e2e/fixtures/samples");
+
+/** Fictional people typed onto the official PO-0100 (Rev. 07/2026). */
+export const SAMPLE_FILES = ["casey.pdf", "dana-scan.pdf", "dana.pdf", "morgan.pdf", "riley.pdf"];
 
 function mark(on: boolean): string {
   return on ? "_X_" : "___";

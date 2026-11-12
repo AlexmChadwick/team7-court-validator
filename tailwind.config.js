@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#f0f0f0",
+        paper: "#f3f4f6",
         ink: "#1b1b1b",
         pine: "#005ea2",
         moss: "#005ea2",
@@ -36,7 +36,8 @@ export default {
         ],
       },
       boxShadow: {
-        card: "none",
+        // Soft lift for white panels on the grey page, in place of a border.
+        card: "0 1px 2px rgba(17, 47, 78, 0.06), 0 2px 8px rgba(17, 47, 78, 0.06)",
         sm: "none",
       },
       borderRadius: {

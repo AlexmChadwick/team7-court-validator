@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Citation } from "../domain/types";
 import { Link } from "react-router-dom";
 import { review } from "../domain/engine";
-import { severityLabel } from "../domain/labels";
 import type { Flag, Severity } from "../domain/types";
 import { Button } from "../components/ui/button";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
-import { SourceQuote } from "../components/SourceQuote";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
 import {
@@ -21,41 +18,8 @@ import type { RedactionMode } from "../redact/client";
 import { MODEL_NOT_LOADED, PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
 import { PERJURY_PLAIN } from "./perjury-plain";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
-
-function CitationList({ citations }: { citations: Citation[] }) {
-  const [first, ...rest] = citations;
-  if (!first) return null;
-  return (
-    <div className="mt-2 grid gap-3 text-sm">
-      <CitationItem citation={first} />
-      {rest.length > 0 ? (
-        <details className="more-sources border border-ink/15 bg-sand px-3 py-2">
-          <summary className="min-h-11 cursor-pointer font-semibold">
-            More sources ({rest.length})
-          </summary>
-          <ul className="mt-2 grid gap-3">
-            {rest.map((citation) => (
-              <li key={`${citation.location}-${citation.quote.slice(0, 40)}`}>
-                <CitationItem citation={citation} />
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </div>
-  );
-}
-
-function CitationItem({ citation }: { citation: Citation }) {
-  return (
-    <div>
-      <cite className="block font-semibold not-italic [overflow-wrap:anywhere]">
-        {citation.document}, {citation.location}
-      </cite>
-      <SourceQuote className="mt-1 block leading-relaxed text-[#3d4551]" quote={citation.quote} />
-    </div>
-  );
-}
+import { AiCard, FlagCard } from "./finding-card";
+import { TRUTH_NOTE } from "../domain/catalog";
 
 const FILTERS: { id: "all" | Severity; label: string }[] = [
   { id: "all", label: "All" },
@@ -76,8 +40,7 @@ type ClarityState =
   | { status: "unavailable"; retryAfterSeconds: number | null }
   | { status: "skipped"; message: string };
 
-const linkClass =
-  "inline-flex min-h-11 items-center justify-center border border-navy bg-white px-4 font-semibold text-navy hover:bg-sand";
+const quietLink = "inline-flex min-h-11 items-center px-2 font-semibold text-pine underline underline-offset-4 hover:text-navy";
 
 const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
   when: "When",
@@ -92,7 +55,7 @@ const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
 function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
   const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
   return (
-    <div className="mt-3 grid gap-2" role="status">
+    <div className="grid gap-2">
       <p className="text-sm">{CLARITY_UNAVAILABLE}</p>
       {retry ? <p className="text-sm">{retry}</p> : null}
     </div>
@@ -118,12 +81,14 @@ export function ResultsPage() {
   const check = flags.filter((flag) => flag.severity === "worth-checking").length;
   const info = flags.filter((flag) => flag.severity === "info").length;
 
-  // A closed <details> hides its contents in print whatever the CSS says, so open the
-  // "More sources" boxes for printing and close the ones we opened afterwards.
+  // A closed <details> hides its contents in print whatever the CSS says, so open each finding's
+  // Details and "More sources" boxes for printing and close the ones we opened afterwards.
   useEffect(() => {
     let opened: HTMLDetailsElement[] = [];
     const before = () => {
-      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>("details.more-sources:not([open])"));
+      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(
+          "details.flag-details:not([open]), details.more-sources:not([open])",
+        ));
       for (const d of opened) d.open = true;
     };
     const after = () => {
@@ -245,29 +210,49 @@ export function ResultsPage() {
     });
   }
 
+  const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
+  const aiLoading = clarity.status === "loading";
   return (
-    <div className="grid gap-6">
-      <header className="print-header">
-        <p className="text-sm font-semibold uppercase tracking-wide text-clay">
-          Practice checklist · Not a court order · Not legal advice
-        </p>
-        <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold text-navy outline-none">
-          {shownLabel()}
-        </h1>
-        <p className="mt-3 max-w-3xl leading-relaxed" aria-live="polite">
-          {likely === 0
-            ? "No listed denial reason was flagged. That is not a promise that a judge will sign an order."
-            : `${likely} ${likely === 1 ? "item matches" : "items match"} a reason the instructions list, or a definition those instructions quote. A judge decides the real petition.`}
-        </p>
-        <p className="mt-2 text-sm text-[#3d4551]">
-          {check} worth a closer look · {info} {info === 1 ? "note" : "notes"} · {flags.length}{" "}
-          total
-        </p>
-        {hideDetails ? (
-          <p className="mt-2 text-sm">Personal details are hidden in this copy.</p>
-        ) : null}
+    <div className="grid gap-8">
+      <header className="print-header grid gap-4">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wide text-clay">
+            Practice checklist · Not a court order · Not legal advice
+          </p>
+          <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold text-navy outline-none sm:text-4xl">
+            {isUpload ? "Your petition check" : shownLabel()}
+          </h1>
+        </div>
+        <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="summary-heading">
+          <h2 id="summary-heading" className="sr-only">
+            Summary
+          </h2>
+          <p className="max-w-3xl text-lg leading-relaxed" aria-live="polite">
+            {likely === 0
+              ? "No listed denial reason was flagged. That is not a promise that a judge will sign an order."
+              : `${likely} ${likely === 1 ? "item matches" : "items match"} a reason the instructions list, or a definition those instructions quote. A judge decides the real petition.`}
+          </p>
+          <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
+            <div className="flex flex-col rounded bg-[#fdf1f1] px-2 py-3">
+              <dt className="text-xs font-semibold text-clay sm:text-sm">Listed denial reasons</dt>
+              <dd className="order-first text-2xl font-semibold text-clay">{likely}</dd>
+            </div>
+            <div className="flex flex-col rounded bg-[#fdf6e7] px-2 py-3">
+              <dt className="text-xs font-semibold text-[#6b4a12] sm:text-sm">worth a closer look</dt>
+              <dd className="order-first text-2xl font-semibold text-[#6b4a12]">{check}</dd>
+            </div>
+            <div className="flex flex-col rounded bg-[#e8f1fa] px-2 py-3">
+              <dt className="text-xs font-semibold text-pine sm:text-sm">{info === 1 ? "note" : "notes"}</dt>
+              <dd className="order-first text-2xl font-semibold text-pine">{info}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-sm text-[#3d4551]">
+            {flags.length} total
+            {hideDetails ? " · Personal details are hidden in this copy." : null}
+          </p>
+        </section>
         {hidden?.mode === "validators" ? (
-          <p className="mt-2 text-sm" role="status">
+          <p className="text-sm" role="status">
             {PATTERNS_ONLY}
           </p>
         ) : null}
@@ -275,7 +260,7 @@ export function ResultsPage() {
           <MisreadNote report={importReport} onFix={fixRead} onStartFresh={startFresh} />
         ) : null}
         {petition.formRecognized === false && !showMisread ? (
-          <div className="mt-4 border-l-4 border-clay bg-white p-4" role="status">
+          <div className="rounded-lg border-l-4 border-clay bg-white p-5 shadow-card" role="status">
             <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
             <p className="mt-2 leading-relaxed">
               Too little of the July 2026 form was readable, so nothing here is scored as a listed
@@ -287,12 +272,51 @@ export function ResultsPage() {
           </div>
         ) : null}
         {hideFailed ? (
-          <p className="mt-2 text-sm" role="status">
+          <p className="text-sm" role="status">
             Personal details could not be hidden on this device. Turn the switch off only if you
             are ready to see what you typed.
           </p>
         ) : null}
       </header>
+
+      <section className="no-print grid gap-4 rounded-lg bg-white p-5 shadow-card" aria-labelledby="actions-heading">
+        <h2 id="actions-heading" className="sr-only">
+          Save or share this check
+        </h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Button size="lg" onClick={() => window.print()}>
+            Print or save as PDF
+          </Button>
+          <Button variant="secondary" onClick={printForAdvocate} disabled={hideDetails && !hidden && !hideFailed}>
+            Make a redacted copy to show an advocate
+          </Button>
+          <div className="flex flex-wrap gap-x-2">
+            <Link to="/check" replace className={quietLink} onClick={() => setStep(0)}>
+              Edit answers
+            </Link>
+            <Link to="/help" replace className={quietLink}>
+              Talk with an advocate
+            </Link>
+          </div>
+        </div>
+        <div className="border-t border-ink/10 pt-3">
+          <label htmlFor="hide-personal-details" className="flex min-h-11 items-center gap-3 font-semibold">
+            <input
+              id="hide-personal-details"
+              type="checkbox"
+              className="size-5 accent-pine"
+              checked={hideDetails}
+              onChange={(event) => setHideDetails(event.target.checked)}
+            />
+            Hide personal details
+          </label>
+          <p className="text-sm leading-relaxed text-[#3d4551]">
+            Names, addresses, phone numbers, dates of birth, IDs, and case numbers are replaced with
+            [REDACTED] before this page is shared or printed. The rule check itself still uses the
+            answers in this tab.
+          </p>
+        </div>
+      </section>
 
       {importReport ? (
         <div className="no-print">
@@ -300,153 +324,70 @@ export function ResultsPage() {
         </div>
       ) : null}
 
-      <div className="no-print flex flex-col gap-3 border border-ink/15 bg-white p-4">
-        <label htmlFor="hide-personal-details" className="flex min-h-11 items-center gap-3 font-semibold">
-          <input
-            id="hide-personal-details"
-            type="checkbox"
-            className="size-5 accent-pine"
-            checked={hideDetails}
-            onChange={(event) => setHideDetails(event.target.checked)}
-          />
-          Hide personal details
-        </label>
-        <p className="text-sm leading-relaxed text-[#3d4551]">
-          Names, addresses, phone numbers, dates of birth, IDs, and case numbers are replaced with
-          [REDACTED] before this page is shared or printed. The rule check itself still uses the
-          answers in this tab.
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button onClick={printForAdvocate} disabled={hideDetails && !hidden && !hideFailed}>
-            Make a redacted copy to show an advocate
-          </Button>
-          <Button variant="secondary" onClick={() => window.print()}>
-            Print checklist or save as PDF
-          </Button>
-          <Link to="/check" replace className={linkClass} onClick={() => setStep(0)}>
-            Edit answers
-          </Link>
-          <Link to="/help" replace className={linkClass}>
-            Talk with an advocate
-          </Link>
-        </div>
-      </div>
-
-      <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Filter flags">
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={filter === item.id}
-            className={cn(
-              "min-h-11 shrink-0 border px-3 py-2 text-sm font-semibold",
-              filter === item.id ? "border-navy bg-navy text-white" : "border-ink/30 bg-white text-ink",
-            )}
-            onClick={() => {
-              setFilter(item.id);
-              setFilterPicked(true);
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <p role="status" className="sr-only">
-        {filterPicked
-          ? shownCountText(shownCount(flags.map((flag) => flag.severity), ai.shown.length, filter))
-          : ""}
-      </p>
-
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <ol className="grid gap-4">
-          {flags.map((flag) => {
-            const hiddenFlag = filter !== "all" && flag.severity !== filter;
-            return (
-              <li
-                key={flag.id}
-                className={cn(
-                  "flag-card border border-ink/15 border-l-4 bg-white p-4",
-                  flag.severity === "likely-denial" && "border-l-clay",
-                  flag.severity === "worth-checking" && "border-l-gold",
-                  flag.severity === "info" && "border-l-pine",
-                  hiddenFlag && "screen-filter-hidden",
-                )}
-              >
-                <p
+        <section className="grid gap-4" aria-labelledby="findings-heading">
+          <div className="grid gap-3">
+            <h2 id="findings-heading" className="text-2xl font-semibold text-navy">
+              What to look at
+            </h2>
+            <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Filter flags">
+              {FILTERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={filter === item.id}
                   className={cn(
-                    "text-xs font-bold uppercase tracking-wide",
-                    flag.severity === "likely-denial" && "text-clay",
-                    flag.severity === "worth-checking" && "text-[#6b4a12]",
-                    flag.severity === "info" && "text-pine",
+                    "min-h-11 shrink-0 rounded-[1.5rem] border px-4 py-2 text-sm font-semibold",
+                    filter === item.id ? "border-navy bg-navy text-white" : "border-ink/25 bg-white text-ink hover:border-navy",
                   )}
+                  onClick={() => {
+                    setFilter(item.id);
+                    setFilterPicked(true);
+                  }}
                 >
-                  {severityLabel(flag.severity)} · {flag.formSection}
-                </p>
-                <h2 className="mt-1 text-xl font-semibold text-navy">{flag.title}</h2>
-                <p className="mt-2 leading-relaxed">{shownFlag(flag, "plainLanguage")}</p>
-                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
-                  The Indiana rule, in plain words
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed">{flag.indianaRule}</p>
-                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
-                  What the instructions ask for
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed">{shownFlag(flag, "whatYouCanAdd")}</p>
-                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
-                  A question to ask yourself
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed">{flag.question}</p>
-                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
-                  Source
-                </h3>
-                <CitationList citations={flag.citations} />
-              </li>
-            );
-          })}
-          {ai.shown.map((finding, index) => {
-            const source = AI_SOURCE_LINKS[finding.source];
-            return (
-              <li
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p role="status" className="sr-only">
+            {filterPicked
+              ? shownCountText(shownCount(flags.map((flag) => flag.severity), ai.shown.length, filter))
+              : ""}
+          </p>
+          <p className="truth-note rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">
+            {TRUTH_NOTE}
+          </p>
+          <ol className="grid gap-4">
+            {flags.map((flag) => (
+              <FlagCard
+                key={flag.id}
+                flag={flag}
+                problem={shownFlag(flag, "plainLanguage")}
+                change={shownFlag(flag, "whatYouCanAdd")}
+                hidden={filter !== "all" && flag.severity !== filter}
+              />
+            ))}
+            {ai.shown.map((finding, index) => (
+              <AiCard
                 key={`ai-${finding.incident}-${finding.category}-${index}`}
-                className={cn(
-                  "flag-card border border-dashed border-ink/30 border-l-4 border-l-navy bg-white p-4",
-                  filter !== "all" && filter !== "worth-checking" && "screen-filter-hidden",
-                )}
-              >
-                <p className="text-xs font-bold uppercase tracking-wide text-navy">
-                  AI suggestion · {finding.severity === "likely-issue" ? "Missing detail" : "Worth checking"} ·{" "}
-                  {finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"} ·{" "}
-                  {AI_CATEGORY_LABELS[finding.category]}
-                </p>
-                <h2 className="mt-1 text-xl font-semibold text-navy">{finding.issue}</h2>
-                <p className="mt-2 leading-relaxed">{finding.why}</p>
-                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-[#3d4551]">
-                  A question to ask yourself
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed">{finding.questionToAskYourself}</p>
-                <p className="mt-3 text-sm text-[#3d4551]">
-                  {source ? (
-                    <>
-                      Based on:{" "}
-                      <a className="underline" href={source.url} target="_blank" rel="noopener noreferrer">
-                        {source.label}
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </a>
-                      .{" "}
-                    </>
-                  ) : null}
-                  An AI wrote this from the redacted text. It can be wrong, and it is not legal advice.
-                  Only answer with what is true.
-                </p>
-              </li>
-            );
-          })}
-        </ol>
+                eyebrow={`AI suggestion · ${finding.severity === "likely-issue" ? "Missing detail" : "Worth checking"} · ${
+                  finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"
+                } · ${AI_CATEGORY_LABELS[finding.category]}`}
+                issue={finding.issue}
+                why={finding.why}
+                question={finding.questionToAskYourself}
+                source={AI_SOURCE_LINKS[finding.source]}
+                hidden={filter !== "all" && filter !== "worth-checking"}
+              />
+            ))}
+          </ol>
+        </section>
 
         <section
-          className="border border-ink/15 bg-white p-4 lg:sticky lg:top-4"
+          className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-4"
           aria-labelledby="clarity-heading"
-          aria-busy={clarity.status === "loading"}
+          aria-busy={aiLoading}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review
@@ -457,32 +398,46 @@ export function ResultsPage() {
             looks for missing when, where, what, and who was there, unclear wording, and boxes that
             do not match the story. It is not legal advice.
           </p>
-          {clarity.status === "loading" ? (
-            <p className="mt-3 text-sm" role="status" aria-live="polite">
-              Checking the redacted text. This can take up to 90 seconds.
-            </p>
-          ) : null}
-          {clarity.status === "unavailable" ? (
-            <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
-          ) : null}
-          {clarity.status === "skipped" ? <p className="mt-3 text-sm" role="status" aria-live="polite">{clarity.message}</p> : null}
-          {clarity.status === "ready" ? (
-            <p className="mt-3 text-sm" role="status">
-              {ai.shown.length === 0
-                ? "No AI suggestions beyond the rule checks."
-                : `${ai.shown.length} AI ${ai.shown.length === 1 ? "suggestion is" : "suggestions are"} listed with the checklist, labeled AI suggestion.`}
-              {ai.duplicates > 0
-                ? ` ${ai.duplicates} ${ai.duplicates === 1 ? "repeat was" : "repeats were"} left out because a rule check already covers ${ai.duplicates === 1 ? "it" : "them"}.`
-                : ""}
-            </p>
-          ) : null}
+          <div className="mt-4 text-sm" role="status" aria-live="polite">
+            {aiLoading ? (
+              <div className="grid gap-3">
+                <p className="flex items-center gap-2 font-semibold text-navy">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" className="size-5 shrink-0 animate-spin">
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="#dfe1e2" strokeWidth="3" />
+                    <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#005ea2" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                  Checking the redacted text.
+                </p>
+                <p className="text-[#3d4551]">This can take up to 90 seconds. The rule checks are already done.</p>
+                <div className="grid gap-2" aria-hidden="true">
+                  <span className="block h-3 w-full animate-pulse rounded bg-sand" />
+                  <span className="block h-3 w-5/6 animate-pulse rounded bg-sand" />
+                  <span className="block h-3 w-2/3 animate-pulse rounded bg-sand" />
+                </div>
+              </div>
+            ) : null}
+            {clarity.status === "unavailable" ? (
+              <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
+            ) : null}
+            {clarity.status === "skipped" ? <p>{clarity.message}</p> : null}
+            {clarity.status === "ready" ? (
+              <p>
+                {ai.shown.length === 0
+                  ? "No AI suggestions beyond the rule checks."
+                  : `${ai.shown.length} AI ${ai.shown.length === 1 ? "suggestion is" : "suggestions are"} listed with the checklist, labeled AI suggestion.`}
+                {ai.duplicates > 0
+                  ? ` ${ai.duplicates} ${ai.duplicates === 1 ? "repeat was" : "repeats were"} left out because a rule check already covers ${ai.duplicates === 1 ? "it" : "them"}.`
+                  : ""}
+              </p>
+            ) : null}
+          </div>
           {clarity.status === "ready" ? (
             <p className="mt-3 text-sm leading-relaxed text-[#3d4551]">{clarity.disclaimer}</p>
           ) : null}
         </section>
       </div>
 
-      <section className="border border-ink/15 bg-white p-4">
+      <section className="rounded-lg bg-[#e8eef5] p-5">
         <h2 className="text-xl font-semibold text-navy">Before you file the real forms</h2>
         <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
           <li>

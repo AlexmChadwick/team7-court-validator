@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PetitionProvider } from "../state/store";
 import { UploadPage } from "./UploadPage";
@@ -30,9 +32,56 @@ describe("UploadPage wording", () => {
   });
 });
 
-describe("sample file labels", () => {
-  it("do not use the word OCR", async () => {
-    const { UPLOAD_SAMPLES } = await import("../domain/samples");
-    for (const sample of UPLOAD_SAMPLES) expect(sample.label).not.toContain("OCR");
+describe("upload drop zone", () => {
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <PetitionProvider>
+        <UploadPage />
+      </PetitionProvider>
+    </MemoryRouter>,
+  );
+
+  it("says what to drop and what is accepted", () => {
+    expect(html).toContain("Drop your PO-0100 here or choose a file");
+    expect(html).toContain("PDF, JPG, or PNG · up to 15 MB and 20 pages");
+    expect(html).toContain('data-state="idle"');
+  });
+
+  it("keeps the native file input as the labeled control behind a real button", () => {
+    const input = /<input[^>]*type="file"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(input).toContain('accept="application/pdf,.pdf,image/png,image/jpeg,.jpg,.jpeg"');
+    const id = /id="([^"]+)"/.exec(input)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toContain(`<label for="${id}" class="block font-semibold text-navy">Petition file</label>`);
+    expect(html).toMatch(/<button type="button"[^>]*>Choose a file<\/button>/);
+  });
+
+  it("has a polite status region for the reading state", () => {
+    expect(html).toMatch(/<p role="status" aria-live="polite"/);
+  });
+});
+
+describe("sample PDFs are not offered on the site", () => {
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <PetitionProvider>
+        <UploadPage />
+      </PetitionProvider>
+    </MemoryRouter>,
+  );
+
+  it("has no sample section or sample links", () => {
+    expect(html).not.toContain("Try a sample PDF");
+    expect(html).not.toContain("/samples/");
+    expect(html).not.toContain("download");
+  });
+
+  it("no longer ships sample PDFs in public/", () => {
+    const pdfs = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? pdfs(join(dir, entry.name)) : entry.name.endsWith(".pdf") ? [join(dir, entry.name)] : [],
+      );
+    expect(existsSync("public/samples")).toBe(false);
+    expect(pdfs("public")).toEqual([]);
   });
 });

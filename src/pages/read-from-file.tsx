@@ -43,7 +43,7 @@ interface NoteProps {
 
 export function MisreadNote({ report, onFix, onStartFresh }: NoteProps) {
   return (
-    <section className="mt-4 border-l-4 border-[#ffbe2e] bg-white p-4" aria-labelledby="misread-heading">
+    <section className="rounded-lg border-l-4 border-[#ffbe2e] bg-white p-5 shadow-card" aria-labelledby="misread-heading">
       <h2 id="misread-heading" className="text-xl font-semibold text-navy">
         {report.recognized ? "Letters can be misread" : "We could not recognize this as form PO-0100"}
       </h2>
@@ -81,7 +81,7 @@ interface PanelProps {
 /** A short account of the read, so the person knows what the findings are based on. */
 export function ReadFromFilePanel({ report, corrected, onFix }: PanelProps) {
   return (
-    <section className="border border-ink/15 bg-white p-4" aria-labelledby="read-from-file-heading">
+    <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="read-from-file-heading">
       <h2 id="read-from-file-heading" className="text-xl font-semibold text-navy">
         What we read from your file
       </h2>

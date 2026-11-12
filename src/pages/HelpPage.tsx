@@ -29,7 +29,7 @@ export function HelpPage() {
       </div>
       <ul className="grid gap-4">
         {RESOURCES.map((resource) => (
-          <li key={resource.name} className="border border-ink/15 bg-white p-4">
+          <li key={resource.name} className="rounded-lg bg-white p-5 shadow-card">
             <h2 className="text-xl font-semibold text-navy">{resource.name}</h2>
             <p className="mt-2 leading-relaxed">
               <PhoneText text={resource.detail} />
@@ -43,7 +43,7 @@ export function HelpPage() {
           </li>
         ))}
       </ul>
-      <section className="border border-ink/15 bg-white p-4">
+      <section className="rounded-lg bg-white p-5 shadow-card">
         <h2 className="text-xl font-semibold text-navy">What this page will not do</h2>
         <p className="mt-2">
           It will not message an advocate for you, store your story, or tell you the outcome of a

@@ -46,9 +46,15 @@ html {
     border: 1px solid #222 !important;
   }
   .screen-filter-hidden,
+  details.flag-details,
+  details.flag-details > *,
   details.more-sources,
   details.more-sources > * {
     display: block !important;
+  }
+  .flag-card,
+  .shadow-card {
+    box-shadow: none !important;
   }
 }
 
@@ -58,6 +64,14 @@ html {
   outline: 2px solid #1b1b1b;
   outline-offset: 2px;
   box-shadow: 0 0 0 2px #ffbe2e;
+}
+
+/* A heading focused by a script when a page opens keeps focus for screen readers, but shows no
+   ring unless the person was using the keyboard. See focusForReader in src/lib/a11y.ts. */
+[data-focus-quiet]:focus,
+[data-focus-quiet]:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Leaflet's stylesheet loads from the lazy map chunk after this file and sets its own
