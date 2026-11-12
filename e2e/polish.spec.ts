@@ -194,3 +194,51 @@ test.describe("on a phone", () => {
     expect(lastText.y + lastText.height).toBeLessThanOrEqual(after.y);
   });
 });
+
+test.describe("chat button stays clear of content", () => {
+  const sizes = [
+    { width: 1280, height: 800, positions: ["top", "bottom"] },
+    { width: 390, height: 844, positions: ["top", "bottom"] },
+  ];
+  const routes = ["/", "/upload", "/results?sample=riley"];
+
+  for (const size of sizes) {
+    for (const route of routes) {
+      test(`${route} at ${size.width}x${size.height}`, async ({ page }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto(route);
+        const button = page.getByRole("button", { name: "Ask a question" });
+        await expect(button).toBeVisible();
+        await button.focus();
+        await expect(button).toBeFocused();
+        await expect(page.locator("#main h1").first()).toBeVisible();
+        for (const position of size.positions) {
+          await page.evaluate((where) => {
+            // "instant" skips the page's smooth scrolling so the measurement is taken at rest.
+            const top = where === "top" ? 0 : document.documentElement.scrollHeight;
+            window.scrollTo({ top, behavior: "instant" });
+          }, position);
+          await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+          const overlaps = await page.evaluate(() => {
+            const rect = (el: Element) => el.getBoundingClientRect();
+            const b = rect(document.querySelector(".chat-toggle")!);
+            const blocks = document.querySelectorAll(
+              "#main h1, #main h2, #main h3, #main p, #main li, #main a, #main button, #main label, #main input, #main [data-testid='drop-zone'], footer p",
+            );
+            const hits: string[] = [];
+            blocks.forEach((el) => {
+              // Text inside a closed details element is not on screen, though it can still report a box.
+              if (el.closest(".chat-launch") || el.closest("details:not([open])")) return;
+              const r = rect(el);
+              if (r.width === 0 || r.height === 0) return;
+              const hit = r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+              if (hit) hits.push(`${el.tagName} ${(el.textContent ?? "").trim().slice(0, 40)}`);
+            });
+            return hits;
+          });
+          expect(overlaps, `${route} scrolled ${position}`).toEqual([]);
+        }
+      });
+    }
+  }
+});

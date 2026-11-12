@@ -292,6 +292,11 @@ export function ChatWidget() {
       className={cn(
         "chat-launch no-print fixed bottom-3 right-3 z-40 sm:bottom-4 sm:right-4 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2",
         pathname === "/map" && "map-chat-launch",
+        // Below 1168px there is no page margin wide enough to hold the button. Closed, it sits in
+        // flow under the footer so it never covers content. Open, it floats as before.
+        !open &&
+          pathname !== "/map" &&
+          "max-[1167px]:static max-[1167px]:z-auto max-[1167px]:mx-auto max-[1167px]:w-full max-[1167px]:max-w-5xl max-[1167px]:px-4 max-[1167px]:pb-4 max-[1167px]:pt-3",
       )}
     >
       {open ? (
@@ -439,7 +444,7 @@ export function ChatWidget() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={open ? "Hide assistant" : "Ask a question"}
-        className="chat-toggle inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-[1.5rem] border-2 border-navy bg-pine px-3 text-base font-semibold text-white shadow-lg hover:bg-navy sm:px-4"
+        className="chat-toggle inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-[1.5rem] border-2 border-navy bg-pine px-3 text-base font-semibold text-white shadow-lg hover:bg-navy min-[1500px]:px-4"
       >
         {open ? (
           <span aria-hidden="true">Hide assistant</span>
@@ -454,8 +459,8 @@ export function ChatWidget() {
                 strokeLinejoin="round"
               />
             </svg>
-            {/* On a phone the button is a small round icon, so it covers less of the page. */}
-            <span aria-hidden="true" className="hidden sm:inline">
+            {/* The button is a small round icon until the page margin is wide enough to hold the label. */}
+            <span aria-hidden="true" className="hidden min-[1500px]:inline">
               Ask a question
             </span>
           </>

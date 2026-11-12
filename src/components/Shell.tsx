@@ -111,8 +111,7 @@ export function Shell() {
         </PageErrorBoundary>
       </main>
       <footer className="no-print border-t border-ink/10 bg-white">
-        {/* Extra room at the bottom on a phone so the chat button never sits on the last line. */}
-        <div className="pad-x mx-auto grid max-w-5xl gap-2 pb-24 pt-6 text-sm leading-relaxed text-[#3d4551] sm:pb-6">
+        <div className="pad-x mx-auto grid max-w-5xl gap-2 pb-6 pt-6 text-sm leading-relaxed text-[#3d4551]">
           <p>
             This is not legal advice and not an official court website. A judge decides every
             petition.

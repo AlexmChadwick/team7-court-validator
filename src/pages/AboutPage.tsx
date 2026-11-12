@@ -86,8 +86,9 @@ export function AboutPage() {
           The PO-0100 PDF published on in.gov is not a fillable AcroForm, so a printed official form
           is read from its text layer. A PDF that has form fields using this tool’s names is read
           field by field. A scan or photo is read with English OCR in this browser, and the page
-          warns that OCR can misread words. You then see “Here’s what we read,” with a source and a
-          confidence for each line, and you can correct it before the check. A file fills at most
+          warns that OCR can misread words. You then go straight to the results, which show a “What we
+          read from your file” panel with a source and a confidence for each line. If something was
+          read wrong, use the “Fix what we read” link to correct it and check again. A file fills at most
           three incidents. The question path still holds eight.
         </p>
       </section>
