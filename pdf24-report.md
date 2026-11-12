@@ -17,3 +17,13 @@ The AI clarity review now starts as soon as an uploaded file is read, before the
 
 ## Test results
 
+Tested commit: 52b23e5. Node v20.19.2 (Node 22 is not installed here). Logs are in `qa-logs/pdf24/`.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 35 files, 635 tests passed, exit 0 |
+| `npm run build` | built, exit 0 |
+| `npm run check:mobile` | built, exit 0 |
+| `npm run test:e2e -- --workers=1` | 119 passed, 1 failed, exit 1 |
+
+The one e2e failure was webkit, "the manual path from the upload page still opens a blank question form". It timed out at 180s waiting for the "Check this petition" button. The test does not touch any copy changed here. Run alone on the same commit with `--project=webkit --workers=1`, it passed (`e2e-rerun-webkit.log`, exit 0). I treat it as a flake, but the full e2e run did not come back clean and I did not re-run the whole suite.
