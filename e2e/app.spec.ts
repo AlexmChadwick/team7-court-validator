@@ -79,7 +79,7 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await expect(page.getByRole("group", { name: "Filter flags" })).toBeVisible();
     await expect(page.locator(".flag-card").first()).toBeVisible();
     await expect(page.getByText("File: dana.pdf")).toBeVisible();
-    await expect(page.getByText("Make those changes in your PDF or on the paper form", { exact: false })).toBeVisible();
+    await expect(page.getByText("Make changes in your PDF or on the paper form", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Letters can be misread" })).toHaveCount(0);
     const panel = page.getByRole("region", { name: "What we read from your file" });
     await expect(panel.getByRole("link", { name: "Fix what we read" })).toBeVisible();

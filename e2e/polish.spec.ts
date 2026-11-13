@@ -12,7 +12,7 @@ test.describe("upload drop zone", () => {
   test("a dropped PDF is read and lands on results", async ({ page }) => {
     await page.goto("/upload");
     const zone = page.getByTestId("drop-zone");
-    await expect(zone).toContainText("Drop your PO-0100 here or choose a file");
+    await expect(zone).toContainText("Drop your PO-0100 here, or choose a file");
     await expect(zone).toContainText("PDF, JPG, or PNG · up to 15 MB and 20 pages");
     const bytes = [...readFileSync(path.join(samples, "riley.pdf"))];
     const transfer = await page.evaluateHandle((data) => {
