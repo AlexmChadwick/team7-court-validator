@@ -79,7 +79,7 @@ export function AboutPage() {
       <section>
         <h2 className="text-2xl font-semibold text-navy">Checking a finished petition</h2>
         <p className="mt-2 leading-relaxed">
-          The main path is “Check my finished petition.” The file stays on this device. Limits are
+          The main path is “Check your petition.” The file stays on this device. Limits are
           15 MB and 20 pages. PDF, JPG, and PNG are accepted. HEIC photos are not decoded.
         </p>
         <p className="mt-2 leading-relaxed">
