@@ -113,7 +113,7 @@ test.describe("results page", () => {
 
     const first = cards.first();
     await expect(first.getByText("What we found")).toBeHidden();
-    await expect(first.getByRole("heading", { name: "What to change" })).toBeVisible();
+    await expect(first.getByText("What to change:")).toBeVisible();
     const summary = first.locator("details.flag-details > summary");
     await expect(first.getByText("The Indiana rule in plain words")).toBeHidden();
     await summary.focus();

@@ -357,7 +357,7 @@ export function ResultsPage() {
           <p className="truth-note rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">
             {TRUTH_NOTE}
           </p>
-          <ol className="grid gap-4">
+          <ol className="grid gap-3 sm:gap-4">
             {flags.map((flag) => (
               <FlagCard
                 key={flag.id}

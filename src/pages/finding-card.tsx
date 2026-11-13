@@ -54,7 +54,7 @@ function CitationList({ citations }: { citations: Citation[] }) {
 /** A native disclosure, closed by default. The results page opens it for printing. */
 function FindingDetails({ titleId, children }: { titleId: string; children: ReactNode }) {
   return (
-    <details className="flag-details mt-4 border-t border-ink/10 pt-1">
+    <details className="flag-details mt-2 border-t border-ink/10">
       {/* Every card has a Details toggle, so each one is described by its own card title. */}
       <summary aria-describedby={titleId} className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
         Details
@@ -85,7 +85,7 @@ export function FlagCard({ flag, problem, change, hidden }: FlagCardProps) {
   return (
     <li
       className={cn(
-        "flag-card rounded-lg border-l-4 bg-white p-5 shadow-card",
+        "flag-card rounded-lg border-l-4 bg-white px-4 py-3 shadow-card sm:p-5",
         style.edge,
         hidden && "screen-filter-hidden",
       )}
@@ -93,11 +93,13 @@ export function FlagCard({ flag, problem, change, hidden }: FlagCardProps) {
       <p className={cn("text-xs font-bold uppercase tracking-wide", style.text)}>
         {severityLabel(flag.severity)} · {flag.formSection}
       </p>
-      <h2 id={titleId} className="mt-1 text-xl font-semibold text-navy">
+      <h2 id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
         {flag.title}
       </h2>
-      <h3 className={cn(label, "mt-3")}>What to change</h3>
-      <p className="mt-1 leading-relaxed">{withoutTruthNote(change)}</p>
+      <p className="mt-2 leading-relaxed">
+        <strong className="font-semibold text-navy">What to change: </strong>
+        {withoutTruthNote(change)}
+      </p>
       <FindingDetails titleId={titleId}>
         <div>
           <h3 className={label}>What we found</h3>
