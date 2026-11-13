@@ -1,0 +1,17 @@
+commit 1ddc3d361cda97519da157e5bbdc752a76e1a35a
+command: npm test
+node v22.15.0
+exit code 0
+
+
+> court-document-validator@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /workspace/cs4535/wt-int20
+
+
+ Test Files  35 passed (35)
+      Tests  634 passed (634)
+   Start at  20:15:23
+   Duration  66.04s (transform 1.82s, setup 0ms, import 5.49s, tests 127.65s, environment 3ms)

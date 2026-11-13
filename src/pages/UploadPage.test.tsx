@@ -47,6 +47,15 @@ describe("upload drop zone", () => {
     expect(html).toContain('data-state="idle"');
   });
 
+  it("states the file types and limits once, with the new privacy wording", () => {
+    expect(html.match(/15 MB/g)).toHaveLength(1);
+    expect(html).toContain("Your file stays on this device");
+    expect(html).not.toContain("never leaves");
+    expect(html).not.toContain("Main way");
+    expect(html.match(/goes to the AI reviewer/g)).toHaveLength(1);
+    expect(html).toContain("Only a redacted copy of your answers goes to the AI reviewer.");
+  });
+
   it("keeps the native file input as the labeled control behind a real button", () => {
     const input = /<input[^>]*type="file"[^>]*>/.exec(html)?.[0] ?? "";
     expect(input).toContain('accept="application/pdf,.pdf,image/png,image/jpeg,.jpg,.jpeg"');

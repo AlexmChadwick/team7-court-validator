@@ -107,12 +107,18 @@ test.describe("results page", () => {
     await expect(page.locator("details.flag-details")).toHaveCount(count);
     await expect(page.locator("details.flag-details[open]")).toHaveCount(0);
     await expect(page.getByText(/^Only add what really happened\./)).toHaveCount(1);
+    // Visible text only, so sources folded inside closed Details do not count.
+    const shown = await page.locator("main").innerText();
+    expect(shown.match(/penalties for perjury/g)).toHaveLength(1);
 
     const first = cards.first();
+    await expect(first.getByText("What we found")).toBeHidden();
+    await expect(first.getByRole("heading", { name: "What to change" })).toBeVisible();
     const summary = first.locator("details.flag-details > summary");
     await expect(first.getByText("The Indiana rule in plain words")).toBeHidden();
     await summary.focus();
     await page.keyboard.press("Enter");
+    await expect(first.getByText("What we found")).toBeVisible();
     await expect(first.getByText("The Indiana rule in plain words")).toBeVisible();
     await expect(first.getByText("A question to ask yourself")).toBeVisible();
   });

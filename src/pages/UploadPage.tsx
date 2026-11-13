@@ -98,8 +98,7 @@ export function UploadPage() {
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-pine">Main way</p>
-        <h1 className="mt-2 text-3xl font-semibold text-navy sm:text-4xl">Check my finished petition</h1>
+        <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Check my finished petition</h1>
         <p className="mt-3 leading-relaxed">
           Open a finished PO-0100. The file stays in this browser. It is not uploaded and it is not
           saved.
@@ -107,11 +106,11 @@ export function UploadPage() {
       </header>
       <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
         <h2 id="privacy-file" className="text-lg font-semibold text-navy">
-          Your file never leaves this device
+          Your file stays on this device
         </h2>
         <p className="mt-2 text-sm leading-relaxed">
-          PDF, JPG, or PNG. 15 MB and 20 pages at most. A scan or photo is read on this device, and it
-          can get letters wrong. The check runs as soon as the file is read. If something was read wrong, you can fix what we read and check again.
+          A scan or photo is read on this device, and it can get letters wrong. The check runs as soon
+          as the file is read. If something was read wrong, you can fix what we read and check again.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
       </section>
@@ -120,7 +119,7 @@ export function UploadPage() {
           Petition file
         </label>
         <p id={`${inputId}-hint`} className="mt-1 text-sm text-[#3d4551]">
-          Choose a fillable PDF, a printed PDF, or a photo of the form. On a phone you can pick a photo from your library or take one now.
+          Use a fillable PDF, a printed PDF, or a photo of the form. On a phone you can take a photo now.
         </p>
         <div
           data-testid="drop-zone"

@@ -70,7 +70,7 @@ export type ClarityReviewResult = ClarityOk | ClarityUnavailable;
 export const CLARITY_UNAVAILABLE = "Clarity review unavailable; rule checks above are complete.";
 
 export const CLARITY_NOTICE =
-  "A redacted copy of what you wrote and the boxes you checked is sent to an AI reviewer. It is not legal advice.";
+  "Only a redacted copy of your answers goes to the AI reviewer. It is not legal advice.";
 
 export const CLARITY_TIMEOUT_MS = 90_000;
 

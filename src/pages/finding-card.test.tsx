@@ -16,7 +16,7 @@ function card(): string {
 }
 
 describe("finding card", () => {
-  it("shows the title, the problem, and what to change before the disclosure", () => {
+  it("shows only the title and what to change before the disclosure", () => {
     const html = card();
     const details = html.indexOf("<details class=\"flag-details");
     expect(details).toBeGreaterThan(0);
@@ -25,6 +25,7 @@ describe("finding card", () => {
       expect(at).toBeGreaterThan(-1);
       expect(at).toBeLessThan(details);
     }
+    expect(html.indexOf(flag.plainLanguage)).toBeGreaterThan(details);
   });
 
   it("puts the rule, the question, and the sources in a closed native Details disclosure", () => {
@@ -36,6 +37,8 @@ describe("finding card", () => {
     const summary = /^<summary aria-describedby="([^"]+)"[^>]*>Details<\/summary>/.exec(inside);
     expect(summary).not.toBeNull();
     expect(html).toContain(`<h2 id="${summary![1]}"`);
+    expect(inside).toContain("What we found");
+    expect(inside).toContain(flag.plainLanguage);
     expect(inside).toContain("The Indiana rule in plain words");
     expect(inside).toContain("A question to ask yourself");
     expect(inside).toContain("More sources");

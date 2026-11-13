@@ -96,10 +96,13 @@ export function FlagCard({ flag, problem, change, hidden }: FlagCardProps) {
       <h2 id={titleId} className="mt-1 text-xl font-semibold text-navy">
         {flag.title}
       </h2>
-      <p className="mt-2 leading-relaxed">{problem}</p>
-      <h3 className={cn(label, "mt-4")}>What to change</h3>
+      <h3 className={cn(label, "mt-3")}>What to change</h3>
       <p className="mt-1 leading-relaxed">{withoutTruthNote(change)}</p>
       <FindingDetails titleId={titleId}>
+        <div>
+          <h3 className={label}>What we found</h3>
+          <p className="mt-1 text-sm leading-relaxed">{problem}</p>
+        </div>
         <div>
           <h3 className={label}>The Indiana rule in plain words</h3>
           <p className="mt-1 text-sm leading-relaxed">{flag.indianaRule}</p>

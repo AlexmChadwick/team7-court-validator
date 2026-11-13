@@ -1,0 +1,15 @@
+Commit tested: 43e78c420017f43f0374b67a59718c1d432dd0c4
+
+> court-document-validator@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /workspace/cs4535/wt-int20
+
+
+ Test Files  36 passed (36)
+      Tests  647 passed (647)
+   Start at  17:16:24
+   Duration  57.92s (transform 2.99s, setup 0ms, import 6.63s, tests 109.73s, environment 3ms)
+
+Exit code: 0

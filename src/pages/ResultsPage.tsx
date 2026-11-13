@@ -16,7 +16,6 @@ import { AI_SOURCE_LINKS, aiReviewText, mergeAiFindings } from "../clarity/findi
 import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 import { MODEL_NOT_LOADED, PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
-import { PERJURY_PLAIN } from "./perjury-plain";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiCard, FlagCard } from "./finding-card";
 import { TRUTH_NOTE } from "../domain/catalog";
@@ -394,7 +393,7 @@ export function ResultsPage() {
           </h2>
           <p className="mt-2 text-sm font-semibold">AI suggestions, not legal advice</p>
           <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">
-            A redacted copy of what you wrote and the boxes you checked is sent to an AI reviewer. It
+            Only a redacted copy of your answers goes to the AI reviewer. It
             looks for missing when, where, what, and who was there, unclear wording, and boxes that
             do not match the story. It is not legal advice.
           </p>
@@ -441,8 +440,7 @@ export function ResultsPage() {
         <h2 className="text-xl font-semibold text-navy">Before you file the real forms</h2>
         <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
           <li>
-            Sign and date PO-0100. The form says you sign under penalties for perjury.{" "}
-            {PERJURY_PLAIN}
+            Sign and date PO-0100. The reminder above about telling only the truth applies when you sign.
           </li>
           <li>Fill out the confidential form, PO-0104, and the notice of exclusion. Do not put a secret address on the petition.</li>
           <li>The PO-0102 instructions say there is no filing fee for this kind of case. Your county clerk can confirm.</li>
