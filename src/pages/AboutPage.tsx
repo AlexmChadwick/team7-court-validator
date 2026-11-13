@@ -49,13 +49,13 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Why the flags wait until the end</h2>
+        <h2 className="text-2xl font-semibold text-navy">Why the checks never pop up</h2>
         <p className="mt-2 leading-relaxed">
           Bargas-Avila and Oberholzer, in “Online Form Validation: Don’t Show Errors Right Away”
           (INTERACT 2003), found that showing every problem after a person finishes a form worked
           better than interrupting them while they typed. Pop-up errors during typing performed
-          worse. This prototype follows that pattern: you complete the practice petition, then you
-          see the whole list. Definitions open in place, on the page, instead of in a popup. A
+          worse. So the checks here never interrupt you. Each step of the form lists its checks
+          below the questions, and the whole list comes before you download. Definitions open in place, on the page, instead of in a popup. A
           Quick exit button, a privacy notice, and a way to reach an advocate are part of every
           step, for safety.
         </p>
@@ -66,12 +66,14 @@ export function AboutPage() {
         <p className="mt-2 leading-relaxed">
           Answers and an uploaded file live in memory in this browser tab. The app does not use
           local storage, cookies, or analytics. Quick exit and Start over clear that memory and, on
-          Quick exit, replace the page. Do not type real identifying details. The built-in practice
-          stories can be reopened from a link. Your edits are not saved.
+          Quick exit, replace the page. The filled PO-0100 is made in this browser from a copy of the
+          official form that comes with the site. It is not uploaded. The built-in made-up stories
+          can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">
-          Before the results appear, a redacted copy of the narrative is sent to this same website
-          at /api/review for clarity suggestions. The unredacted wording is not sent. That review is
+          On the results page, a redacted copy of the narrative is sent to this
+          same website at /api/review for clarity suggestions. In the guided form, that review is
+          sent only if you press its button. The unredacted wording is not sent. That review is
           not legal advice. If the service is down, busy, or capped, the rule checks still stand.
         </p>
       </section>

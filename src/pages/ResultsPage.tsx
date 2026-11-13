@@ -6,16 +6,12 @@ import { Button } from "../components/ui/button";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
-import {
-  CLARITY_UNAVAILABLE,
-  clarityRetryNote,
-  requestClarityReview,
-  type ClaritySuggestion,
-} from "../clarity/review";
-import { AI_SOURCE_LINKS, aiReviewText, mergeAiFindings } from "../clarity/findings";
-import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/narrative";
+import { CLARITY_UNAVAILABLE, clarityRetryNote, type ClaritySuggestion } from "../clarity/review";
+import { AI_SOURCE_LINKS, mergeAiFindings } from "../clarity/findings";
+import { maskKnownNames, petitionNarrative } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
-import { MODEL_NOT_LOADED, PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
+import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
+import { sendClarityReview, type ClarityState } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiCard, FlagCard } from "./finding-card";
 import { TRUTH_NOTE } from "../domain/catalog";
@@ -33,11 +29,6 @@ interface HiddenCopy {
   mode: RedactionMode;
 }
 
-type ClarityState =
-  | { status: "loading" }
-  | { status: "ready"; suggestions: ClaritySuggestion[]; disclaimer: string }
-  | { status: "unavailable"; retryAfterSeconds: number | null }
-  | { status: "skipped"; message: string };
 
 const quietLink = "inline-flex min-h-11 items-center px-2 font-semibold text-pine underline underline-offset-4 hover:text-navy";
 
@@ -126,11 +117,6 @@ export function ResultsPage() {
         ];
         const many = await redactMany(pieces);
         if (cancelled) return;
-        const incidentText = petition.incidents
-          .map((incident) => incident.description.trim())
-          .filter((description) => description.length > 0)
-          .join(" ");
-        const safeNarrative = scrubLeftovers(maskKnownNames(narrative.text, names));
         const byId: HiddenCopy["byId"] = {};
         snapshot.forEach((flag, index) => {
           const plainLanguage = many.texts[1 + index * 2];
@@ -151,33 +137,9 @@ export function ResultsPage() {
           ),
           mode: many.mode,
         });
-        if (incidentText.length < 20 || incidentText === "Uploaded petition") {
-          setClarity({
-            status: "skipped",
-            message: "Clarity review was not sent. There is not enough incident text to review.",
-          });
-          return;
-        }
-        if (narrative.mode !== "model") {
-          setClarity({
-            status: "skipped",
-            message: MODEL_NOT_LOADED,
-          });
-          return;
-        }
-        const clarityReview = await requestClarityReview(aiReviewText(petition, safeNarrative), {
-          cache: true,
-        });
+        const result = await sendClarityReview(petition, narrative);
         if (cancelled) return;
-        setClarity(
-          clarityReview.status === "ok"
-            ? {
-                status: "ready",
-                suggestions: clarityReview.suggestions,
-                disclaimer: clarityReview.disclaimer,
-              }
-            : { status: "unavailable", retryAfterSeconds: clarityReview.retryAfterSeconds },
-        );
+        setClarity(result);
       } catch {
         if (cancelled) return;
         setHideFailed(true);

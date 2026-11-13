@@ -51,16 +51,18 @@ export function HomePage() {
           <article className="flex flex-col rounded-lg bg-white p-6 shadow-card">
             <h3 className="text-xl font-semibold text-navy">You have not filled it in yet</h3>
             <p className="mt-2 flex-1 leading-relaxed">
-              Answer the form's questions one step at a time. Then see your check.
+              Answer one topic at a time and see the check as you go. Then download the official
+              PO-0100 with your answers filled in.
             </p>
             <Button size="lg" variant="secondary" className="mt-5 sm:self-start" onClick={startFresh}>
-              Answer the questions instead
+              Fill out your petition
             </Button>
           </article>
         </div>
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[#3d4551]">
-          Practice with made-up names. Do not type a real address, Social Security number, or birth
-          date. Answers stay in this tab and are erased when you refresh.
+          Your answers stay in this browser tab. Nothing is uploaded. They are erased when you
+          refresh or use Quick exit. The petition is public, so a home address you keep private
+          does not go on it.
         </p>
       </section>
 

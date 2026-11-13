@@ -9,7 +9,7 @@ export function GlossaryPage() {
       <header>
         <h1 className="text-3xl font-semibold text-navy">Words on the form</h1>
         <p className="mt-3 leading-relaxed">
-          These are plain-language meanings for the practice check. Each one quotes the court
+          These are plain-language meanings for the words on the form. Each one quotes the court
           form, the instructions, or the protection-order deskbook. They are not legal advice.
         </p>
       </header>

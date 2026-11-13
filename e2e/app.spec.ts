@@ -30,8 +30,8 @@ async function upload(page: Page, file: string) {
 }
 
 async function openResults(page: Page) {
-  await page.getByRole("button", { name: /^8\. Review$/ }).click();
-  await page.getByRole("button", { name: "Check this petition" }).click();
+  await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Check$/ }).click();
+  await page.getByRole("link", { name: "Open the printable results" }).click();
   await expect(page).toHaveURL(/\/results$/);
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeVisible();
 }
@@ -85,7 +85,7 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await expect(panel.getByRole("link", { name: "Fix what we read" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Fix what we read" })).toHaveCount(1);
     // The form was never shown on the way to results.
-    await expect(page.getByRole("navigation", { name: "Practice check steps" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Form steps" })).toHaveCount(0);
   });
 
   test("a scanned PDF shows the misread note near the top with a fix link", async ({ page }) => {
@@ -108,10 +108,11 @@ test.describe("bundled sample uploads go straight to the check", () => {
       .getByRole("link", { name: "Fix what we read" })
       .click();
     await expect(page).toHaveURL(/\/check$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Who is this about?" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeFocused();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
     await expect(page.getByText("File: dana-scan.pdf", { exact: false })).toBeVisible();
-    const petitioner = page.getByLabel("Practice name for you (the petitioner)");
+    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ }).click();
+    const petitioner = page.getByLabel("Your full name");
     await expect(petitioner).toHaveValue(/Dana/);
     await petitioner.fill("Dana Q. Morales");
     await openResults(page);
@@ -124,8 +125,8 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await page.goto("/upload");
     await page.getByRole("link", { name: "Answer the questions instead" }).click();
     await expect(page).toHaveURL(/\/check$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Who is this about?" })).toBeVisible();
-    await expect(page.getByText("Step 1 of 8")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
+    await expect(page.getByText("Step 1 of 14")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toHaveCount(0);
     await openResults(page);
     await expect(page.getByRole("heading", { name: "What we read from your file" })).toHaveCount(0);

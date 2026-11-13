@@ -10,7 +10,7 @@ import { Button } from "./ui/button";
 
 const LINKS = [
   { to: "/upload", label: "Check a file" },
-  { to: "/check", label: "Practice check" },
+  { to: "/check", label: "Fill out your petition" },
   { to: "/help", label: "Get help" },
   { to: "/map", label: "Resource map" },
   { to: "/words", label: "Word list" },

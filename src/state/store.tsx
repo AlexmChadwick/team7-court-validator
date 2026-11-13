@@ -12,11 +12,15 @@ import { getSample } from "../domain/samples";
 import type { ImportReport } from "../import/report";
 import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
 import { clearClarityCache } from "../clarity/review";
+import { emptyExtras, type FormExtras } from "../form/answers";
 
 interface StoreValue {
   petition: Petition;
+  /** Parts of the paper form the checks do not read on their own. Kept in memory only, like the petition. */
+  extras: FormExtras;
   step: number;
   update: (patch: Partial<Petition>) => void;
+  updateExtras: (patch: Partial<FormExtras>) => void;
   setStep: (step: number) => void;
   updateIncident: (id: string, patch: Partial<Incident>) => void;
   addIncident: () => void;
@@ -55,6 +59,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const initial = useMemo(readInitial, []);
   const [petition, setPetition] = useState<Petition>(initial.petition);
+  const [extras, setExtras] = useState<FormExtras>(emptyExtras);
   const [step, setStepState] = useState(initial.step);
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
 
@@ -66,9 +71,11 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StoreValue>(
     () => ({
       petition,
+      extras,
       step,
       importReport,
       update: (patch) => setPetition((current) => dropReadState({ ...current, ...patch })),
+      updateExtras: (patch) => setExtras((current) => ({ ...current, ...patch })),
       setStep: (next) => setStepState(next),
       updateIncident: (id, patch) =>
         setPetition((current) =>
@@ -101,6 +108,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         const sample = getSample(id);
         if (!sample) return;
         setPetition(sample);
+        setExtras(emptyExtras());
         setImportReport(null);
         setStepState(dest === "results" ? 7 : 0);
         navigate(
@@ -113,12 +121,14 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
       },
       startFresh: () => {
         setPetition(emptyPetition());
+        setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
         navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       acceptUpload: (next, report) => {
         setPetition(next);
+        setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "" });
         setImportReport(report);
         // The person will fix the PDF itself, so the check runs on the read answers right away.
         // The results page links back to the question form to fix a misread.
@@ -127,6 +137,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
       },
       quickExit: () => {
         setPetition(emptyPetition());
+        setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
         executeQuickExit({
@@ -142,7 +153,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         });
       },
     }),
-    [navigate, petition, step, importReport],
+    [navigate, petition, extras, step, importReport],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
