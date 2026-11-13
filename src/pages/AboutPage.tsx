@@ -15,10 +15,10 @@ export function AboutPage() {
         </p>
         <h1 className="mt-2 text-3xl font-semibold text-navy">About this prototype</h1>
         <p className="mt-3 leading-relaxed">
-          The Court Document Validator is a class prototype for the Indiana Supreme Court Office of
-          Judicial Administration. It is a pre-filing checker for a self-represented person who has
-          finished a Petition for an Order for Protection, form PO-0100, and wants to look for gaps
-          before e-filing. It is not the court, not a lawyer, and not a filing system.
+          Petition Checker is a class prototype for the Indiana Supreme Court Office of Judicial
+          Administration. It helps you, if you are filing on your own, look for gaps in a finished
+          Petition for an Order for Protection (form PO-0100) before you e-file. It is not the
+          court, not a lawyer, and not a filing system.
         </p>
       </header>
 

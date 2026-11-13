@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 export function usePageTitle(title: string): void {
   useEffect(() => {
-    document.title = `${title} · Court Document Validator`;
+    document.title = `${title} · Petition Checker`;
   }, [title]);
 }
 

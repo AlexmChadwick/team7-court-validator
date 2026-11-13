@@ -66,8 +66,8 @@ describe("ReadFromFilePanel", () => {
 
   it("tells the person to make changes in the petition, not in this page", () => {
     const html = render(<ReadFromFilePanel report={report()} corrected={false} onFix={noop} />);
-    expect(html).toContain("Make those changes in your PDF or on the paper form");
-    expect(html).toContain("This page does not edit your file.");
+    expect(html).toContain("Make changes in your PDF or on the paper form");
+    expect(html).toContain("This page cannot edit your file.");
   });
 
   it("keeps a secondary Fix what we read link to the question form for a fillable PDF", () => {
@@ -95,7 +95,7 @@ describe("MisreadNote", () => {
     expect(html).toContain("Letters can be misread");
     expect(html).not.toContain("changes your file");
     expect(html).toContain("This file was read as a picture, from a scan or a photo.");
-    expect(html).toContain("then check again.");
+    expect(html).toContain("Check what we read before you change your PDF.");
     expect(html).toMatch(/<a class="[^"]*min-h-11[^"]*bg-pine[^"]*" href="\/check"[^>]*>Fix what we read<\/a>/);
     expect(html).toContain(">Fix what we read</a>");
     expect(html).not.toContain("Answer the questions instead");

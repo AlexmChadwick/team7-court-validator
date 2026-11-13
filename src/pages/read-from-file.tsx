@@ -56,10 +56,7 @@ export function MisreadNote({ report, onFix, onStartFresh }: NoteProps) {
             } Some letters or boxes may have been read wrong, so a finding below can come from a misread, not from your petition.`
           : "Too little of the July 2026 form was readable, so nothing here is scored as a listed denial reason. Letters can be misread, or this may not be the July 2026 PO-0100."}
       </p>
-      <p className="mt-2 leading-relaxed">
-        Before you change your PDF, check what we read. If something was read wrong, fix it in the questions,
-        then check again.
-      </p>
+      <p className="mt-2 leading-relaxed">Check what we read before you change your PDF.</p>
       <div className="no-print mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <FixReadLink onFix={onFix} primary />
         {report.recognized ? null : (
@@ -90,8 +87,7 @@ export function ReadFromFilePanel({ report, corrected, onFix }: PanelProps) {
         {corrected
           ? "You changed some of the answers we read. The check below uses your changes."
           : "The check below uses the answers read from this file."}{" "}
-        Each finding says what to change in your petition. Make those changes in your PDF or on the
-        paper form. This page does not edit your file.
+        Make changes in your PDF or on the paper form. This page cannot edit your file.
       </p>
       {report.warnings.map((warning) => (
         <p key={warning} className="mt-2 border-l-4 border-[#ffbe2e] bg-white px-3 py-2 text-sm">

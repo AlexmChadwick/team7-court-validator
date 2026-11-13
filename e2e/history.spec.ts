@@ -71,7 +71,7 @@ test("results, home via the site title, Quick exit, Back: the petition does not 
   await offline(context);
   await chatWithMapLink(page);
   await openResults(page);
-  await page.getByRole("link", { name: "Court Document Validator" }).click();
+  await page.getByRole("link", { name: "Petition Checker" }).click();
   await expect(page).toHaveURL(/127\.0\.0\.1:4179\/$/);
   await page.keyboard.press("Escape");
   await expectBackIsSafe(page);

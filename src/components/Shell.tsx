@@ -50,7 +50,7 @@ export function Shell() {
             className="flex min-h-11 min-w-0 items-center gap-2.5 text-lg font-semibold leading-tight text-navy no-underline sm:text-xl"
           >
             <LogoMark className="size-8 shrink-0" />
-            <span>Court Document Validator</span>
+            <span>Petition Checker</span>
           </NavLink>
           <div className="flex shrink-0 items-center gap-3">
             <p id="exit-hint" className="exit-hint hidden max-w-[13rem] text-right text-xs leading-snug text-[#3d4551] md:block">
@@ -112,16 +112,15 @@ export function Shell() {
       </main>
       <footer className="no-print border-t border-ink/10 bg-white">
         <div className="pad-x mx-auto grid max-w-5xl gap-2 pb-6 pt-6 text-sm leading-relaxed text-[#3d4551]">
-          <p>
-            This is not legal advice and not an official court website. A judge decides every
-            petition.
-          </p>
-          <p>
-            Sources quoted in the check: PO-0100 (rev. OJA 07/2026), PO-0102 (rev. IOCS 05/25),
-            PO-0104 (rev. 7/19), the Indiana Protection Order Deskbook, and Indiana Code §
-            34-26-5-9(b).
-          </p>
-          <p>Team 7 · Northeastern AI for Impact · Practice tool for Indiana form PO-0100.</p>
+          <p>This is not legal advice. A judge decides every petition.</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-navy">Sources we quote</summary>
+            <p>
+              PO-0100 (rev. OJA 07/2026), PO-0102 (rev. IOCS 05/25), PO-0104 (rev. 7/19), the
+              Indiana Protection Order Deskbook, and Indiana Code § 34-26-5-9(b).
+            </p>
+          </details>
+          <p>Petition Checker · a practice tool for Indiana form PO-0100.</p>
         </div>
       </footer>
       <ChatWidget />

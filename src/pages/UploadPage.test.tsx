@@ -18,13 +18,21 @@ describe("UploadPage wording", () => {
   it("does not use OCR or Primary path", () => {
     expect(html).not.toContain("read with OCR and may be");
     expect(html).not.toContain("Primary path");
-    expect(html).toContain("can get letters wrong");
+    expect(html).toContain("can be read wrong");
   });
 
   it("says the check runs right after the read, not after the questions", () => {
     expect(html).not.toContain("correct every answer before the check runs");
-    expect(html).toContain("The check runs as soon as the file is read.");
+    expect(html).toContain("The check starts as soon as your file is read.");
     expect(html).toContain("fix what we read");
+  });
+
+  it("says who it is for in a plain line near the top, and the lead has no privacy sentences", () => {
+    expect(html).toContain("For people filing for a protective order in Indiana. Check your PO-0100 before you file.");
+    expect(html).toContain("Check your petition</h1>");
+    expect(html).not.toContain("It is not uploaded and it is not saved");
+    expect(html.match(/uploaded or saved/g)).toHaveLength(1);
+    expect(html).not.toContain("Court Document Validator");
   });
 
   it("keeps the Answer the questions instead link to the blank form", () => {
@@ -42,7 +50,7 @@ describe("upload drop zone", () => {
   );
 
   it("says what to drop and what is accepted", () => {
-    expect(html).toContain("Drop your PO-0100 here or choose a file");
+    expect(html).toContain("Drop your PO-0100 here, or choose a file");
     expect(html).toContain("PDF, JPG, or PNG · up to 15 MB and 20 pages");
     expect(html).toContain('data-state="idle"');
   });

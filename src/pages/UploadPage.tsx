@@ -9,7 +9,7 @@ import { Button } from "../components/ui/button";
 import { cn } from "../lib/cn";
 
 export function UploadPage() {
-  usePageTitle("Check a finished petition");
+  usePageTitle("Check your petition");
   const inputId = useId();
   const { acceptUpload } = usePetition();
   const [status, setStatus] = useState("");
@@ -98,10 +98,9 @@ export function UploadPage() {
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Check my finished petition</h1>
-        <p className="mt-3 leading-relaxed">
-          Open a finished PO-0100. The file stays in this browser. It is not uploaded and it is not
-          saved.
+        <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Check your petition</h1>
+        <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
+          For people filing for a protective order in Indiana. Check your PO-0100 before you file.
         </p>
       </header>
       <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
@@ -109,8 +108,8 @@ export function UploadPage() {
           Your file stays on this device
         </h2>
         <p className="mt-2 text-sm leading-relaxed">
-          A scan or photo is read on this device, and it can get letters wrong. The check runs as soon
-          as the file is read. If something was read wrong, you can fix what we read and check again.
+          Nothing is uploaded or saved. The check starts as soon as your file is read. A scan or
+          photo can be read wrong, and you can fix what we read.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
       </section>
@@ -119,7 +118,7 @@ export function UploadPage() {
           Petition file
         </label>
         <p id={`${inputId}-hint`} className="mt-1 text-sm text-[#3d4551]">
-          Use a fillable PDF, a printed PDF, or a photo of the form. On a phone you can take a photo now.
+          On a phone, you can take a photo now.
         </p>
         <div
           data-testid="drop-zone"
@@ -136,7 +135,7 @@ export function UploadPage() {
         >
           {busy ? <Spinner /> : <FileIcon error={Boolean(error)} />}
           <p className="mt-3 text-lg font-semibold text-navy">
-            {busy ? "Reading your file" : "Drop your PO-0100 here or choose a file"}
+            {busy ? "Reading your file" : "Drop your PO-0100 here, or choose a file"}
           </p>
           <p className="mt-1 text-sm text-[#3d4551]">PDF, JPG, or PNG · up to 15 MB and 20 pages</p>
           {/* The native input is the real control. It is hidden from sight, not from screen readers or Playwright. */}

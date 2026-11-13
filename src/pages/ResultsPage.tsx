@@ -216,7 +216,7 @@ export function ResultsPage() {
       <header className="print-header grid gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-clay">
-            Practice checklist · Not a court order · Not legal advice
+            Practice checklist · Not a court order
           </p>
           <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold text-navy outline-none sm:text-4xl">
             {isUpload ? "Your petition check" : shownLabel()}
@@ -247,7 +247,6 @@ export function ResultsPage() {
           </dl>
           <p className="mt-3 text-sm text-[#3d4551]">
             {flags.length} total
-            {hideDetails ? " · Personal details are hidden in this copy." : null}
           </p>
         </section>
         {hidden?.mode === "validators" ? (
@@ -287,7 +286,7 @@ export function ResultsPage() {
             Print or save as PDF
           </Button>
           <Button variant="secondary" onClick={printForAdvocate} disabled={hideDetails && !hidden && !hideFailed}>
-            Make a redacted copy to show an advocate
+            Make a private copy for an advocate
           </Button>
           <div className="flex flex-wrap gap-x-2">
             <Link to="/check" replace className={quietLink} onClick={() => setStep(0)}>
@@ -310,9 +309,8 @@ export function ResultsPage() {
             Hide personal details
           </label>
           <p className="text-sm leading-relaxed text-[#3d4551]">
-            Names, addresses, phone numbers, dates of birth, IDs, and case numbers are replaced with
-            [REDACTED] before this page is shared or printed. The rule check itself still uses the
-            answers in this tab.
+            Names, addresses, phone numbers, birth dates, IDs, and case numbers show as [REDACTED]
+            when you print or share. The check still uses your answers.
           </p>
         </div>
       </section>
@@ -393,9 +391,8 @@ export function ResultsPage() {
           </h2>
           <p className="mt-2 text-sm font-semibold">AI suggestions, not legal advice</p>
           <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">
-            Only a redacted copy of your answers goes to the AI reviewer. It
-            looks for missing when, where, what, and who was there, unclear wording, and boxes that
-            do not match the story. It is not legal advice.
+            Only a redacted copy of your answers goes to the AI reviewer. It looks for missing
+            details and unclear wording.
           </p>
           <div className="mt-4 text-sm" role="status" aria-live="polite">
             {aiLoading ? (
@@ -437,15 +434,15 @@ export function ResultsPage() {
       </div>
 
       <section className="rounded-lg bg-[#e8eef5] p-5">
-        <h2 className="text-xl font-semibold text-navy">Before you file the real forms</h2>
+        <h2 className="text-xl font-semibold text-navy">Before you file</h2>
         <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
           <li>
-            Sign and date PO-0100. The reminder above about telling only the truth applies when you sign.
+            Sign and date PO-0100. The reminder above about telling the truth applies when you sign.
           </li>
           <li>Fill out the confidential form, PO-0104, and the notice of exclusion. Do not put a secret address on the petition.</li>
           <li>The PO-0102 instructions say there is no filing fee for this kind of case. Your county clerk can confirm.</li>
-          <li>If a hearing is set, go. The form says the court may dismiss the case if you do not appear.</li>
-          <li>If you are unsure what to write, talk with an advocate before you file. Do not add facts that did not happen.</li>
+          <li>If a hearing is set, go. The court may dismiss the case if you do not appear.</li>
+          <li>Not sure what to write? Talk with an advocate before you file.</li>
         </ul>
       </section>
     </div>

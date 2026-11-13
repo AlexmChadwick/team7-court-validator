@@ -1,4 +1,4 @@
-# Court Document Validator
+# Petition Checker
 
 A class prototype for Northeastern University’s AI for Impact course, Team 7. The client context is the Indiana Supreme Court Office of Judicial Administration.
 

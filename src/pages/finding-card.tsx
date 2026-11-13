@@ -157,7 +157,6 @@ export function AiCard({ eyebrow, issue, why, question, source, hidden }: AiCard
           </>
         ) : null}
         An AI wrote this from the redacted text. It can be wrong, and it is not legal advice.
-        Only answer with what is true.
       </p>
       <FindingDetails titleId={titleId}>
         <div>
