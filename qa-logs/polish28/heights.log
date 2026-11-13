@@ -1,0 +1,15 @@
+Commit tested: 12f0767852ae9e86cd4b0fd316d50691233c7024
+Before is d67264f, after is 12f0767. Heights are scrollHeight in px.
+before home 1280 height 1397
+before upload 1280 height 1023
+before results 1280 height 2687
+before home 390 height 2485
+before upload 390 height 1359
+before results 390 height 4119
+after home 1280 height 1217
+after upload 1280 height 1025
+after results 1280 height 2662
+after home 390 height 1771
+after upload 390 height 1246
+after results 390 height 3846
+Exit code: 0
