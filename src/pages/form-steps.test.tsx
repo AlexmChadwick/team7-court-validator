@@ -57,7 +57,12 @@ describe("step wording", () => {
 describe("check and download steps", () => {
   it("keeps the AI review behind a button, with the redaction notice", () => {
     const answers = fictionalAnswers();
-    const html = renderToStaticMarkup(<CheckStep answers={answers} flags={checkAnswers(answers)} />);
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <CheckStep answers={answers} flags={checkAnswers(answers)} />
+      </MemoryRouter>,
+    );
+    expect(html).toContain("Open the printable results");
     expect(html).toContain("Ask the AI to review my incidents");
     expect(html).toContain("Only a redacted copy of your answers goes to the AI reviewer");
   });
