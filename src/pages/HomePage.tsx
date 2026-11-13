@@ -22,7 +22,7 @@ export function HomePage() {
           Check your petition before you file it.
         </h1>
         <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
-          For people filing for a protective order in Indiana. Check your PO-0100 before you file.
+          For people filing for a protective order in Indiana.
         </p>
         <p className="mt-3 leading-relaxed">
           We point out gaps the court’s instructions list as common reasons an emergency order is

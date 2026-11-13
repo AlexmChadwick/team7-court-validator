@@ -100,7 +100,7 @@ export function UploadPage() {
       <header>
         <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Check your petition</h1>
         <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
-          For people filing for a protective order in Indiana. Check your PO-0100 before you file.
+          For people filing for a protective order in Indiana.
         </p>
       </header>
       <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
@@ -108,7 +108,7 @@ export function UploadPage() {
           Your file stays on this device
         </h2>
         <p className="mt-2 text-sm leading-relaxed">
-          Nothing is uploaded or saved. The check starts as soon as your file is read. A scan or
+          Your file is not uploaded or saved. The check starts as soon as your file is read. A scan or
           photo can be read wrong, and you can fix what we read.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>

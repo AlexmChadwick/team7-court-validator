@@ -14,7 +14,7 @@ describe("HomePage wording", () => {
   );
 
   it("says who it is for in a plain line near the top", () => {
-    const line = "For people filing for a protective order in Indiana. Check your PO-0100 before you file.";
+    const line = "For people filing for a protective order in Indiana.";
     expect(html).toContain(line);
     expect(html.indexOf(line)).toBeLessThan(html.indexOf("Pick a way to start"));
   });
@@ -30,7 +30,7 @@ describe("HomePage wording", () => {
     expect(html).not.toContain("<details class=\"mt-2\" open");
   });
 
-  it("says no legal advice only for court staff, and does not repeat the judge line", () => {
+  it("says legal advice once and the judge line once", () => {
     expect(html.match(/legal advice/g)).toHaveLength(1);
     expect(html.match(/judge/g)).toHaveLength(1);
   });
