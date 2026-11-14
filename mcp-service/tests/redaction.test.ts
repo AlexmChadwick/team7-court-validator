@@ -1,0 +1,133 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fictionalAnswers } from "../../src/form/fictional-answers";
+import { emptyExtras } from "../../src/form/answers";
+import { executeCheckPetition } from "../src/tools/check-petition";
+import { redactAnswers, redactString } from "../src/redact";
+
+// Fictional values only. 555-01xx numbers and example.org addresses are reserved for fiction.
+const PHONE = "317-555-0199";
+const CANARY = `call ${PHONE} now`;
+
+function mapStrings(value: unknown, fn: (s: string) => string): unknown {
+  if (typeof value === "string") return fn(value);
+  if (Array.isArray(value)) return value.map((v) => mapStrings(v, fn));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mapStrings(v, fn)]));
+  }
+  return value;
+}
+
+function leaks(text: string): boolean {
+  return /555/.test(text) || /example\.org/.test(text) || /123-?45-?6789/.test(text);
+}
+
+describe("redaction covers every string, wherever it sits", () => {
+  it("redacts every string leaf of petition and extras, including fields nobody listed", async () => {
+    const base = fictionalAnswers();
+    base.petition.formDetails = {
+      courtName: "x",
+      signDate: "x",
+      signName: "x",
+      publicAddressText: "x",
+      reliefDetails: { "other-safety": "x" },
+    };
+    base.petition.readFieldNames = ["x"];
+    base.extras.weapons = ["x"];
+    base.extras.phones = [{ numberUser: "x", provider: "x", accountHolder: "x" }];
+    base.extras.cases = [{ name: "x", number: "x", countyState: "x" }];
+    base.extras.protectAnimals = [{ name: "x", ageType: "x", sizeBreed: "x", color: "x" }];
+    base.extras.signName = "x";
+    const seeded = mapStrings(base, () => CANARY) as typeof base;
+    const out = await redactAnswers(seeded);
+    expect(JSON.stringify(out)).not.toContain("555");
+  });
+
+  const hostile: Record<string, string> = {
+    "ascii dashed phone": "reach me on 317-555-0199",
+    "bare ten digit phone": "3175550199",
+    "dotted phone": "317.555.0199",
+    "plus one phone": "+1 317 555 0199",
+    "fullwidth digits": "３１７-５５５-０１９９",
+    "arabic-indic digits": "٣١٧-٥٥٥-٠١٩٩",
+    "devanagari digits": "३१७-५५५-०१९९",
+    "mathematical bold digits": "𝟑𝟏𝟕-𝟓𝟓𝟓-𝟎𝟏𝟗𝟗",
+    "zero-width joiners inside": "317​-555‍-0199",
+    "soft hyphen inside": "317­555­0199",
+    "formatted ssn": "ssn 123-45-6789",
+    "unformatted ssn": "ssn 123456789",
+    "spaced ssn": "123 45 6789",
+    "fullwidth ssn": "１２３-４５-６７８９",
+    "plain email": "jane.fiction@example.org",
+    "upper email": "JANE.FICTION@EXAMPLE.ORG",
+    "fullwidth at sign": "jane.fiction＠example.org",
+    "bracket at and dot": "jane.fiction [at] example [dot] org",
+    "paren at and dot": "jane.fiction (at) example (dot) org",
+  };
+
+  for (const [label, text] of Object.entries(hostile)) {
+    it(`redactString: ${label}`, async () => {
+      const out = await redactString(text);
+      expect(out).toContain("[REDACTED]");
+      expect(leaks(out)).toBe(false);
+      expect(/\d{7,}/.test(out.replace(/\D/g, "")) && /[0-9]{4}/.test(out)).toBe(false);
+    });
+  }
+
+  it("redacts hostile values nested in arrays and records through the whole tool", async () => {
+    const answers = fictionalAnswers();
+    answers.extras = {
+      ...emptyExtras(),
+      weapons: ["pistol, serial 3175550199"],
+      phones: [{ numberUser: "３１７-５５５-０１９９", provider: "x", accountHolder: "jane.fiction＠example.org" }],
+      cases: [{ name: "Case with ssn 123456789", number: "1", countyState: "x" }],
+    };
+    answers.petition.relief = ["other-safety", "surrender-weapons", "phone-number"];
+    answers.petition.formDetails = {
+      reliefDetails: { "other-safety": "email jane.fiction [at] example [dot] org" },
+    };
+    const result = await executeCheckPetition(answers);
+    expect(leaks(JSON.stringify(result))).toBe(false);
+  });
+
+  it("leaves plain narrative alone", async () => {
+    expect(await redactString("He threw a lamp at the wall on the 3rd.")).toBe("He threw a lamp at the wall on the 3rd.");
+  });
+});
+
+describe("redaction fails closed", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+    vi.doUnmock("../../src/redact/client");
+  });
+
+  it("rejects, without echoing input, when the redactor throws", async () => {
+    vi.resetModules();
+    vi.doMock("../../src/redact/client", () => ({
+      redactText: async (t: string) => {
+        if (t.includes("555")) throw new Error(`boom ${t}`);
+        return { text: t, mode: "validators" };
+      },
+    }));
+    const { executeCheckPetition: run } = await import("../src/tools/check-petition");
+    const answers = fictionalAnswers();
+    answers.petition.incidents[0].description = CANARY;
+    const err = await run(answers).then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(err).toBeInstanceOf(Error);
+    expect(String(err?.message)).not.toContain(PHONE);
+    expect(String(err?.stack)).not.toContain(PHONE);
+  });
+});
+
+describe("no network, no model, no AI reviewer", () => {
+  it("check_petition never calls fetch and never uses a Worker", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect((globalThis as { Worker?: unknown }).Worker).toBeUndefined();
+    await executeCheckPetition(fictionalAnswers());
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});
