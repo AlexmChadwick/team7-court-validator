@@ -9,7 +9,14 @@ import { parseCheckPetitionInput } from "../schemas";
 
 export const CHECK_PETITION_TOOL_NAME = "check_petition";
 export const CHECK_PETITION_DESCRIPTION =
-  "Checks an Indiana PO-0100 protection order petition against deterministic legal consistency and completion rules from the domain catalog. Runs all free text through redaction before evaluating rules. Never logs or stores input. This tool provides legal information and rule-based consistency checks, not legal advice.";
+  "Looks over a draft Indiana protection order petition (form PO-0100) for gaps and mismatches that a court might ask about, " +
+  "and explains each one in plain words with a citation to the court's own instructions. " +
+  "It is written for someone helping a self-represented person fill out their own petition (a friend, family member, advocate, or assistant), not for court staff. " +
+  "This is not legal advice, and it cannot say whether a court will grant an order. A lawyer or a local advocate can. " +
+  "Send only the petition answers. Names, phone numbers, emails, street addresses and similar details in free text are redacted before any check runs, " +
+  "nothing you send is logged or stored, and no AI model reads it. " +
+  "If anyone is in danger right now, call 911. " +
+  "Input: { petition, extras? }, with the same field names the Petition Checker web form uses.";
 
 export interface CheckPetitionOutputItem {
   /** Rule id, with a suffix when one rule fires more than once, such as once per incident. */

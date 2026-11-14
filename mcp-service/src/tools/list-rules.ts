@@ -4,7 +4,9 @@ import { ListRulesInputSchema } from "../schemas";
 
 export const LIST_RULES_TOOL_NAME = "list_rules";
 export const LIST_RULES_DESCRIPTION =
-  "Lists all available deterministic petition check rules including rule IDs, titles, severities, and Indiana legal citations from the rules catalog. This tool provides legal information and rule criteria, not legal advice.";
+  "Lists every check that check_petition can run on a PO-0100 protection order petition: what each one looks for, how serious it is, why it matters, and the Indiana court instruction it comes from. " +
+  "It is written for someone helping a self-represented person understand a finding, not for court staff. " +
+  "This is not legal advice. It sends and stores nothing about any person. Optional filter: severity.";
 
 export interface RuleSummaryItem {
   ruleId: string;

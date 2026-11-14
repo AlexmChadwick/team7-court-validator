@@ -2,7 +2,11 @@ import { FindResourcesInputSchema } from "../schemas";
 
 export const FIND_RESOURCES_TOOL_NAME = "find_resources";
 export const FIND_RESOURCES_DESCRIPTION =
-  "Finds Indiana legal resources such as courts, clerks, legal aid offices, and domestic violence advocacy programs, optionally filtered by county or category. Communicates with map-service over the internal network with a short timeout. This tool provides public directory information, not legal advice.";
+  "Finds Indiana courts, legal aid offices and domestic violence advocacy programs from the Petition Checker public directory, optionally narrowed by county, category or a search word. " +
+  "It is written for someone helping a self-represented person find where to file or get free help, not for court staff. " +
+  "This is a public directory and not legal advice. Hours and phone numbers can change, so call before you go. " +
+  "If anyone is in danger right now, call 911. " +
+  "Nothing about the person is sent anywhere: the search words stay in this service, and the only outside call is a short request to the directory.";
 
 export interface ResourcePoint {
   id: string;
