@@ -1,0 +1,19 @@
+Commit tested: 6a3000f72609ba6cabb8b87ba59eb9f5bf3a17d3
+Node: v20.19.2
+Command: npm test
+
+
+> court-document-validator@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /workspace/cs4535/wt-form29
+
+
+ Test Files  39 passed (39)
+      Tests  680 passed (680)
+   Start at  19:15:35
+   Duration  59.47s (transform 2.11s, setup 0ms, import 8.30s, tests 120.43s, environment 4ms)
+
+
+Exit code: 0
