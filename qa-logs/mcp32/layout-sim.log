@@ -1,0 +1,31 @@
+SHA 66df260817c7e082e34d0f622460055f99938a06
+context top level: mcp-service src 
+== build stage
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+ RUN  v4.1.12 /tmp/tmp.vLjyyXIbqv/build
+
+
+ Test Files  8 passed (8)
+      Tests  198 passed (198)
+   Start at  05:18:06
+   Duration  2.81s (transform 2.61s, setup 0ms, import 5.15s, tests 4.60s, environment 5ms)
+
+
+  dist/server.js      204.8kb
+  dist/server.js.map  354.7kb
+
+⚡ Done in 49ms
+== prod stage
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+esbuild in prod node_modules: 0
+po-mcp listening on port 18932
+health: {"status":"ok","service":"po-mcp"}
+EXIT 0
