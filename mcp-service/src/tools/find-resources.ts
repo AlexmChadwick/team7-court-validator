@@ -1,0 +1,166 @@
+import { FindResourcesInputSchema } from "../schemas";
+
+export const FIND_RESOURCES_TOOL_NAME = "find_resources";
+export const FIND_RESOURCES_DESCRIPTION =
+  "Finds Indiana legal resources such as courts, clerks, legal aid offices, and domestic violence advocacy programs, optionally filtered by county or category. Communicates with map-service over the internal network with a short timeout. This tool provides public directory information, not legal advice.";
+
+export interface ResourcePoint {
+  id: string;
+  name: string;
+  category: "court" | "legal_aid" | "advocacy" | "other";
+  city: string;
+  address: string;
+  website: string;
+  phone: string;
+  notes: string;
+  lat: number;
+  lng: number;
+  source: string;
+}
+
+export interface FindResourcesResult {
+  resources: ResourcePoint[];
+  count: number;
+  disclaimer: string;
+  error?: string;
+}
+
+interface GeoJsonFeature {
+  id?: string | number;
+  geometry?: {
+    type?: string;
+    coordinates?: [number, number];
+  };
+  properties?: {
+    name?: string;
+    category?: string;
+    city?: string;
+    address?: string;
+    website?: string;
+    phone?: string;
+    notes?: string;
+    source?: string;
+    [key: string]: unknown;
+  };
+}
+
+interface GeoJsonCollection {
+  type?: string;
+  features?: GeoJsonFeature[];
+}
+
+export async function fetchMapPoints(
+  mapServiceUrl?: string,
+  timeoutMs?: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<ResourcePoint[]> {
+  const baseUrl = (mapServiceUrl || process.env.MAP_SERVICE_URL || "http://po-map:8080").replace(/\/+$/, "");
+  const endpoint = `${baseUrl}/api/map/points.geojson`;
+  const timeout = timeoutMs ?? Number(process.env.MAP_SERVICE_TIMEOUT_MS || 2500);
+
+  let response: Response;
+  try {
+    response = await fetchFn(endpoint, {
+      signal: AbortSignal.timeout(timeout),
+      headers: {
+        Accept: "application/geo+json, application/json",
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`Unable to reach map-service at ${endpoint}: ${message}`);
+  }
+
+  if (!response.ok) {
+    throw new Error(`map-service responded with HTTP ${response.status} from ${endpoint}`);
+  }
+
+  const data = (await response.json()) as GeoJsonCollection;
+  if (!data || !Array.isArray(data.features)) {
+    throw new Error(`Invalid GeoJSON response from map-service at ${endpoint}`);
+  }
+
+  const points: ResourcePoint[] = [];
+  for (const feature of data.features) {
+    const props = feature.properties || {};
+    const coords = feature.geometry?.coordinates;
+    const lng = Array.isArray(coords) && typeof coords[0] === "number" ? coords[0] : 0;
+    const lat = Array.isArray(coords) && typeof coords[1] === "number" ? coords[1] : 0;
+
+    const cat = props.category;
+    const category: ResourcePoint["category"] =
+      cat === "court" || cat === "legal_aid" || cat === "advocacy" || cat === "other"
+        ? cat
+        : "other";
+
+    points.push({
+      id: String(feature.id || `${lat},${lng}`),
+      name: String(props.name || ""),
+      category,
+      city: String(props.city || ""),
+      address: String(props.address || ""),
+      website: String(props.website || ""),
+      phone: String(props.phone || ""),
+      notes: String(props.notes || ""),
+      lat,
+      lng,
+      source: String(props.source || "verified"),
+    });
+  }
+
+  return points;
+}
+
+export async function executeFindResources(
+  rawInput?: unknown,
+  options?: {
+    mapServiceUrl?: string;
+    timeoutMs?: number;
+    fetchFn?: typeof fetch;
+  },
+): Promise<FindResourcesResult> {
+  const parsed = rawInput ? FindResourcesInputSchema.parse(rawInput) : {};
+
+  let points: ResourcePoint[];
+  try {
+    points = await fetchMapPoints(options?.mapServiceUrl, options?.timeoutMs, options?.fetchFn);
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    return {
+      resources: [],
+      count: 0,
+      error: errorMessage,
+      disclaimer:
+        "This tool provides public legal resource listings from map-service, not legal advice.",
+    };
+  }
+
+  let filtered = points;
+
+  if (parsed.category) {
+    filtered = filtered.filter((p) => p.category === parsed.category);
+  }
+
+  if (parsed.county) {
+    const countyTerm = parsed.county.toLowerCase().trim();
+    filtered = filtered.filter((p) => {
+      const haystack = `${p.name} ${p.city} ${p.address} ${p.notes}`.toLowerCase();
+      return haystack.includes(countyTerm);
+    });
+  }
+
+  if (parsed.query) {
+    const q = parsed.query.toLowerCase().trim();
+    filtered = filtered.filter((p) => {
+      const haystack = `${p.name} ${p.city} ${p.address} ${p.notes}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }
+
+  return {
+    resources: filtered,
+    count: filtered.length,
+    disclaimer:
+      "This directory provides public legal resource listings and contact information from map-service, not legal advice.",
+  };
+}

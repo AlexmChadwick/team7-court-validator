@@ -1,0 +1,22 @@
+# Local development. Runs the MCP service on http://127.0.0.1:8789.
+# For the production setup with Traefik, see compose.prod.example.yml.
+services:
+  po-mcp:
+    build:
+      context: ..
+      dockerfile: mcp-service/Dockerfile
+    image: po-mcp:local
+    container_name: po-mcp
+    env_file: .env
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8789}:8080"
+    read_only: true
+    user: "10003:10003"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777,uid=10003,gid=10003
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 64

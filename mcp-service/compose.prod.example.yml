@@ -1,0 +1,50 @@
+# Production example: the MCP service behind Traefik on the same domain as the static site.
+# Deployment-specific values come from the environment:
+#   PO_DOMAIN        public host name of the site (po-checker.chadwicklabs.com)
+#   TRAEFIK_NETWORK  Docker network Traefik shares with the site container
+# Run with: PO_DOMAIN=... TRAEFIK_NETWORK=... docker compose -f compose.prod.example.yml up -d --build
+services:
+  po-mcp:
+    build:
+      context: ..
+      dockerfile: mcp-service/Dockerfile
+    image: po-mcp:local
+    container_name: po-mcp
+    restart: unless-stopped
+    read_only: true
+    user: "10003:10003"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777,uid=10003,gid=10003
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      ALLOWED_ORIGIN: "https://${PO_DOMAIN:?set PO_DOMAIN}"
+      MAP_SERVICE_URL: "http://po-map:8080"
+      MAP_SERVICE_TIMEOUT_MS: "2500"
+      MCP_RATE_LIMIT_PER_MINUTE: "60"
+    networks:
+      - web
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:?set TRAEFIK_NETWORK}"
+      - "traefik.http.routers.po-mcp.rule=Host(`${PO_DOMAIN}`) && PathPrefix(`/mcp`)"
+      - "traefik.http.routers.po-mcp.priority=1000"
+      - "traefik.http.routers.po-mcp.entrypoints=websecure"
+      - "traefik.http.routers.po-mcp.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.po-mcp.middlewares=po-mcp-rl,po-mcp-body"
+      - "traefik.http.middlewares.po-mcp-rl.ratelimit.average=30"
+      - "traefik.http.middlewares.po-mcp-rl.ratelimit.period=1m"
+      - "traefik.http.middlewares.po-mcp-rl.ratelimit.burst=20"
+      - "traefik.http.middlewares.po-mcp-body.buffering.maxRequestBodyBytes=65536"
+      - "traefik.http.services.po-mcp.loadbalancer.server.port=8080"
+
+networks:
+  web:
+    name: ${TRAEFIK_NETWORK}
+    external: true
