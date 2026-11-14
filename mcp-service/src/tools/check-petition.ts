@@ -12,6 +12,8 @@ export const CHECK_PETITION_DESCRIPTION =
   "Checks an Indiana PO-0100 protection order petition against deterministic legal consistency and completion rules from the domain catalog. Runs all free text through redaction before evaluating rules. Never logs or stores input. This tool provides legal information and rule-based consistency checks, not legal advice.";
 
 export interface CheckPetitionOutputItem {
+  /** Rule id, with a suffix when one rule fires more than once, such as once per incident. */
+  id: string;
   ruleId: string;
   severity: "likely-denial" | "worth-checking" | "info";
   message: string;
@@ -79,6 +81,7 @@ async function runCheck(rawInput: unknown): Promise<CheckPetitionResult> {
 
   // 5. Map findings into output structure
   const findings: CheckPetitionOutputItem[] = flags.map((flag) => ({
+    id: flag.id,
     ruleId: flag.ruleId,
     severity: flag.severity,
     message: flag.plainLanguage,
