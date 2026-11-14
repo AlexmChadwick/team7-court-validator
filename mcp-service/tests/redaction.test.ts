@@ -208,3 +208,14 @@ describe("errors never echo input", () => {
     expect(err?.stack ?? "").not.toContain("555");
   });
 });
+
+describe("schema stays in step with the app's types", () => {
+  it("accepts every key of the app's empty petition and empty extras", async () => {
+    const { emptyPetition } = await import("../../src/domain/petition");
+    const { PetitionSchema, FormExtrasSchema } = await import("../src/schemas");
+    expect(Object.keys(emptyPetition()).filter((k) => !(k in PetitionSchema.shape))).toEqual([]);
+    expect(Object.keys(emptyExtras()).filter((k) => !(k in FormExtrasSchema.shape))).toEqual([]);
+    expect(() => PetitionSchema.parse(emptyPetition())).not.toThrow();
+    expect(() => FormExtrasSchema.parse(emptyExtras())).not.toThrow();
+  });
+});

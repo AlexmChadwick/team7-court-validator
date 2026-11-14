@@ -5,6 +5,9 @@ import { z } from "zod";
  * Modeled on types in src/domain/types.ts and src/form/answers.ts.
  */
 
+/** Unknown keys are rejected, not dropped: a typo must not turn into a quiet check of a blank form. */
+const strictObject = <T extends z.ZodRawShape>(shape: T) => z.object(shape).strict();
+
 export const SeveritySchema = z.enum(["likely-denial", "worth-checking", "info"]);
 
 export const YesNoUnsureSchema = z.enum(["yes", "no", "unsure", ""]);
@@ -76,7 +79,7 @@ export const KnowledgeBasisSchema = z.enum(["personal", "information-belief", "b
 
 export const PresenceSchema = z.enum(["i-was-there", "someone-else", "unsure", ""]);
 
-export const IncidentSchema = z.object({
+export const IncidentSchema = strictObject({
   id: z.string().default("inc-1"),
   date: z.string().default(""),
   timeOfDay: z.string().default(""),
@@ -87,7 +90,7 @@ export const IncidentSchema = z.object({
   affidavit: z.boolean().default(false),
 });
 
-export const FormDetailsSchema = z.object({
+export const FormDetailsSchema = strictObject({
   courtName: z.string().optional(),
   signDate: z.string().optional(),
   signName: z.string().optional(),
@@ -95,7 +98,7 @@ export const FormDetailsSchema = z.object({
   reliefDetails: z.record(ReliefIdSchema, z.string()).optional(),
 }).optional();
 
-export const PetitionSchema = z.object({
+export const PetitionSchema = strictObject({
   practiceLabel: z.string().default(""),
   petitionerName: z.string().default(""),
   respondentName: z.string().default(""),
@@ -124,31 +127,31 @@ export const PetitionSchema = z.object({
   formDetails: FormDetailsSchema,
 });
 
-export const AnimalSchema = z.object({
+export const AnimalSchema = strictObject({
   name: z.string().default(""),
   ageType: z.string().default(""),
   sizeBreed: z.string().default(""),
   color: z.string().default(""),
 });
 
-export const OtherCaseSchema = z.object({
+export const OtherCaseSchema = strictObject({
   name: z.string().default(""),
   number: z.string().default(""),
   countyState: z.string().default(""),
 });
 
-export const PhoneSchema = z.object({
+export const PhoneSchema = strictObject({
   numberUser: z.string().default(""),
   provider: z.string().default(""),
   accountHolder: z.string().default(""),
 });
 
-export const ExpenseSchema = z.object({
+export const ExpenseSchema = strictObject({
   on: z.boolean().default(false),
   amount: z.string().default(""),
 });
 
-export const FormExtrasSchema = z.object({
+export const FormExtrasSchema = strictObject({
   courtName: z.string().default(""),
   lifetimeOffense: z.boolean().default(false),
   offenseCauseNumber: z.string().default(""),
@@ -183,34 +186,39 @@ export const FormExtrasSchema = z.object({
   signName: z.string().nullable().default(null),
 });
 
-export const FormAnswersSchema = z.object({
+export const FormAnswersSchema = strictObject({
   petition: PetitionSchema,
   extras: FormExtrasSchema.optional(),
 });
 
 /**
- * Flexible input schema for check_petition tool.
- * Accepts:
- * 1. { petition, extras? }
- * 2. { answers: { petition, extras? } }
- * 3. A bare petition object (e.g. { petitionerName: ..., incidents: ... })
+ * check_petition accepts three shapes: { answers: { petition, extras? } }, { petition, extras? },
+ * or a bare petition. The shape is chosen by which key is present, so a mistake inside one shape
+ * is reported against that shape and never read as a different, emptier one.
  */
-export const CheckPetitionInputSchema = z.union([
-  z.object({
-    answers: FormAnswersSchema,
-  }),
-  z.object({
-    petition: PetitionSchema,
-    extras: FormExtrasSchema.optional(),
-  }),
-  PetitionSchema,
-]);
+export const WrappedAnswersInputSchema = strictObject({ answers: FormAnswersSchema });
+export const PetitionExtrasInputSchema = strictObject({
+  petition: PetitionSchema,
+  extras: FormExtrasSchema.optional(),
+});
 
-export const ListRulesInputSchema = z.object({
+export type CheckPetitionInput =
+  | { kind: "wrapped"; value: z.infer<typeof WrappedAnswersInputSchema> }
+  | { kind: "split"; value: z.infer<typeof PetitionExtrasInputSchema> }
+  | { kind: "bare"; value: z.infer<typeof PetitionSchema> };
+
+export function parseCheckPetitionInput(raw: unknown): CheckPetitionInput {
+  const has = (key: string) => raw !== null && typeof raw === "object" && key in (raw as object);
+  if (has("answers")) return { kind: "wrapped", value: WrappedAnswersInputSchema.parse(raw) };
+  if (has("petition")) return { kind: "split", value: PetitionExtrasInputSchema.parse(raw) };
+  return { kind: "bare", value: PetitionSchema.parse(raw) };
+}
+
+export const ListRulesInputSchema = strictObject({
   severity: SeveritySchema.optional().describe("Optional filter by severity level"),
 });
 
-export const FindResourcesInputSchema = z.object({
+export const FindResourcesInputSchema = strictObject({
   county: z.string().optional().describe("Indiana county to find resources for, e.g. Monroe or Marion"),
   category: z.enum(["court", "legal_aid", "advocacy", "other"]).optional().describe("Resource category"),
   query: z.string().optional().describe("Search term matching name, city, address, or notes"),

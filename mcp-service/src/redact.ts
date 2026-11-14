@@ -1,135 +1,102 @@
 import { redactText } from "../../src/redact/client";
-import type { Incident, Petition } from "../../src/domain/types";
-import type { Animal, FormAnswers, FormExtras, OtherCase, Phone } from "../../src/form/answers";
+import type { FormAnswers } from "../../src/form/answers";
+import { SafeToolError } from "./errors";
+
+const TOKEN = "[REDACTED]";
+const MAX_DEPTH = 8;
+// The shared redactor's patterns are quadratic on long runs such as "a.a.a." or digits, and it
+// runs on the event loop. These caps keep the worst allowed input to a fraction of a second.
+export const MAX_FIELD_CHARS = 5000;
+export const MAX_TOTAL_CHARS = 20000;
+// Zero-based digit value of any Unicode decimal digit. Digit blocks come in runs of ten
+// starting at a zero, so the offset inside a contiguous run of \p{Nd} is the value.
+const DIGIT = /\p{Nd}/u;
+
+function asciiDigits(text: string): string {
+  return text.replace(/\p{Nd}/gu, (ch) => {
+    let start = ch.codePointAt(0)!;
+    const at = start;
+    while (DIGIT.test(String.fromCodePoint(start - 1)) && at - start < 9) start -= 1;
+    return String((at - start) % 10);
+  });
+}
 
 /**
- * Runs a single string through the project's existing redaction pipeline.
- * Replaces SSNs, phone numbers, email addresses, street addresses, and names.
+ * Folds look-alike forms (fullwidth, Arabic-Indic and other script digits, fullwidth @) to plain
+ * ASCII and drops invisible format characters (zero-width joiners, soft hyphens, bidi marks), so
+ * the redactor sees what a reader sees.
+ */
+export function normalizeForRedaction(text: string): string {
+  return asciiDigits(text.normalize("NFKC").replace(/\p{Cf}/gu, ""));
+}
+
+// Backstops for shapes the shared redactor does not cover. They only ever add redactions.
+const BACKSTOPS: RegExp[] = [
+  // "name [at] host [dot] org", "name (at) host (dot) org"
+  /[A-Za-z0-9._%+-]+[ \t]*[[(][ \t]*at[ \t]*[\])][ \t]*[A-Za-z0-9-]+(?:[ \t]*(?:[[(][ \t]*dot[ \t]*[\])]|\.)[ \t]*[A-Za-z0-9-]+)+/gi,
+  // A run of nine or more digits with no separators: phone, SSN, account or card number.
+  /\b\d{9,}\b/g,
+];
+
+function backstop(text: string): string {
+  return BACKSTOPS.reduce((value, pattern) => value.replace(pattern, TOKEN), text);
+}
+
+/**
+ * Runs a single string through normalization, the project's redactor, and the backstops.
+ * Any failure rejects: unredacted text is never passed on.
  */
 export async function redactString(text: string): Promise<string> {
   if (!text || typeof text !== "string") return text;
-  const result = await redactText(text);
-  return result.text;
+  const folded = backstop(normalizeForRedaction(text));
+  const result = await redactText(folded);
+  return backstop(result.text);
 }
 
-async function redactIncident(incident: Incident): Promise<Incident> {
-  return {
-    ...incident,
-    date: await redactString(incident.date),
-    timeOfDay: await redactString(incident.timeOfDay),
-    place: await redactString(incident.place),
-    description: await redactString(incident.description),
-    peoplePresent: await redactString(incident.peoplePresent),
-  };
-}
-
-async function redactOtherCase(c: OtherCase): Promise<OtherCase> {
-  return {
-    name: await redactString(c.name),
-    number: await redactString(c.number),
-    countyState: await redactString(c.countyState),
-  };
-}
-
-async function redactAnimal(a: Animal): Promise<Animal> {
-  return {
-    name: await redactString(a.name),
-    ageType: await redactString(a.ageType),
-    sizeBreed: await redactString(a.sizeBreed),
-    color: await redactString(a.color),
-  };
-}
-
-async function redactPhone(p: Phone): Promise<Phone> {
-  return {
-    numberUser: await redactString(p.numberUser),
-    provider: await redactString(p.provider),
-    accountHolder: await redactString(p.accountHolder),
-  };
-}
-
-async function redactFormExtras(extras: FormExtras): Promise<FormExtras> {
-  const cases = await Promise.all((extras.cases || []).map(redactOtherCase));
-  const protectAnimals = await Promise.all((extras.protectAnimals || []).map(redactAnimal));
-  const exclusiveAnimals = await Promise.all((extras.exclusiveAnimals || []).map(redactAnimal));
-  const phones = await Promise.all((extras.phones || []).map(redactPhone));
-  const weapons = await Promise.all((extras.weapons || []).map(redactString));
-
-  return {
-    ...extras,
-    courtName: await redactString(extras.courtName),
-    offenseCauseNumber: await redactString(extras.offenseCauseNumber),
-    offenseCourt: await redactString(extras.offenseCourt),
-    offenseState: await redactString(extras.offenseState),
-    offenseConvictionDate: await redactString(extras.offenseConvictionDate),
-    cases,
-    schoolName: await redactString(extras.schoolName),
-    publicAddress: await redactString(extras.publicAddress),
-    publicAddressLine2: await redactString(extras.publicAddressLine2),
-    familyNames: await redactString(extras.familyNames),
-    stayAwayPlaceType: await redactString(extras.stayAwayPlaceType),
-    stayAwayAddress: await redactString(extras.stayAwayAddress),
-    familyPlaces: await redactString(extras.familyPlaces),
-    residenceOwners: await redactString(extras.residenceOwners),
-    evictAddress: await redactString(extras.evictAddress),
-    possessionHomeAddress: await redactString(extras.possessionHomeAddress),
-    vehicle: await redactString(extras.vehicle),
-    personalItems: await redactString(extras.personalItems),
-    protectAnimals,
-    exclusiveAnimals,
-    otherSafety: await redactString(extras.otherSafety),
-    weapons,
-    phones,
-    ownPagesAttached: await redactString(extras.ownPagesAttached),
-    signName: extras.signName ? await redactString(extras.signName) : null,
-  };
-}
-
-async function redactPetition(petition: Petition): Promise<Petition> {
-  const incidents = await Promise.all((petition.incidents || []).map(redactIncident));
-
-  let formDetails = petition.formDetails;
-  if (formDetails) {
-    const reliefDetails: Record<string, string> = {};
-    if (formDetails.reliefDetails) {
-      for (const [key, val] of Object.entries(formDetails.reliefDetails)) {
-        if (typeof val === "string") {
-          reliefDetails[key] = await redactString(val);
-        }
-      }
+function assertWithinLimits(value: unknown, totals = { chars: 0 }, depth = 0): void {
+  if (typeof value === "string") {
+    if (value.length > MAX_FIELD_CHARS) {
+      throw new SafeToolError(`A text field is too long. Keep each answer under ${MAX_FIELD_CHARS} characters.`);
     }
-    formDetails = {
-      ...formDetails,
-      courtName: formDetails.courtName ? await redactString(formDetails.courtName) : undefined,
-      signDate: formDetails.signDate ? await redactString(formDetails.signDate) : undefined,
-      signName: formDetails.signName ? await redactString(formDetails.signName) : undefined,
-      publicAddressText: formDetails.publicAddressText ? await redactString(formDetails.publicAddressText) : undefined,
-      reliefDetails: reliefDetails as Petition["formDetails"] extends { reliefDetails?: infer R } ? R : never,
-    };
+    totals.chars += value.length;
+    if (totals.chars > MAX_TOTAL_CHARS) {
+      throw new SafeToolError(`There is too much text in total. Keep all answers under ${MAX_TOTAL_CHARS} characters.`);
+    }
+    return;
   }
+  if (value === null || typeof value !== "object") return;
+  if (depth >= MAX_DEPTH) throw new SafeToolError("Input is nested too deeply.");
+  for (const item of Array.isArray(value) ? value : Object.values(value)) {
+    assertWithinLimits(item, totals, depth + 1);
+  }
+}
 
-  return {
-    ...petition,
-    practiceLabel: await redactString(petition.practiceLabel),
-    petitionerName: await redactString(petition.petitionerName),
-    respondentName: await redactString(petition.respondentName),
-    respondentAge: await redactString(petition.respondentAge),
-    relationshipDetail: await redactString(petition.relationshipDetail),
-    county: await redactString(petition.county),
-    otherCaseNote: await redactString(petition.otherCaseNote),
-    incidents,
-    formDetails,
-  };
+/**
+ * Redacts every string anywhere in a value. Walking the whole structure, instead of a list of
+ * known fields, means a field added to the form later is covered without anyone remembering to.
+ */
+export async function redactDeep<T>(value: T): Promise<T> {
+  assertWithinLimits(value);
+  return walk(value, 0);
+}
+
+async function walk<T>(value: T, depth: number): Promise<T> {
+  if (typeof value === "string") return (await redactString(value)) as T;
+  if (value === null || typeof value !== "object") return value;
+  if (depth >= MAX_DEPTH) throw new SafeToolError("Input is nested too deeply.");
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (const item of value) out.push(await walk(item, depth + 1));
+    return out as T;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) out[key] = await walk(item, depth + 1);
+  return out as T;
 }
 
 /**
  * Runs all free text in petition answers through redaction before rule evaluation.
  */
 export async function redactAnswers(answers: FormAnswers): Promise<FormAnswers> {
-  const redactedPetition = await redactPetition(answers.petition);
-  const redactedExtras = answers.extras ? await redactFormExtras(answers.extras) : answers.extras;
-  return {
-    petition: redactedPetition,
-    extras: redactedExtras,
-  };
+  return redactDeep(answers);
 }

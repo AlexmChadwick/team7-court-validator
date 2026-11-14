@@ -4,7 +4,8 @@ import type { Flag, Petition } from "../../../src/domain/types";
 import { emptyExtras, type FormAnswers, type FormExtras } from "../../../src/form/answers";
 import { checkedPetition } from "../../../src/form/po0100-check";
 import { redactAnswers } from "../redact";
-import { CheckPetitionInputSchema } from "../schemas";
+import { toSafeError } from "../errors";
+import { parseCheckPetitionInput } from "../schemas";
 
 export const CHECK_PETITION_TOOL_NAME = "check_petition";
 export const CHECK_PETITION_DESCRIPTION =
@@ -32,50 +33,38 @@ export interface CheckPetitionResult {
   disclaimer: string;
 }
 
-function normalizeInput(rawInput: unknown): FormAnswers {
-  const parsed = CheckPetitionInputSchema.parse(rawInput);
-
-  if ("answers" in parsed && parsed.answers) {
-    return {
-      petition: {
-        ...emptyPetition(),
-        ...parsed.answers.petition,
-        incidents: (parsed.answers.petition.incidents && parsed.answers.petition.incidents.length > 0)
-          ? parsed.answers.petition.incidents
-          : [blankIncident()],
-      } as Petition,
-      extras: (parsed.answers.extras || emptyExtras()) as FormExtras,
-    };
-  }
-
-  if ("petition" in parsed && parsed.petition) {
-    return {
-      petition: {
-        ...emptyPetition(),
-        ...parsed.petition,
-        incidents: (parsed.petition.incidents && parsed.petition.incidents.length > 0)
-          ? parsed.petition.incidents
-          : [blankIncident()],
-      } as Petition,
-      extras: (parsed.extras || emptyExtras()) as FormExtras,
-    };
-  }
-
-  // Bare petition object at top-level
-  const petitionData = parsed as Partial<Petition>;
+function withIncident(petition: Partial<Petition>): Petition {
   return {
-    petition: {
-      ...emptyPetition(),
-      ...petitionData,
-      incidents: (petitionData.incidents && petitionData.incidents.length > 0)
-        ? petitionData.incidents
-        : [blankIncident()],
-    } as Petition,
-    extras: emptyExtras(),
-  };
+    ...emptyPetition(),
+    ...petition,
+    incidents: petition.incidents && petition.incidents.length > 0 ? petition.incidents : [blankIncident()],
+  } as Petition;
+}
+
+function normalizeInput(rawInput: unknown): FormAnswers {
+  const parsed = parseCheckPetitionInput(rawInput);
+  if (parsed.kind === "wrapped") {
+    const { petition, extras } = parsed.value.answers;
+    return { petition: withIncident(petition), extras: (extras || emptyExtras()) as FormExtras };
+  }
+  if (parsed.kind === "split") {
+    const { petition, extras } = parsed.value;
+    return { petition: withIncident(petition), extras: (extras || emptyExtras()) as FormExtras };
+  }
+  return { petition: withIncident(parsed.value), extras: emptyExtras() };
 }
 
 export async function executeCheckPetition(rawInput: unknown): Promise<CheckPetitionResult> {
+  try {
+    return await runCheck(rawInput);
+  } catch (err) {
+    // Only fixed text leaves this function: the original error, its message and its stack can
+    // hold pieces of the input, so none of them are carried along.
+    throw toSafeError(err);
+  }
+}
+
+async function runCheck(rawInput: unknown): Promise<CheckPetitionResult> {
   // 1. Validate and normalize input shape (no logging of input content)
   const answers = normalizeInput(rawInput);
 
