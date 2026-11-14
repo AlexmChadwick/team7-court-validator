@@ -37,4 +37,14 @@ describe("PO-0100 field map", () => {
     const doc = fieldMapMarkdown();
     for (const field of PO0100_LAYOUT) expect(doc).toContain(`\`${field.name}\``);
   });
+
+  it("uses printed line widths for Inc2Place, Inc3Place, and weapons overlays", () => {
+    const layout = new Map(PO0100_LAYOUT.map((f) => [f.name, f]));
+    expect(layout.get("Inc2Place")?.w).toBe(156.1);
+    expect(layout.get("Inc3Place")?.w).toBe(156.1);
+    for (let i = 1; i <= 5; i++) {
+      expect(layout.get(`Weapon${i}`)?.w).toBe(216);
+    }
+    expect(layout.get("Weapon6")?.w).toBe(216.6);
+  });
 });

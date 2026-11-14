@@ -145,7 +145,8 @@ function incident(n, { page, dateNth, place, what, people, peoplePage = page }) 
   const timeX = date.x + date.w + 8;
   fields.push({ name: `Inc${n}Time`, kind: "text", page, x: timeX, y: date.y - 2, w: RIGHT - timeX, h: 12 });
   const placeItem = find(page, place);
-  fields.push({ name: `Inc${n}Place`, kind: "text", page, x: placeItem.x, y: placeItem.y - 2, w: RIGHT - placeItem.x, h: 12 });
+  const placeBox = runBox(placeItem, 0);
+  fields.push({ name: `Inc${n}Place`, kind: "text", page, x: placeBox.x, y: placeItem.y - 2, w: placeBox.w, h: 12 });
   what.forEach(([match, nth], index) => {
     const item = find(page, match, nth);
     const name = index === 0 ? `Inc${n}What` : `Inc${n}WhatLine${index + 1}`;
@@ -240,7 +241,8 @@ check("ReliefNoFirearms", 7, /^___ Prohibit the Respondent from using or possess
 check("ReliefSurrenderWeapons", 7, /^___ Order the Respondent to surrender/);
 for (let line = 0; line < 6; line += 1) {
   const item = find(7, /^_{36};?$/, line);
-  fields.push({ name: `Weapon${line + 1}`, kind: "text", page: 7, x: item.x, y: item.y - 2, w: RIGHT - item.x, h: 12 });
+  const box = runBox(item, 0);
+  fields.push({ name: `Weapon${line + 1}`, kind: "text", page: 7, x: box.x, y: item.y - 2, w: box.w, h: 12 });
 }
 check("WeaponsAttachment9b", 7, /^_____ Continued on Attachment 9\(b\)/);
 check("ReliefPhoneNumber", 7, /^___ Order a wireless service provider/);
