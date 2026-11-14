@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { blankIncident } from "../domain/petition";
 import { C } from "../domain/citations";
 import { fictionalAnswers } from "./fictional-answers";
-import { CONTINUED_NOTE, fillPo0100, layoutGroup, printable, wrapLines } from "./po0100-fill";
+import { CONTINUED_NOTE, cleanAttachmentHeading, fillPo0100, layoutGroup, printable, wrapLines } from "./po0100-fill";
 import { checkAnswers, checkedPetition } from "./po0100-check";
 import { PO0100_LAYOUT } from "./po0100-layout";
 import { formValues } from "./po0100-values";
@@ -57,6 +57,16 @@ describe("wrapLines and layoutGroup", () => {
     const replaced = new Set<string>();
     expect(printable("Hi 😀 José", new Set([...("Hi José ")].map((c) => c.codePointAt(0) ?? 0)), replaced)).toBe("Hi ? José");
     expect([...replaced]).toEqual(["😀"]);
+  });
+
+  it("drops raw blanks from attachment headings", () => {
+    expect(cleanAttachmentHeading("Paragraph 9, evict line: which is located at: ____")).toBe(
+      "Paragraph 9, evict line: which is located at",
+    );
+    expect(cleanAttachmentHeading("Signature block: ____ PETITIONER (Type or print name)")).toBe(
+      "Signature block: PETITIONER (Type or print name)",
+    );
+    expect(cleanAttachmentHeading("Caption: IN THE ____ COURT")).toBe("Caption: IN THE COURT");
   });
 });
 
@@ -145,5 +155,71 @@ describe("what to do next", () => {
     expect(text).toContain("PO-0104");
     expect(text).toContain("does not make");
     expect(text).toContain("E-Filing Service");
+  });
+});
+
+describe("stress tests: field overflow and non-attachment fields", () => {
+  it("fits Marion Superior Court 16 by shrinking to 6pt without an attachment page", async () => {
+    const answers = fictionalAnswers();
+    answers.extras.courtName = "Marion Superior Court 16";
+    const filled = await fillPo0100(BLANK, answers);
+    expect(filled.overflowed).toEqual([]);
+    expect(filled.attachmentPages).toBe(0);
+    const form = (await PDFDocument.load(filled.bytes)).getForm();
+    expect(form.getTextField("CourtName").getText()).toBe("Marion Superior Court 16");
+    expect(checkAnswers(answers).some((f) => f.ruleId === "court-name-overflow")).toBe(false);
+  });
+
+  it("warns as must-fix when a court name cannot fit even at 6pt, and never sends it to an attachment", async () => {
+    const answers = fictionalAnswers();
+    answers.extras.courtName = "Marion Superior Court Division 16 Civil and Criminal Joint Division of the County";
+    const flags = checkAnswers(answers);
+    const overflowFlag = flags.find((f) => f.ruleId === "court-name-overflow");
+    expect(overflowFlag).toBeDefined();
+    expect(overflowFlag?.severity).toBe("likely-denial");
+    expect(stepsForFinding(overflowFlag!.ruleId, overflowFlag!.formSection)).toEqual(["court"]);
+
+    const filled = await fillPo0100(BLANK, answers);
+    expect(filled.attachmentPages).toBe(0);
+    expect(filled.overflowed).not.toContain("Caption: IN THE COURT");
+    const form = (await PDFDocument.load(filled.bytes)).getForm();
+    const courtVal = form.getTextField("CourtName").getText();
+    expect(courtVal).not.toContain(CONTINUED_NOTE);
+    expect(courtVal.length).toBeGreaterThan(5);
+  });
+
+  it("warns as must-fix when petitioner or respondent names cannot fit even at 6pt", async () => {
+    const answers = fictionalAnswers();
+    answers.petition.petitionerName = "Bartholomew Alexander-Montgomery The Third Of The Great Fictional County In Indiana Junior";
+    answers.petition.respondentName = "Constantine Maximillian Theophilus-Winterbottom Of Bloomington In The State Of Indiana";
+    const flags = checkAnswers(answers);
+    expect(flags.find((f) => f.ruleId === "petitioner-name-overflow")?.severity).toBe("likely-denial");
+    expect(flags.find((f) => f.ruleId === "respondent-name-overflow")?.severity).toBe("likely-denial");
+
+    const filled = await fillPo0100(BLANK, answers);
+    expect(filled.attachmentPages).toBe(0);
+    const form = (await PDFDocument.load(filled.bytes)).getForm();
+    expect(form.getTextField("PetitionerName").getText()).not.toContain(CONTINUED_NOTE);
+    expect(form.getTextField("RespondentName").getText()).not.toContain(CONTINUED_NOTE);
+  });
+
+  it("never draws any note wider than its field", () => {
+    const layout = layoutGroup("Avery followed me everywhere", [30], measure, true);
+    for (const line of layout.lines) {
+      expect(measure(line, layout.size)).toBeLessThanOrEqual(30);
+    }
+  });
+
+  it("warns on the step when text contains characters Helvetica cannot print", () => {
+    const answers = fictionalAnswers();
+    answers.petition.petitionerName = "Nguyễn Thị Minh Khai";
+    answers.petition.respondentName = "Łukasz Żółć 王小明 😀";
+    const flags = checkAnswers(answers);
+    const flag = flags.find((f) => f.ruleId === "unprinted-characters-people");
+    expect(flag).toBeDefined();
+    expect(stepsForFinding(flag!.ruleId, flag!.formSection)).toEqual(["people"]);
+    for (const char of ["ễ", "ị", "Ł", "Ż", "王", "小", "明", "😀"]) {
+      expect(flag?.title).toContain(char);
+    }
   });
 });

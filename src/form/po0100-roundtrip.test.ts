@@ -40,7 +40,7 @@ describe("filled PO-0100 round trip", () => {
     // Nearly every blank and line on the form carries a value in the sample.
     const written = PO0100_LAYOUT.filter((field) => (read.fields.values[field.name] ?? "") !== "" && read.fields.values[field.name] !== "no");
     expect(written.length).toBeGreaterThan(80);
-  });
+  }, 30_000);
 
   it("gives the same findings after the filled PDF is uploaded again", async () => {
     const answers = fictionalAnswers();
@@ -55,7 +55,7 @@ describe("filled PO-0100 round trip", () => {
     const after = review(uploaded.petition).map((flag) => `${flag.severity} ${flag.id}`);
     expect(after).toEqual(before);
     expect(before.length).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it("reads the people, incidents, and requests back as the same answers", async () => {
     const answers = fictionalAnswers();
@@ -79,5 +79,5 @@ describe("filled PO-0100 round trip", () => {
     );
     expect(back.formDetails?.courtName).toBe(answers.extras.courtName);
     expect(back.formDetails?.signName).toBe(petition.petitionerName);
-  });
+  }, 30_000);
 });

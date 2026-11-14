@@ -12,7 +12,7 @@ export const FORM_STEPS = [
   { id: "home", short: "Home and things", title: "Your home, things, and animals", sections: [] },
   { id: "hearing", short: "After a hearing", title: "Children, money, weapons, and phones", sections: [] },
   { id: "sign", short: "Sign", title: "Swear to the facts", sections: ["Knowledge"] },
-  { id: "check", short: "Check", title: "Check your petition", sections: [] },
+  { id: "check", short: "Review", title: "Review your answers", sections: [] },
   { id: "download", short: "Download", title: "Download your PO-0100", sections: ["Filing"] },
 ] as const;
 
@@ -45,6 +45,20 @@ export const RULE_STEPS: Partial<Record<string, readonly FormStepId[]>> = {
   "relief-children-mismatch": ["hearing"],
   "relief-detail-blank": RELIEF_STEPS,
   "relief-detail-unchecked": RELIEF_STEPS,
+  "court-name-overflow": ["court"],
+  "county-overflow": ["court"],
+  "petitioner-name-overflow": ["people"],
+  "respondent-name-overflow": ["people"],
+  "sign-name-overflow": ["sign"],
+  "unprinted-characters-court": ["court"],
+  "unprinted-characters-people": ["people"],
+  "unprinted-characters-cases": ["cases"],
+  "unprinted-characters-address": ["address"],
+  "unprinted-characters-incidents": ["incidents"],
+  "unprinted-characters-safety": ["safety"],
+  "unprinted-characters-home": ["home"],
+  "unprinted-characters-hearing": ["hearing"],
+  "unprinted-characters-sign": ["sign"],
 };
 
 /** The steps where a finding is shown while the person is on them. */

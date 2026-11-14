@@ -34,7 +34,7 @@ export function fictionalAnswers(): FormAnswers {
       id: "inc-2",
       date: "March 9, 2026",
       timeOfDay: "about 7:15 a.m.",
-      place: "Parking lot of my workplace on Sample Road in Bloomington",
+      place: "Parking lot of my workplace, Bloomington",
       description:
         "Avery was waiting next to my car when I arrived for work. Avery said that I could not hide and that Avery knew my schedule. I went back inside and a coworker walked me to my car at the end of the day.",
       peoplePresent: "Rowan Example, Avery Sample",

@@ -4,10 +4,43 @@ import { fieldInfo } from "./po0100-catalog";
 import { PO0100_LAYOUT, type LayoutField } from "./po0100-layout";
 import { TEXT_GROUPS, formValues, ownPages, type AttachmentSection, type ContinuedLabel } from "./po0100-values";
 
-/** Sizes tried for typed text, largest first. Below the last one, the rest goes on an attachment page. */
-export const FONT_SIZES = [10, 9, 8] as const;
+/** Sizes tried for typed text, largest first. Below the last one, non-attachment fields clip and attachable fields continue. */
+export const FONT_SIZES = [10, 9, 8, 7, 6] as const;
 const PADDING = 2;
 export const CONTINUED_NOTE = "(continued on attached page)";
+
+/**
+ * Fields that must NEVER be sent to an attachment page.
+ * They shrink font down to 6pt and must not draw any note or exceed the field width.
+ */
+export const NON_ATTACHMENT_FIELDS: ReadonlySet<string> = new Set([
+  "CourtName",
+  "CourtNumber",
+  "CourtDivision",
+  "CourtRoom",
+  "County",
+  "CaseNumber",
+  "PetitionerName",
+  "RespondentName",
+  "RespondentAge",
+  "SignName",
+  "Inc1Date",
+  "Inc1Time",
+  "Inc2Date",
+  "Inc2Time",
+  "Inc3Date",
+  "Inc3Time",
+  "OffenseConvictionDate",
+  "OffenseCauseNumber",
+  "OffenseCourt",
+  "OffenseState",
+  "ReimburseMedicalAmount",
+  "ReimburseCounselingAmount",
+  "ReimburseShelterAmount",
+  "ReimburseRepairAmount",
+  "OtherCostsAmount",
+  "PagesAttached",
+]);
 
 /** Where each "Continued on Attachment" line is on the form, when it has one. */
 const CONTINUED_FIELD: Partial<Record<ContinuedLabel, string>> = {
@@ -68,17 +101,56 @@ export interface GroupLayout {
 }
 
 /** Picks the largest size that fits. If none fits, fills the lines at the smallest size and marks the overflow. */
-export function layoutGroup(text: string, widths: readonly number[], measure: Measure): GroupLayout {
+export function layoutGroup(
+  text: string,
+  widths: readonly number[],
+  measure: Measure,
+  canAttach = true,
+): GroupLayout {
   for (const size of FONT_SIZES) {
     const lines = wrapLines(text, widths, size, measure);
     if (lines) return { lines, size, overflow: false };
   }
   const size = FONT_SIZES[FONT_SIZES.length - 1];
-  const words = text.split(" ");
-  // Keep as many words as fit with the note on the end.
+  if (!canAttach) {
+    const maxWidth = widths[0] ?? 0;
+    let cut = text.length;
+    while (cut > 0 && measure(text.slice(0, cut), size) > maxWidth) {
+      cut -= 1;
+    }
+    return { lines: [text.slice(0, cut)], size, overflow: true };
+  }
+
+  const lastWidth = widths[widths.length - 1] ?? 0;
+  let note = CONTINUED_NOTE;
+  if (measure(note, size) > lastWidth) {
+    note = "(continued)";
+  }
+  if (measure(note, size) > lastWidth) {
+    note = "";
+  }
+
+  const words = text.split(" ").filter(Boolean);
   let keep = words.length - 1;
-  while (keep > 0 && !wrapLines(`${words.slice(0, keep).join(" ")} ${CONTINUED_NOTE}`, widths, size, measure)) keep -= 1;
-  const lines = wrapLines(`${words.slice(0, keep).join(" ")} ${CONTINUED_NOTE}`.trim(), widths, size, measure) ?? [CONTINUED_NOTE];
+  const build = (count: number) => {
+    const prefix = words.slice(0, count).join(" ");
+    return note ? (prefix ? `${prefix} ${note}` : note) : prefix;
+  };
+  while (keep > 0 && !wrapLines(build(keep), widths, size, measure)) {
+    keep -= 1;
+  }
+  let lines = wrapLines(build(keep).trim(), widths, size, measure);
+  if (!lines) {
+    if (note && measure(note, size) <= lastWidth) {
+      lines = [note];
+    } else {
+      let cut = text.length;
+      while (cut > 0 && measure(text.slice(0, cut), size) > lastWidth) {
+        cut -= 1;
+      }
+      lines = [text.slice(0, cut)];
+    }
+  }
   return { lines, size, overflow: true };
 }
 
@@ -95,6 +167,16 @@ export function printable(text: string, supported: ReadonlySet<number>, replaced
     out += "?";
   }
   return out;
+}
+
+/** Drops raw blank lines (such as "____") from attachment section titles and headings. */
+export function cleanAttachmentHeading(text: string): string {
+  return text
+    .replace(/\s*_{2,}\s*/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,:;])/g, "$1")
+    .replace(/:\s*$/, "")
+    .trim();
 }
 
 function attachmentGroup(base: string): ContinuedLabel | null {
@@ -139,7 +221,7 @@ async function drawAttachments(
   y -= lead / 2;
   for (const section of sections) {
     if (y < 72 + lead * 3) newPage();
-    write(section.title, true);
+    write(cleanAttachmentHeading(section.title), true);
     for (const line of section.lines) write(line);
     y -= lead / 2;
   }
@@ -198,11 +280,12 @@ export async function fillPo0100(blank: Uint8Array, answers: FormAnswers): Promi
     if (base === "PagesAttached") continue;
     const value = clean(values.text[base] ?? "");
     if (!value) continue;
+    const canAttach = !NON_ATTACHMENT_FIELDS.has(base);
     const widths = names.map((name) => (byName.get(name)?.w ?? 0) - PADDING * 2);
-    const laid = layoutGroup(value, widths, measure);
+    const laid = layoutGroup(value, widths, measure, canAttach);
     names.forEach((name, index) => lineText.set(name, { text: laid.lines[index] ?? "", size: laid.size }));
-    if (laid.overflow) {
-      const label = fieldInfo(base).paper;
+    if (laid.overflow && canAttach) {
+      const label = cleanAttachmentHeading(fieldInfo(base).paper);
       overflowed.push(label);
       sections.push({ title: `Continued: ${label}`, lines: [value] });
       const group = attachmentGroup(base);
