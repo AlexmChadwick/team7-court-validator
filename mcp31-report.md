@@ -120,4 +120,14 @@ Commit 9ae9e9e added it to the root `vitest.config.ts`. It was not needed. With 
 4. Check: `docker inspect --format '{{.State.Health.Status}}' po-mcp` is `healthy`; `curl -s https://po-checker.chadwicklabs.com/mcp/health` returns `{"status":"ok","service":"po-mcp"}`; a request with `Origin: https://example.org` gets 403; `https://po-checker.chadwicklabs.com/` still serves the site (the router only takes `/mcp`).
 5. Roll back with `docker compose -f compose.prod.example.yml down`. The service keeps no data.
 
-Final SHA d3c7331994b90b8b0928443a83044578f5face81
+
+## mcp32: lockfile fix
+The real build on another machine failed at `npm ci --omit=dev`: the lock file lacked `esbuild@0.28.2` and the `@esbuild/*` packages. Cause: vitest declares esbuild (`^0.27.0 || ^0.28.0`) as an optional peer, and the lock had no entry for it nested under vitest. `esbuild` itself was already a devDependency (`^0.25.0`, used only by `build.js`), so no package.json change was needed.
+
+Fix: `npx npm@10.9.9 install --package-lock-only` in `mcp-service` (npm 10.9.9 is what the node:22 image uses). It only added 512 lines, the nested `vitest/node_modules/esbuild` 0.28.2 and its platform packages, all marked dev, optional, peer. Nothing else changed.
+
+Proof (`qa-logs/mcp32/layout-sim.sh`, with pipefail, npm 10.9.9): a temp dir holding only what `Dockerfile.dockerignore` admits (`src`, `mcp-service`, no node_modules, dist, .env, logs), laid out like the Dockerfile. Build stage: `npm ci`, 198 tests, bundle build. Prod stage: `npm ci --omit=dev` in a separate dir with only package files, the built `dist` copied in, no esbuild in its node_modules, the bundle starts and `/health` returns `{"status":"ok","service":"po-mcp"}`. All succeeded. Root and mcp-service tests and builds also pass. Logs are in `qa-logs/mcp32/`.
+
+Limits: this is a simulation on Node 20, not a real `docker build` (no Docker access here). The image runs Node 22 and alpine, so the musl esbuild binary is not exercised here; the build stage needs a real rebuild to confirm. Logs carry SHA 704d57d7c9dea94190037ae38b314ccdeac43c29, the lockfile commit.
+
+Final SHA 704d57d7c9dea94190037ae38b314ccdeac43c29
