@@ -133,6 +133,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
       inputSchema: {
         county: z
           .string()
+          .max(100)
           .optional()
           .describe("Indiana county to find resources for, e.g. Monroe or Marion"),
         category: z
@@ -141,6 +142,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
           .describe("Resource category"),
         query: z
           .string()
+          .max(100)
           .optional()
           .describe("Search term matching name, city, address, or notes"),
       },

@@ -49,35 +49,85 @@ interface GeoJsonCollection {
   features?: GeoJsonFeature[];
 }
 
+/** An error whose text is fixed here and holds no address, URL or response body. */
+class MapServiceError extends Error {}
+
+export const MAX_MAP_RESPONSE_BYTES = 2 * 1024 * 1024;
+
+/** Reads a response body as text, giving up once it passes the cap. */
+async function readCapped(response: Response, maxBytes: number): Promise<string> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new MapServiceError("map-service returned more data than expected.");
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new MapServiceError("map-service returned more data than expected.");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function describeNetworkError(err: unknown, timeout: number): string {
+  const name = err instanceof Error ? err.name : "";
+  if (name === "TimeoutError" || name === "AbortError") {
+    return `Unable to reach map-service (timed out after ${timeout} ms).`;
+  }
+  const code = /\bE[A-Z]{3,}\b/.exec(err instanceof Error ? `${(err as { code?: string }).code ?? ""} ${err.message}` : "");
+  return `Unable to reach map-service${code ? ` (${code[0]})` : ""}.`;
+}
+
+function webUrl(value: unknown): string {
+  const text = String(value || "");
+  return /^https?:\/\//i.test(text) ? text : "";
+}
+
 export async function fetchMapPoints(
   mapServiceUrl?: string,
   timeoutMs?: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<ResourcePoint[]> {
   const baseUrl = (mapServiceUrl || process.env.MAP_SERVICE_URL || "http://po-map:8080").replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(baseUrl)) throw new MapServiceError("map-service is not configured correctly.");
   const endpoint = `${baseUrl}/api/map/points.geojson`;
-  const timeout = timeoutMs ?? Number(process.env.MAP_SERVICE_TIMEOUT_MS || 2500);
+  const timeout = timeoutMs ?? (Number(process.env.MAP_SERVICE_TIMEOUT_MS) || 2500);
 
   let response: Response;
   try {
     response = await fetchFn(endpoint, {
       signal: AbortSignal.timeout(timeout),
+      redirect: "error",
       headers: {
         Accept: "application/geo+json, application/json",
       },
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`Unable to reach map-service at ${endpoint}: ${message}`);
+    throw new MapServiceError(describeNetworkError(err, timeout));
   }
 
   if (!response.ok) {
-    throw new Error(`map-service responded with HTTP ${response.status} from ${endpoint}`);
+    await response.body?.cancel().catch(() => undefined);
+    throw new MapServiceError(`map-service responded with HTTP ${response.status}.`);
   }
 
-  const data = (await response.json()) as GeoJsonCollection;
+  let data: GeoJsonCollection;
+  try {
+    data = JSON.parse(await readCapped(response, MAX_MAP_RESPONSE_BYTES)) as GeoJsonCollection;
+  } catch (err) {
+    if (err instanceof MapServiceError) throw err;
+    throw new MapServiceError("map-service returned an unexpected response.");
+  }
   if (!data || !Array.isArray(data.features)) {
-    throw new Error(`Invalid GeoJSON response from map-service at ${endpoint}`);
+    throw new MapServiceError("map-service returned an unexpected response.");
   }
 
   const points: ResourcePoint[] = [];
@@ -99,7 +149,7 @@ export async function fetchMapPoints(
       category,
       city: String(props.city || ""),
       address: String(props.address || ""),
-      website: String(props.website || ""),
+      website: webUrl(props.website),
       phone: String(props.phone || ""),
       notes: String(props.notes || ""),
       lat,
@@ -125,7 +175,8 @@ export async function executeFindResources(
   try {
     points = await fetchMapPoints(options?.mapServiceUrl, options?.timeoutMs, options?.fetchFn);
   } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : String(err);
+    const errorMessage =
+      err instanceof MapServiceError ? err.message : "The resource directory could not be read.";
     return {
       resources: [],
       count: 0,

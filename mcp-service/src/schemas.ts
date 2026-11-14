@@ -219,9 +219,9 @@ export const ListRulesInputSchema = strictObject({
 });
 
 export const FindResourcesInputSchema = strictObject({
-  county: z.string().optional().describe("Indiana county to find resources for, e.g. Monroe or Marion"),
+  county: z.string().max(100).optional().describe("Indiana county to find resources for, e.g. Monroe or Marion"),
   category: z.enum(["court", "legal_aid", "advocacy", "other"]).optional().describe("Resource category"),
-  query: z.string().optional().describe("Search term matching name, city, address, or notes"),
+  query: z.string().max(100).optional().describe("Search term matching name, city, address, or notes"),
 });
 
 /**
