@@ -49,7 +49,7 @@ function pathOf(path: Array<string | number>): string {
 /** Names the fields that failed and why, never the values or unknown key names the caller sent. */
 export function describeZodError(err: ZodError): string {
   const issues = err.issues.slice(0, 10).map((issue) => `${pathOf(issue.path)} (${issue.code})`);
-  return `Invalid input: ${issues.join(", ")}. Check the field names and allowed values with list_rules or the tool description.`;
+  return `Invalid input: ${issues.join(", ")}. Check the field names and allowed values against the check_petition description.`;
 }
 
 /** Turns anything thrown during a tool call into a message that cannot contain caller input. */

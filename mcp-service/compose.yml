@@ -10,6 +10,8 @@ services:
     env_file: .env
     ports:
       - "127.0.0.1:${MCP_PORT:-8789}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     read_only: true
     user: "10003:10003"
     cap_drop: [ALL]

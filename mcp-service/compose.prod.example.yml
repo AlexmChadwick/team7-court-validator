@@ -1,8 +1,14 @@
 # Production example: the MCP service behind Traefik on the same domain as the static site.
+# It answers only Host(PO_DOMAIN) with a path starting /mcp. No ports are published, and there are no secrets.
 # Deployment-specific values come from the environment:
 #   PO_DOMAIN        public host name of the site (po-checker.chadwicklabs.com)
-#   TRAEFIK_NETWORK  Docker network Traefik shares with the site container
+#   TRAEFIK_NETWORK  Docker network Traefik shares with the site container and with po-map
 # Run with: PO_DOMAIN=... TRAEFIK_NETWORK=... docker compose -f compose.prod.example.yml up -d --build
+#
+# Traefik must be the only way in. The service trusts X-Forwarded-For only from private addresses
+# (TRAEFIK on the Docker network) and takes the right-most address that is not private as the client.
+# If another proxy or CDN sits in front of Traefik, set TRUST_PROXY to the number of proxy hops
+# and configure Traefik's forwardedHeaders.trustedIPs to match, or every client looks like one address.
 services:
   po-mcp:
     build:
@@ -28,6 +34,19 @@ services:
       MAP_SERVICE_URL: "http://po-map:8080"
       MAP_SERVICE_TIMEOUT_MS: "2500"
       MCP_RATE_LIMIT_PER_MINUTE: "60"
+      MCP_MAX_SESSIONS: "100"
+      MCP_SESSION_IDLE_MINUTES: "30"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
     networks:
       - web
     labels:
