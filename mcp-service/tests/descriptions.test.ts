@@ -21,7 +21,7 @@ describe("tool descriptions", () => {
     });
 
     it(`${name} has no em-dash and no unexplained jargon words`, () => {
-      expect(text).not.toContain("—");
+      expect(text).not.toContain("\u2014");
       for (const jargon of ["deterministic", "rule-based consistency", "domain catalog", "ex parte"]) {
         expect(text.toLowerCase()).not.toContain(jargon);
       }
