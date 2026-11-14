@@ -28,10 +28,12 @@ describe("UploadPage wording", () => {
   });
 
   it("says who it is for in a plain line near the top, and the lead has no privacy sentences", () => {
-    expect(html).toContain("For people filing for a protective order in Indiana. Check your PO-0100 before you file.");
+    expect(html).toContain("For people filing for a protective order in Indiana.");
     expect(html).toContain("Check your petition</h1>");
     expect(html).not.toContain("It is not uploaded and it is not saved");
     expect(html.match(/uploaded or saved/g)).toHaveLength(1);
+    expect(html).toContain("Your file is not uploaded or saved.");
+    expect(html).not.toContain("Nothing is uploaded");
     expect(html).not.toContain("Court Document Validator");
   });
 
