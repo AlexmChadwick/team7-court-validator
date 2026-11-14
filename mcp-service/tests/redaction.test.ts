@@ -131,3 +131,80 @@ describe("no network, no model, no AI reviewer", () => {
     spy.mockRestore();
   });
 });
+
+describe("hostile input cannot pin the event loop", () => {
+  it("rejects an oversized single field before redaction runs", async () => {
+    const answers = fictionalAnswers();
+    answers.petition.incidents[0].description = "a.".repeat(30000);
+    const started = Date.now();
+    await expect(executeCheckPetition(answers)).rejects.toThrow(/too long/i);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it("rejects too much text in total", async () => {
+    const answers = fictionalAnswers();
+    answers.petition.incidents = Array.from({ length: 6 }, (_, i) => ({
+      ...answers.petition.incidents[0],
+      id: `inc-${i}`,
+      description: "x ".repeat(2400),
+    }));
+    await expect(executeCheckPetition(answers)).rejects.toThrow(/too much text/i);
+  });
+
+  it("redacts the worst allowed field in well under a second", async () => {
+    const started = Date.now();
+    await redactString("a.".repeat(2500));
+    await redactString("1 ".repeat(2500));
+    await redactString("1-".repeat(2500));
+    expect(Date.now() - started).toBeLessThan(1500);
+  });
+});
+
+describe("errors never echo input", () => {
+  it("a bad enum value is reported by path, not by value", async () => {
+    const err = await executeCheckPetition({ petition: { relationship: "SECRET317-555-0199" } }).then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(err).toBeInstanceOf(Error);
+    expect(err?.message).not.toContain("SECRET");
+    expect(err?.message).not.toContain("555");
+    expect(err?.message).toContain("petition.relationship");
+  });
+
+  it("a bad value in a wrapped answers object is not silently read as an empty petition", async () => {
+    await expect(executeCheckPetition({ answers: { petition: { relationship: "nope" } } })).rejects.toThrow(
+      /answers\.petition\.relationship/,
+    );
+  });
+
+  it("an unknown key is rejected, and its name is not echoed", async () => {
+    const err = await executeCheckPetition({ petition: { janeSecretKey317: "x" } }).then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(err).toBeInstanceOf(Error);
+    expect(err?.message).not.toContain("janeSecretKey317");
+  });
+
+  it("a bad key inside reliefDetails is not echoed", async () => {
+    const err = await executeCheckPetition({
+      petition: { formDetails: { reliefDetails: { "317-555-0199": "x" } } },
+    }).then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(err).toBeInstanceOf(Error);
+    expect(err?.message).not.toContain("555");
+  });
+
+  it("an internal failure surfaces a fixed message", async () => {
+    const answers = fictionalAnswers();
+    const err = await executeCheckPetition({ ...answers, petition: { ...answers.petition, incidents: "bad 317-555-0199" } }).then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(err?.message ?? "").not.toContain("555");
+    expect(err?.stack ?? "").not.toContain("555");
+  });
+});
