@@ -2,7 +2,7 @@
 
 A class prototype for Northeastern University’s AI for Impact course, Team 7. The client context is the Indiana Supreme Court Office of Judicial Administration.
 
-It is a **pre-filing practice check** for a self-represented person who has finished Indiana form **PO-0100**, Petition for an Order for Protection. You can open a finished petition (PDF, JPG, or PNG), or fill it out step by step in the guided form at `/check` ("Fill out your petition"), which checks each step as you go and then gives you the official PO-0100 filled in, made in the browser with pdf-lib. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
+It is a **pre-filing practice check** for a self-represented person filling out or checking Indiana form **PO-0100**, Petition for an Order for Protection. You can fill it out step by step in the guided form at `/check` ("Fill out your petition"), which checks each step as you go and then gives you the official PO-0100 filled in, made in the browser with pdf-lib, or open a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
 
 It is not legal advice, not a court, and not a filing system. It does not save what you type.
 

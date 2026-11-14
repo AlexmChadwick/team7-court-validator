@@ -51,11 +51,10 @@ export function AboutPage() {
       <section>
         <h2 className="text-2xl font-semibold text-navy">Why the checks never pop up</h2>
         <p className="mt-2 leading-relaxed">
-          Bargas-Avila and Oberholzer, in “Online Form Validation: Don’t Show Errors Right Away”
-          (INTERACT 2003), found that showing every problem after a person finishes a form worked
-          better than interrupting them while they typed. Pop-up errors during typing performed
-          worse. So the checks here never interrupt you. Each step of the form lists its checks
-          below the questions, and the whole list comes before you download. Definitions open in place, on the page, instead of in a popup. A
+          Pop-up modal errors and unexpected alerts interrupt thinking and increase stress. The
+          checks here never pop up or block your typing. Each step of the form lists its checks
+          below the questions, updating quietly as you type, and the full list appears for review
+          before you download. Definitions open in place on the page instead of in a popup. A
           Quick exit button, a privacy notice, and a way to reach an advocate are part of every
           step, for safety.
         </p>

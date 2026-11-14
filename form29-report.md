@@ -2,7 +2,7 @@
 
 ## What changed
 
-- The "Practice check" is now **Fill out your petition** (nav) and **Fill out your PO-0100** (page title), at `/check`. It has 14 steps, one topic each, with a progress bar, Back and Continue, and a step list that folds away on phones. Answers stay only in this tab (memory and sessionStorage). Quick exit and Esc still erase them.
+- The "Practice check" is now **Fill out your petition** (nav) and **Fill out your PO-0100** (page title), at `/check`. It has 14 steps, one topic each, with a progress bar, Back and Continue, and a step list that folds away on phones. Answers stay only in this tab (memory only). Quick exit and Esc still erase them.
 - All existing checks in `src/domain` run live on each step and again as a full list before download. `src/domain` was not changed. A must-fix finding holds back the download until the person picks "Download anyway" after seeing the list. The AI clarity review is still opt-in and uses the same redaction path.
 - The filled PO-0100 is made in the browser with pdf-lib from a bundled copy of the blank official form (`src/form/po0100-blank.pdf`, byte for byte the same as `test/fixtures/po0100/po0100-blank.pdf`). Nothing is uploaded or fetched. The form's printed text is not changed. The signature and date lines stay blank, and the person is told to sign by hand.
 - Before download there is a "this form is public" reminder: do not put a private address on it, and private details go on PO-0104, which this tool does not make. After download there is a "What to do next" list. Each line shows its in-repo source (PO-0102, PO-0100, the Deskbook, the e-filing tutorial) from `src/domain/citations.ts`.

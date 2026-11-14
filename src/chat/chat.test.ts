@@ -269,6 +269,12 @@ describe("crisis wording", () => {
     for (const t of calm) expect(isCrisis(t), t).toBe(false);
   });
 
+  it("checker FAQ mentions both filling out and checking a finished petition", () => {
+    const a = faqAnswer("what does this checker do");
+    expect(a.answer).toContain("fill out Indiana form PO-0100 step by step");
+    expect(a.answer).toContain("checks a finished PO-0100");
+  });
+
   it("adds 988 to an AI answer for self-harm and marks it urgent", async () => {
     const fetchImpl = (() => Promise.resolve(res(200, OK_BODY))) as unknown as typeof fetch;
     const r = await askAssistant([{ role: "user", content: "I want to die" }], { fetchImpl });
