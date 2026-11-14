@@ -1,0 +1,11 @@
+SHA d3c7331994b90b8b0928443a83044578f5face81
+
+ RUN  v4.1.12 /workspace/cs4535/wt-mcp30/mcp-service
+
+
+ Test Files  8 passed (8)
+      Tests  198 passed (198)
+   Start at  02:31:08
+   Duration  1.46s (transform 1.30s, setup 0ms, import 2.77s, tests 2.53s, environment 1ms)
+
+EXIT 0
