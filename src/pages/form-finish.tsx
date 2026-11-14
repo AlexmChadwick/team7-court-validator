@@ -210,11 +210,28 @@ function saveFile(bytes: Uint8Array) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+export const FILL_FAILED_MESSAGES = {
+  blank: "The blank official PDF failed to load. Check your internet connection or reload the page and try again.",
+  create: "The browser failed to make the file. Try again, or try a current Chrome, Edge, Firefox, or Safari.",
+} as const;
+
+export function downloadDoneMessage(fileName: string, unfixedMustFixCount = 0): string {
+  if (unfixedMustFixCount > 0) {
+    const items = unfixedMustFixCount === 1 ? "1 must-fix item not fixed" : `${unfixedMustFixCount} must-fix items not fixed`;
+    return `Your filled PO-0100 is downloaded with ${items} as ${fileName}.`;
+  }
+  return `Your filled PO-0100 is downloaded as ${fileName}.`;
+}
+
 type DownloadState =
   | { status: "ready" }
   | { status: "working" }
-  | { status: "done"; result: Pick<FillResult, "attachmentPages" | "replaced" | "overflowed"> }
-  | { status: "failed" };
+  | {
+      status: "done";
+      result: Pick<FillResult, "attachmentPages" | "replaced" | "overflowed">;
+      unfixedMustFixCount: number;
+    }
+  | { status: "failed"; reason: "blank" | "create" };
 
 export function DownloadStep({
   answers,
@@ -230,15 +247,23 @@ export function DownloadStep({
 
   async function download() {
     setState({ status: "working" });
+    const unfixedCount = blocking.length;
+    let blank: Uint8Array;
     try {
-      const [{ fillPo0100 }, blank] = await Promise.all([import("../form/po0100-fill"), loadBlankPo0100()]);
+      blank = await loadBlankPo0100();
+    } catch (error) {
+      console.error("[po-checker] blank load failed", error);
+      setState({ status: "failed", reason: "blank" });
+      return;
+    }
+    try {
+      const { fillPo0100 } = await import("../form/po0100-fill");
       const result = await fillPo0100(blank, answers);
       saveFile(result.bytes);
-      setState({ status: "done", result });
+      setState({ status: "done", result, unfixedMustFixCount: unfixedCount });
     } catch (error) {
-      // Local debugging only. The error stays in this browser's console.
       console.error("[po-checker] fill failed", error);
-      setState({ status: "failed" });
+      setState({ status: "failed", reason: "create" });
     }
   }
 
@@ -283,13 +308,14 @@ export function DownloadStep({
         {state.status === "working" ? <p>Filling in your form on this device.</p> : null}
         {state.status === "failed" ? (
           <p className="border-l-4 border-clay bg-white px-4 py-3">
-            The form could not be filled in this browser. Try again, or try a current Chrome, Edge,
-            Firefox, or Safari.
+            {FILL_FAILED_MESSAGES[state.reason]}
           </p>
         ) : null}
         {state.status === "done" ? (
           <div className="grid gap-3 border-l-4 border-pine bg-white px-4 py-3">
-            <p className="font-semibold text-navy">Your filled PO-0100 is downloaded as {DOWNLOAD_NAME}.</p>
+            <p className="font-semibold text-navy">
+              {downloadDoneMessage(DOWNLOAD_NAME, state.unfixedMustFixCount)}
+            </p>
             <p className="text-sm">It was filled in on this device. Nothing was uploaded.</p>
             {state.result.attachmentPages > 0 ? (
               <p className="text-sm">

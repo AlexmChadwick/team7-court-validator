@@ -7,7 +7,7 @@ import { emptyExtras } from "../form/answers";
 import { fictionalAnswers } from "../form/fictional-answers";
 import { checkAnswers } from "../form/po0100-check";
 import { PetitionProvider } from "../state/store";
-import { DownloadStep, CheckStep } from "./form-finish";
+import { DownloadStep, CheckStep, FILL_FAILED_MESSAGES, downloadDoneMessage } from "./form-finish";
 import { CourtStep, IncidentsStep, PeopleStep, SignStep } from "./form-steps";
 import { FORM_TITLE, FormPage } from "./FormPage";
 import { PERJURY_PLAIN } from "./perjury-plain";
@@ -82,6 +82,23 @@ describe("check and download steps", () => {
     const html = renderToStaticMarkup(<DownloadStep answers={answers} flags={flags} onFix={noop} />);
     expect(html).toContain("Download filled PO-0100");
     expect(html).not.toContain("Download anyway");
+  });
+
+  it("splits the fill-failed message for blank PDF failure vs file generation failure", () => {
+    expect(FILL_FAILED_MESSAGES.blank).toContain("blank official PDF failed to load");
+    expect(FILL_FAILED_MESSAGES.create).toContain("browser failed to make the file");
+  });
+
+  it("formats the done message with must-fix count after Download anyway", () => {
+    expect(downloadDoneMessage("PO-0100-petition.pdf", 0)).toBe(
+      "Your filled PO-0100 is downloaded as PO-0100-petition.pdf.",
+    );
+    expect(downloadDoneMessage("PO-0100-petition.pdf", 1)).toBe(
+      "Your filled PO-0100 is downloaded with 1 must-fix item not fixed as PO-0100-petition.pdf.",
+    );
+    expect(downloadDoneMessage("PO-0100-petition.pdf", 3)).toBe(
+      "Your filled PO-0100 is downloaded with 3 must-fix items not fixed as PO-0100-petition.pdf.",
+    );
   });
 });
 
