@@ -223,3 +223,26 @@ export const FindResourcesInputSchema = strictObject({
   category: z.enum(["court", "legal_aid", "advocacy", "other"]).optional().describe("Resource category"),
   query: z.string().optional().describe("Search term matching name, city, address, or notes"),
 });
+
+/**
+ * The envelope of a JSON-RPC 2.0 message. Only the outer shape is checked here. The SDK reads the
+ * rest, and each tool checks its own arguments with the schemas above.
+ */
+const RpcId = z.union([z.string().max(200), z.number()]).nullable();
+const RpcMessage = z
+  .object({
+    jsonrpc: z.literal("2.0"),
+    id: RpcId.optional(),
+    method: z.string().min(1).max(100).optional(),
+    params: z.record(z.unknown()).optional(),
+    result: z.unknown().optional(),
+    error: z.unknown().optional(),
+  })
+  .refine((m) => m.method !== undefined || "result" in m || "error" in m);
+
+export const MAX_BATCH = 20;
+export const JsonRpcBodySchema = z.union([RpcMessage, z.array(RpcMessage).min(1).max(MAX_BATCH)]);
+
+export const SessionIdSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);

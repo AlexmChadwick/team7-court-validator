@@ -1,14 +1,20 @@
-import express, { type Express, type Request, type Response } from "express";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { toSafeError } from "./errors";
 import {
-  createCorsMiddleware,
+  allowedHostnames,
+  createHostCheck,
+  createOriginCheck,
   createRateLimiter,
-  handleBodySizeError,
+  parseOrigins,
+  parseTrustProxy,
+  rpcError,
 } from "./middleware";
+import { JsonRpcBodySchema, SessionIdSchema } from "./schemas";
 import {
   CHECK_PETITION_DESCRIPTION,
   CHECK_PETITION_TOOL_NAME,
@@ -26,9 +32,20 @@ import {
 } from "./tools/list-rules";
 
 export interface ServerConfig {
+  /** One origin, or several separated by commas. Exact match, no wildcard. */
   allowedOrigin?: string;
+  /** Extra host names the service answers to, besides the origins' hosts and loopback. */
+  allowedHosts?: string[];
   rateLimitMaxRequests?: number;
   rateLimitWindowMs?: number;
+  /** Express "trust proxy" value. Defaults to private ranges, where Traefik sits. */
+  trustProxy?: boolean | number | string;
+  /** A session with no request for this long is closed. Default 30 minutes. */
+  sessionIdleMs?: number;
+  /** Most sessions open at once. Default 100. */
+  maxSessions?: number;
+  /** Clock, for tests. */
+  now?: () => number;
   mapServiceUrl?: string;
   mapServiceTimeoutMs?: number;
 }
@@ -36,6 +53,15 @@ export interface ServerConfig {
 export interface SessionRecord {
   transport: StreamableHTTPServerTransport;
   server: McpServer;
+  lastSeen: number;
+}
+
+export const DEFAULT_SESSION_IDLE_MS = 30 * 60_000;
+export const DEFAULT_MAX_SESSIONS = 100;
+
+/** A tool failure the caller can read. The text is fixed or names fields only, never input values. */
+function toolError(err: unknown) {
+  return { content: [{ type: "text" as const, text: toSafeError(err).message }], isError: true };
 }
 
 /**
@@ -68,15 +94,12 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
       },
     },
     async (rawArgs) => {
-      const result = await executeCheckPetition(rawArgs);
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(result, null, 2),
-          },
-        ],
-      };
+      try {
+        const result = await executeCheckPetition(rawArgs);
+        return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+      } catch (err) {
+        return toolError(err);
+      }
     },
   );
 
@@ -93,15 +116,12 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
       },
     },
     async (rawArgs) => {
-      const result = executeListRules(rawArgs);
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(result, null, 2),
-          },
-        ],
-      };
+      try {
+        const result = executeListRules(rawArgs);
+        return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+      } catch (err) {
+        return toolError(err);
+      }
     },
   );
 
@@ -126,237 +146,299 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
       },
     },
     async (rawArgs) => {
-      const result = await executeFindResources(rawArgs, {
-        mapServiceUrl: config.mapServiceUrl,
-        timeoutMs: config.mapServiceTimeoutMs,
-      });
-
-      if (result.error) {
+      try {
+        const result = await executeFindResources(rawArgs, {
+          mapServiceUrl: config.mapServiceUrl,
+          timeoutMs: config.mapServiceTimeoutMs,
+        });
         return {
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify(result, null, 2),
-            },
-          ],
-          isError: true,
+          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+          ...(result.error ? { isError: true } : {}),
         };
+      } catch (err) {
+        return toolError(err);
       }
-
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(result, null, 2),
-          },
-        ],
-      };
     },
   );
 
   return server;
 }
 
+type AsyncHandler = (req: Request, res: Response) => Promise<void>;
+
+/** Runs a route and turns any failure into a fixed 500, so an error never carries input or logs. */
+function route(handler: AsyncHandler) {
+  return (req: Request, res: Response): void => {
+    handler(req, res).catch(() => {
+      if (!res.headersSent) rpcError(res, 500, -32603, "Internal server error");
+      else res.end();
+    });
+  };
+}
+
 /**
  * Creates the Express web application with Streamable HTTP MCP routes.
+ *
+ * Request order matters: rate limit first (cheapest, and it runs before any body is read), then
+ * the Host and Origin checks, then routing. The body is parsed only on POST /mcp.
  */
 export function createApp(config: ServerConfig = {}): {
   app: Express;
   sessions: Map<string, SessionRecord>;
+  /** Closes sessions idle past the limit. Returns how many were closed. */
+  sweepIdleSessions: () => Promise<number>;
+  /** The timer that calls sweepIdleSessions. Unref'd so it never keeps the process alive. */
+  sweeper: NodeJS.Timeout;
+  /** Stops the sweeper. Open sessions are closed by closeAllSessions. */
+  close: () => void;
+  closeAllSessions: () => Promise<void>;
 } {
-  const allowedOrigin =
-    config.allowedOrigin ||
-    process.env.ALLOWED_ORIGIN ||
-    "https://po-checker.chadwicklabs.com";
+  const origins = parseOrigins(
+    config.allowedOrigin || process.env.ALLOWED_ORIGIN || "https://po-checker.chadwicklabs.com",
+  );
+  const hostnames = allowedHostnames(
+    origins,
+    config.allowedHosts ?? (process.env.ALLOWED_HOSTS || "").split(","),
+  );
+  const now = config.now ?? Date.now;
+  const idleMs = config.sessionIdleMs ?? (Number(process.env.MCP_SESSION_IDLE_MINUTES) || 30) * 60_000;
+  const maxSessions = config.maxSessions ?? (Number(process.env.MCP_MAX_SESSIONS) || DEFAULT_MAX_SESSIONS);
 
   const app = express();
   const sessions = new Map<string, SessionRecord>();
+  let initializing = 0;
 
-  // 1. Strict CORS validation: allow only the configured origin, never wildcard.
-  app.use(createCorsMiddleware(allowedOrigin));
+  app.disable("x-powered-by");
+  app.set("trust proxy", config.trustProxy ?? parseTrustProxy(process.env.TRUST_PROXY));
 
-  // 2. Strict body size cap: 64 KB limit.
-  app.use(express.json({ limit: "64kb" }));
-  app.use(handleBodySizeError);
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
 
-  // 3. Rate limiting per IP.
+  // 1. Per-client rate limit, before anything is read.
   app.use(
     createRateLimiter({
-      maxRequests: config.rateLimitMaxRequests ?? Number(process.env.MCP_RATE_LIMIT_PER_MINUTE || 60),
+      maxRequests: config.rateLimitMaxRequests ?? (Number(process.env.MCP_RATE_LIMIT_PER_MINUTE) || 60),
       windowMs: config.rateLimitWindowMs ?? 60_000,
     }),
   );
+  // 2. DNS rebinding defence: Host must be ours, Origin (when sent) must be on the list.
+  app.use(createHostCheck(hostnames));
+  app.use(createOriginCheck(origins));
 
-  // Health check endpoints
   const healthHandler = (_req: Request, res: Response) => {
-    res.json({
-      status: "ok",
-      service: "po-mcp",
-      sessions: sessions.size,
-    });
+    res.json({ status: "ok", service: "po-mcp" });
   };
   app.get("/health", healthHandler);
   app.get("/mcp/health", healthHandler);
 
-  // MCP Streamable HTTP POST handler
-  app.post("/mcp", async (req: Request, res: Response) => {
-    const sessionId = req.headers["mcp-session-id"] as string | undefined;
+  // 3. Body: 64 KB cap, JSON only, never inflated. Applied to POST /mcp only.
+  const parseBody = express.json({ limit: "64kb", inflate: false, type: () => true, strict: false });
+  const bodyGate = (req: Request, res: Response, next: NextFunction): void => {
+    if (req.headers["content-encoding"] && req.headers["content-encoding"] !== "identity") {
+      rpcError(res, 415, -32700, "Compressed request bodies are not accepted.");
+      return;
+    }
+    if (!/^application\/json\s*(;|$)/i.test(req.headers["content-type"] || "")) {
+      rpcError(res, 415, -32700, "Content-Type must be application/json.");
+      return;
+    }
+    parseBody(req, res, (err?: unknown) => {
+      if (!err) {
+        next();
+        return;
+      }
+      const status = (err as { status?: number }).status;
+      if (status === 413) rpcError(res, 413, -32700, "Payload too large. Request body exceeds the 64 KB limit.");
+      else if (status === 415) rpcError(res, 415, -32700, "Request body encoding is not accepted.");
+      else rpcError(res, 400, -32700, "Request body is not valid JSON.");
+    });
+  };
 
+  async function closeSession(id: string): Promise<void> {
+    const record = sessions.get(id);
+    sessions.delete(id);
+    if (!record) return;
     try {
-      if (sessionId) {
-        const session = sessions.get(sessionId);
-        if (!session) {
-          res.status(404).json({
-            jsonrpc: "2.0",
-            error: {
-              code: -32001,
-              message: "Session not found",
-            },
-            id: null,
-          });
+      await record.transport.close();
+    } catch {
+      // closing is best effort
+    }
+    try {
+      await record.server.close();
+    } catch {
+      // closing is best effort
+    }
+  }
+
+  async function sweepIdleSessions(): Promise<number> {
+    const cutoff = now() - idleMs;
+    const stale = [...sessions].filter(([, record]) => record.lastSeen <= cutoff).map(([id]) => id);
+    await Promise.all(stale.map(closeSession));
+    return stale.length;
+  }
+
+  async function closeAllSessions(): Promise<void> {
+    await Promise.all([...sessions.keys()].map(closeSession));
+  }
+
+  const sweeper = setInterval(
+    () => void sweepIdleSessions().catch(() => undefined),
+    Math.max(1000, Math.min(60_000, Math.floor(idleMs / 2))),
+  );
+  sweeper.unref();
+
+  function sessionFor(req: Request, res: Response): SessionRecord | null {
+    const header = req.headers["mcp-session-id"];
+    const parsed = SessionIdSchema.safeParse(header);
+    if (!parsed.success) {
+      rpcError(res, header === undefined ? 400 : 404, -32001, header === undefined ? "Missing mcp-session-id header" : "Session not found");
+      return null;
+    }
+    const record = sessions.get(parsed.data);
+    if (!record) {
+      rpcError(res, 404, -32001, "Session not found");
+      return null;
+    }
+    record.lastSeen = now();
+    return record;
+  }
+
+  // MCP Streamable HTTP POST handler
+  app.post(
+    "/mcp",
+    bodyGate,
+    route(async (req, res) => {
+      const body = JsonRpcBodySchema.safeParse(req.body);
+      if (!body.success) {
+        rpcError(res, 400, -32600, "Request is not a valid JSON-RPC 2.0 message.");
+        return;
+      }
+
+      if (req.headers["mcp-session-id"] !== undefined) {
+        const record = sessionFor(req, res);
+        if (record) await record.transport.handleRequest(req, res, req.body);
+        return;
+      }
+
+      const messages = Array.isArray(body.data) ? body.data : [body.data];
+      if (messages.some((m) => m.method === "initialize")) {
+        if (sessions.size + initializing >= maxSessions) await sweepIdleSessions();
+        if (sessions.size + initializing >= maxSessions) {
+          res.setHeader("Retry-After", "60");
+          rpcError(res, 503, -32000, "Too many open sessions. Try again later.");
           return;
         }
-        await session.transport.handleRequest(req, res, req.body);
-        return;
-      }
-
-      const isInit = req.body && typeof req.body === "object" && req.body.method === "initialize";
-
-      if (isInit) {
-        const sessionId = randomUUID();
+        initializing += 1;
         const server = createMcpServer(config);
         const transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => sessionId,
+          sessionIdGenerator: () => randomUUID(),
+          // The session is recorded only once initialize has succeeded, so a failed or malformed
+          // initialize leaves nothing behind.
+          onsessioninitialized: (id) => {
+            sessions.set(id, { transport, server, lastSeen: now() });
+          },
         });
-        sessions.set(sessionId, { transport, server });
-
         transport.onclose = () => {
-          sessions.delete(sessionId);
+          if (transport.sessionId) sessions.delete(transport.sessionId);
         };
-
-        await server.connect(transport);
-        await transport.handleRequest(req, res, req.body);
+        try {
+          await server.connect(transport);
+          await transport.handleRequest(req, res, req.body);
+        } finally {
+          initializing -= 1;
+          if (!transport.sessionId || !sessions.has(transport.sessionId)) {
+            void transport.close().catch(() => undefined);
+            void server.close().catch(() => undefined);
+          }
+        }
         return;
       }
 
-      // Stateless request (when no session is requested)
+      // Stateless request (no session was asked for). The server and transport live for this
+      // one request only.
       const server = createMcpServer(config);
-      const transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: undefined,
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      res.on("close", () => {
+        void transport.close().catch(() => undefined);
+        void server.close().catch(() => undefined);
       });
-
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
-
-      res.on("close", () => {
-        transport.close();
-        server.close();
-      });
-    } catch (err) {
-      if (!res.headersSent) {
-        res.status(500).json({
-          jsonrpc: "2.0",
-          error: {
-            code: -32603,
-            message: "Internal server error",
-          },
-          id: null,
-        });
-      }
-    }
-  });
+    }),
+  );
 
   // MCP Streamable HTTP GET handler (SSE connection for a session)
-  app.get("/mcp", async (req: Request, res: Response) => {
-    const sessionId = req.headers["mcp-session-id"] as string | undefined;
-    if (!sessionId) {
-      res.status(400).json({
-        jsonrpc: "2.0",
-        error: {
-          code: -32000,
-          message: "Missing mcp-session-id header",
-        },
-        id: null,
-      });
-      return;
-    }
-
-    const session = sessions.get(sessionId);
-    if (!session) {
-      res.status(404).json({
-        jsonrpc: "2.0",
-        error: {
-          code: -32001,
-          message: "Session not found",
-        },
-        id: null,
-      });
-      return;
-    }
-
-    await session.transport.handleRequest(req, res);
-  });
+  app.get(
+    "/mcp",
+    route(async (req, res) => {
+      const record = sessionFor(req, res);
+      if (record) await record.transport.handleRequest(req, res);
+    }),
+  );
 
   // MCP Streamable HTTP DELETE handler (terminate a session)
-  app.delete("/mcp", async (req: Request, res: Response) => {
-    const sessionId = req.headers["mcp-session-id"] as string | undefined;
-    if (!sessionId) {
-      res.status(400).json({
-        jsonrpc: "2.0",
-        error: {
-          code: -32000,
-          message: "Missing mcp-session-id header",
-        },
-        id: null,
-      });
-      return;
-    }
+  app.delete(
+    "/mcp",
+    route(async (req, res) => {
+      const record = sessionFor(req, res);
+      if (!record) return;
+      const id = String(req.headers["mcp-session-id"]);
+      try {
+        await record.transport.handleRequest(req, res);
+      } finally {
+        await closeSession(id);
+      }
+    }),
+  );
 
-    const session = sessions.get(sessionId);
-    if (!session) {
-      res.status(404).json({
-        jsonrpc: "2.0",
-        error: {
-          code: -32001,
-          message: "Session not found",
-        },
-        id: null,
-      });
-      return;
-    }
-
-    try {
-      await session.transport.handleRequest(req, res);
-    } finally {
-      sessions.delete(sessionId);
-    }
+  app.all("/mcp", (_req, res) => {
+    res.setHeader("Allow", "GET, POST, DELETE, OPTIONS");
+    rpcError(res, 405, -32000, "Method not allowed");
   });
 
-  return { app, sessions };
+  app.use((_req, res) => {
+    rpcError(res, 404, -32000, "Not found");
+  });
+
+  // Last resort. The default Express handler would log the error, and an error can hold input.
+  app.use((_err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (!res.headersSent) rpcError(res, 500, -32603, "Internal server error");
+    else res.end();
+  });
+
+  return {
+    app,
+    sessions,
+    sweepIdleSessions,
+    sweeper,
+    close: () => clearInterval(sweeper),
+    closeAllSessions,
+  };
 }
 
 /**
  * Starts the standalone HTTP server.
  */
 export function startServer(port = Number(process.env.PORT || 8080)) {
-  const { app, sessions } = createApp();
+  const { app, closeAllSessions, close } = createApp();
 
   const server = app.listen(port, () => {
     console.log(`po-mcp listening on port ${port}`);
   });
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 15_000;
+  server.keepAliveTimeout = 5_000;
 
   const shutdown = async () => {
-    for (const [id, { transport }] of sessions) {
-      try {
-        await transport.close();
-      } catch {
-        // ignore errors on close
-      }
-      sessions.delete(id);
-    }
+    close();
+    await closeAllSessions();
     server.close(() => {
       process.exit(0);
     });
+    server.closeAllConnections();
   };
 
   process.on("SIGINT", shutdown);

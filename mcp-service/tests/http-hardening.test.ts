@@ -297,8 +297,10 @@ describe("sessions cannot pile up", () => {
     expect(full.headers.get("retry-after")).toBeTruthy();
     expect(sessions.size).toBe(2);
     now += 61_000;
+    // The initialize above swept the two idle sessions itself to make room for the new one.
     expect((await init()).status).toBe(200);
-    expect(await sweepIdleSessions()).toBe(2);
+    expect(sessions.size).toBe(1);
+    expect(await sweepIdleSessions()).toBe(0);
   });
 
   it("does not keep a session when initialize itself fails", async () => {
