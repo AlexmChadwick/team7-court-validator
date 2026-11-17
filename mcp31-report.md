@@ -131,3 +131,35 @@ Proof (`qa-logs/mcp32/layout-sim.sh`, with pipefail, npm 10.9.9): a temp dir hol
 Limits: this is a simulation on Node 20, not a real `docker build` (no Docker access here). The image runs Node 22 and alpine, so the musl esbuild binary is not exercised here; the build stage needs a real rebuild to confirm. Logs carry SHA 704d57d7c9dea94190037ae38b314ccdeac43c29, the lockfile commit.
 
 Final SHA 704d57d7c9dea94190037ae38b314ccdeac43c29
+
+
+## mcp34: redaction perf test failing on the VPS
+Failure (qa-logs/mcp33/docker-build-vps.log): "redacts the worst allowed field in well under a second" took 2007 ms against a 1500 ms bound. The VPS is slower than this box, but the work itself was also larger than it needed to be.
+
+**Root cause.** Profiled on this box (5,000-char fields `"a.".repeat(2500)`, `"1 ".repeat(2500)`, `"1-".repeat(2500)`), about 300 ms in total, split by stage:
+- `src/redact/personal-details.ts` (off limits): the two email patterns (plain and OCR-spaced) start with an unbounded `[A-Za-z0-9._%+-]+` and are quadratic on long dot, dash or alphanumeric runs. About 54 ms (`a.`) and 74 ms (`1-`) per call of `scrubPersonalDetails`, and `redactText` calls it twice per string. Shield and the validator gate are cheap (under 10 ms).
+- `mcp-service/src/redact.ts` (ours): the "name [at] host [dot] org" backstop had the same unbounded leading class. About 83 ms (`a.`) and 57 ms (`1-`) per call, run twice per string. This was roughly half of the total and was our own bug.
+`1 ` is fast everywhere.
+
+**Fix (mcp-service only, `src/redact/` untouched).**
+1. Backstop: a linear marker test (`(at)` or `[at]` present) gates the pattern, and the leading run is capped at 128 characters (real local parts are at most 64). A long local part still has its last 128 characters redacted. A test checks a spelled-out email after a long dot run is still redacted.
+2. The remaining cost is the quadratic patterns in `src/redact/`, which I cannot change. `MAX_FIELD_CHARS` goes from 5,000 to 3,000, which cuts the worst case about 4x (cost is quadratic in length). Justified because the root-side cost is the cause and 3,000 characters is still a long narrative. This is a user-visible limit change: a field of 3,001 to 5,000 characters that used to be accepted is now refused. README updated. Total cap (20,000) unchanged.
+3. The test now builds its input from `MAX_FIELD_CHARS` (so it tracks the cap), warms up the redactor session first, and its bound drops from 1500 ms to 1000 ms. Added a test that a field over the cap is rejected, and fixed the "too much text in total" test to use eight fields under the cap.
+
+**Timings (this box, worst allowed field set, three inputs, warm).**
+| | total |
+| --- | --- |
+| Before (5,000 chars, old backstop) | about 300 ms |
+| Backstop fixed only (5,000 chars) | about 170 ms |
+| After (3,000 chars, new backstop) | 61 to 74 ms |
+The VPS ran the old code about 6x slower than this box (2007 ms vs about 300 ms), so the new code should be about 400 to 450 ms there, under the 1000 ms bound. Not verified on the VPS.
+
+**QA (code SHA below, logs in qa-logs/mcp34/).** mcp-service: `npm ci` ok, `npm test` 5 runs in a row all 200 passed, `npm run build` ok. Repo root `npm test`: 680 passed. Every log starts with the SHA and ends with EXIT 0.
+
+**Open issues.**
+- The quadratic email patterns in `src/redact/personal-details.ts` are still there and should be fixed at the root (bound the leading run or add a cheap prefilter on `@`). Until then the web app's redactor has the same slowness on long dot or dash runs; only this service is protected by the cap.
+- The 3,000-character cap is a product trade-off someone should confirm.
+- The backstop is still not linear in the worst case for a pathological input (many starts that reach an `(at)` and then fail the host part), but it is now bounded at 128 per start, so it is at most linear times 128.
+- A real docker build on the VPS has not been re-run on this change. The SHA in the logs is the code commit; the report commit comes after it.
+
+Final SHA 38c73ad383f2a5718b6a96048627a430065d58cf
