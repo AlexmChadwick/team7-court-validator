@@ -9,7 +9,7 @@ import { usePetition } from "../state/store";
 import {
   CLARITY_UNAVAILABLE,
   clarityRetryNote,
-  requestClarityReview,
+  requestClarityReviewWithConsent,
   type ClaritySuggestion,
 } from "../clarity/review";
 import { AI_SOURCE_LINKS, aiReviewText, mergeAiFindings } from "../clarity/findings";
@@ -34,6 +34,7 @@ interface HiddenCopy {
 }
 
 type ClarityState =
+  | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; suggestions: ClaritySuggestion[]; disclaimer: string }
   | { status: "unavailable"; retryAfterSeconds: number | null }
@@ -75,7 +76,9 @@ export function ResultsPage() {
   const [hideDetails, setHideDetails] = useState(true);
   const [hidden, setHidden] = useState<HiddenCopy | null>(null);
   const [hideFailed, setHideFailed] = useState(false);
-  const [clarity, setClarity] = useState<ClarityState>({ status: "loading" });
+  const [clarity, setClarity] = useState<ClarityState>({ status: "idle" });
+  const [reviewConsent, setReviewConsent] = useState(false);
+  const [reviewText, setReviewText] = useState<string | null>(null);
   const likely = flags.filter((flag) => flag.severity === "likely-denial").length;
   const check = flags.filter((flag) => flag.severity === "worth-checking").length;
   const info = flags.filter((flag) => flag.severity === "info").length;
@@ -113,7 +116,9 @@ export function ResultsPage() {
     let cancelled = false;
     setHidden(null);
     setHideFailed(false);
-    setClarity({ status: "loading" });
+    setClarity({ status: "idle" });
+    setReviewConsent(false);
+    setReviewText(null);
     const snapshot = review(petition);
     void (async () => {
       try {
@@ -165,19 +170,7 @@ export function ResultsPage() {
           });
           return;
         }
-        const clarityReview = await requestClarityReview(aiReviewText(petition, safeNarrative), {
-          cache: true,
-        });
-        if (cancelled) return;
-        setClarity(
-          clarityReview.status === "ok"
-            ? {
-                status: "ready",
-                suggestions: clarityReview.suggestions,
-                disclaimer: clarityReview.disclaimer,
-              }
-            : { status: "unavailable", retryAfterSeconds: clarityReview.retryAfterSeconds },
-        );
+        setReviewText(aiReviewText(petition, safeNarrative));
       } catch {
         if (cancelled) return;
         setHideFailed(true);
@@ -188,6 +181,24 @@ export function ResultsPage() {
       cancelled = true;
     };
   }, [petition]);
+
+  async function setAiReviewConsent(consented: boolean) {
+    setReviewConsent(consented);
+    if (!consented || reviewText === null) return;
+    setClarity({ status: "loading" });
+    const pending = requestClarityReviewWithConsent(consented, reviewText, { cache: true });
+    if (pending === null) return;
+    const clarityReview = await pending;
+    setClarity(
+      clarityReview.status === "ok"
+        ? {
+            status: "ready",
+            suggestions: clarityReview.suggestions,
+            disclaimer: clarityReview.disclaimer,
+          }
+        : { status: "unavailable", retryAfterSeconds: clarityReview.retryAfterSeconds },
+    );
+  }
 
   function shownLabel(): string {
     if (!hideDetails) return petition.practiceLabel;
@@ -391,9 +402,29 @@ export function ResultsPage() {
           </h2>
           <p className="mt-2 text-sm font-semibold">AI suggestions, not legal advice</p>
           <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">
-            Only a redacted copy of your answers goes to the AI reviewer. It looks for missing
-            details and unclear wording.
+            The AI review is off unless you choose it. If you turn it on, only a redacted copy of
+            your answers goes to the AI reviewer to look for missing details and unclear wording.
           </p>
+          {clarity.status === "idle" ? (
+            <div className="mt-4 border-t border-ink/10 pt-3">
+              <label htmlFor="allow-ai-review" className="flex min-h-11 items-center gap-3 font-semibold">
+                <input
+                  id="allow-ai-review"
+                  type="checkbox"
+                  className="size-5 accent-pine"
+                  checked={reviewConsent}
+                  disabled={reviewText === null}
+                  onChange={(event) => void setAiReviewConsent(event.target.checked)}
+                />
+                Send my redacted answers for AI review
+              </label>
+              <p className="text-sm leading-relaxed text-[#3d4551]">
+                {reviewText === null
+                  ? "Preparing the redacted copy on this device. Nothing has been sent."
+                  : "Off by default. Nothing is sent until you turn this on."}
+              </p>
+            </div>
+          ) : null}
           <div className="mt-4 text-sm" role="status" aria-live="polite">
             {aiLoading ? (
               <div className="grid gap-3">

@@ -4,6 +4,7 @@ import {
   clearClarityCache,
   clarityRetryNote,
   requestClarityReview,
+  requestClarityReviewWithConsent,
   SERVICE_UNAVAILABLE_REASONS,
 } from "./review";
 
@@ -43,6 +44,13 @@ function postedText(init: RequestInit): unknown {
 }
 
 describe("clarity review client", () => {
+  it("does not make a request without review consent", () => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const result = requestClarityReviewWithConsent(false, REDACTED, { fetchImpl });
+    expect(result).toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("posts only the redacted text it is given", () => {
     expect(clarityRequestBody(REDACTED)).toEqual({ text: REDACTED });
     expect(Object.keys(clarityRequestBody(REDACTED))).toEqual(["text"]);

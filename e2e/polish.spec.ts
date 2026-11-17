@@ -91,7 +91,7 @@ test.describe("sample PDFs are test fixtures only", () => {
     await expect(page.getByRole("heading", { name: "What we check" })).toBeVisible();
 
     await page.goto("/about");
-    await page.getByRole("link", { name: "Try a sample example" }).click();
+    await page.getByRole("link", { name: "Try a fictional example" }).click();
     await expect(page).toHaveURL(/\/results\?sample=dana$/);
     await expect(page.locator(".flag-card").first()).toBeVisible();
   });
@@ -142,6 +142,9 @@ test.describe("results page", () => {
     await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
     await page.goto("/results?sample=morgan");
     const panel = page.getByRole("region", { name: "AI review" });
+    const consent = panel.getByLabel("Send my redacted answers for AI review");
+    await expect(consent).toBeEnabled({ timeout: 90_000 });
+    await consent.click();
     const status = panel.getByRole("status");
     await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });

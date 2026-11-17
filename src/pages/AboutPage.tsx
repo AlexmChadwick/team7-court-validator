@@ -32,7 +32,7 @@ export function AboutPage() {
           court may ask.”
         </p>
         <p className="mt-3 text-sm text-[#3d4551]">
-          The people and facts in the example are made up for class.{" "}
+          The people and facts in the example are fictional.{" "}
           <Link
             className="font-semibold text-pine underline"
             to="/results?sample=dana"
@@ -43,7 +43,7 @@ export function AboutPage() {
               openSample("dana", "results");
             }}
           >
-            Try a sample example
+            Try a fictional example
           </Link>
         </p>
       </section>
@@ -70,9 +70,10 @@ export function AboutPage() {
           examples can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">
-          Before the results appear, a redacted copy of the narrative is sent to this same website
-          at /api/review for clarity suggestions. The unredacted wording is not sent. That review is
-          not legal advice. If the service is down, busy, or capped, the rule checks still stand.
+          AI review is off by default. If you choose it on the results page, a redacted copy of the
+          narrative is sent to this same website at /api/review for clarity suggestions. Nothing is
+          sent before you opt in, and the unredacted wording is never sent. That review is not legal
+          advice. If the service is down, busy, or capped, the rule checks still stand.
         </p>
       </section>
 
@@ -115,8 +116,8 @@ export function AboutPage() {
           <li>Indiana Code § 34-26-5-9(b), which says a court may not issue an ex parte order on harassment alone.</li>
         </ul>
         <p className="mt-3 text-sm leading-relaxed">
-          The class upload folder was not in this workspace. Every rule quotes the official
-          publications those files describe. Quotes are short excerpts, not the full documents.
+          Every rule quotes the official publications listed here. Quotes are short excerpts, not
+          the full documents.
         </p>
       </section>
 

@@ -154,6 +154,9 @@ test("an AI suggestion's source link says it opens a new tab", async ({ page, co
   );
   await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
   await page.goto("/results?sample=morgan");
+  const consent = page.getByLabel("Send my redacted answers for AI review");
+  await expect(consent).toBeEnabled({ timeout: 90_000 });
+  await consent.click();
   await expect(page.getByText("Say where the second incident happened")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole("link", { name: /PO-0102, Indiana instructions for the petition \(opens in a new tab\)/ })).toBeVisible();
 });

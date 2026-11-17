@@ -11,6 +11,17 @@ export function NoticeDialog({ onContinue }: { onContinue: () => void }) {
   const { quickExit } = usePetition();
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus(), []);
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousRootOverflow = root.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    root.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previousRootOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, []);
 
   function onKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {

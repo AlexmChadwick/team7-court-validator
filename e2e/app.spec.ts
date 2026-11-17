@@ -157,7 +157,26 @@ test.describe("AI review failures and safeguards", () => {
     await page.route("**/api/review", handler);
     await page.goto("/results?sample=morgan");
     await expect(page.getByRole("region", { name: "AI review" })).toBeVisible();
+    const consent = page.getByLabel("Send my redacted answers for AI review");
+    await expect(consent).toBeEnabled({ timeout: 90_000 });
+    await consent.click();
   }
+
+  test("does not request an AI review before the user opts in", async ({ page }) => {
+    let requests = 0;
+    await page.route("**/api/review", (route) => {
+      requests += 1;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(successBody) });
+    });
+    await page.goto("/results?sample=morgan");
+    const consent = page.getByLabel("Send my redacted answers for AI review");
+    await expect(consent).toBeEnabled({ timeout: 90_000 });
+    await expect(consent).not.toBeChecked();
+    await page.waitForTimeout(500);
+    expect(requests).toBe(0);
+    await consent.click();
+    await expect.poll(() => requests).toBe(1);
+  });
 
   test("shows a successful mocked AI suggestion", async ({ page }) => {
     await routeReview(page, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(successBody) }));
@@ -188,7 +207,10 @@ test.describe("AI review failures and safeguards", () => {
 
   test("keeps rule checks while offline", async ({ page, context }) => {
     await page.goto("/results?sample=morgan");
+    const consent = page.getByLabel("Send my redacted answers for AI review");
+    await expect(consent).toBeEnabled({ timeout: 90_000 });
     await context.setOffline(true);
+    await consent.click();
     await expect(page.getByText(/rule checks above are complete/i)).toBeVisible({ timeout: 90_000 });
     await expect(page.locator(".flag-card").first()).toBeVisible();
   });

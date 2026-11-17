@@ -1,10 +1,10 @@
 # Petition Checker
 
-A class prototype for Northeastern University’s AI for Impact course, Team 7. The client context is the Indiana Supreme Court Office of Judicial Administration.
+Built by Northeastern University’s AI for Impact Team 7 for the Indiana Supreme Court Office of Judicial Administration.
 
 It is a **pre-filing check** for a self-represented person who has finished Indiana form **PO-0100**, Petition for an Order for Protection. You can open a finished petition (PDF, JPG, or PNG) or answer the same questions by hand. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
 
-It is not legal advice, not a court, and not a filing system. It does not save what you type.
+It is not legal advice, not an official court site, and not a filing system. It does not save what you type.
 
 Two more parts sit beside the checker: a **virtual assistant** (a chat window at the bottom right of every page that answers general questions in plain language and points to official sources) and a **public resource map** at `/map` where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
 
@@ -96,7 +96,7 @@ How it works:
 - Everything in the green box runs in your browser. The site is static files, and the file you upload is read on your device. It is never uploaded.
 - PDFs are read with pdf.js (text layer) and pdf-lib (fillable fields, if any). Photos, and PDFs with no text layer, go through tesseract.js OCR. The OCR worker, engine, and English data are served from this site, and the OCR data is not cached in the browser.
 - The parser looks for the PO-0100 (Rev. 07/2026) layout. You check and fix what it read, then the rule engine runs fixed rules and shows plain-language flags with a quote and a citation. No AI is involved in the flags.
-- The file never leaves the device. Two kinds of text can: the petition narrative, sent to `POST /api/review` on the same site for clarity suggestions, and questions typed into the chat window (below). The narrative is sent only after the on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]`. If the redaction model does not load, or there is less than 20 characters of incident text, nothing is sent.
+- The file never leaves the device. Two kinds of text can: a petition narrative that the user expressly opts in to send to `POST /api/review` on the same site for clarity suggestions, and questions typed into the chat window (below). AI review is off by default, and no narrative is sent before the user turns it on. When chosen, the narrative is sent only after the on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]`. If the redaction model does not load, or there is less than 20 characters of incident text, nothing is sent.
 - On the server, Traefik sends `/api/review` to the `po-review` container and every other path to the `po-checker` nginx container. Traefik caps the body at 32 KB and the request rate. `po-review` checks the origin, allows 8,000 characters, 10 calls per IP per hour, and 200 per day, runs one more regex scrub (including labeled names, self-introductions, and written dates of birth in any case), refuses the request if that scrub fails or leaves one of those behind, then calls Claude Code (Opus 5.5) with every tool turned off and a fresh temporary folder that is deleted after each call.
 - This site saves nothing: no accounts, no database, no browser storage, and no access log on the review service. Text that is sent to Claude is processed by Anthropic, and with the current subscription login Anthropic's standard data retention applies; zero data retention needs an API key under a ZDR agreement (see [`review-service/README.md`](review-service/README.md)).
 - Redaction is pattern-based plus a small on-device model. It catches common names, addresses, phone numbers, case numbers, and labeled dates of birth, but it cannot promise that every personal detail is found. Names typed without a label, nicknames, or unusual spellings can get through, so the app and the chat both ask people not to type identifying details.

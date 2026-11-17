@@ -309,3 +309,13 @@ export async function requestClarityReview(
     clearTimeout(timer);
   }
 }
+
+/** Keeps the network boundary explicit: no review request is possible without consent. */
+export function requestClarityReviewWithConsent(
+  consented: boolean,
+  redactedText: string,
+  options: ClarityRequestOptions = {},
+): Promise<ClarityReviewResult> | null {
+  if (!consented) return null;
+  return requestClarityReview(redactedText, options);
+}

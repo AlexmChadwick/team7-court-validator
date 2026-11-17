@@ -50,6 +50,21 @@ test.describe("first-load notice", () => {
     expect(await context.cookies()).toEqual([]);
   });
 
+  test("locks background scrolling and restores it after close", async ({ page }) => {
+    await page.goto("/");
+    expect(await page.evaluate(() => [document.documentElement.style.overflow, document.body.style.overflow])).toEqual([
+      "hidden",
+      "hidden",
+    ]);
+    await page.mouse.wheel(0, 800);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.getByRole("button", { name: "I understand, continue" }).click();
+    expect(await page.evaluate(() => [document.documentElement.style.overflow, document.body.style.overflow])).toEqual([
+      "",
+      "",
+    ]);
+  });
+
   test("shows again after a reload", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "I understand, continue" }).click();

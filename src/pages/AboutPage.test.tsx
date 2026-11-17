@@ -27,6 +27,6 @@ describe("AboutPage wording", () => {
   it("offers the built-in sample data through one quiet sample example link", () => {
     const links = html.match(/<a[^>]*href="\/results\?sample=[^"]*"[^>]*>[^<]*<\/a>/g) ?? [];
     expect(links).toHaveLength(1);
-    expect(links[0]).toContain("Try a sample example");
+    expect(links[0]).toContain("Try a fictional example");
   });
 });
