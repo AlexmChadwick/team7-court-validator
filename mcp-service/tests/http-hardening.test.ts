@@ -198,6 +198,46 @@ describe("request validation", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects a batch containing more than one tools/call with a clear JSON-RPC error", async () => {
+    const { port } = await start();
+    const call = (id: number) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "list_rules", arguments: {} } });
+    const res = await raw(port, { headers: MCP_HEADERS, body: JSON.stringify([call(1), call(2)]) });
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.text).error).toMatchObject({ code: -32600, message: expect.stringContaining("at most one") });
+  });
+
+  it("bounds the worst allowed whole petition request and keeps health responsive", async () => {
+    const { url } = await start({ rateLimitMaxRequests: 100 });
+    const answers = fictionalAnswers();
+    const chunk = "a.".repeat(490);
+    answers.petition.incidents = Array.from({ length: 6 }, (_, id) => ({
+      ...answers.petition.incidents[0], id: `inc-${id}`, description: chunk,
+    }));
+    const requestStarted = Date.now();
+    const request = fetch(`${url}/mcp`, {
+      method: "POST", headers: MCP_HEADERS,
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: answers } }),
+    });
+    const healthStarted = Date.now();
+    const health = await fetch(`${url}/health`);
+    const healthMs = Date.now() - healthStarted;
+    const response = await request;
+    expect(response.status).toBe(200);
+    expect(Date.now() - requestStarted).toBeLessThan(1500);
+    expect(health.status).toBe(200);
+    expect(healthMs).toBeLessThan(750);
+  });
+
+  it("admits at most two check_petition calls and returns 503 with Retry-After", async () => {
+    const { url } = await start({ rateLimitMaxRequests: 100 });
+    const answers = fictionalAnswers();
+    answers.petition.incidents[0].description = "a.".repeat(1400);
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: answers } });
+    const responses = await Promise.all(Array.from({ length: 3 }, () => fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body })));
+    expect(responses.filter((res) => res.status === 503)).toHaveLength(1);
+    expect(responses.find((res) => res.status === 503)?.headers.get("retry-after")).toBe("1");
+  });
+
   it("rejects a compressed body instead of inflating it", async () => {
     const { port } = await start();
     const res = await raw(port, { headers: { ...MCP_HEADERS, "Content-Encoding": "gzip" }, body: "x" });
@@ -257,9 +297,51 @@ describe("request validation", () => {
     expect(text).not.toContain("SECRET");
     expect(text).toContain("petition.relationship");
   });
+
+  it("list_rules and find_resources validation errors never echo input", async () => {
+    const { url } = await start();
+    for (const [name, args] of [
+      ["list_rules", { severity: "SECRET317-555-0199" }],
+      ["find_resources", { category: "SECRET317-555-0199" }],
+    ] as const) {
+      const response = await fetch(`${url}/mcp`, {
+        method: "POST", headers: MCP_HEADERS,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+      });
+      const text = await response.text();
+      expect(text).toContain("Invalid input");
+      expect(text).not.toContain("SECRET");
+      expect(text).not.toContain("555");
+    }
+  });
 });
 
 describe("sessions cannot pile up", () => {
+  it("defaults to a five minute idle timeout", async () => {
+    let now = 0;
+    const { url, sessions, sweepIdleSessions } = await start({ now: () => now });
+    await fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body: JSON.stringify(INIT) });
+    now = 5 * 60_000 + 1;
+    expect(await sweepIdleSessions()).toBe(1);
+    expect(sessions.size).toBe(0);
+  });
+
+  it("evicts only that client's least recently used session after three", async () => {
+    let now = 0;
+    const { url, sessions } = await start({ now: () => now, rateLimitMaxRequests: 100 });
+    const init = async (ip: string) => {
+      now += 1;
+      return fetch(`${url}/mcp`, { method: "POST", headers: { ...MCP_HEADERS, "X-Forwarded-For": ip }, body: JSON.stringify(INIT) });
+    };
+    const other = await init("203.0.113.20");
+    const owned = [await init("203.0.113.10"), await init("203.0.113.10"), await init("203.0.113.10")];
+    const oldest = owned[0].headers.get("mcp-session-id")!;
+    const fourth = await init("203.0.113.10");
+    expect(fourth.status).toBe(200);
+    expect(sessions.size).toBe(4);
+    expect(sessions.has(oldest)).toBe(false);
+    expect(sessions.has(other.headers.get("mcp-session-id")!)).toBe(true);
+  });
   it("sweeps sessions idle for longer than the limit", async () => {
     let now = 1_000_000;
     const { url, sessions, sweepIdleSessions } = await start({ sessionIdleMs: 30 * 60_000, now: () => now });

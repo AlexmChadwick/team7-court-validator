@@ -7,6 +7,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { toSafeError } from "./errors";
 import {
   allowedHostnames,
+  clientKey,
   createHostCheck,
   createOriginCheck,
   createRateLimiter,
@@ -40,7 +41,7 @@ export interface ServerConfig {
   rateLimitWindowMs?: number;
   /** Express "trust proxy" value. Defaults to private ranges, where Traefik sits. */
   trustProxy?: boolean | number | string;
-  /** A session with no request for this long is closed. Default 30 minutes. */
+  /** A session with no request for this long is closed. Default 5 minutes. */
   sessionIdleMs?: number;
   /** Most sessions open at once. Default 100. */
   maxSessions?: number;
@@ -54,10 +55,14 @@ export interface SessionRecord {
   transport: StreamableHTTPServerTransport;
   server: McpServer;
   lastSeen: number;
+  clientKey: string;
+  activeRequests: number;
 }
 
-export const DEFAULT_SESSION_IDLE_MS = 30 * 60_000;
+export const DEFAULT_SESSION_IDLE_MS = 5 * 60_000;
 export const DEFAULT_MAX_SESSIONS = 100;
+export const MAX_SESSIONS_PER_CLIENT = 3;
+export const MAX_CHECK_PETITION_IN_FLIGHT = 2;
 
 /** A tool failure the caller can read. The text is fixed or names fields only, never input values. */
 function toolError(err: unknown) {
@@ -109,10 +114,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
     {
       description: LIST_RULES_DESCRIPTION,
       inputSchema: {
-        severity: z
-          .enum(["likely-denial", "worth-checking", "info"])
-          .optional()
-          .describe("Optional severity level filter"),
+        severity: z.any().optional().describe("Optional severity level filter"),
       },
     },
     async (rawArgs) => {
@@ -131,20 +133,9 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
     {
       description: FIND_RESOURCES_DESCRIPTION,
       inputSchema: {
-        county: z
-          .string()
-          .max(100)
-          .optional()
-          .describe("Indiana county to find resources for, e.g. Monroe or Marion"),
-        category: z
-          .enum(["court", "legal_aid", "advocacy", "other"])
-          .optional()
-          .describe("Resource category"),
-        query: z
-          .string()
-          .max(100)
-          .optional()
-          .describe("Search term matching name, city, address, or notes"),
+        county: z.any().optional().describe("Indiana county to find resources for, e.g. Monroe or Marion"),
+        category: z.any().optional().describe("Resource category"),
+        query: z.any().optional().describe("Search term matching name, city, address, or notes"),
       },
     },
     async (rawArgs) => {
@@ -203,12 +194,14 @@ export function createApp(config: ServerConfig = {}): {
     config.allowedHosts ?? (process.env.ALLOWED_HOSTS || "").split(","),
   );
   const now = config.now ?? Date.now;
-  const idleMs = config.sessionIdleMs ?? (Number(process.env.MCP_SESSION_IDLE_MINUTES) || 30) * 60_000;
+  const idleMs = config.sessionIdleMs ?? (Number(process.env.MCP_SESSION_IDLE_MINUTES) || 5) * 60_000;
   const maxSessions = config.maxSessions ?? (Number(process.env.MCP_MAX_SESSIONS) || DEFAULT_MAX_SESSIONS);
 
   const app = express();
   const sessions = new Map<string, SessionRecord>();
   let initializing = 0;
+  const initializingByClient = new Map<string, number>();
+  let checkPetitionsInFlight = 0;
 
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy ?? parseTrustProxy(process.env.TRUST_PROXY));
@@ -277,7 +270,9 @@ export function createApp(config: ServerConfig = {}): {
 
   async function sweepIdleSessions(): Promise<number> {
     const cutoff = now() - idleMs;
-    const stale = [...sessions].filter(([, record]) => record.lastSeen <= cutoff).map(([id]) => id);
+    const stale = [...sessions]
+      .filter(([, record]) => record.activeRequests === 0 && record.lastSeen <= cutoff)
+      .map(([id]) => id);
     await Promise.all(stale.map(closeSession));
     return stale.length;
   }
@@ -319,14 +314,49 @@ export function createApp(config: ServerConfig = {}): {
         return;
       }
 
-      if (req.headers["mcp-session-id"] !== undefined) {
-        const record = sessionFor(req, res);
-        if (record) await record.transport.handleRequest(req, res, req.body);
+      const messages = Array.isArray(body.data) ? body.data : [body.data];
+      const toolCalls = messages.filter((message) => message.method === "tools/call").length;
+      const petitionCalls = messages.filter(
+        (message) => message.method === "tools/call" && message.params?.name === CHECK_PETITION_TOOL_NAME,
+      ).length;
+      if (toolCalls > 1) {
+        rpcError(res, 400, -32600, "A request may contain at most one tools/call message.");
+        return;
+      }
+      if (petitionCalls && checkPetitionsInFlight >= MAX_CHECK_PETITION_IN_FLIGHT) {
+        res.setHeader("Retry-After", "1");
+        rpcError(res, 503, -32000, "Too many check_petition calls are in progress. Try again shortly.");
         return;
       }
 
-      const messages = Array.isArray(body.data) ? body.data : [body.data];
+      if (petitionCalls) checkPetitionsInFlight += 1;
+      try {
+      if (req.headers["mcp-session-id"] !== undefined) {
+        const record = sessionFor(req, res);
+        if (record) {
+          record.activeRequests += 1;
+          try {
+            await record.transport.handleRequest(req, res, req.body);
+          } finally {
+            record.activeRequests -= 1;
+          }
+        }
+        return;
+      }
+
       if (messages.some((m) => m.method === "initialize")) {
+        const owner = clientKey(req);
+        const owned = () => [...sessions].filter(([, record]) => record.clientKey === owner);
+        const clientInitializing = initializingByClient.get(owner) ?? 0;
+        if (owned().length + clientInitializing >= MAX_SESSIONS_PER_CLIENT) {
+          const oldest = owned().filter(([, record]) => record.activeRequests === 0).sort((a, b) => a[1].lastSeen - b[1].lastSeen)[0];
+          if (oldest) await closeSession(oldest[0]);
+          else {
+            res.setHeader("Retry-After", "1");
+            rpcError(res, 503, -32000, "Too many active sessions for this client. Try again shortly.");
+            return;
+          }
+        }
         if (sessions.size + initializing >= maxSessions) await sweepIdleSessions();
         if (sessions.size + initializing >= maxSessions) {
           res.setHeader("Retry-After", "60");
@@ -334,13 +364,14 @@ export function createApp(config: ServerConfig = {}): {
           return;
         }
         initializing += 1;
+        initializingByClient.set(owner, clientInitializing + 1);
         const server = createMcpServer(config);
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
           // The session is recorded only once initialize has succeeded, so a failed or malformed
           // initialize leaves nothing behind.
           onsessioninitialized: (id) => {
-            sessions.set(id, { transport, server, lastSeen: now() });
+            sessions.set(id, { transport, server, lastSeen: now(), clientKey: owner, activeRequests: 0 });
           },
         });
         transport.onclose = () => {
@@ -351,6 +382,9 @@ export function createApp(config: ServerConfig = {}): {
           await transport.handleRequest(req, res, req.body);
         } finally {
           initializing -= 1;
+          const remaining = (initializingByClient.get(owner) ?? 1) - 1;
+          if (remaining) initializingByClient.set(owner, remaining);
+          else initializingByClient.delete(owner);
           if (!transport.sessionId || !sessions.has(transport.sessionId)) {
             void transport.close().catch(() => undefined);
             void server.close().catch(() => undefined);
@@ -369,6 +403,9 @@ export function createApp(config: ServerConfig = {}): {
       });
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
+      } finally {
+        if (petitionCalls) checkPetitionsInFlight -= 1;
+      }
     }),
   );
 
@@ -377,7 +414,14 @@ export function createApp(config: ServerConfig = {}): {
     "/mcp",
     route(async (req, res) => {
       const record = sessionFor(req, res);
-      if (record) await record.transport.handleRequest(req, res);
+      if (record) {
+        record.activeRequests += 1;
+        try {
+          await record.transport.handleRequest(req, res);
+        } finally {
+          record.activeRequests -= 1;
+        }
+      }
     }),
   );
 

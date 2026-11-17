@@ -10,6 +10,17 @@ const json = (body: unknown, init?: ResponseInit) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" }, ...init });
 
 describe("find_resources talks to map-service only, safely", () => {
+  it("caches points for repeated calls and shares an in-flight request", async () => {
+    let resolve!: (response: Response) => void;
+    const fetchFn = vi.fn(() => new Promise<Response>((done) => { resolve = done; }));
+    const first = fetchMapPoints("http://cache-test", 1000, fetchFn);
+    const second = fetchMapPoints("http://cache-test", 1000, fetchFn);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    resolve(json({ features: [feature({})] }));
+    expect(await first).toEqual(await second);
+    await fetchMapPoints("http://cache-test", 1000, fetchFn);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
   it("does not put the internal address or URL in an error", async () => {
     const fetchFn = async () => {
       throw new Error("connect ECONNREFUSED 10.20.30.40:8080 at http://po-map:8080/api/map/points.geojson");

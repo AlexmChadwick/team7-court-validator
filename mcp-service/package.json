@@ -1,5 +1,6 @@
 {
   "name": "po-mcp",
+  "private": true,
   "version": "1.0.0",
   "type": "module",
   "description": "Streamable HTTP MCP server for Indiana protection order petition consistency checks",

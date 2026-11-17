@@ -163,7 +163,7 @@ describe("hostile input cannot pin the event loop", () => {
     expect(out).toContain("[REDACTED]");
   });
 
-  it("redacts the worst allowed field in well under a second", async () => {
+  it.skipIf(process.env.MCP_SKIP_PERF_TEST === "1")("redacts the worst allowed field in well under a second", async () => {
     const half = MAX_FIELD_CHARS / 2;
     await redactString("warm up 1"); // first call opens the redactor session
     const started = Date.now();

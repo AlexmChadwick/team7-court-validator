@@ -7,9 +7,9 @@ const MAX_DEPTH = 8;
 // The shared redactor's email patterns (src/redact/personal-details.ts) are quadratic on long runs
 // such as "a.a.a." or "1-1-1-", and it runs on the event loop. At 5,000 characters the worst field
 // took about 170 ms here and about 2 s on the slower VPS, so the field cap is 3,000 (about 4x
-// cheaper at the worst case). The total cap is unchanged.
+// cheaper at the worst case). The whole request is also capped to bound combined field cost.
 export const MAX_FIELD_CHARS = 3000;
-export const MAX_TOTAL_CHARS = 20000;
+export const MAX_TOTAL_CHARS = 6000;
 // Zero-based digit value of any Unicode decimal digit. Digit blocks come in runs of ten
 // starting at a zero, so the offset inside a contiguous run of \p{Nd} is the value.
 const DIGIT = /\p{Nd}/u;

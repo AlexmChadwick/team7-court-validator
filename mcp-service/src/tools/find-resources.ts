@@ -57,6 +57,24 @@ interface GeoJsonCollection {
 class MapServiceError extends Error {}
 
 export const MAX_MAP_RESPONSE_BYTES = 2 * 1024 * 1024;
+export const MAP_CACHE_MS = 5 * 60_000;
+
+interface CachedPoints {
+  expiresAt: number;
+  promise: Promise<ResourcePoint[]>;
+}
+
+const pointCache = new Map<string, CachedPoints>();
+const fetchIds = new WeakMap<typeof fetch, number>();
+let nextFetchId = 1;
+
+function fetchIdentity(fetchFn: typeof fetch): number {
+  const found = fetchIds.get(fetchFn);
+  if (found) return found;
+  const id = nextFetchId++;
+  fetchIds.set(fetchFn, id);
+  return id;
+}
 
 /** Reads a response body as text, giving up once it passes the cap. */
 async function readCapped(response: Response, maxBytes: number): Promise<string> {
@@ -102,6 +120,22 @@ export async function fetchMapPoints(
 ): Promise<ResourcePoint[]> {
   const baseUrl = (mapServiceUrl || process.env.MAP_SERVICE_URL || "http://po-map:8080").replace(/\/+$/, "");
   if (!/^https?:\/\//i.test(baseUrl)) throw new MapServiceError("map-service is not configured correctly.");
+  const cacheKey = `${baseUrl}|${fetchIdentity(fetchFn)}`;
+  const cached = pointCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.promise;
+  const promise = fetchMapPointsUncached(baseUrl, timeoutMs, fetchFn);
+  pointCache.set(cacheKey, { expiresAt: Date.now() + MAP_CACHE_MS, promise });
+  promise.catch(() => {
+    if (pointCache.get(cacheKey)?.promise === promise) pointCache.delete(cacheKey);
+  });
+  return promise;
+}
+
+async function fetchMapPointsUncached(
+  baseUrl: string,
+  timeoutMs?: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<ResourcePoint[]> {
   const endpoint = `${baseUrl}/api/map/points.geojson`;
   const timeout = timeoutMs ?? (Number(process.env.MAP_SERVICE_TIMEOUT_MS) || 2500);
 

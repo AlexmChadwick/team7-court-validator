@@ -35,7 +35,7 @@ services:
       MAP_SERVICE_TIMEOUT_MS: "2500"
       MCP_RATE_LIMIT_PER_MINUTE: "60"
       MCP_MAX_SESSIONS: "100"
-      MCP_SESSION_IDLE_MINUTES: "30"
+      MCP_SESSION_IDLE_MINUTES: "5"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
