@@ -1,0 +1,15 @@
+SHA 217071b
+
+session=
+init 202
+== tools/list
+"name":"check_petition"
+"name":"list_rules"
+"name":"find_resources"
+== list_rules
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\n  \"rules\": [\n    {\n      \"ruleId\": \"no-ground\",\n      \"title\": \"No ground is checked\",\n      \"severity\": \"likely-denial\",\n      \"citations\": [\n        {\n          \"document\": \"PO-0102, Instructions for Pet
+== find_resources
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\n  \"resources\": [\n    {\n      \"id\": \"seed-julian-center\",\n      \"name\": \"The Julian Center\",\n      \"category\": \"advocacy\",\n      \"city\": \"Indianapolis\",\n      \"address\": \"2011 N Meridian St, Indianapolis, 
+EXIT 0
