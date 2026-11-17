@@ -163,3 +163,25 @@ The VPS ran the old code about 6x slower than this box (2007 ms vs about 300 ms)
 - A real docker build on the VPS has not been re-run on this change. The SHA in the logs is the code commit; the report commit comes after it.
 
 Final SHA 38c73ad383f2a5718b6a96048627a430065d58cf
+
+
+## mcp36: QA-20261117-09 remediation
+
+Code SHA `df8c29d134c36d53fc98db157fbb1f458f23db9a` addresses the blocker, major finding, and quick minor items from QA-20261117-09. No file under root `src/redact/` was changed.
+
+| QA item | Resolution | Implementation | Regression test |
+| --- | --- | --- | --- |
+| 1a, multiple calls per batch | A POST with more than one `tools/call` gets a clear JSON-RPC `-32600` response. | `mcp-service/src/server.ts:315` | `mcp-service/tests/http-hardening.test.ts:201` |
+| 1b, whole-request text | Combined string content is capped at 6,000 characters across all petition fields. | `mcp-service/src/redact.ts:12`, `mcp-service/src/redact.ts:70` | `mcp-service/tests/redaction.test.ts:144`; the worst allowed combined request and health response are bounded at `mcp-service/tests/http-hardening.test.ts:209` |
+| 1c, concurrent petition checks | At most two `check_petition` calls are admitted. Further calls get HTTP 503 and `Retry-After: 1`. | `mcp-service/src/server.ts:65`, `mcp-service/src/server.ts:315` | `mcp-service/tests/http-hardening.test.ts:231` |
+| 2, per-client sessions | The existing normalized `clientKey` owns each session. The limit is 3; a fourth initialization evicts only that client's least recently used idle session. Active sessions are not evicted or swept. The default idle timeout is 5 minutes. | `mcp-service/src/server.ts:54`, `mcp-service/src/server.ts:62`, `mcp-service/src/server.ts:197`, `mcp-service/src/server.ts:271`, `mcp-service/src/server.ts:345` | `mcp-service/tests/http-hardening.test.ts:320`, `mcp-service/tests/http-hardening.test.ts:329` |
+| 3, safe list/find validation | MCP schemas accept unknown values and the handlers parse through the existing fixed safe-error path, so SDK zod messages cannot echo input. | `mcp-service/src/server.ts:111`, `mcp-service/src/server.ts:130` | `mcp-service/tests/http-hardening.test.ts:301` |
+| 4, accidental publishing | The closed-source service package is private. | `mcp-service/package.json:3` | Verified by the service build and package manifest. |
+| 5, Docker wall-clock test | Docker builds set `MCP_SKIP_PERF_TEST=1`; normal `npm test` continues to run the timing test. | `mcp-service/Dockerfile:10`, `mcp-service/tests/redaction.test.ts:166` | The normal service suite ran 207 tests; the environment-controlled skip is declared on the test itself. |
+| 6, po-map amplification | Parsed map points are cached for 5 minutes by endpoint and fetch identity. Concurrent callers share one in-flight promise; failures are not cached. | `mcp-service/src/tools/find-resources.ts:60`, `mcp-service/src/tools/find-resources.ts:116` | `mcp-service/tests/find-resources.test.ts:13` |
+| 7, dependency advisories | No dependency upgrade was requested or safely available in this timed change. Existing 64 KB body validation remains the documented mitigation for the zod constrained-collection advisory; the unused SDK `serveStatic` path remains unreachable. | `mcp-service/src/server.ts:232` | Existing body-cap coverage at `mcp-service/tests/http-hardening.test.ts:269` |
+| 8, root redactor note | Intentionally unchanged because root `src/redact/` was explicitly out of scope. The service is protected by per-field and 6,000-character whole-request caps plus admission control. | `mcp-service/src/redact.ts:7`, `mcp-service/src/server.ts:315` | `mcp-service/tests/redaction.test.ts:137`, `mcp-service/tests/http-hardening.test.ts:209` |
+
+Required verification logs are in `qa-logs/mcp36/`. Every log starts with the code SHA and ends with `EXIT 0`: `mcp-service-test.log` has 8 files and 207 tests passed, `mcp-service-build.log` has a successful bundle, and `repo-root-test.log` has 39 files and 680 tests passed. Docker was not run, no deployment was attempted, and nothing was pushed.
+
+Final SHA df8c29d134c36d53fc98db157fbb1f458f23db9a
