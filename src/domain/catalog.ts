@@ -298,7 +298,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "self-not-listed",
     title: "Your own name is not on the witness line",
     severity: "worth-checking",
-    when: "An incident says you were there, and its “people who were present” line has names but not your practice name, “me,” or “myself.”",
+    when: "An incident says you were there, and its “people who were present” line has names but not your name, “me,” or “myself.”",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present and that you must include your own name if you were present. The e-filing tutorial says the same.",
@@ -386,32 +386,32 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
   },
   {
     ruleId: "correct-legal-name",
-    title: "The real petition needs the respondent’s correct name",
+    title: "The petition needs the respondent’s correct name",
     severity: "info",
     when: "The acknowledgment box is not checked.",
     formSection: "People",
     indianaRule:
-      "The instructions say you must have the respondent’s correct name in order to file. This practice copy should not contain a real person’s name.",
+      "The instructions say you must have the respondent’s correct name in order to file.",
     citations: [C.correctName, C.oneRespondent],
   },
   {
     ruleId: "respondent-name-missing",
-    title: "The practice name for the respondent is blank",
+    title: "The respondent’s name is blank",
     severity: "worth-checking",
     when: "The respondent name field is empty.",
     formSection: "People",
     indianaRule:
-      "The instructions say a case needs the respondent’s correct name. On this practice copy, a made-up name is enough. On the real form, use the legal name.",
+      "The instructions say a case needs the respondent’s correct name. Use the respondent’s legal name.",
     citations: [C.correctName, C.oneRespondent],
   },
   {
     ruleId: "petitioner-name-missing",
-    title: "Your practice name is blank",
+    title: "Your name is blank",
     severity: "worth-checking",
     when: "The petitioner name at the top is empty. On an upload this runs only when that line was read.",
     formSection: "People",
     indianaRule:
-      "The instructions say to fill in your name and the respondent’s full name at the top of the petition. On this practice copy, a made-up name is enough.",
+      "The instructions say to fill in your name and the respondent’s full name at the top of the petition.",
     citations: [C.bothNames, C.captionNames],
   },
   {

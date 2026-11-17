@@ -6,6 +6,7 @@ import { AI_SOURCE_LINKS, mergeAiFindings } from "../clarity/findings";
 import { CLARITY_NOTICE, CLARITY_UNAVAILABLE } from "../clarity/review";
 import { Button } from "../components/ui/button";
 import type { FormAnswers } from "../form/answers";
+import { fieldForFinding, stepsForFinding } from "../form/steps";
 import { checkedPetition } from "../form/po0100-check";
 import { PUBLIC_REMINDER, nextSteps, type NextStep } from "../form/next-steps";
 import type { FillResult } from "../form/po0100-fill";
@@ -16,11 +17,30 @@ export function mustFix(flags: readonly Flag[]): Flag[] {
   return flags.filter((flag) => flag.severity === "likely-denial");
 }
 
-export function FindingList({ flags }: { flags: readonly Flag[] }) {
+function questionLink(flag: Flag, go?: (flag: Flag) => void) {
+  const step = stepsForFinding(flag.ruleId, flag.formSection)[0];
+  if (!go || !step) return undefined;
+  return { href: `#${fieldForFinding(flag) ?? step}`, go: () => go(flag) };
+}
+
+export function FindingList({
+  flags,
+  onGoToQuestion,
+}: {
+  flags: readonly Flag[];
+  onGoToQuestion?: (flag: Flag) => void;
+}) {
   return (
     <ol className="grid gap-3">
       {flags.map((flag) => (
-        <FlagCard key={flag.id} flag={flag} problem={flag.plainLanguage} change={flag.whatYouCanAdd} hidden={false} />
+        <FlagCard
+          key={flag.id}
+          flag={flag}
+          problem={flag.plainLanguage}
+          change={flag.whatYouCanAdd}
+          hidden={false}
+          question={questionLink(flag, onGoToQuestion)}
+        />
       ))}
     </ol>
   );
@@ -69,7 +89,15 @@ function Counts({ flags }: { flags: readonly Flag[] }) {
   );
 }
 
-export function CheckStep({ answers, flags }: { answers: FormAnswers; flags: readonly Flag[] }) {
+export function CheckStep({
+  answers,
+  flags,
+  onGoToQuestion,
+}: {
+  answers: FormAnswers;
+  flags: readonly Flag[];
+  onGoToQuestion?: (flag: Flag) => void;
+}) {
   const [clarity, setClarity] = useState<ClarityState>({ status: "idle" });
   const petition = useMemo(() => checkedPetition(answers), [answers]);
   const ai = useMemo(
@@ -113,7 +141,7 @@ export function CheckStep({ answers, flags }: { answers: FormAnswers; flags: rea
         <h2 id="all-checks-heading" className="text-xl font-semibold text-navy">
           Everything the check found
         </h2>
-        {flags.length === 0 ? <p>The check found nothing to look at.</p> : <FindingList flags={flags} />}
+        {flags.length === 0 ? <p>The check found nothing to look at.</p> : <FindingList flags={flags} onGoToQuestion={onGoToQuestion} />}
         {ai.shown.length > 0 ? (
           <ol className="grid gap-3">
             {ai.shown.map((finding, index) => (
@@ -237,10 +265,12 @@ export function DownloadStep({
   answers,
   flags,
   onFix,
+  onGoToQuestion,
 }: {
   answers: FormAnswers;
   flags: readonly Flag[];
   onFix: () => void;
+  onGoToQuestion?: (flag: Flag) => void;
 }) {
   const [state, setState] = useState<DownloadState>({ status: "ready" });
   const blocking = mustFix(flags);
@@ -286,7 +316,7 @@ export function DownloadStep({
             denying a petition. You can go back and fix {blocking.length === 1 ? "it" : "them"}, or
             download the form as it is.
           </p>
-          <FindingList flags={blocking} />
+          <FindingList flags={blocking} onGoToQuestion={onGoToQuestion} />
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button size="lg" onClick={onFix}>
               Go back and fix

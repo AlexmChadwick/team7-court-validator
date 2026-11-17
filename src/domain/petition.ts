@@ -15,7 +15,7 @@ export function blankIncident(id = "inc-1"): Incident {
 
 export function emptyPetition(): Petition {
   return {
-    practiceLabel: "My practice petition",
+    practiceLabel: "My petition",
     petitionerName: "",
     respondentName: "",
     willUseCorrectLegalName: false,

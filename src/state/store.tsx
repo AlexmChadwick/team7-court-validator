@@ -11,6 +11,7 @@ import { blankIncident, emptyPetition } from "../domain/petition";
 import { getSample } from "../domain/samples";
 import type { ImportReport } from "../import/report";
 import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
+import { backPastSteps } from "../lib/step-history";
 import { clearClarityCache } from "../clarity/review";
 import { emptyExtras, type FormExtras } from "../form/answers";
 
@@ -140,17 +141,20 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
-        executeQuickExit({
-          forgetState: clearClarityCache,
-          scrubHistory: () => window.history.replaceState(null, "", "/"),
-          clearBody: () => document.body.replaceChildren(),
-          showLeavingNote: () => {
-            const note = document.createElement("p");
-            note.textContent = "Leaving this page.";
-            document.body.append(note);
-          },
-          replaceLocation: (url) => window.location.replace(url),
-        });
+        // Step entries in history would let Back return to an app page, so go back past them first.
+        backPastSteps(() =>
+          executeQuickExit({
+            forgetState: clearClarityCache,
+            scrubHistory: () => window.history.replaceState(null, "", "/"),
+            clearBody: () => document.body.replaceChildren(),
+            showLeavingNote: () => {
+              const note = document.createElement("p");
+              note.textContent = "Leaving this page.";
+              document.body.append(note);
+            },
+            replaceLocation: (url) => window.location.replace(url),
+          }),
+        );
       },
     }),
     [navigate, petition, extras, step, importReport],

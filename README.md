@@ -2,9 +2,9 @@
 
 A class prototype for Northeastern University’s AI for Impact course, Team 7. The client context is the Indiana Supreme Court Office of Judicial Administration.
 
-It is a **pre-filing practice check** for a self-represented person filling out or checking Indiana form **PO-0100**, Petition for an Order for Protection. You can fill it out step by step in the guided form at `/check` ("Fill out your petition"), which checks each step as you go and then gives you the official PO-0100 filled in, made in the browser with pdf-lib, or open a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
+It helps a self-represented person fill out or check Indiana form **PO-0100**, Petition for an Order for Protection. You can fill it out step by step in the guided form at `/check` ("Fill out your petition"), which checks each step as you go and then gives you the official PO-0100 filled in, made in the browser with pdf-lib, or open a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
 
-It is not legal advice, not a court, and not a filing system. It does not save what you type.
+It is meant for real use: the form takes your real details and makes the actual PO-0100 you can file. It is not an official court site. It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
 Two more parts sit beside the checker: a **virtual assistant** (a chat window at the bottom right of every page that answers general questions in plain language and points to official sources) and a **public resource map** at `/map` where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
 
@@ -179,7 +179,7 @@ To approve a place you suggested while testing, see "Approve, reject, or delete"
 
 - Check a finished petition. The file stays in the browser (15 MB, 20 pages). The reader follows the July 2026 PO-0100 layout on a typed PDF, a printed-then-scanned PDF, and a flat export. Fillable fields are used when a PDF actually has them. Photos and scans use on-device English OCR, and a PDF that already has a text layer is not sent through OCR. If fewer than five key answers are read, the file is not scored as a listed denial reason. HEIC is rejected. You correct the read-out before the check.
 - Walk through the petition sections instead: people, relationship, grounds, incidents, requests, county, and how you know the facts.
-- Try the five fictional sample PDFs on the upload page, each filled in on the real PO-0100 form: Dana (stalking with one incident, flagged), Riley (vague story with no date, place, or county), Casey (harassment only, plus a firearm request), Morgan (the complete example), and a scanned copy of Dana's form that is read with OCR. The same four people are also built in as practice petitions you can open without a file.
+- Try the five fictional sample PDFs on the upload page, each filled in on the real PO-0100 form: Dana (stalking with one incident, flagged), Riley (vague story with no date, place, or county), Casey (harassment only, plus a firearm request), Morgan (the complete example), and a scanned copy of Dana's form that is read with OCR. The same four people are also built in as sample petitions you can open without a file.
 - Read each flag in plain language, with the Indiana rule, a short quote, and a citation.
 - Hide personal details on the results page (on by default). The on-device Rampart Edge model replaces names and other identifiers with `[REDACTED]`. “Make a redacted copy to show an advocate” prints that view. Hotline numbers and public agency names stay visible.
 - After the rule check, a redacted narrative is sent to the same site at `POST /api/review` for clarity suggestions. That section is labeled as AI suggestions about clarity, not legal advice. If the call fails, times out, or is capped, the page says the clarity review is unavailable and the rule checks are complete.
@@ -226,7 +226,7 @@ No third-party hosts, fonts, or CDNs. Map tiles come through this site, not from
 - `public/models/rampart-edge/` holds `onnx/model_q4.onnx` and `vocab.txt` (Rampart Edge, CC0). The app sets `modelBaseUrl` to that path and does not fall back to Hugging Face.
 - `public/tesseract/` holds the OCR worker, core, and `eng.traineddata.gz`.
 - The pdf.js worker is built from `src/import/pdf-worker.ts` (the pdf.js legacy worker plus `src/lib/compat.ts`) and served from `/assets/`.
-- `public/samples/` holds the practice files: fictional people typed onto the official PO-0100 (Rev. 07/2026), plus a scanned copy of Dana’s. Rebuild them with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, and pdftoppm). `scripts/official/po0100-blank.docx` is the blank official form.
+- `public/samples/` holds the sample files: fictional people typed onto the official PO-0100 (Rev. 07/2026), plus a scanned copy of Dana’s. Rebuild them with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, and pdftoppm). `scripts/official/po0100-blank.docx` is the blank official form.
 
 ## Browser support
 

@@ -1,193 +1,161 @@
 import { review } from "../domain/engine";
 import type { Flag, Petition, ReliefId } from "../domain/types";
-import { animalFilled, caseFilled, filled, phoneFilled, signNameOf, type FormAnswers, type OtherCase } from "./answers";
+import { FORM_ROWS, animalFilled, caseFilled, filled, phoneFilled, signNameOf, type FormAnswers, type OtherCase } from "./answers";
 import { PO0100_LAYOUT } from "./po0100-layout";
 import { findUnsupportedChars, measureHelveticaWidth } from "./po0100-metrics";
-import { oneLine } from "./po0100-values";
+import { formValues, oneLine } from "./po0100-values";
 
 const PADDING = 2;
 const LAYOUT_BY_NAME = new Map(PO0100_LAYOUT.map((f) => [f.name, f]));
 const fieldWidth = (name: string) => (LAYOUT_BY_NAME.get(name)?.w ?? 0) - PADDING * 2;
 
+interface OverflowKind {
+  ruleId: string;
+  /** What the person typed, as a phrase that follows "The" or "Your". */
+  noun: string;
+  formSection: string;
+  /** Where the form says this goes, for the explanation. */
+  where: string;
+}
+
+const CAPTION = "Caption blanks on the official form PO-0100 have limited space and cannot be continued on an attached page.";
+/** Rules that cover several fields, so each finding is named by its field. */
+const SHARED_RULES = new Set(["offense-overflow", "amount-overflow"]);
+const OVERFLOW_KINDS: Readonly<Record<string, OverflowKind>> = {
+  CourtName: { ruleId: "court-name-overflow", noun: "court name", formSection: "County", where: CAPTION },
+  County: { ruleId: "county-overflow", noun: "county", formSection: "County", where: CAPTION },
+  PetitionerName: { ruleId: "petitioner-name-overflow", noun: "name", formSection: "People", where: CAPTION },
+  RespondentName: { ruleId: "respondent-name-overflow", noun: "respondent's name", formSection: "People", where: CAPTION },
+  RespondentAge: { ruleId: "respondent-age-overflow", noun: "respondent's age", formSection: "People", where: "The age blank in paragraph 3 of PO-0100 is short and cannot be continued on an attached page." },
+  SignName: { ruleId: "sign-name-overflow", noun: "signature name", formSection: "Knowledge", where: "The signature block on the official form PO-0100 cannot be continued on an attached page." },
+  OffenseCauseNumber: { ruleId: "offense-overflow", noun: "offense cause number", formSection: "Relationship", where: "The offense blanks in paragraph 2 are short and cannot be continued on an attached page." },
+  OffenseCourt: { ruleId: "offense-overflow", noun: "offense court", formSection: "Relationship", where: "The offense blanks in paragraph 2 are short and cannot be continued on an attached page." },
+  OffenseState: { ruleId: "offense-overflow", noun: "offense state", formSection: "Relationship", where: "The offense blanks in paragraph 2 are short and cannot be continued on an attached page." },
+  OffenseConvictionDate: { ruleId: "offense-overflow", noun: "conviction date", formSection: "Relationship", where: "The offense blanks in paragraph 2 are short and cannot be continued on an attached page." },
+  ReimburseMedicalAmount: { ruleId: "amount-overflow", noun: "medical expense amount", formSection: "Relief", where: "Amount blanks in paragraph 9 are short and cannot be continued on an attached page." },
+  ReimburseCounselingAmount: { ruleId: "amount-overflow", noun: "counseling amount", formSection: "Relief", where: "Amount blanks in paragraph 9 are short and cannot be continued on an attached page." },
+  ReimburseShelterAmount: { ruleId: "amount-overflow", noun: "shelter amount", formSection: "Relief", where: "Amount blanks in paragraph 9 are short and cannot be continued on an attached page." },
+  ReimburseRepairAmount: { ruleId: "amount-overflow", noun: "repair amount", formSection: "Relief", where: "Amount blanks in paragraph 9 are short and cannot be continued on an attached page." },
+  OtherCostsAmount: { ruleId: "amount-overflow", noun: "other costs amount", formSection: "Relief", where: "Amount blanks in paragraph 9 are short and cannot be continued on an attached page." },
+};
+
+function overflowFlag(kind: OverflowKind, suffix = "", noun = kind.noun, question?: string): Flag {
+  const id = suffix ? `${kind.ruleId}:${suffix}` : kind.ruleId;
+  return {
+    id,
+    ruleId: kind.ruleId,
+    severity: "likely-denial",
+    formSection: kind.formSection,
+    title: `The ${noun} is too long to fit on the form`,
+    plainLanguage: `The ${noun} you typed is too long to fit on the official form PO-0100, even in small 6 point print.`,
+    indianaRule: kind.where,
+    whatYouCanAdd: `Shorten the ${noun} so it fits on its line on the form, for example with an abbreviation or a middle initial.`,
+    citations: [],
+    question: question ?? `Can you shorten the ${noun} so it fits on the form?`,
+  };
+}
+
+/**
+ * Fields that never go to an attachment page. If the text is too wide for its line at the smallest
+ * size, the PDF would clip it, so the person must shorten it before the download.
+ */
 export function fieldOverflowFlags(answers: FormAnswers): Flag[] {
   const flags: Flag[] = [];
-  const { extras, petition } = answers;
-
-  const courtName = extras.courtName.trim();
-  if (courtName && measureHelveticaWidth(courtName, 6) > fieldWidth("CourtName")) {
-    flags.push({
-      id: "court-name-overflow",
-      ruleId: "court-name-overflow",
-      severity: "likely-denial",
-      formSection: "County",
-      title: "Court name is too long to fit on the form",
-      plainLanguage: "The court name you typed is too long to fit on the official form PO-0100 even in 6pt print.",
-      indianaRule: "Caption blanks on the official form PO-0100 have limited space and cannot be continued on an attached page.",
-      whatYouCanAdd: "Shorten the court name (for example, Marion Superior 16 or Marion Sup. Ct. 16) so it fits on the form line.",
-      citations: [],
-      question: "Can you shorten the court name so it fits on the form?",
-    });
+  const text = formValues(answers).text;
+  const tooWide = (base: string, value: string | undefined) =>
+    Boolean(value) && measureHelveticaWidth(value, 6) > fieldWidth(base);
+  for (const [base, kind] of Object.entries(OVERFLOW_KINDS)) {
+    if (tooWide(base, text[base])) flags.push(overflowFlag(kind, SHARED_RULES.has(kind.ruleId) ? base : ""));
   }
-
-  const petitionerName = petition.petitionerName.trim();
-  if (petitionerName && measureHelveticaWidth(petitionerName, 6) > fieldWidth("PetitionerName")) {
-    flags.push({
-      id: "petitioner-name-overflow",
-      ruleId: "petitioner-name-overflow",
-      severity: "likely-denial",
-      formSection: "People",
-      title: "Your name is too long to fit on the form",
-      plainLanguage: "Your name is too long to fit on the official form PO-0100 even in 6pt print.",
-      indianaRule: "Name blanks in the caption of PO-0100 have limited space and cannot be continued on an attached page.",
-      whatYouCanAdd: "Shorten your name so it fits on the form line (for example, use middle initials).",
-      citations: [],
-      question: "Can you shorten your name so it fits on the form?",
-    });
-  }
-
-  const respondentName = petition.respondentName.trim();
-  if (respondentName && measureHelveticaWidth(respondentName, 6) > fieldWidth("RespondentName")) {
-    flags.push({
-      id: "respondent-name-overflow",
-      ruleId: "respondent-name-overflow",
-      severity: "likely-denial",
-      formSection: "People",
-      title: "The respondent's name is too long to fit on the form",
-      plainLanguage: "The respondent's name is too long to fit on the official form PO-0100 even in 6pt print.",
-      indianaRule: "Name blanks in the caption of PO-0100 have limited space and cannot be continued on an attached page.",
-      whatYouCanAdd: "Shorten the respondent's name so it fits on the form line (for example, use middle initials).",
-      citations: [],
-      question: "Can you shorten the respondent's name so it fits on the form?",
-    });
-  }
-
-  const signName = signNameOf(answers).trim();
-  if (signName && measureHelveticaWidth(signName, 6) > fieldWidth("SignName")) {
-    flags.push({
-      id: "sign-name-overflow",
-      ruleId: "sign-name-overflow",
-      severity: "likely-denial",
-      formSection: "Knowledge",
-      title: "Your signature name is too long to fit on the form",
-      plainLanguage: "The signature name is too long to fit on the signature line of PO-0100 even in 6pt print.",
-      indianaRule: "The signature block on the official form PO-0100 cannot be continued on an attached page.",
-      whatYouCanAdd: "Shorten the signature name so it fits on the signature line.",
-      citations: [],
-      question: "Can you shorten the signature name so it fits on the form?",
-    });
-  }
-
+  const counted = answers.petition.incidents.filter(
+    (incident) => [incident.date, incident.timeOfDay, incident.place, incident.description, incident.peoplePresent].some(filled),
+  );
+  counted.slice(0, FORM_ROWS.incidents).forEach((incident, index) => {
+    const n = index + 1;
+    const label = `Incident ${n}`;
+    const where = "The date and time blanks in paragraph 8 are short and cannot be continued on an attached page.";
+    if (tooWide(`Inc${n}Date`, oneLine(incident.date))) {
+      flags.push(overflowFlag({ ruleId: "incident-date-overflow", noun: "date", formSection: "Incidents", where }, incident.id, `date of ${label.toLowerCase()}`));
+    }
+    if (tooWide(`Inc${n}Time`, oneLine(incident.timeOfDay))) {
+      flags.push(overflowFlag({ ruleId: "incident-time-overflow", noun: "time", formSection: "Incidents", where }, incident.id, `time of ${label.toLowerCase()}`));
+    }
+  });
   return flags;
 }
 
+const animalText = (list: FormAnswers["extras"]["protectAnimals"]) =>
+  list.map((a) => `${a.name} ${a.ageType} ${a.sizeBreed} ${a.color}`).join(" ");
+
+/** Every typed answer, grouped by the step it is asked on. The form font cannot print some characters. */
+function typedTextByStep(answers: FormAnswers): { ruleId: string; formSection: string; text: string }[] {
+  const { extras, petition } = answers;
+  return [
+    { ruleId: "unprinted-characters-court", formSection: "County", text: `${extras.courtName} ${petition.county}` },
+    { ruleId: "unprinted-characters-people", formSection: "People", text: `${petition.petitionerName} ${petition.respondentName} ${petition.respondentAge}` },
+    {
+      ruleId: "unprinted-characters-relationship",
+      formSection: "Relationship",
+      text: `${petition.relationshipDetail} ${extras.offenseCauseNumber} ${extras.offenseCourt} ${extras.offenseState} ${extras.offenseConvictionDate}`,
+    },
+    {
+      ruleId: "unprinted-characters-cases",
+      formSection: "Other Cases",
+      text: `${extras.schoolName} ${extras.cases.map((c) => `${c.name} ${c.number} ${c.countyState}`).join(" ")}`,
+    },
+    { ruleId: "unprinted-characters-address", formSection: "Public Address", text: `${extras.publicAddress} ${extras.publicAddressLine2}` },
+    {
+      ruleId: "unprinted-characters-incidents",
+      formSection: "Incidents",
+      text: petition.incidents.map((i) => `${i.date} ${i.timeOfDay} ${i.place} ${i.description} ${i.peoplePresent}`).join(" "),
+    },
+    {
+      ruleId: "unprinted-characters-safety",
+      formSection: "Relief",
+      text: `${extras.familyNames} ${extras.stayAwayPlaceType} ${extras.stayAwayAddress} ${extras.familyPlaces} ${extras.otherSafety}`,
+    },
+    {
+      ruleId: "unprinted-characters-home",
+      formSection: "Relief",
+      text: [extras.residenceOwners, extras.evictAddress, extras.possessionHomeAddress, extras.vehicle, extras.personalItems, animalText(extras.protectAnimals), animalText(extras.exclusiveAnimals)].join(" "),
+    },
+    {
+      ruleId: "unprinted-characters-hearing",
+      formSection: "Relief",
+      text: [
+        ...extras.weapons,
+        ...extras.phones.map((p) => `${p.numberUser} ${p.provider} ${p.accountHolder}`),
+        extras.medical.amount,
+        extras.counseling.amount,
+        extras.shelter.amount,
+        extras.repair.amount,
+        extras.otherCostsAmount,
+      ].join(" "),
+    },
+    { ruleId: "unprinted-characters-sign", formSection: "Knowledge", text: signNameOf(answers) },
+  ];
+}
+
+/** Warns on the step when text has letters the PDF font cannot print. They would come out as "?". */
 export function unprintedCharacterFlags(answers: FormAnswers): Flag[] {
   const flags: Flag[] = [];
-  const { extras, petition } = answers;
-
-  const courtText = `${extras.courtName} ${petition.county}`;
-  const courtChars = findUnsupportedChars(courtText);
-  if (courtChars.length > 0) {
+  for (const { ruleId, formSection, text } of typedTextByStep(answers)) {
+    const chars = findUnsupportedChars(text);
+    if (chars.length === 0) continue;
+    const list = chars.join(" ");
     flags.push({
-      id: "unprinted-characters-court",
-      ruleId: "unprinted-characters-court",
+      id: ruleId,
+      ruleId,
       severity: "worth-checking",
-      formSection: "County",
-      title: `These characters cannot be printed on the PDF: ${courtChars.join(" ")}`,
-      plainLanguage: `The PDF font cannot print ${courtChars.join(" ")}. They will appear as "?" on the downloaded form.`,
+      formSection,
+      title: `These characters will not print on the PDF: ${list}`,
+      plainLanguage: `The PDF font cannot print ${list}. Each one will show as "?" on the downloaded form.`,
       indianaRule: "The standard font on the official PO-0100 form cannot print these characters.",
-      whatYouCanAdd: "Replace them with plain letters or fill them in by hand after printing.",
+      whatYouCanAdd: "Replace them with plain letters, or write them in by hand with a pen after you print the form.",
       citations: [],
       question: "Can you replace these characters so they print on the form?",
     });
   }
-
-  const peopleText = `${petition.petitionerName} ${petition.respondentName} ${petition.respondentAge}`;
-  const peopleChars = findUnsupportedChars(peopleText);
-  if (peopleChars.length > 0) {
-    flags.push({
-      id: "unprinted-characters-people",
-      ruleId: "unprinted-characters-people",
-      severity: "worth-checking",
-      formSection: "People",
-      title: `These characters cannot be printed on the PDF: ${peopleChars.join(" ")}`,
-      plainLanguage: `The PDF font cannot print ${peopleChars.join(" ")}. They will appear as "?" on the downloaded form.`,
-      indianaRule: "The standard font on the official PO-0100 form cannot print these characters.",
-      whatYouCanAdd: "Replace them with plain letters (such as English spelling) or fill them in by hand with pen after printing.",
-      citations: [],
-      question: "Can you replace these characters so they print on the form?",
-    });
-  }
-
-  const caseText = `${extras.schoolName} ${extras.cases.map((c) => `${c.name} ${c.number} ${c.countyState}`).join(" ")}`;
-  const caseChars = findUnsupportedChars(caseText);
-  if (caseChars.length > 0) {
-    flags.push({
-      id: "unprinted-characters-cases",
-      ruleId: "unprinted-characters-cases",
-      severity: "worth-checking",
-      formSection: "Other Cases",
-      title: `These characters cannot be printed on the PDF: ${caseChars.join(" ")}`,
-      plainLanguage: `The PDF font cannot print ${caseChars.join(" ")}. They will appear as "?" on the downloaded form.`,
-      indianaRule: "The standard font on the official PO-0100 form cannot print these characters.",
-      whatYouCanAdd: "Replace them with plain letters or fill them in by hand after printing.",
-      citations: [],
-      question: "Can you replace these characters so they print on the form?",
-    });
-  }
-
-  const addrText = `${extras.publicAddress} ${extras.publicAddressLine2}`;
-  const addrChars = findUnsupportedChars(addrText);
-  if (addrChars.length > 0) {
-    flags.push({
-      id: "unprinted-characters-address",
-      ruleId: "unprinted-characters-address",
-      severity: "worth-checking",
-      formSection: "Public Address",
-      title: `These characters cannot be printed on the PDF: ${addrChars.join(" ")}`,
-      plainLanguage: `The PDF font cannot print ${addrChars.join(" ")}. They will appear as "?" on the downloaded form.`,
-      indianaRule: "The standard font on the official PO-0100 form cannot print these characters.",
-      whatYouCanAdd: "Replace them with plain letters or fill them in by hand after printing.",
-      citations: [],
-      question: "Can you replace these characters so they print on the form?",
-    });
-  }
-
-  const incidentText = petition.incidents
-    .map((inc) => `${inc.date} ${inc.timeOfDay} ${inc.place} ${inc.description} ${inc.peoplePresent}`)
-    .join(" ");
-  const incidentChars = findUnsupportedChars(incidentText);
-  if (incidentChars.length > 0) {
-    flags.push({
-      id: "unprinted-characters-incidents",
-      ruleId: "unprinted-characters-incidents",
-      severity: "worth-checking",
-      formSection: "Incidents",
-      title: `These characters cannot be printed on the PDF: ${incidentChars.join(" ")}`,
-      plainLanguage: `The PDF font cannot print ${incidentChars.join(" ")}. They will appear as "?" on the downloaded form.`,
-      indianaRule: "The standard font on the official PO-0100 form cannot print these characters.",
-      whatYouCanAdd: "Replace them with plain letters or fill them in by hand after printing.",
-      citations: [],
-      question: "Can you replace these characters so they print on the form?",
-    });
-  }
-
-  const signText = extras.signName;
-  const signChars = findUnsupportedChars(signText);
-  if (signChars.length > 0) {
-    flags.push({
-      id: "unprinted-characters-sign",
-      ruleId: "unprinted-characters-sign",
-      severity: "worth-checking",
-      formSection: "Knowledge",
-      title: `These characters cannot be printed on the PDF: ${signChars.join(" ")}`,
-      plainLanguage: `The PDF font cannot print ${signChars.join(" ")}. They will appear as "?" on the downloaded form.`,
-      indianaRule: "The standard font on the official PO-0100 form cannot print these characters.",
-      whatYouCanAdd: "Replace them with plain letters or sign by hand after printing.",
-      citations: [],
-      question: "Can you replace these characters so they print on the form?",
-    });
-  }
-
   return flags;
 }
 

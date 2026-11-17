@@ -32,7 +32,7 @@ export function AboutPage() {
           court may ask.”
         </p>
         <p className="mt-3 text-sm text-[#3d4551]">
-          The people and facts in the example are made up for class.{" "}
+          The people and facts in the sample example are made up.{" "}
           <Link
             className="font-semibold text-pine underline"
             to="/results?sample=dana"
@@ -43,7 +43,7 @@ export function AboutPage() {
               openSample("dana", "results");
             }}
           >
-            Try a made-up example
+            Try a sample example
           </Link>
         </p>
       </section>
@@ -66,7 +66,7 @@ export function AboutPage() {
           Answers and an uploaded file live in memory in this browser tab. The app does not use
           local storage, cookies, or analytics. Quick exit and Start over clear that memory and, on
           Quick exit, replace the page. The filled PO-0100 is made in this browser from a copy of the
-          official form that comes with the site. It is not uploaded. The built-in made-up stories
+          official form that comes with the site. It is not uploaded. The built-in sample stories
           can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">

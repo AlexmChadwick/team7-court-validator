@@ -50,6 +50,11 @@ export const RULE_STEPS: Partial<Record<string, readonly FormStepId[]>> = {
   "petitioner-name-overflow": ["people"],
   "respondent-name-overflow": ["people"],
   "sign-name-overflow": ["sign"],
+  "offense-overflow": ["relationship"],
+  "amount-overflow": ["hearing"],
+  "incident-date-overflow": ["incidents"],
+  "incident-time-overflow": ["incidents"],
+  "unprinted-characters-relationship": ["relationship"],
   "unprinted-characters-court": ["court"],
   "unprinted-characters-people": ["people"],
   "unprinted-characters-cases": ["cases"],
@@ -61,10 +66,72 @@ export const RULE_STEPS: Partial<Record<string, readonly FormStepId[]>> = {
   "unprinted-characters-sign": ["sign"],
 };
 
+const INCIDENT_WHAT = new Set(["vague-acts", "thin-acts", "acts-not-described", "secondhand-no-affidavit", "secondhand-unsure", "duplicate-incident"]);
+const INCIDENT_DATE = new Set(["vague-time", "partial-date", "invalid-date", "same-day-incidents", "old-incidents", "future-date", "incident-date-overflow"]);
+const INCIDENT_PLACE = new Set(["vague-place", "thin-place"]);
+const INCIDENT_PEOPLE = new Set(["witness-must-attend", "witnesses-blank"]);
+
+/** The question for each one-line form field that several findings share a rule for, by field name. */
+const SHARED_OVERFLOW_QUESTION: Readonly<Record<string, string>> = {
+  OffenseCauseNumber: "offense-cause",
+  OffenseCourt: "offense-court",
+  OffenseState: "offense-state",
+  OffenseConvictionDate: "offense-date",
+  ReimburseMedicalAmount: "expense-medical",
+  ReimburseCounselingAmount: "expense-counseling",
+  ReimburseShelterAmount: "expense-shelter",
+  ReimburseRepairAmount: "expense-repair",
+  OtherCostsAmount: "other-costs-amount",
+};
+
+/** Findings about one question that has a fixed id. */
+const RULE_FIELDS: Readonly<Record<string, string>> = {
+  "court-county": "court-name",
+  "court-name-overflow": "court-name",
+  "unprinted-characters-court": "court-name",
+  "name-the-county": "county",
+  "county-overflow": "county",
+  "venue-not-met": "county",
+  "petitioner-name-overflow": "petitioner-name",
+  "respondent-name-overflow": "respondent-name",
+  "respondent-name-missing": "respondent-name",
+  "petitioner-name-missing": "petitioner-name",
+  "correct-legal-name": "respondent-name",
+  "unprinted-characters-people": "petitioner-name",
+  "age-missing": "respondent-age",
+  "age-unclear": "respondent-age",
+  "respondent-age-overflow": "respondent-age",
+  "public-address": "public-address",
+  "public-address-skipped": "public-address",
+  "unprinted-characters-address": "public-address",
+  "school-notice": "school-name",
+  "sign-and-date": "sign-name",
+  "name-mismatch": "sign-name",
+  "sign-name-overflow": "sign-name",
+  "unprinted-characters-sign": "sign-name",
+  "party-names-same": "respondent-name",
+  "juvenile-respondent": "respondent-age",
+};
+
 /** The steps where a finding is shown while the person is on them. */
 export function stepsForFinding(ruleId: string, formSection: string): readonly FormStepId[] {
   const direct = RULE_STEPS[ruleId];
   if (direct) return direct;
   const step = FORM_STEPS.find((item) => (item.sections as readonly string[]).includes(formSection));
   return step ? [step.id] : [];
+}
+
+/** The id of the question a finding is about, when it is about one question. */
+export function fieldForFinding(flag: { ruleId: string; id: string }): string | undefined {
+  const { ruleId, id } = flag;
+  const suffix = id.includes(":") ? id.slice(id.indexOf(":") + 1) : "";
+  if (suffix) {
+    if (INCIDENT_WHAT.has(ruleId)) return `${suffix}-what`;
+    if (INCIDENT_DATE.has(ruleId)) return `${suffix}-date`;
+    if (ruleId === "incident-time-overflow" || ruleId === "clock-time") return `${suffix}-time`;
+    if (INCIDENT_PLACE.has(ruleId)) return `${suffix}-place`;
+    if (INCIDENT_PEOPLE.has(ruleId)) return `${suffix}-people`;
+  }
+  if (suffix && (ruleId === "offense-overflow" || ruleId === "amount-overflow")) return SHARED_OVERFLOW_QUESTION[suffix];
+  return RULE_FIELDS[ruleId];
 }

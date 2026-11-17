@@ -77,13 +77,16 @@ interface FlagCardProps {
   /** What to change, possibly with personal details hidden. */
   change: string;
   hidden: boolean;
+  /** Where the question for this finding is. When set, a "Go to this question" link is shown. */
+  question?: { href: string; go: () => void };
 }
 
-export function FlagCard({ flag, problem, change, hidden }: FlagCardProps) {
+export function FlagCard({ flag, problem, change, hidden, question }: FlagCardProps) {
   const style = severityStyles[flag.severity];
   const titleId = useId();
   return (
     <li
+      id={`flag-${flag.id}`}
       className={cn(
         "flag-card rounded-lg border-l-4 bg-white px-4 py-3 shadow-card sm:p-5",
         style.edge,
@@ -100,6 +103,20 @@ export function FlagCard({ flag, problem, change, hidden }: FlagCardProps) {
         <strong className="font-semibold text-navy">What to change: </strong>
         {withoutTruthNote(change)}
       </p>
+      {question ? (
+        <div className="mt-3">
+          <a
+            href={question.href}
+            onClick={(event) => {
+              event.preventDefault();
+              question.go();
+            }}
+            className="inline-flex min-h-11 items-center font-semibold text-pine underline"
+          >
+            Go to this question
+          </a>
+        </div>
+      ) : null}
       <FindingDetails titleId={titleId}>
         <div>
           <h3 className={label}>What we found</h3>

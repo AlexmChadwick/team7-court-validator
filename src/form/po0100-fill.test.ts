@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { blankIncident } from "../domain/petition";
 import { C } from "../domain/citations";
 import { fictionalAnswers } from "./fictional-answers";
-import { CONTINUED_NOTE, cleanAttachmentHeading, fillPo0100, layoutGroup, printable, wrapLines } from "./po0100-fill";
+import { CONTINUED_NOTE, NON_ATTACHMENT_FIELDS, cleanAttachmentHeading, fillPo0100, layoutGroup, printable, wrapLines } from "./po0100-fill";
 import { checkAnswers, checkedPetition } from "./po0100-check";
 import { PO0100_LAYOUT } from "./po0100-layout";
+import { measureHelveticaWidth } from "./po0100-metrics";
 import { formValues } from "./po0100-values";
 import { nextSteps, PUBLIC_REMINDER } from "./next-steps";
 import { FORM_STEPS, stepsForFinding } from "./steps";
@@ -183,7 +184,7 @@ describe("stress tests: field overflow and non-attachment fields", () => {
     expect(filled.attachmentPages).toBe(0);
     expect(filled.overflowed).not.toContain("Caption: IN THE COURT");
     const form = (await PDFDocument.load(filled.bytes)).getForm();
-    const courtVal = form.getTextField("CourtName").getText();
+    const courtVal = form.getTextField("CourtName").getText() ?? "";
     expect(courtVal).not.toContain(CONTINUED_NOTE);
     expect(courtVal.length).toBeGreaterThan(5);
   });
@@ -221,5 +222,92 @@ describe("stress tests: field overflow and non-attachment fields", () => {
     for (const char of ["ễ", "ị", "Ł", "Ż", "王", "小", "明", "😀"]) {
       expect(flag?.title).toContain(char);
     }
+  });
+});
+
+describe("stress: every one-line field with very long text", () => {
+  const LONG = "Wolfeschlegelsteinhausenbergerdorff ".repeat(6).trim();
+
+  function longAnswers() {
+    const answers = fictionalAnswers();
+    answers.extras.courtName = LONG;
+    answers.petition.county = LONG;
+    answers.petition.petitionerName = LONG;
+    answers.petition.respondentName = LONG;
+    answers.petition.respondentAge = LONG;
+    answers.extras.signName = LONG;
+    answers.extras.lifetimeOffense = true;
+    answers.extras.offenseCauseNumber = LONG;
+    answers.extras.offenseCourt = LONG;
+    answers.extras.offenseState = LONG;
+    answers.extras.offenseConvictionDate = LONG;
+    answers.petition.relief = [...answers.petition.relief, "reimburse", "other-costs"] as typeof answers.petition.relief;
+    for (const key of ["medical", "counseling", "shelter", "repair"] as const) answers.extras[key] = { on: true, amount: LONG };
+    answers.extras.otherCostsAmount = LONG;
+    answers.petition.incidents[0].date = LONG;
+    answers.petition.incidents[0].timeOfDay = LONG;
+    return answers;
+  }
+
+  it("raises a must-fix finding for each one, tied to a step", () => {
+    const flags = checkAnswers(longAnswers()).filter((flag) => /-overflow/.test(flag.ruleId));
+    const rules = new Set(flags.map((flag) => flag.ruleId));
+    for (const rule of [
+      "court-name-overflow",
+      "county-overflow",
+      "petitioner-name-overflow",
+      "respondent-name-overflow",
+      "respondent-age-overflow",
+      "sign-name-overflow",
+      "offense-overflow",
+      "amount-overflow",
+      "incident-date-overflow",
+      "incident-time-overflow",
+    ]) {
+      expect(rules.has(rule), rule).toBe(true);
+    }
+    for (const flag of flags) {
+      expect(flag.severity).toBe("likely-denial");
+      expect(stepsForFinding(flag.ruleId, flag.formSection).length, flag.id).toBe(1);
+    }
+    expect(new Set(flags.map((flag) => flag.id)).size).toBe(flags.length);
+  });
+
+  it("never moves those fields to an attachment, never draws a note, and never exceeds the field", async () => {
+    const filled = await fillPo0100(BLANK, longAnswers());
+    expect(filled.overflowed).toEqual([]);
+    expect(filled.attachmentPages).toBe(0);
+    const form = (await PDFDocument.load(filled.bytes)).getForm();
+    for (const name of NON_ATTACHMENT_FIELDS) {
+      const layout = PO0100_LAYOUT.find((field) => field.name === name);
+      if (!layout || name === "PagesAttached") continue;
+      const text = form.getTextField(name).getText() ?? "";
+      expect(text, name).not.toContain("continued");
+      expect(measureHelveticaWidth(text, 6), name).toBeLessThanOrEqual(layout.w - 4);
+    }
+  });
+
+  it("does not raise them for short text, and the real court name fits", () => {
+    const rules = checkAnswers(fictionalAnswers()).map((flag) => flag.ruleId);
+    expect(rules.filter((rule) => /-overflow/.test(rule))).toEqual([]);
+  });
+});
+
+describe("unprinted characters on every step that takes text", () => {
+  it("warns on the relationship, safety, home, and hearing steps too", () => {
+    const answers = fictionalAnswers();
+    answers.petition.relationshipDetail = "Łukasz";
+    answers.extras.otherSafety = "王小明";
+    answers.extras.vehicle = "Nguyễn";
+    answers.extras.weapons = ["Żółć"];
+    const flags = checkAnswers(answers);
+    const steps = (rule: string) => {
+      const flag = flags.find((item) => item.ruleId === rule);
+      return flag ? stepsForFinding(flag.ruleId, flag.formSection) : [];
+    };
+    expect(steps("unprinted-characters-relationship")).toEqual(["relationship"]);
+    expect(steps("unprinted-characters-safety")).toEqual(["safety"]);
+    expect(steps("unprinted-characters-home")).toEqual(["home"]);
+    expect(steps("unprinted-characters-hearing")).toEqual(["hearing"]);
   });
 });

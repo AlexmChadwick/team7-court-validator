@@ -125,7 +125,7 @@ export function ResultsPage() {
           byId[flag.id] = { plainLanguage, whatYouCanAdd };
         });
         setHidden({
-          label: maskKnownNames(many.texts[0] ?? "Practice petition", names),
+          label: maskKnownNames(many.texts[0] ?? "Your petition", names),
           byId: Object.fromEntries(
             Object.entries(byId).map(([id, copy]) => [
               id,
@@ -154,7 +154,7 @@ export function ResultsPage() {
   function shownLabel(): string {
     if (!hideDetails) return petition.practiceLabel;
     if (hidden) return hidden.label;
-    return "Practice petition";
+    return "Your petition";
   }
 
   function shownFlag(flag: Flag, field: "plainLanguage" | "whatYouCanAdd"): string {
@@ -178,7 +178,7 @@ export function ResultsPage() {
       <header className="print-header grid gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-clay">
-            Practice checklist · Not a court order
+            Checklist · Not a court order
           </p>
           <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold text-navy outline-none sm:text-4xl">
             {isUpload ? "Your petition check" : shownLabel()}

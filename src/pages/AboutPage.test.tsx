@@ -24,10 +24,10 @@ describe("AboutPage wording", () => {
     expect(html).toContain("how strong the evidence is");
   });
 
-  it("offers the built-in practice data through one quiet made-up example link", () => {
+  it("offers the built-in sample data through one quiet sample example link", () => {
     const links = html.match(/<a[^>]*href="\/results\?sample=[^"]*"[^>]*>[^<]*<\/a>/g) ?? [];
     expect(links).toHaveLength(1);
-    expect(links[0]).toContain("Try a made-up example");
+    expect(links[0]).toContain("Try a sample example");
   });
 
   it("explains why checks update as you type without modal pop-ups", () => {

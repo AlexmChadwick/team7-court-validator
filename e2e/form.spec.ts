@@ -28,7 +28,7 @@ const stepChecks = (page: Page) => page.getByRole("region", { name: "Checks for 
 async function fillPetition(page: Page) {
   await page.goto("/check");
   await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
-  await expect(page.getByText("Fill out your PO-0100 · Step 1 of 14")).toBeVisible();
+  await expect(page.getByText("Fill out your petition · Step 1 of 14")).toBeVisible();
   await page.getByLabel("County where you will file").selectOption("Monroe");
   await page.getByLabel("Name of the court").fill("Monroe Circuit");
   // A live check on the step goes away once the answer is there.
@@ -86,7 +86,7 @@ async function fillPetition(page: Page) {
   await page.getByRole("radio", { name: "I know them myself (a.)" }).check();
   await expect(page.getByLabel("Your name as you will sign it")).toHaveValue("Rowan Example");
 
-  await next(page, "Check your petition");
+  await next(page, "Review your answers");
   await expect(page.getByRole("region", { name: "Summary" })).toContainText("Nothing matches a reason");
   await expect(page.getByRole("button", { name: "Ask the AI to review my incidents" })).toBeVisible();
   await expect(page.getByText("Only a redacted copy of your answers goes to the AI reviewer", { exact: false })).toBeVisible();
@@ -148,8 +148,9 @@ test("a must-fix finding holds back the download until the person picks Download
   await expect(page.getByRole("button", { name: "Download filled PO-0100" })).toHaveCount(0);
   const form = await downloadAndRead(page, "Download anyway");
   expect(form.getTextField("PetitionerName").getText() ?? "").toBe("");
+  await expect(page.getByText(/downloaded with \d+ must-fix items? not fixed as /)).toBeVisible();
   await page.getByRole("button", { name: "Go back and fix" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Check your petition" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Review your answers" })).toBeVisible();
 });
 
 test("Esc on the form erases the answers in this tab", async ({ page, context }) => {

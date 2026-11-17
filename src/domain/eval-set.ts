@@ -45,7 +45,7 @@ const thinStory =
 export const EVAL_CASES: EvalCase[] = [
   {
     id: "empty",
-    note: "Blank practice petition",
+    note: "Blank petition",
     petition: emptyPetition(),
     exact: [
       "no-ground",

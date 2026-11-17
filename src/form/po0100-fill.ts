@@ -1,6 +1,7 @@
 import type { PDFCheckBox, PDFFont, PDFOperator, PDFPage, PDFWidgetAnnotation } from "pdf-lib";
 import type { FormAnswers } from "./answers";
 import { fieldInfo } from "./po0100-catalog";
+import { measureHelveticaWidth } from "./po0100-metrics";
 import { PO0100_LAYOUT, type LayoutField } from "./po0100-layout";
 import { TEXT_GROUPS, formValues, ownPages, type AttachmentSection, type ContinuedLabel } from "./po0100-values";
 
@@ -266,7 +267,8 @@ export async function fillPo0100(blank: Uint8Array, answers: FormAnswers): Promi
   const supported = new Set(font.getCharacterSet());
   const replaced = new Set<string>();
   const clean = (text: string) => printable(text, supported, replaced);
-  const measure: Measure = (text, size) => font.widthOfTextAtSize(text, size);
+  // Viewers draw text without kerning, so fit by the plain glyph widths, the same as the checks do.
+  const measure: Measure = (text, size) => measureHelveticaWidth(text, size);
   const values = formValues(answers);
   const form = doc.getForm();
   const pages = doc.getPages();

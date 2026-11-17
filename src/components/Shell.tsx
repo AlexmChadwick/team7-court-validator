@@ -8,7 +8,7 @@ import { LogoMark } from "./Logo";
 import { PageErrorBoundary } from "./PageErrorBoundary";
 import { Button } from "./ui/button";
 
-const LINKS = [
+export const NAV_LINKS = [
   { to: "/upload", label: "Check a file" },
   { to: "/check", label: "Fill out your petition" },
   { to: "/help", label: "Get help" },
@@ -24,7 +24,7 @@ export function Shell() {
   const [menuOpen, setMenuOpen] = useState(false);
   // A new page closes the phone menu.
   useEffect(() => setMenuOpen(false), [location.pathname]);
-  const current = LINKS.find((l) => l.to === location.pathname);
+  const current = NAV_LINKS.find((l) => l.to === location.pathname);
   return (
     <div className="min-h-screen min-h-dvh bg-paper text-ink">
       {/* Moves focus without following the anchor: "#main" would add a history entry that Quick exit cannot replace. */}
@@ -39,7 +39,7 @@ export function Shell() {
         Skip to content
       </a>
       <p className="no-print pad-x border-b border-ink/10 bg-[#e8eef5] py-1.5 text-center text-xs text-navy sm:text-sm">
-        Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
+        Made by Northeastern AI for Impact, Team 7. Not an official court site.
       </p>
       {/* On a phone, upright or sideways, this bar stays at the top so Quick exit is always in reach. */}
       <header className="exit-bar no-print sticky top-0 z-30 border-b border-ink/10 bg-white sm:static">
@@ -85,7 +85,7 @@ export function Shell() {
               menuOpen ? "flex" : "hidden",
             )}
           >
-            {LINKS.map((link) => (
+            {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
@@ -120,7 +120,7 @@ export function Shell() {
               Indiana Protection Order Deskbook, and Indiana Code § 34-26-5-9(b).
             </p>
           </details>
-          <p>Petition Checker · a practice tool for Indiana form PO-0100.</p>
+          <p>Petition Checker · help with Indiana form PO-0100. Not an official court site.</p>
         </div>
       </footer>
       <ChatWidget />

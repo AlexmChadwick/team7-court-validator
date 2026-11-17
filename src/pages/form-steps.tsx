@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { INDIANA_COUNTIES } from "../domain/counties";
 import { ACT_OPTIONS, GROUND_OPTIONS, RELIEF_LABELS, RELATIONSHIP_OPTIONS } from "../domain/labels";
 import type { ActType, Ground, Incident, Petition, ReliefId, YesNoUnsure } from "../domain/types";
-import { AreaField, CheckChoice, Note, RadioChoice, TextField } from "../components/fields";
+import { AreaField, CheckChoice, Note, RadioChoice, TextField, useFieldFindings } from "../components/fields";
 import { Term } from "../components/Term";
 import { Button } from "../components/ui/button";
 import {
@@ -82,6 +82,7 @@ const PUBLIC_NOTE = (
 );
 
 export function CourtStep({ petition, extras, update, updateExtras }: StepProps) {
+  const countyTie = useFieldFindings("county", false);
   return (
     <div className="grid gap-5">
       <Note>
@@ -96,6 +97,8 @@ export function CourtStep({ petition, extras, update, updateExtras }: StepProps)
           id="county"
           className="mt-2 min-h-11 w-full rounded border border-ink/40 bg-white px-3 py-2"
           value={petition.county}
+          aria-invalid={countyTie.invalid}
+          aria-describedby={countyTie.describedBy}
           onChange={(event) => update({ county: event.target.value })}
         >
           <option value="">Choose a county</option>

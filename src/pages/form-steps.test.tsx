@@ -123,6 +123,8 @@ describe("new copy", () => {
       ...readdirSync("src/form").map((name) => `src/form/${name}`),
       "src/pages/FormPage.tsx",
       "src/pages/form-steps.tsx",
+      "src/pages/form-nav.test.tsx",
+      "src/lib/step-history.ts",
       "src/pages/form-finish.tsx",
       "src/pages/read-panel.tsx",
       "src/pages/clarity-run.ts",

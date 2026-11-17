@@ -30,7 +30,7 @@ async function upload(page: Page, file: string) {
 }
 
 async function openResults(page: Page) {
-  await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Check$/ }).click();
+  await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Review$/ }).click();
   await page.getByRole("link", { name: "Open the printable results" }).click();
   await expect(page).toHaveURL(/\/results$/);
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeVisible();
