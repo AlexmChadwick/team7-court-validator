@@ -13,7 +13,7 @@ The exact wording a connected assistant sees is in `src/tools/*.ts` and is cover
 ### 1. `check_petition`
 - Input: petition answers in the shape the web app's checks use: `{ petition, extras? }`, `{ answers: { petition, extras? } }`, or a bare petition. Unknown keys and bad values are rejected, and the error names the field, never the value.
 - Processing, in this order: validate with zod, fold look-alike characters (fullwidth and other-script digits, zero-width characters), redact every string with `src/redact` plus two backstops (bare 9+ digit runs, `name [at] host [dot] org`), then run `checkedPetition` and `review` from `src/domain`. The AI clarity reviewer is never called.
-- Limits: 5,000 characters per field and 20,000 in total. The shared redactor is slow on very long runs of dots or digits, so longer text is refused before redaction.
+- Limits: 3,000 characters per field and 20,000 in total. The shared redactor is slow on very long runs of dots or digits, so longer text is refused before redaction.
 - Output: findings with `id`, `ruleId`, `severity`, `title`, `message`, `citation`, `citations`, `whatYouCanAdd`, `question`, `formSection`. These match what the web app's `checkAnswers` gives for the same answers once free text is redacted (`tests/parity.test.ts`).
 
 ### 2. `list_rules`

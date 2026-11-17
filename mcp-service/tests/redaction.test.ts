@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fictionalAnswers } from "../../src/form/fictional-answers";
 import { emptyExtras } from "../../src/form/answers";
 import { executeCheckPetition } from "../src/tools/check-petition";
-import { redactAnswers, redactString } from "../src/redact";
+import { MAX_FIELD_CHARS, redactAnswers, redactString } from "../src/redact";
 
 // Fictional values only. 555-01xx numbers and example.org addresses are reserved for fiction.
 const PHONE = "317-555-0199";
@@ -143,20 +143,34 @@ describe("hostile input cannot pin the event loop", () => {
 
   it("rejects too much text in total", async () => {
     const answers = fictionalAnswers();
-    answers.petition.incidents = Array.from({ length: 6 }, (_, i) => ({
+    answers.petition.incidents = Array.from({ length: 8 }, (_, i) => ({
       ...answers.petition.incidents[0],
       id: `inc-${i}`,
-      description: "x ".repeat(2400),
+      description: "x ".repeat(1400),
     }));
     await expect(executeCheckPetition(answers)).rejects.toThrow(/too much text/i);
   });
 
+  it("rejects a field over the per-field cap", async () => {
+    const answers = fictionalAnswers();
+    answers.petition.incidents[0].description = "a ".repeat(MAX_FIELD_CHARS / 2 + 1);
+    await expect(executeCheckPetition(answers)).rejects.toThrow(/too long/i);
+  });
+
+  it("still redacts a spelled-out email after a long run of dots", async () => {
+    const out = await redactString(`${"a.".repeat(200)}jane [at] example [dot] org`);
+    expect(out).not.toContain("example");
+    expect(out).toContain("[REDACTED]");
+  });
+
   it("redacts the worst allowed field in well under a second", async () => {
+    const half = MAX_FIELD_CHARS / 2;
+    await redactString("warm up 1"); // first call opens the redactor session
     const started = Date.now();
-    await redactString("a.".repeat(2500));
-    await redactString("1 ".repeat(2500));
-    await redactString("1-".repeat(2500));
-    expect(Date.now() - started).toBeLessThan(1500);
+    await redactString("a.".repeat(half));
+    await redactString("1 ".repeat(half));
+    await redactString("1-".repeat(half));
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });
 
