@@ -201,7 +201,7 @@ describe("thin acts", () => {
 
 describe("checker copy", () => {
   it("does not use an em dash in rule titles, notes, or flag text", () => {
-    const dash = /[—–]/;
+    const dash = /[\u2014\u2013]/;
     for (const rule of RULE_CATALOG) {
       expect(rule.title).not.toMatch(dash);
       expect(rule.when).not.toMatch(dash);
@@ -282,4 +282,3 @@ describe("witness self-listing detection", () => {
     expect(ruleIds(review(petitionWithFullName))).not.toContain("self-not-listed");
   });
 });
-

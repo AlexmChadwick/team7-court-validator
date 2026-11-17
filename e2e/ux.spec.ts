@@ -130,8 +130,15 @@ test.describe("upload errors", () => {
 
 test("an AI suggestion's source link says it opens a new tab", async ({ page, context }) => {
   await context.unrouteAll({ behavior: "ignoreErrors" });
-  await context.route("**/api/review", (route) =>
-    route.fulfill({
+  const reviewRequests: { method: string; url: string; body: Record<string, unknown> }[] = [];
+  await context.route("**/api/review", (route) => {
+    const request = route.request();
+    reviewRequests.push({
+      method: request.method(),
+      url: request.url(),
+      body: request.postDataJSON() as Record<string, unknown>,
+    });
+    return route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
@@ -150,14 +157,20 @@ test("an AI suggestion's source link says it opens a new tab", async ({ page, co
         ],
         disclaimer: "Mocked AI output. This is not legal advice.",
       }),
-    }),
-  );
+    });
+  });
   await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
   await page.goto("/results?sample=morgan");
-  const consent = page.getByLabel("Send my redacted answers for AI review");
-  await expect(consent).toBeEnabled({ timeout: 90_000 });
-  await consent.click();
   await expect(page.getByText("Say where the second incident happened")).toBeVisible({ timeout: 90_000 });
+  expect(reviewRequests).toHaveLength(1);
+  const [reviewRequest] = reviewRequests;
+  expect(reviewRequest.method).toBe("POST");
+  expect(new URL(reviewRequest.url).origin).toBe(new URL(page.url()).origin);
+  expect(new URL(reviewRequest.url).pathname).toBe("/api/review");
+  expect(Object.keys(reviewRequest.body)).toEqual(["text"]);
+  const text = String(reviewRequest.body.text);
+  expect(text).toContain("[REDACTED]");
+  expect(text).not.toMatch(/Morgan Ellis|Sam Patel|Oak Street/i);
   await expect(page.getByRole("link", { name: /PO-0102, Indiana instructions for the petition \(opens in a new tab\)/ })).toBeVisible();
 });
 

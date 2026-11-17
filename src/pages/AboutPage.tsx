@@ -70,10 +70,10 @@ export function AboutPage() {
           examples can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">
-          AI review is off by default. If you choose it on the results page, a redacted copy of the
-          narrative is sent to this same website at /api/review for clarity suggestions. Nothing is
-          sent before you opt in, and the unredacted wording is never sent. That review is not legal
-          advice. If the service is down, busy, or capped, the rule checks still stand.
+          The review runs automatically. Only a redacted copy of the answers is sent to the AI
+          service Anthropic through this same website at /api/review. The unredacted wording is
+          never sent. That review is not legal advice. If the service is down, busy, or capped, the
+          rule checks still stand.
         </p>
       </section>
 

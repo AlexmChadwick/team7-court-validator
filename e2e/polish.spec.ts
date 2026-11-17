@@ -138,13 +138,28 @@ test.describe("results page", () => {
 
   test("the AI review shows a polite loading state while it waits", async ({ page, context }) => {
     await context.unrouteAll({ behavior: "ignoreErrors" });
-    await context.route("**/api/review", () => new Promise(() => undefined));
+    const reviewRequests: { method: string; url: string; body: Record<string, unknown> }[] = [];
+    await context.route("**/api/review", (route) => {
+      const request = route.request();
+      reviewRequests.push({
+        method: request.method(),
+        url: request.url(),
+        body: request.postDataJSON() as Record<string, unknown>,
+      });
+      return new Promise(() => undefined);
+    });
     await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
     await page.goto("/results?sample=morgan");
     const panel = page.getByRole("region", { name: "AI review" });
-    const consent = panel.getByLabel("Send my redacted answers for AI review");
-    await expect(consent).toBeEnabled({ timeout: 90_000 });
-    await consent.click();
+    await expect.poll(() => reviewRequests.length, { timeout: 90_000 }).toBe(1);
+    const [reviewRequest] = reviewRequests;
+    expect(reviewRequest.method).toBe("POST");
+    expect(new URL(reviewRequest.url).origin).toBe(new URL(page.url()).origin);
+    expect(new URL(reviewRequest.url).pathname).toBe("/api/review");
+    expect(Object.keys(reviewRequest.body)).toEqual(["text"]);
+    const text = String(reviewRequest.body.text);
+    expect(text).toContain("[REDACTED]");
+    expect(text).not.toMatch(/Morgan Ellis|Sam Patel|Oak Street/i);
     const status = panel.getByRole("status");
     await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
