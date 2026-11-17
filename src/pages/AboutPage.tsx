@@ -13,9 +13,9 @@ export function AboutPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-pine">
           Northeastern University · AI for Impact · Team 7
         </p>
-        <h1 className="mt-2 text-3xl font-semibold text-navy">About this prototype</h1>
+        <h1 className="mt-2 text-3xl font-semibold text-navy">About Petition Checker</h1>
         <p className="mt-3 leading-relaxed">
-          Petition Checker is a class prototype for the Indiana Supreme Court Office of Judicial
+          Petition Checker was built by Northeastern University students for the Indiana Supreme Court Office of Judicial
           Administration. It helps you, if you are filing on your own, look for gaps in a finished
           Petition for an Order for Protection (form PO-0100) before you e-file. It is not the
           court, not a lawyer, and not a filing system.
@@ -43,7 +43,7 @@ export function AboutPage() {
               openSample("dana", "results");
             }}
           >
-            Try a made-up example
+            Try a sample example
           </Link>
         </p>
       </section>
@@ -54,7 +54,7 @@ export function AboutPage() {
           Bargas-Avila and Oberholzer, in “Online Form Validation: Don’t Show Errors Right Away”
           (INTERACT 2003), found that showing every problem after a person finishes a form worked
           better than interrupting them while they typed. Pop-up errors during typing performed
-          worse. This prototype follows that pattern: you complete the practice petition, then you
+          worse. This site follows that pattern: you complete the petition, then you
           see the whole list. Definitions open in place, on the page, instead of in a popup. A
           Quick exit button, a privacy notice, and a way to reach an advocate are part of every
           step, for safety.
@@ -66,8 +66,8 @@ export function AboutPage() {
         <p className="mt-2 leading-relaxed">
           Answers and an uploaded file live in memory in this browser tab. The app does not use
           local storage, cookies, or analytics. Quick exit and Start over clear that memory and, on
-          Quick exit, replace the page. Do not type real identifying details. The built-in practice
-          stories can be reopened from a link. Your edits are not saved.
+          Quick exit, replace the page. The built-in sample
+          examples can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">
           Before the results appear, a redacted copy of the narrative is sent to this same website

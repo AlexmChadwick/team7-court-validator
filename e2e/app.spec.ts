@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { expect, test } from "./test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import path from "node:path";
 
 const fixtures = path.resolve("test/fixtures/po0100");
@@ -85,7 +86,7 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await expect(panel.getByRole("link", { name: "Fix what we read" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Fix what we read" })).toHaveCount(1);
     // The form was never shown on the way to results.
-    await expect(page.getByRole("navigation", { name: "Practice check steps" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Check steps" })).toHaveCount(0);
   });
 
   test("a scanned PDF shows the misread note near the top with a fix link", async ({ page }) => {
@@ -111,7 +112,7 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Who is this about?" })).toBeFocused();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
     await expect(page.getByText("File: dana-scan.pdf", { exact: false })).toBeVisible();
-    const petitioner = page.getByLabel("Practice name for you (the petitioner)");
+    const petitioner = page.getByLabel("Your name (the petitioner)");
     await expect(petitioner).toHaveValue(/Dana/);
     await petitioner.fill("Dana Q. Morales");
     await openResults(page);

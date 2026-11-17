@@ -85,7 +85,7 @@ const ENTRIES: FaqEntry[] = [
   },
   {
     id: "checker",
-    keywords: /\b(checker|this (tool|site|website)|what (does|do) (this|it)|validator|practice check|po-?0100 check)\b/i,
+    keywords: /\b(checker|this (tool|site|website)|what (does|do) (this|it)|validator|petition check|po-?0100 check)\b/i,
     answer:
       "This tool checks a finished PO-0100 petition for gaps that match published reasons petitions are denied, and it shows where each point comes from. It does not file anything, does not predict what a judge will do, and is not legal advice.",
     links: [LINKS.checker, LINKS.help],

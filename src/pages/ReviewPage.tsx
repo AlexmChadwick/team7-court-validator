@@ -37,7 +37,7 @@ const STEPS = [
   { id: "relief", short: "Requests", title: "What do you want the court to order?" },
   { id: "county", short: "County", title: "Where would you file?" },
   { id: "knowledge", short: "How you know", title: "How do you know these facts?" },
-  { id: "review", short: "Review", title: "Read your practice answers" },
+  { id: "review", short: "Review", title: "Read your answers" },
 ] as const;
 
 /** Where a value in the read-out came from, in words a filer knows. */
@@ -66,7 +66,7 @@ function confidenceLabel(confidence: string): string {
 }
 
 export function ReviewPage() {
-  usePageTitle("Practice check");
+  usePageTitle("Check by answering");
   const navigate = useNavigate();
   const {
     petition,
@@ -90,7 +90,7 @@ export function ReviewPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-      <nav aria-label="Practice check steps" className="no-print lg:sticky lg:top-36 lg:self-start">
+      <nav aria-label="Check steps" className="no-print lg:sticky lg:top-36 lg:self-start">
         <ol className="flex flex-wrap gap-2 lg:grid">
           {STEPS.map((item, itemIndex) => (
             <li key={item.id}>
@@ -135,7 +135,7 @@ export function ReviewPage() {
             <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
             <p className="mt-2 leading-relaxed">
               Too little of the July 2026 form was readable, so it will not be scored as a listed denial
-              reason. Use the questions on this page, or start them over with a blank practice petition.
+              reason. Use the questions on this page, or start them over with a blank petition.
             </p>
             <Button type="button" className="mt-3" onClick={startFresh}>
               Answer the questions instead
@@ -236,7 +236,7 @@ export function ReviewPage() {
             <Button
               variant="quiet"
               onClick={() => {
-                if (window.confirm("Erase these practice answers?")) startFresh();
+                if (window.confirm("Erase these answers?")) startFresh();
               }}
             >
               Start over

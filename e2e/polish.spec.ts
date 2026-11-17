@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -82,16 +82,16 @@ test.describe("sample PDFs are test fixtures only", () => {
     }
   });
 
-  test("the home page has no practice cards; About has one made-up example link that opens results", async ({ page }) => {
+  test("the home page has no sample cards; About has one sample example link that opens results", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Practice petitions" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Sample petitions" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "See the flags" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Check your petition" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Answer the questions instead" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "What we check" })).toBeVisible();
 
     await page.goto("/about");
-    await page.getByRole("link", { name: "Try a made-up example" }).click();
+    await page.getByRole("link", { name: "Try a sample example" }).click();
     await expect(page).toHaveURL(/\/results\?sample=dana$/);
     await expect(page.locator(".flag-card").first()).toBeVisible();
   });

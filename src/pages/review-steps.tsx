@@ -35,28 +35,28 @@ export function PeopleStep({
   return (
     <div className="grid gap-5">
       <Note>
-        Use practice names only. The real petition is a public document. A home address, date of
+        The petition is a public document. A home address, date of
         birth, and Social Security number belong on the{" "}
         <Term id="confidential">confidential form, PO-0104</Term>, not here.
       </Note>
       <TextField
         id="petitioner-name"
-        label="Practice name for you (the petitioner)"
-        hint="Optional. A made-up name is fine."
+        label="Your name (the petitioner)"
+        hint="Optional."
         value={petition.petitionerName}
         onChange={(petitionerName) => update({ petitionerName })}
       />
       <TextField
         id="respondent-name"
-        label="Practice name for the respondent"
-        hint="Do not type a real person’s name into this website."
+        label="Name of the respondent"
+        hint="Use the person’s correct legal name if you know it."
         value={petition.respondentName}
         onChange={(respondentName) => update({ respondentName })}
       />
       <CheckChoice
         checked={petition.willUseCorrectLegalName}
         onChange={(willUseCorrectLegalName) => update({ willUseCorrectLegalName })}
-        label="On the real form, I will use the respondent’s correct legal name."
+        label="On the form, I will use the respondent’s correct legal name."
         hint="The instructions say you need that name in order to file."
       />
       <TextField
@@ -69,7 +69,7 @@ export function PeopleStep({
       />
       <fieldset className="grid gap-2">
         <legend className="font-semibold">
-          Will the mailing address on the real petition be one you are comfortable having the
+          Will the mailing address on the petition be one you are comfortable having the
           public and the respondent see?
         </legend>
         <RadioChoice
@@ -101,7 +101,7 @@ export function PeopleStep({
       />
       <Note>
         A parent or guardian filing for a child uses a different form, PO-0101, not this PO-0100
-        practice check. This tool does not build PO-0101. The form is listed on the{" "}
+        check. This tool does not build PO-0101. The form is listed on the{" "}
         <a
           className="font-semibold text-pine underline"
           href="https://www.in.gov/courts/iocs/publications/po-forms/"
@@ -230,7 +230,7 @@ export function IncidentsStep({
     <div ref={listRef} className="grid gap-5">
       <Note>
         Write what happened in ordinary words. You will see flags after you finish the whole
-        practice petition, not while you are still typing. The form asks for the date, the place,
+        petition, not while you are still typing. The form asks for the date, the place,
         what happened, and who was there.
       </Note>
       {petition.incidents.map((incident, index) => (
@@ -277,7 +277,7 @@ export function IncidentsStep({
           <TextField
             id={`${incident.id}-people`}
             label="Who was present?"
-            hint="Include your own practice name if you were there."
+            hint="Include your own name if you were there."
             value={incident.peoplePresent}
             onChange={(peoplePresent) => updateIncident(incident.id, { peoplePresent })}
           />
@@ -321,7 +321,7 @@ export function IncidentsStep({
         Add another incident
       </Button>
       {petition.incidents.length >= 8 ? (
-        <p className="text-sm">The form says to add extra pages after three incidents. This practice check holds eight.</p>
+        <p className="text-sm">The form says to add extra pages after three incidents. This check holds eight.</p>
       ) : null}
     </div>
   );
@@ -337,7 +337,7 @@ export function ReliefStep({
   return (
     <div className="grid gap-5">
       <Note>
-        Filing the real form asks for an <Term id="ex-parte">ex parte</Term> order. That means an
+        Filing the form asks for an <Term id="ex-parte">ex parte</Term> order. That means an
         order before the other person is heard. It is not automatic.
       </Note>
       {RELIEF_GROUPS.map((group) => (
@@ -360,7 +360,7 @@ export function ReliefStep({
         <CheckChoice
           checked={petition.indefiniteOrderReady}
           onChange={(indefiniteOrderReady) => update({ indefiniteOrderReady })}
-          label="On the real form I will include the cause number, court, and conviction date for the lifetime-registration case."
+          label="On the form I will include the cause number, court, and conviction date for the lifetime-registration case."
         />
       ) : null}
     </div>
@@ -448,7 +448,7 @@ export function CountyStep({
         <AreaField
           id="other-case-note"
           label="What do you know about that case?"
-          hint="Case type, county, and number if you have it. Practice details only."
+          hint="Case type, county, and number if you have it. Only what you want checked."
           value={petition.otherCaseNote}
           onChange={(otherCaseNote) => update({ otherCaseNote })}
           rows={3}
@@ -489,7 +489,7 @@ export function KnowledgeStep({
   return (
     <div className="grid gap-4">
       <p>
-        On the real petition, you sign to say the facts are true. The form calls this signing
+        On the petition, you sign to say the facts are true. The form calls this signing
         &ldquo;under penalties for perjury.&rdquo; {PERJURY_PLAIN} The form also asks whether you
         know the facts yourself.
       </p>
@@ -521,9 +521,9 @@ export function KnowledgeStep({
 
 export function ReviewStep({ petition }: { petition: Petition }) {
   const rows: { label: string; value: string }[] = [
-    { label: "Practice name", value: petition.petitionerName || "Not entered" },
-    { label: "Respondent practice name", value: petition.respondentName || "Not entered" },
-    { label: "Correct legal name on the real form", value: petition.willUseCorrectLegalName ? "Yes" : "Not checked" },
+    { label: "Your name", value: petition.petitionerName || "Not entered" },
+    { label: "Respondent name", value: petition.respondentName || "Not entered" },
+    { label: "Correct legal name on the form", value: petition.willUseCorrectLegalName ? "Yes" : "Not checked" },
     { label: "Respondent age", value: petition.respondentAge || "Not entered" },
     { label: "Public address is okay", value: yesNoLabel(petition.publicAddressComfort) },
     { label: "Relationship", value: relationshipLabel(petition.relationship) },

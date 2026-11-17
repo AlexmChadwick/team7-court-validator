@@ -18,7 +18,7 @@ const shared = (): Petition => ({
 
 export const danaPetition: Petition = {
   ...shared(),
-  practiceLabel: "Dana’s practice petition",
+  practiceLabel: "Dana’s sample petition",
   petitionerName: "Dana Morales",
   respondentName: "Alex Quinn",
   respondentAge: "34",
@@ -46,7 +46,7 @@ export const danaPetition: Petition = {
 
 export const rileyPetition: Petition = {
   ...shared(),
-  practiceLabel: "Riley’s practice petition",
+  practiceLabel: "Riley’s sample petition",
   petitionerName: "Riley Santos",
   respondentName: "Jordan Hale",
   respondentAge: "36",
@@ -72,7 +72,7 @@ export const rileyPetition: Petition = {
 
 export const caseyPetition: Petition = {
   ...shared(),
-  practiceLabel: "Casey’s practice petition",
+  practiceLabel: "Casey’s sample petition",
   petitionerName: "Casey Nguyen",
   respondentName: "Taylor Brooks",
   respondentAge: "29",
@@ -111,7 +111,7 @@ export const caseyPetition: Petition = {
 
 export const morganPetition: Petition = {
   ...shared(),
-  practiceLabel: "Morgan’s practice petition",
+  practiceLabel: "Morgan’s sample petition",
   petitionerName: "Morgan Ellis",
   respondentName: "Sam Patel",
   respondentAge: "41",

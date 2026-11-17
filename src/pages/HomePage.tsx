@@ -59,8 +59,8 @@ export function HomePage() {
           </article>
         </div>
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[#3d4551]">
-          Practice with made-up names. Do not type a real address, Social Security number, or birth
-          date. Answers stay in this tab and are erased when you refresh.
+          Do not type a Social Security number, birth date, or home address here. Those go on the
+          confidential form, PO-0104. Answers stay in this tab and are erased when you refresh.
         </p>
       </section>
 

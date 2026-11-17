@@ -62,7 +62,7 @@ describe("choice fields", () => {
 
   it("leaves inputMode off by default", () => {
     const html = renderToStaticMarkup(
-      <TextField id="petitioner-name" label="Practice name for you" value="" onChange={() => undefined} />,
+      <TextField id="petitioner-name" label="Your name" value="" onChange={() => undefined} />,
     );
     expect(html).not.toMatch(/inputmode/i);
   });

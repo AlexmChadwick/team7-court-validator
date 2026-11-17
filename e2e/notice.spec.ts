@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+
+const dialogName = "Before you start";
+
+test.describe("first-load notice", () => {
+  test("shows on load, with the right wording, and no old banner", async ({ page }) => {
+    await page.goto("/");
+    const dialog = page.getByRole("dialog", { name: dialogName });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("aria-modal", "true");
+    await expect(dialog).toContainText("not an official Indiana court site");
+    await expect(dialog).toContainText("does not give legal advice");
+    await expect(dialog).toContainText("county clerk");
+    await expect(page.getByText("Not an official court site")).toHaveCount(0);
+  });
+
+  test("moves focus into the dialog, traps Tab, and blocks the page behind it", async ({ page }) => {
+    await page.goto("/");
+    const dialog = page.getByRole("dialog", { name: dialogName });
+    const button = dialog.getByRole("button", { name: "I understand, continue" });
+    await expect(button).toBeFocused();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true);
+    }
+    await page.keyboard.press("Shift+Tab");
+    expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true);
+    // The page behind is inert: not reachable by role, and clicks do not land on it.
+    await expect(page.getByRole("link", { name: "Check a file" })).toHaveCount(0);
+    await expect(page.locator("div[inert]")).toHaveCount(1);
+  });
+
+  test("Esc does not dismiss it", async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible();
+    expect(new URL(page.url()).hostname).toBe("127.0.0.1");
+  });
+
+  test("the button dismisses it, the page works, and nothing is stored", async ({ page, context }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "I understand, continue" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("div[inert]")).toHaveCount(0);
+    await page.getByRole("link", { name: "Check a file" }).first().click();
+    await expect(page).toHaveURL(/\/upload$/);
+    expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ""]);
+    expect(await context.cookies()).toEqual([]);
+  });
+
+  test("shows again after a reload", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "I understand, continue" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible();
+  });
+});

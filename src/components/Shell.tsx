@@ -5,12 +5,13 @@ import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
 import { ChatWidget } from "./ChatWidget";
 import { LogoMark } from "./Logo";
+import { NoticeDialog } from "./NoticeDialog";
 import { PageErrorBoundary } from "./PageErrorBoundary";
 import { Button } from "./ui/button";
 
 const LINKS = [
   { to: "/upload", label: "Check a file" },
-  { to: "/check", label: "Practice check" },
+  { to: "/check", label: "Check by answering" },
   { to: "/help", label: "Get help" },
   { to: "/map", label: "Resource map" },
   { to: "/words", label: "Word list" },
@@ -22,11 +23,19 @@ export function Shell() {
   useQuickExitKeyboard(quickExit);
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  // In memory only: the notice shows on every page load and is never stored.
+  const [noticeOpen, setNoticeOpen] = useState(true);
+  function dismissNotice() {
+    setNoticeOpen(false);
+    window.requestAnimationFrame(() => document.getElementById("main")?.focus());
+  }
   // A new page closes the phone menu.
   useEffect(() => setMenuOpen(false), [location.pathname]);
   const current = LINKS.find((l) => l.to === location.pathname);
   return (
-    <div className="min-h-screen min-h-dvh bg-paper text-ink">
+    <>
+    {noticeOpen ? <NoticeDialog onContinue={dismissNotice} /> : null}
+    <div className="min-h-screen min-h-dvh bg-paper text-ink" inert={noticeOpen}>
       {/* Moves focus without following the anchor: "#main" would add a history entry that Quick exit cannot replace. */}
       <a
         href="#main"
@@ -38,9 +47,6 @@ export function Shell() {
       >
         Skip to content
       </a>
-      <p className="no-print pad-x border-b border-ink/10 bg-[#e8eef5] py-1.5 text-center text-xs text-navy sm:text-sm">
-        Practice tool by Northeastern AI for Impact, Team 7. Not an official court site.
-      </p>
       {/* On a phone, upright or sideways, this bar stays at the top so Quick exit is always in reach. */}
       <header className="exit-bar no-print sticky top-0 z-30 border-b border-ink/10 bg-white sm:static">
         <div className="pad-x mx-auto flex max-w-5xl items-center justify-between gap-4 py-2 sm:py-3">
@@ -120,11 +126,12 @@ export function Shell() {
               Indiana Protection Order Deskbook, and Indiana Code § 34-26-5-9(b).
             </p>
           </details>
-          <p>Petition Checker · a practice tool for Indiana form PO-0100.</p>
+          <p>Petition Checker · for Indiana form PO-0100.</p>
         </div>
       </footer>
       <ChatWidget />
     </div>
+    </>
   );
 }
 
