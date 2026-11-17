@@ -66,10 +66,10 @@ describe("integration tests: Streamable HTTP MCP server", () => {
     });
 
     expect(response.content).toHaveLength(1);
-    const content = response.content[0];
+    const content = (response.content as Array<{ type: string; text?: string }>)[0];
     expect(content.type).toBe("text");
     if (content.type === "text") {
-      const data = JSON.parse(content.text);
+      const data = JSON.parse(content.text!);
       expect(data.count).toBeGreaterThan(50);
       expect(data.rules).toBeDefined();
       expect(data.disclaimer).toContain("not legal advice");
@@ -86,10 +86,10 @@ describe("integration tests: Streamable HTTP MCP server", () => {
     });
 
     expect(response.content).toHaveLength(1);
-    const content = response.content[0];
+    const content = (response.content as Array<{ type: string; text?: string }>)[0];
     expect(content.type).toBe("text");
     if (content.type === "text") {
-      const data = JSON.parse(content.text);
+      const data = JSON.parse(content.text!);
       expect(data.count).toBeGreaterThan(0);
       expect(Array.isArray(data.findings)).toBe(true);
       expect(data.disclaimer).toContain("not legal advice");
@@ -110,10 +110,10 @@ describe("integration tests: Streamable HTTP MCP server", () => {
     });
 
     expect(response.content).toHaveLength(1);
-    const content = response.content[0];
+    const content = (response.content as Array<{ type: string; text?: string }>)[0];
     expect(content.type).toBe("text");
     if (content.type === "text") {
-      const data = JSON.parse(content.text);
+      const data = JSON.parse(content.text!);
       expect(data.disclaimer).toContain("not legal advice");
       // If map-service is not running locally, it must return a clear error
       if (response.isError) {
@@ -147,7 +147,7 @@ describe("integration tests: Streamable HTTP MCP server", () => {
     });
 
     expect(res.status).toBe(413);
-    const json = await res.json();
+    const json = await res.json() as { error: { message: string } };
     expect(json.error).toBeDefined();
     expect(json.error.message).toContain("64 KB");
   });
@@ -190,8 +190,8 @@ describe("integration tests: Streamable HTTP MCP server", () => {
       rateLimitWindowMs: 60_000,
     });
 
-    let rlServer: Server;
-    let rlUrl: string;
+    let rlServer!: Server;
+    let rlUrl!: string;
 
     await new Promise<void>((resolve) => {
       rlServer = rateLimitedApp.listen(0, "127.0.0.1", () => {
@@ -221,7 +221,7 @@ describe("integration tests: Streamable HTTP MCP server", () => {
       expect(res4.status).toBe(429);
       expect(res4.headers.get("retry-after")).toBeDefined();
 
-      const json = await res4.json();
+      const json = await res4.json() as { error: { message: string } };
       expect(json.error.message).toContain("Rate limit");
     } finally {
       await new Promise<void>((resolve) => rlServer.close(() => resolve()));

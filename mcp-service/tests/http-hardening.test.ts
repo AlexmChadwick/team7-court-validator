@@ -232,13 +232,13 @@ describe("request validation", () => {
     let admitted = 0;
     let releaseAdmitted: () => void = () => undefined;
     let twoAdmitted: () => void = () => undefined;
-    const release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
-    const ready = new Promise<void>((resolve) => (twoAdmitted = resolve));
+    let release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
+    let ready = new Promise<void>((resolve) => (twoAdmitted = resolve));
     const { url } = await start({
       rateLimitMaxRequests: 100,
       checkPetitionAdmissionHook: async () => {
         admitted += 1;
-        if (admitted === 2) twoAdmitted();
+        if (admitted % 2 === 0) twoAdmitted();
         await release;
       },
     });
@@ -254,7 +254,126 @@ describe("request validation", () => {
     } finally {
       releaseAdmitted();
     }
-    expect((await Promise.all(admittedCalls)).map((response) => response.status)).toEqual([200, 200]);
+    const completed = await Promise.all(admittedCalls);
+    await Promise.all(completed.map((response) => response.text()));
+    expect(completed.map((response) => response.status)).toEqual([200, 200]);
+
+    release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
+    ready = new Promise<void>((resolve) => (twoAdmitted = resolve));
+    const moreAdmittedCalls = [call(), call()];
+    try {
+      await vi.waitFor(() => expect(admitted).toBe(4));
+      const rejected = await call();
+      expect(rejected.status).toBe(503);
+    } finally {
+      releaseAdmitted();
+    }
+    expect((await Promise.all(moreAdmittedCalls)).map((response) => response.status)).toEqual([200, 200]);
+  });
+
+  it("releases check_petition admission slots when the handler throws", async () => {
+    let admitted = 0;
+    let releaseAdmitted: () => void = () => undefined;
+    let twoWaiting: () => void = () => undefined;
+    const release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
+    const ready = new Promise<void>((resolve) => (twoWaiting = resolve));
+    const { url } = await start({
+      rateLimitMaxRequests: 100,
+      checkPetitionAdmissionHook: async () => {
+        admitted += 1;
+        if (admitted === 1) throw new Error("controlled handler failure");
+        if (admitted === 3) twoWaiting();
+        await release;
+      },
+    });
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: fictionalAnswers() } });
+    const call = () => fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body });
+
+    const failed = await call();
+    await failed.text();
+    expect(failed.status).toBe(500);
+    const calls = [call(), call()];
+    try {
+      await vi.waitFor(() => expect(admitted).toBe(3));
+      expect((await call()).status).toBe(503);
+    } finally {
+      releaseAdmitted();
+    }
+    expect((await Promise.all(calls)).map((response) => response.status)).toEqual([200, 200]);
+  });
+
+  it("releases check_petition admission slots when the handler times out", async () => {
+    let admitted = 0;
+    let releaseAdmitted: () => void = () => undefined;
+    const release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
+    const { url } = await start({
+      rateLimitMaxRequests: 100,
+      checkPetitionAdmissionHook: async () => {
+        admitted += 1;
+        if (admitted === 1) {
+          await new Promise<void>((_resolve, reject) => {
+            const timer = setTimeout(() => reject(new DOMException("controlled timeout", "TimeoutError")), 10);
+            timer.unref();
+          });
+        } else {
+          await release;
+        }
+      },
+    });
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: fictionalAnswers() } });
+    const call = () => fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body });
+
+    const timedOut = await call();
+    await timedOut.text();
+    expect(timedOut.status).toBe(500);
+    const calls = [call(), call()];
+    try {
+      await vi.waitFor(() => expect(admitted).toBe(3));
+      expect((await call()).status).toBe(503);
+    } finally {
+      releaseAdmitted();
+    }
+    expect((await Promise.all(calls)).map((response) => response.status)).toEqual([200, 200]);
+  });
+
+  it("releases check_petition admission slots after a client abort", async () => {
+    let admitted = 0;
+    let releaseFirst: () => void = () => undefined;
+    let firstWaiting: () => void = () => undefined;
+    let releaseOthers: () => void = () => undefined;
+    const firstRelease = new Promise<void>((resolve) => (releaseFirst = resolve));
+    const firstReady = new Promise<void>((resolve) => (firstWaiting = resolve));
+    const otherRelease = new Promise<void>((resolve) => (releaseOthers = resolve));
+    const { url } = await start({
+      rateLimitMaxRequests: 100,
+      checkPetitionAdmissionHook: async () => {
+        admitted += 1;
+        if (admitted === 1) {
+          firstWaiting();
+          await firstRelease;
+        } else {
+          await otherRelease;
+        }
+      },
+    });
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: fictionalAnswers() } });
+    const call = (signal?: AbortSignal) => fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body, signal });
+    const controller = new AbortController();
+    const aborted = call(controller.signal);
+    await firstReady;
+    controller.abort();
+    await expect(aborted).rejects.toThrow();
+    releaseFirst();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    const calls = [call(), call()];
+    try {
+      await vi.waitFor(() => expect(admitted).toBe(3));
+      expect((await call()).status).toBe(503);
+    } finally {
+      releaseOthers();
+    }
+    expect((await Promise.all(calls)).map((response) => response.status)).toEqual([200, 200]);
   });
 
   it("rejects a compressed body instead of inflating it", async () => {

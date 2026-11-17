@@ -325,6 +325,8 @@ export function createApp(config: ServerConfig = {}): {
         rpcError(res, 400, -32600, "A request may contain at most one tools/call message.");
         return;
       }
+      // This process-wide admission cap is a backstop for concurrent work. The per-client
+      // rate limiter remains the primary traffic limiter for normal requests.
       if (petitionCalls && checkPetitionsInFlight >= MAX_CHECK_PETITION_IN_FLIGHT) {
         res.setHeader("Retry-After", "1");
         rpcError(res, 503, -32000, "Too many check_petition calls are in progress. Try again shortly.");
