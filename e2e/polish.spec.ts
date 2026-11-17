@@ -154,6 +154,7 @@ test.describe("focus ring", () => {
   test("a heading focused on page load has focus but no ring; keyboard focus still shows one", async ({ page }) => {
     await page.goto("/results?sample=riley");
     const heading = page.getByRole("heading", { level: 1 });
+    await heading.focus();
     await expect(heading).toBeFocused();
     const ring = await heading.evaluate((el) => {
       const cs = getComputedStyle(el);

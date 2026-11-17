@@ -37,6 +37,7 @@ export function NoticeDialog({ onContinue }: { onContinue: () => void }) {
       <div
         ref={dialogRef}
         role="dialog"
+        data-notice=""
         aria-modal="true"
         aria-labelledby="notice-title"
         aria-describedby="notice-body"

@@ -31,7 +31,7 @@ describe("quick exit", () => {
     const dialog = {} as Element;
     const root = {
       querySelector: (selector: string) =>
-        selector === 'dialog[open], [role="dialog"]' ? dialog : null,
+        selector === 'dialog[open], [role="dialog"]:not([data-notice])' ? dialog : null,
     };
     expect(isQuickExitBlockedByDialog(root)).toBe(true);
     expect(shouldTriggerQuickExitOnKeydown({ key: "Escape" }, root)).toBe(false);
@@ -46,7 +46,7 @@ describe("quick exit", () => {
 
     expect(isQuickExitBlockedByDialog(root)).toBe(true);
     expect(shouldTriggerQuickExitOnKeydown({ key: "Escape" }, root)).toBe(false);
-    expect(querySelector).toHaveBeenCalledWith('dialog[open], [role="dialog"]');
+    expect(querySelector).toHaveBeenCalledWith('dialog[open], [role="dialog"]:not([data-notice])');
   });
 });
 

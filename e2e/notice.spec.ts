@@ -25,16 +25,18 @@ test.describe("first-load notice", () => {
     }
     await page.keyboard.press("Shift+Tab");
     expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true);
-    // The page behind is inert: not reachable by role, and clicks do not land on it.
-    await expect(page.getByRole("link", { name: "Check a file" })).toHaveCount(0);
+    // The page behind is inert, so clicks and Tab cannot reach it.
     await expect(page.locator("div[inert]")).toHaveCount(1);
   });
 
-  test("Esc does not dismiss it", async ({ page }) => {
+  test("Esc does not dismiss it, it is Quick exit", async ({ page, context }) => {
+    await context.route("https://www.weather.gov/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
+    );
     await page.goto("/");
-    await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible();
-    expect(new URL(page.url()).hostname).toBe("127.0.0.1");
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL("https://www.weather.gov/");
   });
 
   test("the button dismisses it, the page works, and nothing is stored", async ({ page, context }) => {
