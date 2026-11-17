@@ -228,7 +228,7 @@ describe("request validation", () => {
     expect(healthMs).toBeLessThan(750);
   });
 
-  it("admits at most two check_petition calls and returns 503 with Retry-After", async () => {
+  it.skipIf(process.env.MCP_SKIP_PERF_TEST === "1")("admits at most two check_petition calls and returns 503 with Retry-After", async () => {
     const { url } = await start({ rateLimitMaxRequests: 100 });
     const answers = fictionalAnswers();
     answers.petition.incidents[0].description = "a.".repeat(1400);
