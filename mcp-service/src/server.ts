@@ -47,6 +47,8 @@ export interface ServerConfig {
   maxSessions?: number;
   /** Clock, for tests. */
   now?: () => number;
+  /** Optional test hook that runs after a check_petition call is admitted. */
+  checkPetitionAdmissionHook?: () => Promise<void>;
   mapServiceUrl?: string;
   mapServiceTimeoutMs?: number;
 }
@@ -331,6 +333,9 @@ export function createApp(config: ServerConfig = {}): {
 
       if (petitionCalls) checkPetitionsInFlight += 1;
       try {
+        if (petitionCalls && config.checkPetitionAdmissionHook) {
+          await config.checkPetitionAdmissionHook();
+        }
       if (req.headers["mcp-session-id"] !== undefined) {
         const record = sessionFor(req, res);
         if (record) {

@@ -1,0 +1,15 @@
+BASE_SHA 2ba0330432811b814f1dc7118bb2704c41ff2c70
+
+> po-mcp@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /workspace/cs4535/wt-mcp30/mcp-service
+
+
+ Test Files  8 passed (8)
+      Tests  207 passed (207)
+   Start at  12:46:20
+   Duration  7.48s (transform 2.25s, setup 0ms, import 3.85s, tests 9.05s, environment 5ms)
+
+EXIT 0

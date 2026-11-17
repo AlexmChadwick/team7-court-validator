@@ -228,14 +228,33 @@ describe("request validation", () => {
     expect(healthMs).toBeLessThan(750);
   });
 
-  it.skipIf(process.env.MCP_SKIP_PERF_TEST === "1")("admits at most two check_petition calls and returns 503 with Retry-After", async () => {
-    const { url } = await start({ rateLimitMaxRequests: 100 });
+  it("admits at most two check_petition calls and returns 503 with Retry-After", async () => {
+    let admitted = 0;
+    let releaseAdmitted: () => void = () => undefined;
+    let twoAdmitted: () => void = () => undefined;
+    const release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
+    const ready = new Promise<void>((resolve) => (twoAdmitted = resolve));
+    const { url } = await start({
+      rateLimitMaxRequests: 100,
+      checkPetitionAdmissionHook: async () => {
+        admitted += 1;
+        if (admitted === 2) twoAdmitted();
+        await release;
+      },
+    });
     const answers = fictionalAnswers();
-    answers.petition.incidents[0].description = "a.".repeat(1400);
     const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: answers } });
-    const responses = await Promise.all(Array.from({ length: 3 }, () => fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body })));
-    expect(responses.filter((res) => res.status === 503)).toHaveLength(1);
-    expect(responses.find((res) => res.status === 503)?.headers.get("retry-after")).toBe("1");
+    const call = () => fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body });
+    const admittedCalls = [call(), call()];
+    try {
+      await ready;
+      const rejected = await call();
+      expect(rejected.status).toBe(503);
+      expect(rejected.headers.get("retry-after")).toBe("1");
+    } finally {
+      releaseAdmitted();
+    }
+    expect((await Promise.all(admittedCalls)).map((response) => response.status)).toEqual([200, 200]);
   });
 
   it("rejects a compressed body instead of inflating it", async () => {
