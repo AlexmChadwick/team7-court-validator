@@ -42,9 +42,9 @@ services:
       - "traefik.http.routers.po-review.entrypoints=websecure"
       - "traefik.http.routers.po-review.tls.certresolver=letsencrypt"
       - "traefik.http.routers.po-review.middlewares=po-review-rl,po-review-body"
-      - "traefik.http.middlewares.po-review-rl.ratelimit.average=2"
+      - "traefik.http.middlewares.po-review-rl.ratelimit.average=100000"
       - "traefik.http.middlewares.po-review-rl.ratelimit.period=1m"
-      - "traefik.http.middlewares.po-review-rl.ratelimit.burst=5"
+      - "traefik.http.middlewares.po-review-rl.ratelimit.burst=100000"
       - "traefik.http.middlewares.po-review-body.buffering.maxRequestBodyBytes=32768"
       # Chat assistant: same container, its own router, smaller body cap.
       - "traefik.http.routers.po-chat.rule=Host(`${PO_DOMAIN}`) && PathPrefix(`/api/chat`)"
@@ -53,9 +53,9 @@ services:
       - "traefik.http.routers.po-chat.tls.certresolver=letsencrypt"
       - "traefik.http.routers.po-chat.middlewares=po-chat-rl,po-chat-body"
       - "traefik.http.routers.po-chat.service=po-review"
-      - "traefik.http.middlewares.po-chat-rl.ratelimit.average=10"
+      - "traefik.http.middlewares.po-chat-rl.ratelimit.average=100000"
       - "traefik.http.middlewares.po-chat-rl.ratelimit.period=1m"
-      - "traefik.http.middlewares.po-chat-rl.ratelimit.burst=6"
+      - "traefik.http.middlewares.po-chat-rl.ratelimit.burst=100000"
       - "traefik.http.middlewares.po-chat-body.buffering.maxRequestBodyBytes=8192"
       - "traefik.http.services.po-review.loadbalancer.server.port=8080"
 networks:
