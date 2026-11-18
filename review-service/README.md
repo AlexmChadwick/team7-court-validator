@@ -191,6 +191,8 @@ Stop it with `docker compose down`.
 | `PORT` | `8080` | Port inside the container |
 | `REVIEW_PORT` | `8787` | Port on your computer (compose.yml only) |
 
+The defaults above are the code defaults. The live site sets `PER_IP_PER_HOUR`, `DAILY_CAP`, `CHAT_PER_IP_PER_HOUR` and `CHAT_DAILY_CAP` to `100000` and `CONCURRENCY` to `8`, matching `compose.prod.example.yml`.
+
 ## Production
 
 `compose.prod.example.yml` matches how the live site runs: the container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a rate limit and a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with a 10 per minute rate limit and an 8 KB body cap, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, and `TRAEFIK_NETWORK` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.

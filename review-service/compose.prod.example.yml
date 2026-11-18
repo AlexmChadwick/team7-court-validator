@@ -23,12 +23,12 @@ services:
     environment:
       REVIEW_PROVIDER: claude_code_oauth
       REVIEW_MODEL: claude-opus-5-5
-      PER_IP_PER_HOUR: "10"
-      DAILY_CAP: "200"
-      CONCURRENCY: "3"
+      PER_IP_PER_HOUR: "100000"
+      DAILY_CAP: "100000"
+      CONCURRENCY: "8"
       TIMEOUT_S: "90"
-      CHAT_PER_IP_PER_HOUR: "30"
-      CHAT_DAILY_CAP: "400"
+      CHAT_PER_IP_PER_HOUR: "100000"
+      CHAT_DAILY_CAP: "100000"
       CHAT_TIMEOUT_S: "60"
       ALLOWED_ORIGIN: "https://${PO_DOMAIN:?set PO_DOMAIN}"
     volumes:
