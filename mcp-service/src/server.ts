@@ -325,8 +325,9 @@ export function createApp(config: ServerConfig = {}): {
         rpcError(res, 400, -32600, "A request may contain at most one tools/call message.");
         return;
       }
-      // This process-wide admission cap is a backstop for concurrent work. The per-client
-      // rate limiter remains the primary traffic limiter for normal requests.
+      // This process-wide admission cap (the fixed MAX_CHECK_PETITION_IN_FLIGHT) and the per-client
+      // rate limiter (MCP_RATE_LIMIT_PER_MINUTE) are both backstops, not the main traffic control.
+      // The rate limit comes from the environment and can be set very high, as the class demo does.
       if (petitionCalls && checkPetitionsInFlight >= MAX_CHECK_PETITION_IN_FLIGHT) {
         res.setHeader("Retry-After", "1");
         rpcError(res, 503, -32000, "Too many check_petition calls are in progress. Try again shortly.");
@@ -338,78 +339,78 @@ export function createApp(config: ServerConfig = {}): {
         if (petitionCalls && config.checkPetitionAdmissionHook) {
           await config.checkPetitionAdmissionHook();
         }
-      if (req.headers["mcp-session-id"] !== undefined) {
-        const record = sessionFor(req, res);
-        if (record) {
-          record.activeRequests += 1;
-          try {
-            await record.transport.handleRequest(req, res, req.body);
-          } finally {
-            record.activeRequests -= 1;
+        if (req.headers["mcp-session-id"] !== undefined) {
+          const record = sessionFor(req, res);
+          if (record) {
+            record.activeRequests += 1;
+            try {
+              await record.transport.handleRequest(req, res, req.body);
+            } finally {
+              record.activeRequests -= 1;
+            }
           }
-        }
-        return;
-      }
-
-      if (messages.some((m) => m.method === "initialize")) {
-        const owner = clientKey(req);
-        const owned = () => [...sessions].filter(([, record]) => record.clientKey === owner);
-        const clientInitializing = initializingByClient.get(owner) ?? 0;
-        if (owned().length + clientInitializing >= MAX_SESSIONS_PER_CLIENT) {
-          const oldest = owned().filter(([, record]) => record.activeRequests === 0).sort((a, b) => a[1].lastSeen - b[1].lastSeen)[0];
-          if (oldest) await closeSession(oldest[0]);
-          else {
-            res.setHeader("Retry-After", "1");
-            rpcError(res, 503, -32000, "Too many active sessions for this client. Try again shortly.");
-            return;
-          }
-        }
-        if (sessions.size + initializing >= maxSessions) await sweepIdleSessions();
-        if (sessions.size + initializing >= maxSessions) {
-          res.setHeader("Retry-After", "60");
-          rpcError(res, 503, -32000, "Too many open sessions. Try again later.");
           return;
         }
-        initializing += 1;
-        initializingByClient.set(owner, clientInitializing + 1);
-        const server = createMcpServer(config);
-        const transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => randomUUID(),
-          // The session is recorded only once initialize has succeeded, so a failed or malformed
-          // initialize leaves nothing behind.
-          onsessioninitialized: (id) => {
-            sessions.set(id, { transport, server, lastSeen: now(), clientKey: owner, activeRequests: 0 });
-          },
-        });
-        transport.onclose = () => {
-          if (transport.sessionId) sessions.delete(transport.sessionId);
-        };
-        try {
-          await server.connect(transport);
-          await transport.handleRequest(req, res, req.body);
-        } finally {
-          initializing -= 1;
-          const remaining = (initializingByClient.get(owner) ?? 1) - 1;
-          if (remaining) initializingByClient.set(owner, remaining);
-          else initializingByClient.delete(owner);
-          if (!transport.sessionId || !sessions.has(transport.sessionId)) {
-            void transport.close().catch(() => undefined);
-            void server.close().catch(() => undefined);
-          }
-        }
-        return;
-      }
 
-      // Stateless request (no session was asked for). The server and transport live for this
-      // one request only.
-      const server = createMcpServer(config);
-      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-      res.on("close", () => {
-        void transport.close().catch(() => undefined);
-        void server.close().catch(() => undefined);
-      });
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
+        if (messages.some((m) => m.method === "initialize")) {
+          const owner = clientKey(req);
+          const owned = () => [...sessions].filter(([, record]) => record.clientKey === owner);
+          const clientInitializing = initializingByClient.get(owner) ?? 0;
+          if (owned().length + clientInitializing >= MAX_SESSIONS_PER_CLIENT) {
+            const oldest = owned().filter(([, record]) => record.activeRequests === 0).sort((a, b) => a[1].lastSeen - b[1].lastSeen)[0];
+            if (oldest) await closeSession(oldest[0]);
+            else {
+              res.setHeader("Retry-After", "1");
+              rpcError(res, 503, -32000, "Too many active sessions for this client. Try again shortly.");
+              return;
+            }
+          }
+          if (sessions.size + initializing >= maxSessions) await sweepIdleSessions();
+          if (sessions.size + initializing >= maxSessions) {
+            res.setHeader("Retry-After", "60");
+            rpcError(res, 503, -32000, "Too many open sessions. Try again later.");
+            return;
+          }
+          initializing += 1;
+          initializingByClient.set(owner, clientInitializing + 1);
+          const server = createMcpServer(config);
+          const transport = new StreamableHTTPServerTransport({
+            sessionIdGenerator: () => randomUUID(),
+            // The session is recorded only once initialize has succeeded, so a failed or malformed
+            // initialize leaves nothing behind.
+            onsessioninitialized: (id) => {
+              sessions.set(id, { transport, server, lastSeen: now(), clientKey: owner, activeRequests: 0 });
+            },
+          });
+          transport.onclose = () => {
+            if (transport.sessionId) sessions.delete(transport.sessionId);
+          };
+          try {
+            await server.connect(transport);
+            await transport.handleRequest(req, res, req.body);
+          } finally {
+            initializing -= 1;
+            const remaining = (initializingByClient.get(owner) ?? 1) - 1;
+            if (remaining) initializingByClient.set(owner, remaining);
+            else initializingByClient.delete(owner);
+            if (!transport.sessionId || !sessions.has(transport.sessionId)) {
+              void transport.close().catch(() => undefined);
+              void server.close().catch(() => undefined);
+            }
+          }
+          return;
+        }
+
+        // Stateless request (no session was asked for). The server and transport live for this
+        // one request only.
+        const server = createMcpServer(config);
+        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+        res.on("close", () => {
+          void transport.close().catch(() => undefined);
+          void server.close().catch(() => undefined);
+        });
+        await server.connect(transport);
+        await transport.handleRequest(req, res, req.body);
       } finally {
         if (petitionCalls) checkPetitionsInFlight -= 1;
       }
