@@ -66,6 +66,12 @@ export const DEFAULT_MAX_SESSIONS = 100;
 export const MAX_SESSIONS_PER_CLIENT = 3;
 export const MAX_CHECK_PETITION_IN_FLIGHT = 2;
 
+/** A positive number from an environment variable, or the fallback when it is unset, zero, negative or not a number. */
+function positiveEnv(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return parsed > 0 ? parsed : fallback;
+}
+
 /** A tool failure the caller can read. The text is fixed or names fields only, never input values. */
 function toolError(err: unknown) {
   return { content: [{ type: "text" as const, text: toSafeError(err).message }], isError: true };
@@ -196,8 +202,8 @@ export function createApp(config: ServerConfig = {}): {
     config.allowedHosts ?? (process.env.ALLOWED_HOSTS || "").split(","),
   );
   const now = config.now ?? Date.now;
-  const idleMs = config.sessionIdleMs ?? (Number(process.env.MCP_SESSION_IDLE_MINUTES) || 5) * 60_000;
-  const maxSessions = config.maxSessions ?? (Number(process.env.MCP_MAX_SESSIONS) || DEFAULT_MAX_SESSIONS);
+  const idleMs = config.sessionIdleMs ?? positiveEnv(process.env.MCP_SESSION_IDLE_MINUTES, 5) * 60_000;
+  const maxSessions = config.maxSessions ?? positiveEnv(process.env.MCP_MAX_SESSIONS, DEFAULT_MAX_SESSIONS);
 
   const app = express();
   const sessions = new Map<string, SessionRecord>();
@@ -217,7 +223,7 @@ export function createApp(config: ServerConfig = {}): {
   // 1. Per-client rate limit, before anything is read.
   app.use(
     createRateLimiter({
-      maxRequests: config.rateLimitMaxRequests ?? (Number(process.env.MCP_RATE_LIMIT_PER_MINUTE) || 60),
+      maxRequests: config.rateLimitMaxRequests ?? positiveEnv(process.env.MCP_RATE_LIMIT_PER_MINUTE, 60),
       windowMs: config.rateLimitWindowMs ?? 60_000,
     }),
   );
