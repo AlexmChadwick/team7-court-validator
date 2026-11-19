@@ -70,7 +70,7 @@ export type ClarityReviewResult = ClarityOk | ClarityUnavailable;
 export const CLARITY_UNAVAILABLE = "Clarity review unavailable; rule checks above are complete.";
 
 export const CLARITY_NOTICE =
-  "Only a redacted copy of your answers goes to the AI reviewer. It is not legal advice.";
+  "The AI review runs automatically. Only a redacted copy of your answers goes to the AI reviewer. It is not legal advice.";
 
 export const CLARITY_TIMEOUT_MS = 90_000;
 
@@ -151,7 +151,7 @@ function parseSuggestion(item: unknown): ClaritySuggestion | null {
 
 function parseOk(body: JsonRecord): ClarityOk | null {
   if (body.status !== "ok") return null;
-  const disclaimer = plainField(body.disclaimer);
+  const disclaimer = plainField(body.disclaimer)?.replace(/ from a reviewer in a student practice tool/i, " about clarity from Petition Checker");
   if (!disclaimer || !Array.isArray(body.suggestions)) return null;
   const suggestions: ClaritySuggestion[] = [];
   for (const item of body.suggestions) {
@@ -257,13 +257,18 @@ export interface ClarityRequestOptions {
   now?: () => number;
   /** Remember the answer for this exact text. Tests leave this off. */
   cache?: boolean;
+  signal?: AbortSignal;
 }
 
 const clarityCache = new Map<string, ClarityReviewResult>();
+let cacheGeneration = 0;
+const activeRequests = new Set<AbortController>();
 
-/** Quick exit drops every cached review result. */
+/** Drops cached reviews and cancels active browser requests when the petition is cleared or replaced. */
 export function clearClarityCache(): void {
   clarityCache.clear();
+  cacheGeneration += 1;
+  for (const controller of activeRequests) controller.abort();
 }
 
 const TRANSIENT_REASONS: ReadonlySet<ClarityUnavailableReason> = new Set(SERVICE_UNAVAILABLE_REASONS);
@@ -282,6 +287,9 @@ export async function requestClarityReview(
   redactedText: string,
   options: ClarityRequestOptions = {},
 ): Promise<ClarityReviewResult> {
+  const { signal } = options;
+  if (signal?.aborted) return unavailable("error");
+  const generation = cacheGeneration;
   if (options.cache) {
     const cached = clarityCache.get(redactedText);
     if (cached) return cached;
@@ -290,7 +298,10 @@ export async function requestClarityReview(
   const timeoutMs = options.timeoutMs ?? CLARITY_TIMEOUT_MS;
   const now = options.now ?? Date.now;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  activeRequests.add(controller);
+  const cancel = () => controller.abort();
+  signal?.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(cancel, timeoutMs);
   try {
     const response = await fetchImpl("/api/review", {
       method: "POST",
@@ -299,23 +310,15 @@ export async function requestClarityReview(
       signal: controller.signal,
     });
     const result = await readClarityResponse(response, now());
-    if (options.cache) remember(redactedText, result);
+    if (options.cache && !signal?.aborted && generation === cacheGeneration) remember(redactedText, result);
     return result;
   } catch (error) {
     const result = isAbortError(error) ? unavailable("timeout") : unavailable("error");
-    if (options.cache) remember(redactedText, result);
+    if (options.cache && !signal?.aborted && generation === cacheGeneration) remember(redactedText, result);
     return result;
   } finally {
+    activeRequests.delete(controller);
     clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
   }
-}
-
-/** Keeps the network boundary explicit: no review request is possible without consent. */
-export function requestClarityReviewWithConsent(
-  consented: boolean,
-  redactedText: string,
-  options: ClarityRequestOptions = {},
-): Promise<ClarityReviewResult> | null {
-  if (!consented) return null;
-  return requestClarityReview(redactedText, options);
 }

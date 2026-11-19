@@ -64,8 +64,8 @@ export function NoticeDialog({ onContinue }: { onContinue: () => void }) {
             not give legal advice.
           </p>
           <p>
-            It helps you look over your petition for gaps. You file it yourself with your county
-            clerk.
+            It helps you fill out your petition or look it over for gaps. You file it yourself with
+            your county clerk. When the review runs, only a redacted copy goes to the AI service.
           </p>
           <p>
             If you want to talk with a person, help from a person is available.{" "}

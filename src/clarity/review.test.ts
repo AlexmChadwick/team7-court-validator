@@ -4,12 +4,11 @@ import {
   clearClarityCache,
   clarityRetryNote,
   requestClarityReview,
-  requestClarityReviewWithConsent,
   SERVICE_UNAVAILABLE_REASONS,
 } from "./review";
 
 const DISCLAIMER =
-  "These are writing-clarity suggestions from an AI reviewer in a student practice tool. They are not legal advice and do not predict any outcome. Only include what is true. If you are unsure, talk to a domestic violence advocate or the court's help line.";
+  "These are AI suggestions about clarity from Petition Checker. They are not legal advice and do not predict any outcome. Only include what is true. If you are unsure, talk to a domestic violence advocate or the court's help line.";
 
 const REDACTED = "[REDACTED] followed me from the library to the bus stop on March 3.";
 
@@ -44,11 +43,31 @@ function postedText(init: RequestInit): unknown {
 }
 
 describe("clarity review client", () => {
-  it("does not make a request without review consent", () => {
-    const fetchImpl = vi.fn() as unknown as typeof fetch;
-    const result = requestClarityReviewWithConsent(false, REDACTED, { fetchImpl });
-    expect(result).toBeNull();
+  it("does not send an already cancelled review", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchImpl = vi.fn<typeof fetch>();
+    await requestClarityReview(REDACTED, { fetchImpl, signal: controller.signal });
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("does not restore a cache entry after Start over or Quick exit clears it", async () => {
+    clearClarityCache();
+    const reply = () => jsonResponse(200, { status: "ok", model: "m", suggestions: [], disclaimer: DISCLAIMER });
+    let completeRequest!: () => void;
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockImplementationOnce(() => new Promise((resolve) => {
+        completeRequest = () => resolve(reply());
+      }))
+      .mockImplementation(async () => reply());
+    const pending = requestClarityReview(REDACTED, { fetchImpl, cache: true });
+    clearClarityCache();
+    expect(fetchImpl.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    completeRequest();
+    await pending;
+    await requestClarityReview(REDACTED, { fetchImpl, cache: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    clearClarityCache();
   });
 
   it("posts only the redacted text it is given", () => {

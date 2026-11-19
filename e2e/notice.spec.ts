@@ -34,8 +34,9 @@ test.describe("first-load notice", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
     );
     await page.goto("/");
-    await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible();
-    await page.keyboard.press("Escape");
+    const continueButton = page.getByRole("button", { name: "I understand, continue" });
+    await expect(continueButton).toBeFocused();
+    await continueButton.press("Escape");
     await expect(page).toHaveURL("https://www.weather.gov/");
   });
 
@@ -48,6 +49,35 @@ test.describe("first-load notice", () => {
     await expect(page).toHaveURL(/\/upload$/);
     expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ""]);
     expect(await context.cookies()).toEqual([]);
+  });
+
+  test("waits for the notice before automatically reviewing the guided form", async ({ page }) => {
+    const requests: string[] = [];
+    await page.route("**/api/review", (route) => {
+      requests.push(route.request().postData() ?? "");
+      return route.fulfill({
+        json: {
+          status: "ok",
+          model: "mock-reviewer",
+          suggestions: [],
+          disclaimer: "These are AI suggestions from a reviewer in a student practice tool.",
+        },
+      });
+    });
+    await page.goto("/check?sample=morgan&step=12");
+    const dialog = page.getByRole("dialog", { name: dialogName });
+    await expect(dialog).toContainText("only a redacted copy goes to the AI service");
+    await expect(page.locator("main h1")).toHaveText("Review your answers");
+    expect(requests).toHaveLength(0);
+
+    await dialog.getByRole("button", { name: "I understand, continue" }).click();
+    await expect(page.getByText("No AI suggestions beyond the rule checks.")).toBeVisible({ timeout: 90_000 });
+    expect(requests).toHaveLength(1);
+    const body = JSON.parse(requests[0]);
+    expect(Object.keys(body)).toEqual(["text"]);
+    expect(body.text).toContain("[REDACTED]");
+    expect(body.text).not.toMatch(/Morgan|Sam Patel|Oak Street|Petitioner:|Respondent:|Other case:/i);
+    await expect(page.getByText("These are AI suggestions about clarity from Petition Checker.")).toBeVisible();
   });
 
   test("locks background scrolling and restores it after close", async ({ page }) => {

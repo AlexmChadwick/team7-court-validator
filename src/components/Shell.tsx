@@ -112,7 +112,7 @@ export function Shell() {
       <main id="main" tabIndex={-1} className="pad-x mx-auto max-w-5xl pb-12 pt-8 focus:outline-none sm:pt-10">
         <PageErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
-            <Outlet />
+            <Outlet context={noticeOpen} />
           </Suspense>
         </PageErrorBoundary>
       </main>

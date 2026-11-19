@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ComponentType, type KeyboardEvent } 
 import { useLocation, useNavigate } from "react-router-dom";
 import { FieldFindingsProvider } from "../components/fields";
 import { Button } from "../components/ui/button";
-import { useFocusHeading, usePageTitle } from "../lib/a11y";
+import { focusForReader, useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
 import { checkAnswers } from "../form/po0100-check";
 import { FORM_STEPS, fieldForFinding, stepsForFinding, type FormStepId } from "../form/steps";
@@ -93,7 +93,8 @@ export function FormPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { petition, extras, step, setStep, update, updateExtras, startFresh, importReport } = store;
-  const index = Math.min(Math.max(step, 0), FORM_STEPS.length - 1);
+  const entryStep = stepOfEntry({ usr: location.state });
+  const index = Math.min(Math.max(entryStep ?? step, 0), FORM_STEPS.length - 1);
   usePageTitle(stepDocumentTitle(index));
   const current = FORM_STEPS[index] ?? FORM_STEPS[0];
   const headingRef = useFocusHeading(current.id);
@@ -110,26 +111,23 @@ export function FormPage() {
     if (current.id === "check" || current.id === "download") void loadBlankPo0100().catch(() => undefined);
   }, [current.id]);
 
-  // Browser Back and the phone's back button land here with the step of the entry they return to.
-  const entryStep = stepOfEntry({ usr: location.state });
+  // The router entry drives Back and Forward. Keep the in-memory step for route changes.
   useEffect(() => {
-    if (entryStep !== null) setStep(Math.min(Math.max(entryStep, 0), FORM_STEPS.length - 1));
-  }, [entryStep, location.key, setStep]);
+    if (entryStep !== null) setStep(index);
+  }, [entryStep, index, setStep]);
 
-  // Tag the entry the person arrived on, so Back can return to it. Moving on only adds entries.
+  // Tag an untagged entry, including the blank form opened by Start over.
   useEffect(() => {
-    if (stepOfEntry(window.history.state) === null) {
+    if (entryStep === null && stepOfEntry(window.history.state) === null) {
       navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: { formStep: index } });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [entryStep, index, location.pathname, location.search, navigate]);
 
   function go(next: number) {
     const target = Math.min(Math.max(next, 0), FORM_STEPS.length - 1);
     if (target === index) return;
     noteStepPush();
     navigate({ pathname: location.pathname, search: location.search }, { state: { formStep: target } });
-    setStep(target);
     window.scrollTo({ top: 0 });
   }
 
@@ -144,14 +142,10 @@ export function FormPage() {
   }
   // Once the step has drawn, put the cursor in the question. Without one, the heading already has focus.
   useEffect(() => {
-    // The step may draw a moment after the request, so wait for the step that holds the question.
     if (!pendingField || pendingField.step !== index) return;
-    // Wait a beat so the heading's own focus move, which follows a step change, does not take it back.
-    const timer = window.setTimeout(() => {
-      document.getElementById(pendingField.id)?.focus();
-      setPendingField(null);
-    }, 120);
-    return () => window.clearTimeout(timer);
+    // This runs after the heading focus effect, once the target step is rendered.
+    focusForReader(document.getElementById(pendingField.id));
+    setPendingField(null);
   }, [pendingField, index]);
 
   const fieldFindings = useMemo(() => fieldFindingMap(stepFlags), [stepFlags]);
@@ -172,6 +166,7 @@ export function FormPage() {
       </nav>
       <form
         className="grid min-w-0 gap-5"
+        autoComplete="off"
         onKeyDown={stopEnterSubmit}
         onSubmit={(event) => {
           event.preventDefault();
@@ -206,7 +201,15 @@ export function FormPage() {
             </Button>
           </div>
         ) : null}
-        {index === 0 && importReport ? <ReadPanel report={importReport} /> : null}
+        {index === 0 && importReport ? (
+          <>
+            <ReadPanel report={importReport} />
+            <p className="text-sm leading-relaxed">
+              Use these answers to check what we read. Before downloading a new petition, compare
+              every page with your original and fill in any details the reader missed.
+            </p>
+          </>
+        ) : null}
 
         <FieldFindingsProvider value={fieldFindings}>
           {Body ? <Body {...props} /> : null}

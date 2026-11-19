@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { review } from "../domain/engine";
+import { checkAnswers } from "../form/po0100-check";
 import type { Flag, Severity } from "../domain/types";
 import { Button } from "../components/ui/button";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
-import { CLARITY_UNAVAILABLE, clarityRetryNote, type ClaritySuggestion } from "../clarity/review";
+import type { ClaritySuggestion } from "../clarity/review";
 import { AI_SOURCE_LINKS, mergeAiFindings } from "../clarity/findings";
-import { maskKnownNames, petitionNarrative } from "../redact/narrative";
+import { maskKnownNames } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
-import { sendClarityReview, type ClarityState } from "./clarity-run";
+import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiCard, FlagCard } from "./finding-card";
 import { TRUTH_NOTE } from "../domain/catalog";
@@ -42,31 +43,25 @@ const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
   "boxes-mismatch": "Boxes and description",
 };
 
-function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
-  const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
-  return (
-    <div className="grid gap-2">
-      <p className="text-sm">{CLARITY_UNAVAILABLE}</p>
-      {retry ? <p className="text-sm">{retry}</p> : null}
-    </div>
-  );
-}
-
 export function ResultsPage() {
   usePageTitle("Results");
-  const { petition, setStep, startFresh, importReport } = usePetition();
+  const { petition, extras, setStep, startFresh, importReport } = usePetition();
+  const guidedResults = useLocation().state?.guidedResults === true;
   const corrected = readWasCorrected(petition);
   const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
   const fixRead = () => setStep(0);
   const headingRef = useFocusHeading(petition.practiceLabel, true);
-  const flags = useMemo(() => review(petition), [petition]);
+  const flags = useMemo(
+    () => guidedResults ? checkAnswers({ petition, extras }) : review(petition),
+    [guidedResults, petition, extras],
+  );
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   // Only speak after the user picks a filter. The AI panel already announces its own results.
   const [filterPicked, setFilterPicked] = useState(false);
   const [hideDetails, setHideDetails] = useState(true);
   const [hidden, setHidden] = useState<HiddenCopy | null>(null);
   const [hideFailed, setHideFailed] = useState(false);
-  const [clarity, setClarity] = useState<ClarityState>({ status: "loading" });
+  const clarity = useClarityReview(petition);
   const likely = flags.filter((flag) => flag.severity === "likely-denial").length;
   const check = flags.filter((flag) => flag.severity === "worth-checking").length;
   const info = flags.filter((flag) => flag.severity === "info").length;
@@ -104,13 +99,12 @@ export function ResultsPage() {
     let cancelled = false;
     setHidden(null);
     setHideFailed(false);
-    setClarity({ status: "loading" });
-    const snapshot = review(petition);
+    const snapshot = flags;
     void (async () => {
       try {
-        const { redactMany, redactText } = await import("../redact/client");
+        const { redactMany } = await import("../redact/client");
+        if (cancelled) return;
         const names = [petition.petitionerName, petition.respondentName];
-        const narrative = await redactText(petitionNarrative(petition));
         const pieces = [
           petition.practiceLabel,
           ...snapshot.flatMap((flag) => [flag.plainLanguage, flag.whatYouCanAdd]),
@@ -137,19 +131,15 @@ export function ResultsPage() {
           ),
           mode: many.mode,
         });
-        const result = await sendClarityReview(petition, narrative);
-        if (cancelled) return;
-        setClarity(result);
       } catch {
         if (cancelled) return;
         setHideFailed(true);
-        setClarity({ status: "unavailable", retryAfterSeconds: null });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [petition]);
+  }, [flags, petition]);
 
   function shownLabel(): string {
     if (!hideDetails) return petition.practiceLabel;
@@ -346,7 +336,6 @@ export function ResultsPage() {
         <section
           className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-4"
           aria-labelledby="clarity-heading"
-          aria-busy={aiLoading}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review

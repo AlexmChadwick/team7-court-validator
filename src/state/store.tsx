@@ -52,7 +52,7 @@ function readInitial(): { petition: Petition; step: number } {
   const petition = (sample && getSample(sample)) || emptyPetition();
   const requested = Number(params.get("step"));
   const onResults = window.location.pathname.startsWith("/results");
-  const step = Number.isFinite(requested) && params.has("step") ? requested : onResults ? 7 : 0;
+  const step = Number.isInteger(requested) && params.has("step") ? requested : onResults ? 7 : 0;
   return { petition, step };
 }
 
@@ -108,6 +108,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
       openSample: (id, dest) => {
         const sample = getSample(id);
         if (!sample) return;
+        clearClarityCache();
         setPetition(sample);
         setExtras(emptyExtras());
         setImportReport(null);
@@ -121,6 +122,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         );
       },
       startFresh: () => {
+        clearClarityCache();
         setPetition(emptyPetition());
         setExtras(emptyExtras());
         releaseReader();
@@ -128,6 +130,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       acceptUpload: (next, report) => {
+        clearClarityCache();
         setPetition(next);
         setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "" });
         setImportReport(report);
@@ -137,6 +140,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         navigate({ pathname: "/results", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
+        clearClarityCache();
         setPetition(emptyPetition());
         setExtras(emptyExtras());
         releaseReader();
@@ -144,7 +148,6 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         // Step entries in history would let Back return to an app page, so go back past them first.
         backPastSteps(() =>
           executeQuickExit({
-            forgetState: clearClarityCache,
             scrubHistory: () => window.history.replaceState(null, "", "/"),
             clearBody: () => document.body.replaceChildren(),
             showLeavingNote: () => {

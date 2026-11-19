@@ -118,7 +118,7 @@ describe("FormPage", () => {
 });
 
 describe("new copy", () => {
-  it("has no em-dash, and no ellipsis in comments or docs", () => {
+  it("has no em dashes, en dashes, or ellipses in comments or docs", () => {
     const files = [
       ...readdirSync("src/form").map((name) => `src/form/${name}`),
       "src/pages/FormPage.tsx",
@@ -127,13 +127,14 @@ describe("new copy", () => {
       "src/lib/step-history.ts",
       "src/pages/form-finish.tsx",
       "src/pages/read-panel.tsx",
-      "src/pages/clarity-run.ts",
+      "src/pages/clarity-run.tsx",
       "docs/po0100-field-map.md",
       "scripts/measure-po0100.mjs",
     ].filter((file) => /\.(tsx?|mjs|md)$/.test(file));
     for (const file of files) {
       const text = readFileSync(file, "utf8");
       expect(text.includes("\u2014"), file).toBe(false);
+      expect(text.includes("\u2013"), file).toBe(false);
       expect(text.includes("\u2026"), file).toBe(false);
       const prose = file.endsWith(".md") ? text : text.split("\n").filter((line) => /^\s*(\/\/|\/\*|\*)/.test(line)).join("\n");
       expect(prose.includes("..."), file).toBe(false);

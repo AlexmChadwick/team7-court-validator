@@ -169,6 +169,17 @@ test.describe("AI review failures and safeguards", () => {
     expect(sent.postData()).not.toMatch(/Morgan|Sam Patel|Oak Street/i);
   });
 
+  test("does not send a review when the name finder cannot load", async ({ page }) => {
+    let requests = 0;
+    await page.route("**/models/rampart-edge/**", (route) => route.abort());
+    await routeReview(page, (route) => {
+      requests += 1;
+      return route.fulfill({ status: 200, json: successBody });
+    });
+    await expect(page.getByText(/Clarity review was not sent. The tool that hides personal details did not start/i)).toBeVisible({ timeout: 90_000 });
+    expect(requests).toBe(0);
+  });
+
   test("shows a successful mocked AI suggestion", async ({ page }) => {
     await routeReview(page, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(successBody) }));
     await expect(page.getByText("Say who saw the second incident")).toBeVisible({ timeout: 90_000 });

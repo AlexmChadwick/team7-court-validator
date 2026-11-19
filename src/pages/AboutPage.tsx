@@ -16,9 +16,9 @@ export function AboutPage() {
         <h1 className="mt-2 text-3xl font-semibold text-navy">About Petition Checker</h1>
         <p className="mt-3 leading-relaxed">
           Petition Checker was built by Northeastern University students for the Indiana Supreme Court Office of Judicial
-          Administration. It helps you, if you are filing on your own, look for gaps in a finished
-          Petition for an Order for Protection (form PO-0100) before you e-file. It is not the
-          court, not a lawyer, and not a filing system.
+          Administration. If you are filing on your own, it can help you fill out a Petition for an Order
+          for Protection (form PO-0100) or check a finished one. It is not an official court site.
+          You file the petition separately.
         </p>
       </header>
 

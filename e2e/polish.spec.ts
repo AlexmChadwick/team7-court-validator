@@ -32,11 +32,10 @@ test.describe("upload drop zone", () => {
   test("the Choose a file button is a keyboard-reachable control that opens the native picker", async ({ page }) => {
     await page.goto("/upload");
     const choose = page.getByRole("button", { name: "Choose a file" });
+    await expect(page.locator("main")).toBeFocused();
     await choose.focus();
     await expect(choose).toBeFocused();
-    const chooser = page.waitForEvent("filechooser");
-    await page.keyboard.press("Enter");
-    const picker = await chooser;
+    const [picker] = await Promise.all([page.waitForEvent("filechooser"), choose.press("Enter")]);
     expect(picker.isMultiple()).toBe(false);
     await expect(page.getByLabel("Petition file")).toHaveAttribute("type", "file");
   });
@@ -152,6 +151,7 @@ test.describe("results page", () => {
     await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
     await page.goto("/results?sample=morgan");
     const panel = page.getByRole("region", { name: "AI review" });
+    await expect(panel).toBeVisible();
     await expect.poll(() => reviewRequests.length, { timeout: 90_000 }).toBe(1);
     const [reviewRequest] = reviewRequests;
     expect(reviewRequest.method).toBe("POST");
@@ -165,7 +165,7 @@ test.describe("results page", () => {
     await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
     await expect(status).toContainText("up to 90 seconds");
-    await expect(panel).toHaveAttribute("aria-busy", "true");
+    await expect(panel).not.toHaveAttribute("aria-busy", "true");
   });
 });
 

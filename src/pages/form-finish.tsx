@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { TRUTH_NOTE } from "../domain/catalog";
 import type { Flag } from "../domain/types";
 import { AI_SOURCE_LINKS, mergeAiFindings } from "../clarity/findings";
-import { clarityRetryNote, CLARITY_UNAVAILABLE } from "../clarity/review";
 import { Button } from "../components/ui/button";
 import type { FormAnswers } from "../form/answers";
 import { fieldForFinding, stepsForFinding } from "../form/steps";
 import { checkedPetition } from "../form/po0100-check";
 import { PUBLIC_REMINDER, nextSteps, type NextStep } from "../form/next-steps";
 import type { FillResult } from "../form/po0100-fill";
-import { sendClarityReview, type ClarityState } from "./clarity-run";
+import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { AiCard, FlagCard } from "./finding-card";
 
 export function mustFix(flags: readonly Flag[]): Flag[] {
@@ -98,37 +97,14 @@ export function CheckStep({
   flags: readonly Flag[];
   onGoToQuestion?: (flag: Flag) => void;
 }) {
-  const [clarity, setClarity] = useState<ClarityState>({ status: "loading" });
   const petition = useMemo(() => checkedPetition(answers), [answers]);
+  const clarity = useClarityReview(petition);
   const ai = useMemo(
     () => (clarity.status === "ready" ? mergeAiFindings([...flags], clarity.suggestions, petition) : { shown: [], duplicates: 0 }),
     [clarity, flags, petition],
   );
   const likely = mustFix(flags).length;
 
-  useEffect(() => {
-    let cancelled = false;
-    setClarity({ status: "loading" });
-
-    async function reviewIncidents() {
-      try {
-        const [{ redactText }, { petitionNarrative }] = await Promise.all([
-          import("../redact/client"),
-          import("../redact/narrative"),
-        ]);
-        if (cancelled) return;
-        const narrative = await redactText(petitionNarrative(petition));
-        if (cancelled) return;
-        const result = await sendClarityReview(petition, narrative);
-        if (!cancelled) setClarity(result);
-      } catch {
-        if (!cancelled) setClarity({ status: "unavailable", retryAfterSeconds: null });
-      }
-    }
-
-    void reviewIncidents();
-    return () => { cancelled = true; };
-  }, [petition]);
 
   return (
     <div className="grid gap-6">
@@ -146,7 +122,7 @@ export function CheckStep({
       <p className="rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">{TRUTH_NOTE}</p>
       <p className="text-sm">
         Want a copy of this list to print or share with an advocate?{" "}
-        <Link to="/results" replace className="font-semibold text-pine underline">
+        <Link to="/results" replace state={{ guidedResults: true }} className="font-semibold text-pine underline">
           Open the printable results
         </Link>
       </p>
@@ -171,7 +147,7 @@ export function CheckStep({
           </ol>
         ) : null}
       </section>
-      <section className="grid gap-3 rounded-lg bg-white p-5 shadow-card" aria-labelledby="ai-heading" aria-busy={clarity.status === "loading"}>
+      <section className="grid gap-3 rounded-lg bg-white p-5 shadow-card" aria-labelledby="ai-heading">
         <h2 id="ai-heading" className="text-xl font-semibold text-navy">
           AI review
         </h2>
@@ -183,10 +159,7 @@ export function CheckStep({
         <div className="text-sm" role="status" aria-live="polite">
           {clarity.status === "loading" ? <p>Checking the redacted text. This can take up to 90 seconds.</p> : null}
           {clarity.status === "unavailable" ? (
-            <>
-              <p>{CLARITY_UNAVAILABLE}</p>
-              {clarity.retryAfterSeconds === null ? null : <p>{clarityRetryNote(clarity.retryAfterSeconds)}</p>}
-            </>
+            <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
           ) : null}
           {clarity.status === "skipped" ? <p>{clarity.message}</p> : null}
           {clarity.status === "ready" ? (
@@ -287,26 +260,30 @@ export function DownloadStep({
 }) {
   const [state, setState] = useState<DownloadState>({ status: "ready" });
   const blocking = mustFix(flags);
+  const activeDownload = useRef<AbortController | null>(null);
+  useEffect(() => () => activeDownload.current?.abort(), []);
 
   async function download() {
+    if (activeDownload.current) return;
+    const controller = new AbortController();
+    activeDownload.current = controller;
     setState({ status: "working" });
     const unfixedCount = blocking.length;
-    let blank: Uint8Array;
+    let failure: "blank" | "create" = "blank";
     try {
-      blank = await loadBlankPo0100();
-    } catch (error) {
-      console.error("[po-checker] blank load failed", error);
-      setState({ status: "failed", reason: "blank" });
-      return;
-    }
-    try {
+      const blank = await loadBlankPo0100();
+      if (controller.signal.aborted) return;
+      failure = "create";
       const { fillPo0100 } = await import("../form/po0100-fill");
-      const result = await fillPo0100(blank, answers);
-      saveFile(result.bytes);
-      setState({ status: "done", result, unfixedMustFixCount: unfixedCount });
-    } catch (error) {
-      console.error("[po-checker] fill failed", error);
-      setState({ status: "failed", reason: "create" });
+      if (controller.signal.aborted) return;
+      const { bytes, attachmentPages, replaced, overflowed } = await fillPo0100(blank, answers);
+      if (controller.signal.aborted) return;
+      saveFile(bytes);
+      setState({ status: "done", result: { attachmentPages, replaced, overflowed }, unfixedMustFixCount: unfixedCount });
+    } catch {
+      if (!controller.signal.aborted) setState({ status: "failed", reason: failure });
+    } finally {
+      activeDownload.current = null;
     }
   }
 
@@ -359,7 +336,7 @@ export function DownloadStep({
             <p className="font-semibold text-navy">
               {downloadDoneMessage(DOWNLOAD_NAME, state.unfixedMustFixCount)}
             </p>
-            <p className="text-sm">The filled PDF was made on this device and stays here unless you share it.</p>
+            <p className="text-sm">The filled PDF was made on this device. Quick exit clears this tab, but the downloaded file stays on your device.</p>
             {state.result.attachmentPages > 0 ? (
               <p className="text-sm">
                 {state.result.attachmentPages === 1 ? "1 attached page was" : `${state.result.attachmentPages} attached pages were`} added

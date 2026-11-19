@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { INDIANA_COUNTIES } from "../domain/counties";
 import { ACT_OPTIONS, GROUND_OPTIONS, RELIEF_LABELS, RELATIONSHIP_OPTIONS } from "../domain/labels";
@@ -6,6 +6,7 @@ import type { ActType, Ground, Incident, Petition, ReliefId, YesNoUnsure } from 
 import { AreaField, CheckChoice, Note, RadioChoice, TextField, useFieldFindings } from "../components/fields";
 import { Term } from "../components/Term";
 import { Button } from "../components/ui/button";
+import { focusForReader } from "../lib/a11y";
 import {
   FORM_ROWS,
   MAX_ROWS,
@@ -38,11 +39,17 @@ function toggleItem<T extends string>(list: T[], id: T, on: boolean): T[] {
   return on ? (list.includes(id) ? list : [...list, id]) : list.filter((item) => item !== id);
 }
 
+function updateRowsAndFocus(update: () => void, fieldId: string) {
+  flushSync(update);
+  focusForReader(document.getElementById(fieldId));
+}
+
 function Group({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
+  const hintId = useId();
   return (
-    <fieldset className="grid gap-2">
+    <fieldset className="grid gap-2" aria-describedby={hint ? hintId : undefined}>
       <legend className="font-semibold">{legend}</legend>
-      {hint ? <p className="text-sm text-[#3d3832]">{hint}</p> : null}
+      {hint ? <p id={hintId} className="text-sm text-[#3d3832]">{hint}</p> : null}
       {children}
     </fieldset>
   );
@@ -325,14 +332,17 @@ export function CasesStep({ petition, extras, update, updateExtras }: StepProps)
       {petition.otherCase === "yes" ? (
         <Indented>
           {rows.map((row, index) => (
-            <div key={index} className="grid gap-3 rounded-lg bg-white p-4 shadow-card">
+            <div key={index} role="group" aria-labelledby={`case-${index}-heading`} className="grid gap-3 rounded-lg bg-white p-4 shadow-card">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-navy">Case {index + 1}</h2>
+                <h2 id={`case-${index}-heading`} className="text-lg font-semibold text-navy">Case {index + 1}</h2>
                 {rows.length > 1 ? (
                   <Button
                     variant="quiet"
                     aria-label={`Remove case ${index + 1}`}
-                    onClick={() => updateExtras({ cases: rows.filter((_, at) => at !== index) })}
+                    onClick={() => updateRowsAndFocus(
+                      () => updateExtras({ cases: rows.filter((_, at) => at !== index) }),
+                      `case-${Math.min(index, rows.length - 2)}-name`,
+                    )}
                   >
                     Remove
                   </Button>
@@ -343,7 +353,7 @@ export function CasesStep({ petition, extras, update, updateExtras }: StepProps)
               <TextField id={`case-${index}-county`} label="County and state" value={row.countyState} onChange={(countyState) => setRow(index, { countyState })} />
             </div>
           ))}
-          <Button variant="secondary" disabled={rows.length >= MAX_ROWS.cases} onClick={() => updateExtras({ cases: [...rows, blankCase()] })}>
+          <Button variant="secondary" disabled={rows.length >= MAX_ROWS.cases} onClick={() => updateRowsAndFocus(() => updateExtras({ cases: [...rows, blankCase()] }), `case-${rows.length}-name`)}>
             Add another case
           </Button>
           {rows.length > FORM_ROWS.cases ? (
@@ -452,9 +462,9 @@ export function IncidentsStep({ petition, updateIncident, addIncident, removeInc
         {FORM_ROWS.incidents}. More go on an attached page, Attachment 8a.
       </Note>
       {petition.incidents.map((incident, index) => (
-        <article key={incident.id} className="grid gap-4 rounded-lg bg-white p-5 shadow-card">
+        <article key={incident.id} aria-labelledby={`${incident.id}-heading`} className="grid gap-4 rounded-lg bg-white p-5 shadow-card">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold text-navy">Incident {index + 1}</h2>
+            <h2 id={`${incident.id}-heading`} className="text-xl font-semibold text-navy">Incident {index + 1}</h2>
             <Button variant="quiet" id={`remove-${incident.id}`} onClick={() => onRemove(incident.id)} aria-label={`Remove Incident ${index + 1}`}>
               Remove
             </Button>
@@ -551,11 +561,14 @@ function AnimalList({
   return (
     <>
       {animals.map((animal, index) => (
-        <div key={index} className="grid gap-3 rounded-lg bg-white p-4 shadow-card">
+        <div key={index} role="group" aria-labelledby={`${idPrefix}-${index}-heading`} className="grid gap-3 rounded-lg bg-white p-4 shadow-card">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold text-navy">Animal {index + 1}</h3>
+            <h3 id={`${idPrefix}-${index}-heading`} className="text-lg font-semibold text-navy">Animal {index + 1}</h3>
             {animals.length > 1 ? (
-              <Button variant="quiet" aria-label={`Remove animal ${index + 1}`} onClick={() => onChange(animals.filter((_, at) => at !== index))}>
+              <Button variant="quiet" aria-label={`Remove animal ${index + 1}`} onClick={() => updateRowsAndFocus(
+                () => onChange(animals.filter((_, at) => at !== index)),
+                `${idPrefix}-${Math.min(index, animals.length - 2)}-name`,
+              )}>
                 Remove
               </Button>
             ) : null}
@@ -566,7 +579,7 @@ function AnimalList({
           <TextField id={`${idPrefix}-${index}-color`} label="Color and description" hint="For example: black hair, pink collar." value={animal.color} onChange={(color) => set(index, { color })} />
         </div>
       ))}
-      <Button variant="secondary" disabled={animals.length >= MAX_ROWS.animals} onClick={() => onChange([...animals, blankAnimal()])}>
+      <Button variant="secondary" disabled={animals.length >= MAX_ROWS.animals} onClick={() => updateRowsAndFocus(() => onChange([...animals, blankAnimal()]), `${idPrefix}-${animals.length}-name`)}>
         Add another animal
       </Button>
       {animals.length > FORM_ROWS.animals ? (
@@ -738,24 +751,30 @@ export function HearingStep({ petition, extras, update, updateExtras }: StepProp
                 <TextField id={`weapon-${index}`} label={`Item ${index + 1}`} value={weapon} onChange={(value) => updateExtras({ weapons: weapons.map((item, at) => (at === index ? value : item)) })} />
               </div>
               {weapons.length > 1 ? (
-                <Button variant="quiet" aria-label={`Remove item ${index + 1}`} onClick={() => updateExtras({ weapons: weapons.filter((_, at) => at !== index) })}>
+                <Button variant="quiet" aria-label={`Remove item ${index + 1}`} onClick={() => updateRowsAndFocus(
+                  () => updateExtras({ weapons: weapons.filter((_, at) => at !== index) }),
+                  `weapon-${Math.min(index, weapons.length - 2)}`,
+                )}>
                   Remove
                 </Button>
               ) : null}
             </div>
           ))}
-          <Button variant="secondary" disabled={weapons.length >= MAX_ROWS.weapons} onClick={() => updateExtras({ weapons: [...weapons, ""] })}>
+          <Button variant="secondary" disabled={weapons.length >= MAX_ROWS.weapons} onClick={() => updateRowsAndFocus(() => updateExtras({ weapons: [...weapons, ""] }), `weapon-${weapons.length}`)}>
             Add another item
           </Button>
           {weapons.length > FORM_ROWS.weapons ? <p className="text-sm">The form has room for {FORM_ROWS.weapons}. The rest go on Attachment 9(b).</p> : null}
         </ReliefCheck>
         <ReliefCheck id="phone-number" {...relief}>
           {phones.map((phone, index) => (
-            <div key={index} className="grid gap-3 rounded-lg bg-white p-4 shadow-card">
+            <div key={index} role="group" aria-labelledby={`phone-${index}-heading`} className="grid gap-3 rounded-lg bg-white p-4 shadow-card">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-lg font-semibold text-navy">Phone {index + 1}</h3>
+                <h3 id={`phone-${index}-heading`} className="text-lg font-semibold text-navy">Phone {index + 1}</h3>
                 {phones.length > 1 ? (
-                  <Button variant="quiet" aria-label={`Remove phone ${index + 1}`} onClick={() => updateExtras({ phones: phones.filter((_, at) => at !== index) })}>
+                  <Button variant="quiet" aria-label={`Remove phone ${index + 1}`} onClick={() => updateRowsAndFocus(
+                    () => updateExtras({ phones: phones.filter((_, at) => at !== index) }),
+                    `phone-${Math.min(index, phones.length - 2)}-number`,
+                  )}>
                     Remove
                   </Button>
                 ) : null}
@@ -765,7 +784,7 @@ export function HearingStep({ petition, extras, update, updateExtras }: StepProp
               <TextField id={`phone-${index}-holder`} label="Current account holder" value={phone.accountHolder} onChange={(accountHolder) => setPhone(index, { accountHolder })} />
             </div>
           ))}
-          <Button variant="secondary" disabled={phones.length >= MAX_ROWS.phones} onClick={() => updateExtras({ phones: [...phones, blankPhone()] })}>
+          <Button variant="secondary" disabled={phones.length >= MAX_ROWS.phones} onClick={() => updateRowsAndFocus(() => updateExtras({ phones: [...phones, blankPhone()] }), `phone-${phones.length}-number`)}>
             Add another phone
           </Button>
           <p className="text-sm">The form notes that the phone company&apos;s normal rules for a new account still apply, and that you would pay for the account.</p>

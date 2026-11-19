@@ -21,7 +21,7 @@ function routerState(): RouterState {
 
 export function stepOfEntry(state: unknown): number | null {
   const value = ((state ?? {}) as RouterState).usr?.formStep;
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+  return typeof value === "number" && Number.isInteger(value) ? value : null;
 }
 
 /** Remembers where the run of step entries starts, so Quick exit can step back past all of them. */

@@ -15,7 +15,7 @@ async function offline(context: BrowserContext) {
 const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 // On a phone the step list is folded away, so open it first.
 async function goToStep(page: Page, name: RegExp) {
-  const folded = page.locator("summary").filter({ hasText: /^All steps/ });
+  const folded = page.locator("details:not([open]) > summary").filter({ hasText: /^All steps/ });
   if (await folded.isVisible()) await folded.click();
   await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name }).click();
 }
@@ -142,6 +142,10 @@ for (const [label, viewport] of [
       await expect(h1(page, "Where will you file?")).toBeVisible();
       await expect(page.getByLabel("Name of the court")).toBeFocused();
       await expect(page.getByLabel("Name of the court")).toHaveValue(LONG_COURT);
+
+      await goToStep(page, /^13\. Review$/);
+      await page.getByRole("link", { name: "Open the printable results" }).click();
+      await expect(page.locator("#flag-court-name-overflow")).toBeVisible();
     });
 
     test("the download is held back when a one-line field cannot fit", async ({ page, context }) => {
@@ -155,3 +159,15 @@ for (const [label, viewport] of [
     });
   });
 }
+
+test("adding or removing another case keeps keyboard focus in the case list", async ({ page, context }) => {
+  await offline(context);
+  await page.goto("/check?step=4");
+  const otherCases = page.getByRole("group", { name: /Is there any other court case/ });
+  await otherCases.getByRole("radio", { name: "Yes" }).check();
+  await page.getByRole("button", { name: "Add another case" }).press("Enter");
+  const caseTwo = page.getByRole("group", { name: "Case 2" });
+  await expect(caseTwo.getByLabel("Case name")).toBeFocused();
+  await caseTwo.getByRole("button", { name: "Remove case 2" }).press("Enter");
+  await expect(page.getByRole("group", { name: "Case 1" }).getByLabel("Case name")).toBeFocused();
+});
