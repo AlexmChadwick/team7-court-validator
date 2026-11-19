@@ -12,6 +12,12 @@ async function offline(context: BrowserContext) {
 }
 
 const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+// On a phone the step list is folded away, so open it first.
+async function goToStep(page: Page, name: RegExp) {
+  const folded = page.locator("summary").filter({ hasText: /^All steps/ });
+  if (await folded.isVisible()) await folded.click();
+  await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name }).click();
+}
 const next = (page: Page) => page.getByRole("button", { name: /^(Continue|Go to download)$/ }).click();
 
 for (const [label, viewport] of [
@@ -38,7 +44,7 @@ for (const [label, viewport] of [
     test("Enter in a textarea adds a line break", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
-      await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^8\. What happened$/ }).click();
+      await goToStep(page, /^8\. What happened$/);
       const what = page.getByLabel("What happened").first();
       await what.fill("first");
       await what.press("Enter");
@@ -67,7 +73,7 @@ for (const [label, viewport] of [
       await expect(h1(page, "You and the respondent")).toBeVisible();
 
       // The step list jumps are steps in history too.
-      await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^14\. Download$/ }).click();
+      await goToStep(page, /^14\. Download$/);
       await expect(h1(page, "Download your PO-0100")).toBeVisible();
       await page.goBack();
       await expect(h1(page, "You and the respondent")).toBeVisible();
@@ -84,7 +90,7 @@ for (const [label, viewport] of [
       await expect(page).toHaveTitle("You and the respondent (step 2 of 14) · Fill out your petition · Petition Checker");
       await page.goBack();
       await expect(page).toHaveTitle(/^Where will you file\? \(step 1 of 14\)/);
-      await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Review$/ }).click();
+      await goToStep(page, /^13\. Review$/);
       await expect(h1(page, "Review your answers")).toBeVisible();
       await expect(page).toHaveTitle(/^Review your answers \(step 13 of 14\)/);
     });
@@ -129,9 +135,9 @@ for (const [label, viewport] of [
       await expect(field).toHaveAttribute("aria-describedby", new RegExp(flagId ?? "missing"));
       await expect(page.getByRole("region", { name: "Checks for this step" }).getByRole("link", { name: "Go to this question" })).toHaveCount(0);
 
-      await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^14\. Download$/ }).click();
+      await goToStep(page, /^14\. Download$/);
       await expect(page.getByRole("heading", { name: /things to fix first/ })).toBeVisible();
-      await page.getByRole("link", { name: "Go to this question" }).first().click();
+      await page.locator("#flag-court-name-overflow").getByRole("link", { name: "Go to this question" }).click();
       await expect(h1(page, "Where will you file?")).toBeVisible();
       await expect(page.getByLabel("Name of the court")).toBeFocused();
       await expect(page.getByLabel("Name of the court")).toHaveValue(LONG_COURT);
@@ -141,7 +147,7 @@ for (const [label, viewport] of [
       await offline(context);
       await page.goto("/check");
       await page.getByLabel("Name of the court").fill(LONG_COURT);
-      await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^14\. Download$/ }).click();
+      await goToStep(page, /^14\. Download$/);
       await expect(page.getByRole("heading", { name: /things to fix first/ })).toBeVisible();
       await expect(page.getByText("The court name is too long to fit on the form").first()).toBeVisible();
       await expect(page.getByRole("button", { name: "Download filled PO-0100" })).toHaveCount(0);

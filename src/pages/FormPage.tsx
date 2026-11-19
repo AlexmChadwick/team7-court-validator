@@ -116,33 +116,42 @@ export function FormPage() {
     if (entryStep !== null) setStep(Math.min(Math.max(entryStep, 0), FORM_STEPS.length - 1));
   }, [entryStep, location.key, setStep]);
 
-  function go(next: number) {
-    const target = Math.min(Math.max(next, 0), FORM_STEPS.length - 1);
-    if (target === index) return;
-    // Tag the entry the person is on, so Back can return to it, then add one for the new step.
+  // Tag the entry the person arrived on, so Back can return to it. Moving on only adds entries.
+  useEffect(() => {
     if (stepOfEntry(window.history.state) === null) {
       navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: { formStep: index } });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function go(next: number) {
+    const target = Math.min(Math.max(next, 0), FORM_STEPS.length - 1);
+    if (target === index) return;
     noteStepPush();
     navigate({ pathname: location.pathname, search: location.search }, { state: { formStep: target } });
     setStep(target);
     window.scrollTo({ top: 0 });
   }
 
-  const [pendingField, setPendingField] = useState<string | null>(null);
+  const [pendingField, setPendingField] = useState<{ id: string; step: number } | null>(null);
   function goToQuestion(flag: Flag) {
     const stepId = stepsForFinding(flag.ruleId, flag.formSection)[0];
     const target = FORM_STEPS.findIndex((item) => item.id === stepId);
     if (target < 0) return;
-    setPendingField(fieldForFinding(flag) ?? null);
+    const field = fieldForFinding(flag);
+    setPendingField(field ? { id: field, step: target } : null);
     go(target);
   }
   // Once the step has drawn, put the cursor in the question. Without one, the heading already has focus.
   useEffect(() => {
-    if (!pendingField) return;
-    const element = document.getElementById(pendingField);
-    if (element) element.focus();
-    setPendingField(null);
+    // The step may draw a moment after the request, so wait for the step that holds the question.
+    if (!pendingField || pendingField.step !== index) return;
+    // Wait a beat so the heading's own focus move, which follows a step change, does not take it back.
+    const timer = window.setTimeout(() => {
+      document.getElementById(pendingField.id)?.focus();
+      setPendingField(null);
+    }, 120);
+    return () => window.clearTimeout(timer);
   }, [pendingField, index]);
 
   const fieldFindings = useMemo(() => fieldFindingMap(stepFlags), [stepFlags]);
