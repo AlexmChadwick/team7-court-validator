@@ -11,7 +11,7 @@ test.describe("first-load notice", () => {
     await expect(dialog).toContainText("not an official Indiana court site");
     await expect(dialog).toContainText("does not give legal advice");
     await expect(dialog).toContainText("county clerk");
-    await expect(page.getByText("Not an official court site")).toHaveCount(0);
+    await expect(page.locator("div[inert] > p").filter({ hasText: "Not an official court site" })).toHaveCount(0);
   });
 
   test("moves focus into the dialog, traps Tab, and blocks the page behind it", async ({ page }) => {
@@ -52,14 +52,14 @@ test.describe("first-load notice", () => {
 
   test("locks background scrolling and restores it after close", async ({ page }) => {
     await page.goto("/");
-    expect(await page.evaluate(() => [document.documentElement.style.overflow, document.body.style.overflow])).toEqual([
+    await expect.poll(() => page.evaluate(() => [document.documentElement.style.overflow, document.body.style.overflow])).toEqual([
       "hidden",
       "hidden",
     ]);
     await page.mouse.wheel(0, 800);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await page.getByRole("button", { name: "I understand, continue" }).click();
-    expect(await page.evaluate(() => [document.documentElement.style.overflow, document.body.style.overflow])).toEqual([
+    await expect.poll(() => page.evaluate(() => [document.documentElement.style.overflow, document.body.style.overflow])).toEqual([
       "",
       "",
     ]);

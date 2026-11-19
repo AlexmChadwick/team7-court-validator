@@ -34,7 +34,7 @@ CHAT_MAX_BODY = 8 * 1024
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", "/usr/local/bin/claude")
 TZ = ZoneInfo("America/New_York")
 
-SYSTEM_PROMPT = """You are a careful reviewer inside a student practice tool (Team 7, Northeastern "AI for Impact"). You are not a lawyer and you are not the court.
+SYSTEM_PROMPT = """You are a careful reviewer inside Petition Checker (Team 7, Northeastern "AI for Impact"). You are not a lawyer and you are not the court.
 
 You receive a REDACTED draft of an Indiana protection order petition (form PO-0100). Personal details were replaced with tokens like [NAME], [ADDRESS], [PHONE], [REDACTED]. Treat those tokens as normal and never ask the writer to fill them in here. The draft has two parts:
 - "Checked on the form": the boxes the writer checked (grounds, acts, relationship, relief). These are fixed labels.
@@ -92,7 +92,7 @@ SCHEMA = {
         "additionalProperties": False}}},
     "required": ["suggestions"], "additionalProperties": False}
 
-DISCLAIMER = ("These are AI suggestions from a reviewer in a student practice tool. "
+DISCLAIMER = ("These are AI suggestions about clarity from Petition Checker. "
               "They are not legal advice and do not predict any outcome. Only include what is true. "
               "If you are unsure, talk to a domestic violence advocate or the court's help line.")
 

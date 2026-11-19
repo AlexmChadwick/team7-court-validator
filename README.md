@@ -2,9 +2,9 @@
 
 Built by Northeastern University’s AI for Impact Team 7 for the Indiana Supreme Court Office of Judicial Administration.
 
-It is a **pre-filing check** for a self-represented person who has finished Indiana form **PO-0100**, Petition for an Order for Protection. You can open a finished petition (PDF, JPG, or PNG) or answer the same questions by hand. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
+It helps a self-represented person fill out or check Indiana form **PO-0100**, Petition for an Order for Protection. You can fill it out step by step in the guided form at `/check` ("Fill out your petition"), which checks each step as you go and then gives you the official PO-0100 filled in, made in the browser with pdf-lib, or open a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
 
-It is not legal advice, not an official court site, and not a filing system. It does not save what you type.
+It is meant for real use: the form takes your real details and makes the actual PO-0100 you can file. It is not an official court site. It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
 Two more parts sit beside the checker: a **virtual assistant** (a chat window at the bottom right of every page that answers general questions in plain language and points to official sources) and a **public resource map** at `/map` where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
 

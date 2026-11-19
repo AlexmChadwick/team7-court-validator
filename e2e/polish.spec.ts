@@ -56,6 +56,7 @@ test.describe("upload drop zone", () => {
 
   test("a file dropped outside the zone does not open in the tab", async ({ page }) => {
     await page.goto("/upload");
+    await expect(page.getByRole("button", { name: "Choose a file" })).toBeVisible();
     const prevented = await page.evaluate(() => {
       const dt = new DataTransfer();
       dt.items.add(new File(["x"], "x.pdf", { type: "application/pdf" }));
@@ -82,12 +83,12 @@ test.describe("sample PDFs are test fixtures only", () => {
     }
   });
 
-  test("the home page has no sample cards; About has one sample example link that opens results", async ({ page }) => {
+  test("the home page has no sample cards; About has one fictional example link that opens results", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Sample petitions" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "See the flags" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Check your petition" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Answer the questions instead" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: "Fill out your petition" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "What we check" })).toBeVisible();
 
     await page.goto("/about");

@@ -461,7 +461,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "ex-parte-not-automatic",
         "This petition asks for an order a judge may consider right away, after hearing only your side. The instructions say that does not happen just because someone asks. A judge reads the facts.",
-        "Fill in dates, places, and what happened. Bring any evidence you have if a hearing is set. This check is not that evidence.",
+        "Fill in dates, places, and what happened. Bring any evidence you have if a hearing is set. These checks are not that evidence.",
       ),
     );
   }
@@ -627,7 +627,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
           incident.presence === "i-was-there"
             ? `${label} says you were there, and the line for people present is blank. The form says to include your own name if you were present.`
             : `${label} has a blank line for people present. The court’s instructions ask who was present for each incident, and the e-filing tutorial asks for at least one witness per incident, including yourself if you were there.`,
-          "The court’s instructions ask for the names of everyone who was present, including you if you were there.",
+          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Write the full name of each person.",
           incident.id,
         ),
       );
@@ -643,7 +643,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "self-not-listed",
           `${label} says you were there, and the line for people present does not include your name. The form says you must include your own name if you were present.`,
-          "The court’s instructions ask for the names of everyone who was present, including you if you were there.",
+          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Write the full name of each person.",
           incident.id,
         ),
       );
@@ -851,7 +851,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "respondent-name-missing",
-        "The respondent’s name is blank. The instructions say you need the person’s correct name to file. Use the person’s correct legal name.",
+        "The respondent’s name is blank. The instructions say you need the person’s correct name to file. Use the respondent’s correct legal name.",
         "Type the respondent’s correct legal name here.",
       ),
     );
@@ -864,8 +864,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "petitioner-name-missing",
-        "Your name at the top of the petition is blank. The instructions say to fill in your name and the respondent’s full name. Use your own name.",
-        "Type your own name here. The Petitioner line is for your own name.",
+        "Your name at the top of the petition is blank. The instructions say to fill in your name and the respondent’s full name. The Petitioner line is for your own name.",
+        "Type your own legal name here.",
       ),
     );
   }
@@ -887,8 +887,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "correct-legal-name",
-        "The box about using the respondent’s correct legal name on the form is unchecked. The court file needs that name. This website does not.",
-        "Check the box when you understand the difference.",
+        "The box about using the respondent’s correct legal name is unchecked. The court needs that name to process the petition.",
+        "Check the box to confirm you will use the respondent’s correct legal name.",
       ),
     );
   }

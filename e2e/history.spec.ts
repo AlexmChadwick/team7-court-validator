@@ -107,7 +107,7 @@ for (const path of ["/", "/upload", "/check", "/results?sample=morgan", "/help",
 
 for (const [label, path] of [
   ["Check a file", "/upload"],
-  ["Check by answering", "/check"],
+  ["Fill out your petition", "/check"],
   ["Get help", "/help"],
   ["Resource map", "/map"],
   ["Word list", "/words"],
@@ -161,7 +161,7 @@ test("typed practice answers, Quick exit, Back: no app page and nothing typed co
   await page.goto(PREVIOUS);
   await page.goto("/");
   const before = await page.evaluate(() => history.length);
-  await page.getByRole("button", { name: "Answer the questions instead" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Fill out your petition" }).click();
   await expect(page).toHaveURL(/\/check$/);
   const field = page.locator("main").getByRole("textbox").first();
   await field.fill("Zorvath Practice");

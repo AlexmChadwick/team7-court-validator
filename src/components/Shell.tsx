@@ -9,9 +9,9 @@ import { NoticeDialog } from "./NoticeDialog";
 import { PageErrorBoundary } from "./PageErrorBoundary";
 import { Button } from "./ui/button";
 
-const LINKS = [
+export const NAV_LINKS = [
   { to: "/upload", label: "Check a file" },
-  { to: "/check", label: "Check by answering" },
+  { to: "/check", label: "Fill out your petition" },
   { to: "/help", label: "Get help" },
   { to: "/map", label: "Resource map" },
   { to: "/words", label: "Word list" },
@@ -31,7 +31,7 @@ export function Shell() {
   }
   // A new page closes the phone menu.
   useEffect(() => setMenuOpen(false), [location.pathname]);
-  const current = LINKS.find((l) => l.to === location.pathname);
+  const current = NAV_LINKS.find((l) => l.to === location.pathname);
   return (
     <>
     {noticeOpen ? <NoticeDialog onContinue={dismissNotice} /> : null}
@@ -91,7 +91,7 @@ export function Shell() {
               menuOpen ? "flex" : "hidden",
             )}
           >
-            {LINKS.map((link) => (
+            {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
@@ -126,7 +126,7 @@ export function Shell() {
               Indiana Protection Order Deskbook, and Indiana Code § 34-26-5-9(b).
             </p>
           </details>
-          <p>Petition Checker · for Indiana form PO-0100.</p>
+          <p>Petition Checker · help with Indiana form PO-0100. Not an official court site.</p>
         </div>
       </footer>
       <ChatWidget />

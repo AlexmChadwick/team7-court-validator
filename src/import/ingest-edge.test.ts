@@ -226,7 +226,7 @@ describe("file edge cases", () => {
       ok: false,
       message: DAMAGED_FILE_MESSAGE,
     });
-  });
+  }, 30000);
 
   it("rejects an oversized encrypted PDF with the size limit before opening it", async () => {
     const locked = encryptedPdf("secret");

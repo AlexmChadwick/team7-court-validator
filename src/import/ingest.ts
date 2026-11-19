@@ -21,6 +21,7 @@ import {
   type FileKind,
 } from "./limits";
 import { isOlderBrowser } from "../lib/compat";
+import { readerRecord } from "../form/po0100-read";
 
 export interface ImportSuccess {
   ok: true;
@@ -179,7 +180,8 @@ export async function ingestBytes(
     const pdf = await readPdf(bytes, MAX_PAGES);
     if (pdf.pages > MAX_PAGES) return { ok: false, message: TOO_MANY_PAGES_MESSAGE };
     const formCount = [...pdf.fields.present].filter((name) => (pdf.fields.values[name] ?? "").trim() !== "").length;
-    let merged = mergeRecords(pdf.fields, pdf.text, "form-field", "text");
+    // A PO-0100 filled by this app names its fields after the paper lines. Map them to the reader's names.
+    let merged = mergeRecords(readerRecord(pdf.fields), pdf.text, "form-field", "text");
     const textLayerEmpty = readableTextLength(pdf.plainText) < 40;
     let ranOcr = false;
     let ocrText = "";

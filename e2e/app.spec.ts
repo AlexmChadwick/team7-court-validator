@@ -31,8 +31,8 @@ async function upload(page: Page, file: string) {
 }
 
 async function openResults(page: Page) {
-  await page.getByRole("button", { name: /^8\. Review$/ }).click();
-  await page.getByRole("button", { name: "Check this petition" }).click();
+  await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Review$/ }).click();
+  await page.getByRole("link", { name: "Open the printable results" }).click();
   await expect(page).toHaveURL(/\/results$/);
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeVisible();
 }
@@ -86,7 +86,7 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await expect(panel.getByRole("link", { name: "Fix what we read" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Fix what we read" })).toHaveCount(1);
     // The form was never shown on the way to results.
-    await expect(page.getByRole("navigation", { name: "Check steps" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Form steps" })).toHaveCount(0);
   });
 
   test("a scanned PDF shows the misread note near the top with a fix link", async ({ page }) => {
@@ -109,10 +109,11 @@ test.describe("bundled sample uploads go straight to the check", () => {
       .getByRole("link", { name: "Fix what we read" })
       .click();
     await expect(page).toHaveURL(/\/check$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Who is this about?" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeFocused();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
     await expect(page.getByText("File: dana-scan.pdf", { exact: false })).toBeVisible();
-    const petitioner = page.getByLabel("Your name (the petitioner)");
+    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ }).click();
+    const petitioner = page.getByLabel("Your full name");
     await expect(petitioner).toHaveValue(/Dana/);
     await petitioner.fill("Dana Q. Morales");
     await openResults(page);
@@ -125,8 +126,8 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await page.goto("/upload");
     await page.getByRole("link", { name: "Answer the questions instead" }).click();
     await expect(page).toHaveURL(/\/check$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Who is this about?" })).toBeVisible();
-    await expect(page.getByText("Step 1 of 8")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
+    await expect(page.getByText("Step 1 of 14")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toHaveCount(0);
     await openResults(page);
     await expect(page.getByRole("heading", { name: "What we read from your file" })).toHaveCount(0);
@@ -157,25 +158,15 @@ test.describe("AI review failures and safeguards", () => {
     await page.route("**/api/review", handler);
     await page.goto("/results?sample=morgan");
     await expect(page.getByRole("region", { name: "AI review" })).toBeVisible();
-    const consent = page.getByLabel("Send my redacted answers for AI review");
-    await expect(consent).toBeEnabled({ timeout: 90_000 });
-    await consent.click();
   }
 
-  test("does not request an AI review before the user opts in", async ({ page }) => {
-    let requests = 0;
-    await page.route("**/api/review", (route) => {
-      requests += 1;
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(successBody) });
-    });
-    await page.goto("/results?sample=morgan");
-    const consent = page.getByLabel("Send my redacted answers for AI review");
-    await expect(consent).toBeEnabled({ timeout: 90_000 });
-    await expect(consent).not.toBeChecked();
-    await page.waitForTimeout(500);
-    expect(requests).toBe(0);
-    await consent.click();
-    await expect.poll(() => requests).toBe(1);
+  test("automatically sends only a redacted copy for AI review", async ({ page }) => {
+    const request = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/review", { timeout: 90_000 });
+    await routeReview(page, (route) => route.fulfill({ status: 200, json: successBody }));
+    const sent = await request;
+    expect(sent.method()).toBe("POST");
+    expect(sent.postData()).toContain("[REDACTED]");
+    expect(sent.postData()).not.toMatch(/Morgan|Sam Patel|Oak Street/i);
   });
 
   test("shows a successful mocked AI suggestion", async ({ page }) => {
@@ -206,11 +197,10 @@ test.describe("AI review failures and safeguards", () => {
   });
 
   test("keeps rule checks while offline", async ({ page, context }) => {
-    await page.goto("/results?sample=morgan");
-    const consent = page.getByLabel("Send my redacted answers for AI review");
-    await expect(consent).toBeEnabled({ timeout: 90_000 });
-    await context.setOffline(true);
-    await consent.click();
+    await routeReview(page, async (route) => {
+      await context.setOffline(true);
+      await route.abort("internetdisconnected");
+    });
     await expect(page.getByText(/rule checks above are complete/i)).toBeVisible({ timeout: 90_000 });
     await expect(page.locator(".flag-card").first()).toBeVisible();
   });
@@ -221,10 +211,11 @@ test("Quick Exit works by click and Escape", async ({ page, context }) => {
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
   );
   await page.goto("/about");
-  await page.getByRole("button", { name: "Quick exit" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
   await expect(page).toHaveURL("https://www.weather.gov/");
 
   await page.goto("/about");
+  await expect(page.getByRole("heading", { name: "About Petition Checker" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("https://www.weather.gov/");
 });

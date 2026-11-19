@@ -29,4 +29,9 @@ describe("AboutPage wording", () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toContain("Try a fictional example");
   });
+
+  it("explains why checks update as you type without modal pop-ups", () => {
+    expect(html).toContain("updating quietly as you type");
+    expect(html).not.toContain("Online Form Validation: Don’t Show Errors Right Away");
+  });
 });

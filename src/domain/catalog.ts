@@ -401,7 +401,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     when: "The respondent name field is empty.",
     formSection: "People",
     indianaRule:
-      "The instructions say a case needs the respondent’s correct name. On the form, use the person’s legal name.",
+      "The instructions say a case needs the respondent’s correct name. Use the respondent’s legal name.",
     citations: [C.correctName, C.oneRespondent],
   },
   {
