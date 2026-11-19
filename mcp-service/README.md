@@ -75,6 +75,8 @@ docker compose up --build
 | `MCP_SESSION_IDLE_MINUTES` | `5` | Idle time after which a session is closed |
 | `TRUST_PROXY` | loopback and private ranges | Which proxies may set `X-Forwarded-For`: `false`, a hop count, or an Express trust proxy list |
 
+`MCP_RATE_LIMIT_PER_MINUTE`, `MCP_MAX_SESSIONS` and `MCP_SESSION_IDLE_MINUTES` must be positive numbers. An unset, zero, negative or non-numeric value falls back to the default. The check_petition admission cap is fixed at 2 in flight and is not set by an environment variable.
+
 ## Production Deployment Behind Traefik
 
 The production stack routes traffic on `po-checker.chadwicklabs.com` with path prefix `/mcp` to this container:
