@@ -45,6 +45,8 @@ export interface ServerConfig {
   sessionIdleMs?: number;
   /** Most sessions open at once. Default 100. */
   maxSessions?: number;
+  /** Most check_petition calls admitted at once. Default 2. */
+  maxCheckPetitionsInFlight?: number;
   /** Clock, for tests. */
   now?: () => number;
   /** Optional test hook that runs after a check_petition call is admitted. */
@@ -204,6 +206,9 @@ export function createApp(config: ServerConfig = {}): {
   const now = config.now ?? Date.now;
   const idleMs = config.sessionIdleMs ?? positiveEnv(process.env.MCP_SESSION_IDLE_MINUTES, 5) * 60_000;
   const maxSessions = config.maxSessions ?? positiveEnv(process.env.MCP_MAX_SESSIONS, DEFAULT_MAX_SESSIONS);
+  const maxCheckPetitionsInFlight =
+    config.maxCheckPetitionsInFlight ??
+    positiveEnv(process.env.MCP_MAX_CHECK_PETITION_IN_FLIGHT, MAX_CHECK_PETITION_IN_FLIGHT);
 
   const app = express();
   const sessions = new Map<string, SessionRecord>();
@@ -331,10 +336,10 @@ export function createApp(config: ServerConfig = {}): {
         rpcError(res, 400, -32600, "A request may contain at most one tools/call message.");
         return;
       }
-      // This process-wide admission cap (the fixed MAX_CHECK_PETITION_IN_FLIGHT) and the per-client
-      // rate limiter (MCP_RATE_LIMIT_PER_MINUTE) are both backstops, not the main traffic control.
-      // The rate limit comes from the environment and can be set very high, as the class demo does.
-      if (petitionCalls && checkPetitionsInFlight >= MAX_CHECK_PETITION_IN_FLIGHT) {
+      // The process-wide admission cap (MCP_MAX_CHECK_PETITION_IN_FLIGHT) and the per-client rate
+      // limiter (MCP_RATE_LIMIT_PER_MINUTE) are both environment-configured backstops. The class
+      // demo sets both very high so they do not act as its primary traffic control.
+      if (petitionCalls && checkPetitionsInFlight >= maxCheckPetitionsInFlight) {
         res.setHeader("Retry-After", "1");
         rpcError(res, 503, -32000, "Too many check_petition calls are in progress. Try again shortly.");
         return;

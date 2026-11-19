@@ -71,11 +71,12 @@ docker compose up --build
 | `MAP_SERVICE_URL` | `http://po-map:8080` | Internal map-service URL |
 | `MAP_SERVICE_TIMEOUT_MS` | `2500` | Short timeout for map-service requests |
 | `MCP_RATE_LIMIT_PER_MINUTE` | `60` | Maximum requests per minute per client |
+| `MCP_MAX_CHECK_PETITION_IN_FLIGHT` | `2` | Most check_petition calls admitted at once |
 | `MCP_MAX_SESSIONS` | `100` | Most open sessions at once |
 | `MCP_SESSION_IDLE_MINUTES` | `5` | Idle time after which a session is closed |
 | `TRUST_PROXY` | loopback and private ranges | Which proxies may set `X-Forwarded-For`: `false`, a hop count, or an Express trust proxy list |
 
-`MCP_RATE_LIMIT_PER_MINUTE`, `MCP_MAX_SESSIONS` and `MCP_SESSION_IDLE_MINUTES` must be positive numbers. An unset, zero, negative or non-numeric value falls back to the default. The check_petition admission cap is fixed at 2 in flight and is not set by an environment variable.
+The numeric limit variables must be positive numbers. An unset, zero, negative or non-numeric value falls back to the default.
 
 ## Production Deployment Behind Traefik
 

@@ -205,7 +205,7 @@ describe("find_resources input validation and filtering", () => {
   });
 });
 
-describe("rate limit and session env parsing", () => {
+describe("rate limit, admission and session env parsing", () => {
   const servers: Server[] = [];
   const closers: Array<() => void> = [];
   afterEach(async () => {
@@ -227,6 +227,54 @@ describe("rate limit and session env parsing", () => {
     const statuses: number[] = [];
     for (let i = 0; i < count; i++) statuses.push((await fetch(`http://127.0.0.1:${port}/health`)).status);
     return statuses;
+  }
+
+  async function admissionStatuses(value: string, count: number, admittedTarget: number) {
+    vi.stubEnv("MCP_MAX_CHECK_PETITION_IN_FLIGHT", value);
+    let admitted = 0;
+    let release: () => void = () => undefined;
+    let targetReached: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const ready = new Promise<void>((resolve) => (targetReached = resolve));
+    const made = createApp({
+      allowedOrigin: "https://po-checker.chadwicklabs.com",
+      rateLimitMaxRequests: 100,
+      checkPetitionAdmissionHook: async () => {
+        admitted += 1;
+        if (admitted === admittedTarget) targetReached();
+        await gate;
+      },
+    });
+    closers.push(() => made.close());
+    const server = await new Promise<Server>((resolve) => {
+      const s = made.app.listen(0, "127.0.0.1", () => resolve(s));
+    });
+    servers.push(server);
+    const addr = server.address();
+    const port = typeof addr === "object" && addr ? addr.port : 0;
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "check_petition", arguments: fictionalAnswers() },
+    });
+    let completed = 0;
+    const calls = Array.from({ length: count }, () =>
+      fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+        body,
+      }).then((response) => {
+        completed += 1;
+        return response;
+      }),
+    );
+    await ready;
+    await vi.waitFor(() => expect(completed).toBe(count - admittedTarget));
+    release();
+    const responses = await Promise.all(calls);
+    await Promise.all(responses.map((response) => response.text()));
+    return responses.map((response) => response.status).sort();
   }
 
   it("defaults to 60 requests per minute when the variable is unset", async () => {
@@ -254,6 +302,18 @@ describe("rate limit and session env parsing", () => {
   it("falls back to the default of 60 for a negative value, which would otherwise refuse every request", async () => {
     const statuses = await health(3, { MCP_RATE_LIMIT_PER_MINUTE: "-5" });
     expect(statuses).toEqual([200, 200, 200]);
+  });
+
+  it("accepts 100000 as the check_petition admission cap", async () => {
+    expect(await admissionStatuses("100000", 3, 3)).toEqual([200, 200, 200]);
+  });
+
+  it("honors a small check_petition admission cap", async () => {
+    expect(await admissionStatuses("1", 2, 1)).toEqual([200, 503]);
+  });
+
+  it.each(["abc", "0", "-5", "NaN"])("uses the default admission cap for %s", async (value) => {
+    expect(await admissionStatuses(value, 3, 2)).toEqual([200, 200, 503]);
   });
 
   it("accepts 100000 for the session cap and a non-numeric cap falls back to the default", async () => {
