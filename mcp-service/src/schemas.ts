@@ -6,7 +6,7 @@ import { z } from "zod";
  */
 
 /** Unknown keys are rejected, not dropped: a typo must not turn into a quiet check of a blank form. */
-const strictObject = <T extends z.ZodRawShape>(shape: T) => z.object(shape).strict();
+const strictObject = z.strictObject;
 
 export const SeveritySchema = z.enum(["likely-denial", "worth-checking", "info"]);
 
@@ -90,12 +90,17 @@ export const IncidentSchema = strictObject({
   affidavit: z.boolean().default(false),
 });
 
+// Zod 4 records skip __proto__ before key validation. It is invalid as a relief ID.
+const ReliefDetailsSchema = z.custom<Record<string, unknown>>(
+  (value) => value !== null && typeof value === "object" && !Object.hasOwn(value, "__proto__"),
+).pipe(z.partialRecord(ReliefIdSchema, z.string()));
+
 export const FormDetailsSchema = strictObject({
   courtName: z.string().optional(),
   signDate: z.string().optional(),
   signName: z.string().optional(),
   publicAddressText: z.string().optional(),
-  reliefDetails: z.record(ReliefIdSchema, z.string()).optional(),
+  reliefDetails: ReliefDetailsSchema.optional(),
 }).optional();
 
 export const PetitionSchema = strictObject({
@@ -228,13 +233,15 @@ export const FindResourcesInputSchema = strictObject({
  * The envelope of a JSON-RPC 2.0 message. Only the outer shape is checked here. The SDK reads the
  * rest, and each tool checks its own arguments with the schemas above.
  */
-const RpcId = z.union([z.string().max(200), z.number()]).nullable();
+// Preserve the envelope's numeric ID check, including numbers that overflow during JSON parsing.
+const RpcNumberId = z.custom<number>((value) => typeof value === "number" && !Number.isNaN(value));
+const RpcId = z.union([z.string().max(200), RpcNumberId]).nullable();
 const RpcMessage = z
   .object({
     jsonrpc: z.literal("2.0"),
     id: RpcId.optional(),
     method: z.string().min(1).max(100).optional(),
-    params: z.record(z.unknown()).optional(),
+    params: z.record(z.string(), z.unknown()).optional(),
     result: z.unknown().optional(),
     error: z.unknown().optional(),
   })

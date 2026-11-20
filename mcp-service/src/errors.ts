@@ -34,12 +34,12 @@ const KNOWN_KEYS = new Set<string>([
   ...Object.keys(FormDetailsSchema.unwrap().shape),
 ]);
 
-function segment(part: string | number): string {
+function segment(part: PropertyKey): string {
   if (typeof part === "number") return `[${part}]`;
-  return KNOWN_KEYS.has(part) ? part : "?";
+  return typeof part === "string" && KNOWN_KEYS.has(part) ? part : "?";
 }
 
-function pathOf(path: Array<string | number>): string {
+function pathOf(path: Array<PropertyKey>): string {
   return path.reduce<string>((out, part) => {
     const text = segment(part);
     return text.startsWith("[") || out === "" ? out + text : `${out}.${text}`;
