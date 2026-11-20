@@ -418,7 +418,7 @@ def extract_names(text="", request_data=None, known_names=None):
     return found
 
 
-def scrub_names(text, names):
+def scrub_names(text, names, *, case_sensitive=False):
     """Scrubs proper names and their distinct name parts from text, replacing with [NAME].
     Preserves county names, form names, and ordinary words."""
     if not text or not names:
@@ -443,7 +443,7 @@ def scrub_names(text, names):
     if not targets:
         return text
     for target in sorted(targets, key=len, reverse=True):
-        pattern = re.compile(r"\b" + re.escape(target) + r"\b", re.I)
+        pattern = re.compile(r"\b" + re.escape(target) + r"\b", 0 if case_sensitive else re.I)
         text = pattern.sub("[NAME]", text)
     text = re.sub(r"\[NAME\](?:\s+\[NAME\])+", "[NAME]", text)
     return text
@@ -1852,6 +1852,10 @@ def _unsafe(answer):
     return phone_unsafe(answer)
 
 
+# Infer a single name only within a sentence, where capitalization is informative.
+CHAT_NAME_ECHO = re.compile(r"(?<=[A-Za-z])[ \t]+([A-Z][a-z]+(?:['\u2019][A-Za-z]+)?)(?![\w'-])")
+
+
 def validate_output(obj, last_user="", context_text="", known_names=None):
     """Returns a clean result dict or None when the model output must not be shown.
     last_user is the person's latest message; danger wording there always gets the safety line."""
@@ -1863,9 +1867,11 @@ def validate_output(obj, last_user="", context_text="", known_names=None):
     answer = clean_output(answer)
     answer = re.sub(r"\*\*|__|`+|^#+\s*", "", answer, flags=re.M)
     answer = answer[:MAX_ANSWER_CHARS]
-    names = extract_names(context_text or last_user, known_names=known_names)
-    if names:
-        answer = scrub_names(answer, names)
+    context = context_text or last_user
+    names = extract_names(context, known_names=known_names)
+    answer = scrub_names(answer, names)
+    # Keep ordinary lowercase answer wording when the user's capitalization was ambiguous.
+    answer = scrub_names(answer, CHAT_NAME_ECHO.findall(context), case_sensitive=True)
     if _unsafe(answer):
         return None
     seen, links = set(), []

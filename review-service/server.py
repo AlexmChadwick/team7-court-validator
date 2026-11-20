@@ -156,6 +156,7 @@ PII_PATTERNS = [
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + chat.NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
+    # Standalone ZIPs and ZIP+4, with boundaries for identifiers and formatted numbers.
     (re.compile(r"(?<![\w$-])(?<!\d[.,])[0-9]{5}(?:-[0-9]{4})?(?![\w-]|[.,]\d)"), "[ZIP]"),
     # 11 or more digits in a row, same as chat: "180079972331", "918007997233"
     (re.compile(r"\b(?:\d[ -]?){11,19}\b"), "[NUMBER]"),
@@ -913,7 +914,9 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
         self.send_header("Referrer-Policy", "no-referrer")
         if retry: self.send_header("Retry-After", str(retry))
-        self.end_headers(); self.wfile.write(b)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(b)
 
     def unavailable(self, code, reason, retry=None, key=None):
         stats[key or reason] = stats.get(key or reason, 0) + 1
@@ -954,10 +957,12 @@ class H(BaseHTTPRequestHandler):
                                    "timeout_s": READ_TIMEOUT_S}})
         self.send(404, {"status": "error", "reason": "not_found"})
 
+    do_HEAD = do_GET
+
     def do_OPTIONS(self):
         self.send(405, {"status": "error", "reason": "method_not_allowed"})
 
-    def read_json(self, max_body, max_reason="too_large"):
+    def read_json(self, max_body, max_reason="too_large", *, empty_reason="missing_text"):
         """Shared request checks. Returns (data, True) or (None, False) after sending the error."""
         origin = self.headers.get("Origin")
         if origin and origin.rstrip("/") not in ALLOWED_ORIGINS:
@@ -970,7 +975,7 @@ class H(BaseHTTPRequestHandler):
         except ValueError: n = -1
         if n == 0:
             stats["bad_request"] += 1; log("status=400")
-            self.send(400, {"status": "error", "reason": "missing_text"}); return None, False
+            self.send(400, {"status": "error", "reason": empty_reason}); return None, False
         if n < 0 or n > max_body:
             stats["bad_request"] += 1; log("status=413")
             self.send(413, {"status": "error", "reason": max_reason}); return None, False
@@ -1098,7 +1103,7 @@ class H(BaseHTTPRequestHandler):
         self.send(code, body, retry)
 
     def post_chat(self):
-        data, ok = self.read_json(CHAT_MAX_BODY)
+        data, ok = self.read_json(CHAT_MAX_BODY, empty_reason="missing_messages")
         if not ok: return
         messages, err = chat.parse_messages(data)
         if err and err != "redaction_failed":
@@ -1107,11 +1112,9 @@ class H(BaseHTTPRequestHandler):
                              "max_message_chars": chat.MAX_MSG_CHARS})
         # Structural validation has already run, including on a redaction failure.
         # Check the latest user turn before redaction can change crisis wording.
-        last = data["messages"][-1]
-        if last["role"] == "user":
-            last_user = " ".join(unicodedata.normalize("NFKC", last["content"]).split())
-        else:
-            last_user = messages[-1]["content"] if messages else ""
+        recent = data["messages"][-chat.MAX_MESSAGES:]
+        last_user = next((m["content"] for m in reversed(recent) if m["role"] == "user"), "")
+        last_user = " ".join(clean_input(last_user).split())
         failure = partial(self.chat_unavailable, urgency=chat.urgency(last_user))
         if err:
             return failure(503, err)
@@ -1136,7 +1139,7 @@ class H(BaseHTTPRequestHandler):
             return failure(503, "error", 30)
         finally:
             sem.release()
-        user_texts = " ".join(m["content"] for m in messages if m.get("role") == "user")
+        user_texts = "\n".join(m["content"] for m in messages if m.get("role") == "user")
         names = chat.extract_names(user_texts, request_data=data)
         result = chat.validate_output(obj, last_user=last_user, context_text=user_texts, known_names=names)
         if result is None:
