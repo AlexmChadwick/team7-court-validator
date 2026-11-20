@@ -1,6 +1,7 @@
 import type { Server } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fictionalAnswers } from "../../src/form/fictional-answers";
+import { positiveIntegerEnv } from "../src/env";
 import { SafeToolError } from "../src/errors";
 import { createApp } from "../src/server";
 import { executeCheckPetition } from "../src/tools/check-petition";
@@ -55,6 +56,19 @@ describe("check_petition input validation", () => {
     const err = await executeCheckPetition({ petition: {}, SECRETKEY555: "x" }).catch((e) => e);
     expect(err.message).toContain("Invalid input");
     expect(err.message).not.toContain("SECRETKEY555");
+  });
+
+  it("accepts sparse relief details and safely rejects invalid relief keys", async () => {
+    const answers = fictionalAnswers();
+    const petition = { ...answers.petition, formDetails: { reliefDetails: { evict: "example" } } };
+    await expect(executeCheckPetition(petition)).resolves.toHaveProperty("findings");
+    for (const key of ["SECRETKEY555", "__proto__"]) {
+      const formDetails = { reliefDetails: { [key]: "value" } };
+      const error = await executeCheckPetition({ ...petition, formDetails }).catch((err) => err);
+      expect(error).toBeInstanceOf(SafeToolError);
+      expect(error.message).toContain("formDetails.reliefDetails");
+      expect(error.message).not.toContain(key);
+    }
   });
 
   it("rejects an unknown nested key and an out-of-list enum value", async () => {
@@ -134,11 +148,30 @@ describe("list_rules input validation", () => {
   });
 });
 
+const invalidEnvValues = [undefined, "0", "-1", "", "abc", "1.5", "1e3", "1e308", "1e309", "Infinity", "0x10"];
+
 describe("find_resources input validation and filtering", () => {
   const features = [
     point("a", { name: "Monroe Circuit Court", category: "court", city: "Bloomington", address: "301 N College", notes: "" }),
     point("b", { name: "Marion Legal Aid", category: "legal_aid", city: "Indianapolis", address: "1 Main", notes: "Monroe outreach" }),
   ];
+
+  it.each([
+    ...invalidEnvValues.map((value) => [value, 2500] as const),
+    [" 5 ", 5],
+    ["2147483647", 2_147_483_647],
+    ["2147483648", 2500],
+  ] as const)("uses the expected map timeout for %j", async (value, expected) => {
+    vi.stubEnv("MAP_SERVICE_TIMEOUT_MS", value);
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    try {
+      await executeFindResources({}, directory(features));
+      expect(spy).toHaveBeenCalledExactlyOnceWith(expected);
+    } finally {
+      spy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("accepts search terms of exactly 100 characters and rejects 101", async () => {
     const ok = await executeFindResources({ query: "x".repeat(100), county: "y".repeat(100) }, directory(features));
@@ -205,6 +238,21 @@ describe("find_resources input validation and filtering", () => {
   });
 });
 
+describe("positive integer env parsing", () => {
+  it.each(invalidEnvValues)("falls back for %j", (value) => {
+    expect(positiveIntegerEnv(value, 60)).toBe(60);
+  });
+
+  it.each([
+    [" 5 ", 5],
+    ["100000", 100000],
+    ["9007199254740991", Number.MAX_SAFE_INTEGER],
+    ["9007199254740992", 60],
+  ] as const)("parses %j within safe integer bounds", (value, expected) => {
+    expect(positiveIntegerEnv(value, 60)).toBe(expected);
+  });
+});
+
 describe("rate limit, admission and session env parsing", () => {
   const servers: Server[] = [];
   const closers: Array<() => void> = [];
@@ -214,7 +262,7 @@ describe("rate limit, admission and session env parsing", () => {
     vi.unstubAllEnvs();
   });
 
-  async function health(count: number, env: Record<string, string>) {
+  async function health(count: number, env: Record<string, string | undefined>) {
     for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
     const made = createApp({ allowedOrigin: "https://po-checker.chadwicklabs.com" });
     closers.push(() => made.close());
@@ -233,15 +281,12 @@ describe("rate limit, admission and session env parsing", () => {
     vi.stubEnv("MCP_MAX_CHECK_PETITION_IN_FLIGHT", value);
     let admitted = 0;
     let release: () => void = () => undefined;
-    let targetReached: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    const ready = new Promise<void>((resolve) => (targetReached = resolve));
     const made = createApp({
       allowedOrigin: "https://po-checker.chadwicklabs.com",
       rateLimitMaxRequests: 100,
       checkPetitionAdmissionHook: async () => {
         admitted += 1;
-        if (admitted === admittedTarget) targetReached();
         await gate;
       },
     });
@@ -264,21 +309,26 @@ describe("rate limit, admission and session env parsing", () => {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
         body,
-      }).then((response) => {
+        signal: AbortSignal.timeout(2000),
+      }).then(async (response) => {
+        await response.text();
         completed += 1;
-        return response;
+        return response.status;
       }),
     );
-    await ready;
-    await vi.waitFor(() => expect(completed).toBe(count - admittedTarget));
-    release();
-    const responses = await Promise.all(calls);
-    await Promise.all(responses.map((response) => response.text()));
-    return responses.map((response) => response.status).sort();
+    const settled = Promise.allSettled(calls);
+    try {
+      await vi.waitFor(() => expect(admitted).toBe(admittedTarget), { timeout: 750 });
+      await vi.waitFor(() => expect(completed).toBe(count - admittedTarget), { timeout: 750 });
+    } finally {
+      release();
+      await settled;
+    }
+    return (await Promise.all(calls)).sort();
   }
 
   it("defaults to 60 requests per minute when the variable is unset", async () => {
-    const statuses = await health(62, { MCP_RATE_LIMIT_PER_MINUTE: "" });
+    const statuses = await health(62, { MCP_RATE_LIMIT_PER_MINUTE: undefined });
     expect(statuses.slice(0, 60).every((s) => s === 200)).toBe(true);
     expect(statuses.slice(60)).toEqual([429, 429]);
   });
@@ -293,7 +343,7 @@ describe("rate limit, admission and session env parsing", () => {
     expect(statuses).toEqual([200, 200, 429, 429]);
   });
 
-  it.each(["abc", "0", "NaN"])("falls back to the default of 60 for %s", async (value) => {
+  it.each(["abc", "0", "NaN", "Infinity", "1.5"])("falls back to the default of 60 for %s", async (value) => {
     const statuses = await health(61, { MCP_RATE_LIMIT_PER_MINUTE: value });
     expect(statuses.slice(0, 60).every((s) => s === 200)).toBe(true);
     expect(statuses[60]).toBe(429);
@@ -312,29 +362,37 @@ describe("rate limit, admission and session env parsing", () => {
     expect(await admissionStatuses("1", 2, 1)).toEqual([200, 503]);
   });
 
-  it.each(["abc", "0", "-5", "NaN"])("uses the default admission cap for %s", async (value) => {
+  it.each(["abc", "0", "-5", "NaN", "1e309", "1.5"])("uses the default admission cap for %s", async (value) => {
     expect(await admissionStatuses(value, 3, 2)).toEqual([200, 200, 503]);
   });
 
-  it("accepts 100000 for the session cap and a non-numeric cap falls back to the default", async () => {
+  it.each([
+    ["100000", 200],
+    ["Infinity", 503],
+  ] as const)("uses the expected session cap for %j", async (value, expected) => {
+    vi.stubEnv("MCP_MAX_SESSIONS", value);
     const MCP_HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
     const init = {
       jsonrpc: "2.0", id: 1, method: "initialize",
       params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } },
     };
-    for (const value of ["100000", "abc"]) {
-      vi.stubEnv("MCP_MAX_SESSIONS", value);
-      const made = createApp({ allowedOrigin: "https://po-checker.chadwicklabs.com" });
-      closers.push(() => made.close());
-      const server = await new Promise<Server>((resolve) => {
-        const s = made.app.listen(0, "127.0.0.1", () => resolve(s));
+    const made = createApp({ allowedOrigin: "https://po-checker.chadwicklabs.com" });
+    closers.push(() => made.close());
+    const server = await new Promise<Server>((resolve) => {
+      const s = made.app.listen(0, "127.0.0.1", () => resolve(s));
+    });
+    servers.push(server);
+    const addr = server.address();
+    const port = typeof addr === "object" && addr ? addr.port : 0;
+    for (let client = 1; client <= 101; client++) {
+      const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: { ...MCP_HEADERS, "X-Forwarded-For": `198.51.100.${client}` },
+        body: JSON.stringify(init),
       });
-      servers.push(server);
-      const addr = server.address();
-      const port = typeof addr === "object" && addr ? addr.port : 0;
-      const res = await fetch(`http://127.0.0.1:${port}/mcp`, { method: "POST", headers: MCP_HEADERS, body: JSON.stringify(init) });
-      expect(res.status).toBe(200);
-      await made.closeAllSessions();
+      await response.text();
+      expect(response.status).toBe(client <= 100 ? 200 : expected);
     }
+    await made.closeAllSessions();
   });
 });

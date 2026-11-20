@@ -15,7 +15,8 @@ import {
   parseTrustProxy,
   rpcError,
 } from "./middleware";
-import { JsonRpcBodySchema, SessionIdSchema } from "./schemas";
+import { MAX_TIMER_DELAY_MS, positiveIntegerEnv } from "./env";
+import { JsonRpcBodySchema, MAX_BATCH, SessionIdSchema } from "./schemas";
 import {
   CHECK_PETITION_DESCRIPTION,
   CHECK_PETITION_TOOL_NAME,
@@ -67,12 +68,6 @@ export const DEFAULT_SESSION_IDLE_MS = 5 * 60_000;
 export const DEFAULT_MAX_SESSIONS = 100;
 export const MAX_SESSIONS_PER_CLIENT = 3;
 export const MAX_CHECK_PETITION_IN_FLIGHT = 2;
-
-/** A positive number from an environment variable, or the fallback when it is unset, zero, negative or not a number. */
-function positiveEnv(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  return parsed > 0 ? parsed : fallback;
-}
 
 /** A tool failure the caller can read. The text is fixed or names fields only, never input values. */
 function toolError(err: unknown) {
@@ -204,11 +199,15 @@ export function createApp(config: ServerConfig = {}): {
     config.allowedHosts ?? (process.env.ALLOWED_HOSTS || "").split(","),
   );
   const now = config.now ?? Date.now;
-  const idleMs = config.sessionIdleMs ?? positiveEnv(process.env.MCP_SESSION_IDLE_MINUTES, 5) * 60_000;
-  const maxSessions = config.maxSessions ?? positiveEnv(process.env.MCP_MAX_SESSIONS, DEFAULT_MAX_SESSIONS);
+  const idleMs = config.sessionIdleMs ?? positiveIntegerEnv(
+    process.env.MCP_SESSION_IDLE_MINUTES,
+    DEFAULT_SESSION_IDLE_MS / 60_000,
+    Math.floor(MAX_TIMER_DELAY_MS / 60_000),
+  ) * 60_000;
+  const maxSessions = config.maxSessions ?? positiveIntegerEnv(process.env.MCP_MAX_SESSIONS, DEFAULT_MAX_SESSIONS);
   const maxCheckPetitionsInFlight =
     config.maxCheckPetitionsInFlight ??
-    positiveEnv(process.env.MCP_MAX_CHECK_PETITION_IN_FLIGHT, MAX_CHECK_PETITION_IN_FLIGHT);
+    positiveIntegerEnv(process.env.MCP_MAX_CHECK_PETITION_IN_FLIGHT, MAX_CHECK_PETITION_IN_FLIGHT);
 
   const app = express();
   const sessions = new Map<string, SessionRecord>();
@@ -228,7 +227,7 @@ export function createApp(config: ServerConfig = {}): {
   // 1. Per-client rate limit, before anything is read.
   app.use(
     createRateLimiter({
-      maxRequests: config.rateLimitMaxRequests ?? positiveEnv(process.env.MCP_RATE_LIMIT_PER_MINUTE, 60),
+      maxRequests: config.rateLimitMaxRequests ?? positiveIntegerEnv(process.env.MCP_RATE_LIMIT_PER_MINUTE, 60),
       windowMs: config.rateLimitWindowMs ?? 60_000,
     }),
   );
@@ -321,6 +320,10 @@ export function createApp(config: ServerConfig = {}): {
     "/mcp",
     bodyGate,
     route(async (req, res) => {
+      if (Array.isArray(req.body) && req.body.length > MAX_BATCH) {
+        rpcError(res, 400, -32600, `A JSON-RPC batch may contain at most ${MAX_BATCH} messages.`);
+        return;
+      }
       const body = JsonRpcBodySchema.safeParse(req.body);
       if (!body.success) {
         rpcError(res, 400, -32600, "Request is not a valid JSON-RPC 2.0 message.");

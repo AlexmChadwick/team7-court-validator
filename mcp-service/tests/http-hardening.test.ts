@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { request } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fictionalAnswers } from "../../src/form/fictional-answers";
+import { JsonRpcBodySchema, MAX_BATCH } from "../src/schemas";
 import { createApp, type ServerConfig } from "../src/server";
 
 const ORIGIN = "https://po-checker.chadwicklabs.com";
@@ -50,6 +51,7 @@ afterEach(async () => {
   closers.splice(0).forEach((c) => c());
   await Promise.all(servers.splice(0).map((s) => new Promise<void>((r) => s.close(() => r()))));
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("Origin and Host checks (DNS rebinding)", () => {
@@ -191,11 +193,17 @@ describe("request validation", () => {
     }
   });
 
-  it("rejects an oversized batch", async () => {
+  it("rejects an oversized batch before schema parsing", async () => {
     const { port } = await start();
-    const batch = Array.from({ length: 50 }, (_, i) => ({ jsonrpc: "2.0", id: i, method: "tools/list" }));
+    const parse = vi.spyOn(JsonRpcBodySchema, "safeParse");
+    const batch = Array.from({ length: MAX_BATCH + 1 }, () => null);
     const res = await raw(port, { headers: MCP_HEADERS, body: JSON.stringify(batch) });
     expect(res.status).toBe(400);
+    expect(JSON.parse(res.text).error).toEqual({
+      code: -32600,
+      message: `A JSON-RPC batch may contain at most ${MAX_BATCH} messages.`,
+    });
+    expect(parse).not.toHaveBeenCalled();
   });
 
   it("rejects a batch containing more than one tools/call with a clear JSON-RPC error", async () => {
@@ -231,44 +239,41 @@ describe("request validation", () => {
   it("admits at most two check_petition calls and returns 503 with Retry-After", async () => {
     let admitted = 0;
     let releaseAdmitted: () => void = () => undefined;
-    let twoAdmitted: () => void = () => undefined;
-    let release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
-    let ready = new Promise<void>((resolve) => (twoAdmitted = resolve));
+    let release: Promise<void>;
     const { url } = await start({
       rateLimitMaxRequests: 100,
       checkPetitionAdmissionHook: async () => {
         admitted += 1;
-        if (admitted % 2 === 0) twoAdmitted();
         await release;
       },
     });
-    const answers = fictionalAnswers();
-    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: answers } });
-    const call = () => fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body });
-    const admittedCalls = [call(), call()];
-    try {
-      await ready;
-      const rejected = await call();
-      expect(rejected.status).toBe(503);
-      expect(rejected.headers.get("retry-after")).toBe("1");
-    } finally {
-      releaseAdmitted();
-    }
-    const completed = await Promise.all(admittedCalls);
-    await Promise.all(completed.map((response) => response.text()));
-    expect(completed.map((response) => response.status)).toEqual([200, 200]);
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_petition", arguments: fictionalAnswers() } });
+    const call = async () => {
+      const response = await fetch(`${url}/mcp`, {
+        method: "POST",
+        headers: MCP_HEADERS,
+        body,
+        signal: AbortSignal.timeout(1500),
+      });
+      await response.text();
+      return response;
+    };
 
-    release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
-    ready = new Promise<void>((resolve) => (twoAdmitted = resolve));
-    const moreAdmittedCalls = [call(), call()];
-    try {
-      await vi.waitFor(() => expect(admitted).toBe(4));
-      const rejected = await call();
-      expect(rejected.status).toBe(503);
-    } finally {
-      releaseAdmitted();
+    for (const expectedAdmissions of [2, 4]) {
+      release = new Promise<void>((resolve) => (releaseAdmitted = resolve));
+      const calls = [call(), call()];
+      const settled = Promise.allSettled(calls);
+      try {
+        await vi.waitFor(() => expect(admitted).toBe(expectedAdmissions), { timeout: 750 });
+        const rejected = await call();
+        expect(rejected.status).toBe(503);
+        expect(rejected.headers.get("retry-after")).toBe("1");
+      } finally {
+        releaseAdmitted();
+        await settled;
+      }
+      expect((await Promise.all(calls)).map((response) => response.status)).toEqual([200, 200]);
     }
-    expect((await Promise.all(moreAdmittedCalls)).map((response) => response.status)).toEqual([200, 200]);
   });
 
   it("releases check_petition admission slots when the handler throws", async () => {
@@ -455,11 +460,22 @@ describe("request validation", () => {
 });
 
 describe("sessions cannot pile up", () => {
-  it("defaults to a five minute idle timeout", async () => {
+  it.each([
+    [undefined, 5],
+    ["1e308", 5],
+    [" 6 ", 6],
+    ["35791", 35791],
+    ["35792", 5],
+  ] as const)("uses the expected idle timeout for %j", async (value, minutes) => {
+    vi.stubEnv("MCP_SESSION_IDLE_MINUTES", value);
     let now = 0;
     const { url, sessions, sweepIdleSessions } = await start({ now: () => now });
-    await fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body: JSON.stringify(INIT) });
-    now = 5 * 60_000 + 1;
+    const init = await fetch(`${url}/mcp`, { method: "POST", headers: MCP_HEADERS, body: JSON.stringify(INIT) });
+    await init.text();
+    expect(init.status).toBe(200);
+    now = minutes * 60_000 - 1;
+    expect(await sweepIdleSessions()).toBe(0);
+    now += 2;
     expect(await sweepIdleSessions()).toBe(1);
     expect(sessions.size).toBe(0);
   });

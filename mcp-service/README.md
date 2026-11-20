@@ -76,7 +76,13 @@ docker compose up --build
 | `MCP_SESSION_IDLE_MINUTES` | `5` | Idle time after which a session is closed |
 | `TRUST_PROXY` | loopback and private ranges | Which proxies may set `X-Forwarded-For`: `false`, a hop count, or an Express trust proxy list |
 
-The numeric limit variables must be positive numbers. An unset, zero, negative or non-numeric value falls back to the default.
+`MCP_RATE_LIMIT_PER_MINUTE`, `MCP_MAX_CHECK_PETITION_IN_FLIGHT`, `MCP_MAX_SESSIONS`,
+`MCP_SESSION_IDLE_MINUTES`, and `MAP_SERVICE_TIMEOUT_MS` accept positive safe integers written
+with decimal digits and optional surrounding whitespace. Unset or invalid values use the defaults
+above. Idle minutes and the map timeout must also fit within 2,147,483,647 milliseconds after
+conversion to milliseconds.
+
+A JSON-RPC batch can contain up to 20 messages, including at most one `tools/call` message.
 
 ## Production Deployment Behind Traefik
 

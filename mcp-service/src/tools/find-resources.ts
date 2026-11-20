@@ -1,3 +1,4 @@
+import { MAX_TIMER_DELAY_MS, positiveIntegerEnv } from "../env";
 import { FindResourcesInputSchema } from "../schemas";
 
 export const FIND_RESOURCES_TOOL_NAME = "find_resources";
@@ -137,7 +138,7 @@ async function fetchMapPointsUncached(
   fetchFn: typeof fetch = fetch,
 ): Promise<ResourcePoint[]> {
   const endpoint = `${baseUrl}/api/map/points.geojson`;
-  const timeout = timeoutMs ?? (Number(process.env.MAP_SERVICE_TIMEOUT_MS) || 2500);
+  const timeout = timeoutMs ?? positiveIntegerEnv(process.env.MAP_SERVICE_TIMEOUT_MS, 2500, MAX_TIMER_DELAY_MS);
 
   let response: Response;
   try {
