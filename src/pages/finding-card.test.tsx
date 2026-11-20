@@ -36,7 +36,7 @@ describe("finding card", () => {
     const inside = details![1];
     const summary = /^<summary aria-describedby="([^"]+)"[^>]*>Details<\/summary>/.exec(inside);
     expect(summary).not.toBeNull();
-    expect(html).toContain(`<h2 id="${summary![1]}"`);
+    expect(html).toContain(`<h3 id="${summary![1]}"`);
     expect(inside).toContain("What we found");
     expect(inside).toContain(flag.plainLanguage);
     expect(inside).toContain("The Indiana rule in plain words");
