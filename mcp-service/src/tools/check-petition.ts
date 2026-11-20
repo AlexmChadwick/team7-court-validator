@@ -6,7 +6,7 @@ import { emptyExtras, type FormAnswers, type FormExtras } from "../../../src/for
 import { checkedPetition } from "../../../src/form/po0100-check";
 import { redactAnswers } from "../redact";
 import { toSafeError } from "../errors";
-import { LEGAL_NOTICE } from "../legal";
+import { LEGAL_NOTICE, ZERO_ISSUE_STATUS } from "../legal";
 import { parseCheckPetitionInput, takeCheckPetitionDetail } from "../schemas";
 import { z } from "zod";
 
@@ -135,7 +135,7 @@ export function rankFindings<T extends { severity: CheckPetitionOutputItem["seve
 }
 
 export function statusLine(findings: CheckPetitionOutputItem[]): string {
-  if (findings.length === 0) return "No issues found.";
+  if (findings.length === 0) return ZERO_ISSUE_STATUS;
   const counts = { "likely-denial": 0, "worth-checking": 0, info: 0 };
   for (const finding of findings) counts[finding.severity] += 1;
   const parts: string[] = [];
@@ -145,20 +145,31 @@ export function statusLine(findings: CheckPetitionOutputItem[]): string {
   return `Needs attention: ${parts.join(", ")} (${findings.length} total).`;
 }
 
-function firstCitation(citations: CheckPetitionOutputItem["citations"]): string {
+const PAGED_LOCATION = /\bpp?\.\s*\d/;
+
+/** Pick a citation that names a page, falling back to the first citation. */
+export function citationWithPage(citations: CheckPetitionOutputItem["citations"]): string {
   if (citations.length === 0) return "";
-  const first = citations[0];
-  return `${first.document} (${first.location})`;
+  const paged = citations.find((entry) => PAGED_LOCATION.test(entry.location));
+  const chosen = paged ?? citations[0];
+  return `${chosen.document} (${chosen.location})`;
 }
 
-function howToFix(flag: CheckPetitionOutputItem): string {
+const ADVOCATE_FIX: Record<string, string> = {
+  "respondent-name-missing":
+    "On the real petition, fill in the respondent's correct legal name. Do not send a real name to this tool; it is only for checking a draft.",
+  "petitioner-name-missing":
+    "On the real petition, fill in the filer's name on the Petitioner line. Do not send a real name to this tool; it is only for checking a draft.",
+};
+
+export function howToFix(flag: CheckPetitionOutputItem): string {
+  const override = ADVOCATE_FIX[flag.ruleId];
+  if (override) return override;
   let text = flag.whatYouCanAdd.trim();
   if (text.endsWith(TRUTH_NOTE)) {
     text = text.slice(0, -TRUTH_NOTE.length).trim();
   }
-  const match = text.match(/^[^.!?]+[.!]?/);
-  const first = (match ? match[0] : text).trim();
-  return first || `Review the ${flag.formSection} section of the form.`;
+  return text || `Review the ${flag.formSection} section of the form.`;
 }
 
 export function toBriefIssue(flag: CheckPetitionOutputItem): BriefIssue {
@@ -167,7 +178,7 @@ export function toBriefIssue(flag: CheckPetitionOutputItem): BriefIssue {
     severity: flag.severity,
     issue: flag.title,
     howToFix: howToFix(flag),
-    citation: firstCitation(flag.citations),
+    citation: citationWithPage(flag.citations),
     formSection: flag.formSection,
   };
 }
@@ -176,10 +187,9 @@ export function formatCheckPetitionText(result: CheckPetitionResult): string {
   if (result.detail === "full") {
     return JSON.stringify(result, null, 2);
   }
-  const lines: string[] = [`Status: ${result.status}`, ""];
-  if (result.issues.length === 0) {
-    lines.push("No issues to show.");
-  } else {
+  const lines: string[] = [`Status: ${result.status}`];
+  if (result.issues.length > 0) {
+    lines.push("");
     lines.push(result.more > 0 ? "Top issues:" : "Issues:");
     result.issues.forEach((issue, index) => {
       lines.push(`${index + 1}. [${issue.severity}] ${issue.issue}`);
@@ -252,9 +262,7 @@ async function runCheck(rawInput: unknown): Promise<CheckPetitionResult> {
     severity: flag.severity,
     message: flag.plainLanguage,
     title: flag.title,
-    citation: flag.citations.length > 0
-      ? `${flag.citations[0].document} (${flag.citations[0].location}): "${flag.citations[0].quote}"`
-      : "",
+    citation: citationWithPage(flag.citations),
     citations: flag.citations.map((c) => ({
       document: c.document,
       location: c.location,

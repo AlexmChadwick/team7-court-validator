@@ -3,9 +3,19 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { toSafeError } from "./errors";
-import { LEGAL_NOTICE, SERVER_INSTRUCTIONS, TOOL_ANNOTATIONS } from "./legal";
+import {
+  COUNTY_INVALID_TYPE,
+  COUNTY_INVALID_VALUE,
+  FIND_RESOURCES_ANNOTATIONS,
+  LEGAL_NOTICE,
+  SERVER_INSTRUCTIONS,
+  TOOL_ANNOTATIONS,
+  buildReviewPetitionPrompt,
+  parseReviewCounty,
+} from "./legal";
 import {
   allowedHostnames,
   clientKey,
@@ -171,7 +181,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
       description: FIND_RESOURCES_DESCRIPTION,
       inputSchema: FIND_RESOURCES_INPUT_SHAPE,
       outputSchema: FIND_RESOURCES_OUTPUT_SHAPE,
-      annotations: TOOL_ANNOTATIONS,
+      annotations: FIND_RESOURCES_ANNOTATIONS,
     },
     async (rawArgs) => {
       try {
@@ -257,15 +267,10 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
           ],
         };
       } catch {
-        return {
-          contents: [
-            {
-              uri: uri.href,
-              mimeType: "text/plain",
-              text: "Unknown rule id. Use list_rules or po-checker://rules to see valid ids.",
-            },
-          ],
-        };
+        throw new McpError(
+          ErrorCode.InvalidParams,
+          "Unknown rule id. Use list_rules or po-checker://rules to see valid ids.",
+        );
       }
     },
   );
@@ -278,28 +283,27 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
         "Walk through a consistency check of a draft Indiana PO-0100 petition. For legal aid advocates, court staff, and developers. This is legal information, not legal advice. Do not draft petition text.",
       argsSchema: {
         county: z
-          .string()
+          .any()
           .optional()
-          .describe("Optional Indiana county, used only if the helper also looks up filing or help resources."),
+          .describe(
+            'Optional Indiana county, used only if the helper also looks up filing or help resources. Up to 100 letters, spaces, apostrophes, or hyphens. Example: "Monroe".',
+          ),
       },
     },
-    ({ county }) => {
-      const resourceStep = county
-        ? `If useful, call find_resources with county "${county}".`
-        : "If useful, call find_resources with the county where the person may file.";
-      const text =
-        "Review this draft Indiana PO-0100 protection order petition as legal information, not legal advice. " +
-        "Do not write or rewrite petition text, and do not tell the filer what facts to add.\n\n" +
-        "1. Call check_petition (detail defaults to brief). If more than three issues matter, call again with detail \"full\".\n" +
-        "2. For any finding the helper does not understand, call explain_rule or read po-checker://rules/{ruleId}.\n" +
-        `3. ${resourceStep}\n` +
-        `4. End with this notice: ${LEGAL_NOTICE}\n` +
-        "If anyone is in danger right now, tell them to call 911.";
+    (args) => {
+      let county: string | undefined;
+      try {
+        county = parseReviewCounty(args.county);
+      } catch (err) {
+        const code = err instanceof Error ? err.message : "";
+        const message = code === "COUNTY_INVALID_TYPE" ? COUNTY_INVALID_TYPE : COUNTY_INVALID_VALUE;
+        throw new McpError(ErrorCode.InvalidParams, message);
+      }
       return {
         messages: [
           {
             role: "user" as const,
-            content: { type: "text" as const, text },
+            content: { type: "text" as const, text: buildReviewPetitionPrompt(county) },
           },
         ],
       };

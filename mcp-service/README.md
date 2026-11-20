@@ -12,26 +12,23 @@ The public MCP endpoint is `https://po-checker.chadwicklabs.com/mcp`. There is n
 
 ### Claude Desktop
 
-Add this to the Claude Desktop MCP config file (Claude Desktop > Settings > Developer > Edit Config):
-
-```json
-{
-  "mcpServers": {
-    "po-checker": {
-      "type": "http",
-      "url": "https://po-checker.chadwicklabs.com/mcp"
-    }
-  }
-}
-```
-
-### ChatGPT
-
-In ChatGPT, open Settings > Connectors (or Apps & Connectors), add a custom MCP connector, and paste:
+Add the remote server in Claude Desktop under Settings > Connectors > Add custom connector, and paste:
 
 ```
 https://po-checker.chadwicklabs.com/mcp
 ```
+
+Do not put this URL in `claude_desktop_config.json` as a `type: http` entry. That file is for local stdio servers started with a command and args.
+
+### ChatGPT
+
+In ChatGPT on the web, open Plugins, select the plus button, then Add custom MCP server, and paste:
+
+```
+https://po-checker.chadwicklabs.com/mcp
+```
+
+There is no login; choose no authentication if the form asks. OpenAI's help article (https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) says you do not need to turn on Developer Mode first. Full MCP support is available for ChatGPT Business and Enterprise/Edu. The same article says Pro users can connect custom MCP servers with read and fetch permissions.
 
 ### Cursor
 
@@ -64,7 +61,7 @@ Add this to `.vscode/mcp.json` or your user MCP settings:
 
 ## Tools
 
-The exact wording a connected assistant sees is in `src/tools/*.ts` and is covered by `tests/descriptions.test.ts`. Each description says this is legal information, not legal advice, and that the tool does not tell the user what to write. Tools also advertise `readOnlyHint`, `idempotentHint`, and `openWorldHint: false`, and they return `structuredContent` that matches an `outputSchema`.
+The exact wording a connected assistant sees is in `src/tools/*.ts` and is covered by `tests/descriptions.test.ts`. Each description says this is legal information, not legal advice, and that the tool does not tell the user what to write. Tools also advertise `readOnlyHint` and `idempotentHint`. `openWorldHint` is false except on `find_resources`, where it is true because that tool calls map-service. All four tools return `structuredContent` that matches an `outputSchema`.
 
 ### 1. `check_petition`
 - Input: petition answers in the shape the web app's checks use: `{ petition, extras?, detail? }`, `{ answers: { petition, extras? }, detail? }`, or a bare petition with optional `detail`. Unknown keys and bad values are rejected, and the error names the field, never the value. `detail` is `brief` (default) or `full`.

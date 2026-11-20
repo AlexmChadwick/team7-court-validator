@@ -39,11 +39,24 @@ describe("unit tests: check_petition", () => {
     for (const issue of result.issues) {
       expect(issue.issue.length).toBeGreaterThan(0);
       expect(issue.howToFix.length).toBeGreaterThan(0);
-      expect(issue.citation).toMatch(/\(p\. |§ /);
+      expect(issue.citation).toMatch(/\(pp?\.\s*\d/);
     }
-    const ranks = { "likely-denial": 0, "worth-checking": 1, info: 2 };
-    const order = result.issues.map((issue) => ranks[issue.severity]);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("ranks an empty petition as the three likely-denial rules, then the rest", async () => {
+    const result = await executeCheckPetition({});
+    expect(result.count).toBe(11);
+    expect(result.shown).toBe(3);
+    expect(result.more).toBe(8);
+    expect(result.status).toBe(
+      "Needs attention: 3 likely-denial, 7 worth-checking, 1 info (11 total).",
+    );
+    expect(result.issues.map((issue) => issue.ruleId)).toEqual([
+      "no-ground",
+      "no-incident-facts",
+      "venue-not-met",
+    ]);
+    expect(result.issues.every((issue) => issue.severity === "likely-denial")).toBe(true);
   });
 
   it("proves redaction runs before the rules: phone, SSN, and address in free text never reach rule layer or output unredacted", async () => {
