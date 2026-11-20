@@ -8,6 +8,7 @@ import server
 from http.server import ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 import subprocess
+import socket
 import ipaddress
 from unittest.mock import patch
 
@@ -160,10 +161,18 @@ class ChatRoute(unittest.TestCase):
             ("not_configured", "read_token", {"return_value": None}),
             ("timeout", "call_model", {"side_effect": subprocess.TimeoutExpired("stub", 1)}),
             ("error", "call_model", {"return_value": {"answer": "Go to https://evil.example"}}),
+            ("redaction_failed", "call_model", {"side_effect": server.chat.RedactionError("test")}),
         ]
         for reason, target, stub in cases:
             with self.subTest(reason=reason), patch.object(server, target, **stub):
                 self.assert_crisis_failure(self.post(self.msg("I want to die")), 503, reason)
+
+    def test_crisis_notice_survives_daily_cap_and_input_redaction_failure(self):
+        with patch.object(server, "chat_limits", server.Limiter(10, 1)):
+            self.assertEqual(self.post(self.msg())[0], 200)
+            self.assert_crisis_failure(self.post(self.msg("I want to die")), 503, "daily_cap")
+        with patch.object(server.chat, "scrub", side_effect=RuntimeError("test")):
+            self.assert_crisis_failure(self.post(self.msg("I want to die")), 503, "redaction_failed")
 
     def test_saturated_semaphore_refunds_request_and_recovers(self):
         entered, finish = threading.Event(), threading.Event()
@@ -198,6 +207,53 @@ class ChatRoute(unittest.TestCase):
         c = http.client.HTTPConnection("127.0.0.1", self.port)
         c.request("GET", "/api/chat/health"); r = c.getresponse(); d = json.loads(r.read())
         self.assertEqual(r.status, 200); self.assertTrue(d["configured"]); self.assertEqual(d["limits"]["max_message_chars"], 600)
+
+    def test_empty_json_body_reasons(self):
+        for path, reason in (("/api/chat", "missing_messages"), ("/api/review", "missing_text")):
+            with self.subTest(path=path):
+                c = http.client.HTTPConnection("127.0.0.1", self.port)
+                c.request("POST", path, "", {"Content-Type": "application/json"})
+                r = c.getresponse()
+                self.assertEqual((r.status, json.loads(r.read())["reason"]), (400, reason))
+                c.close()
+
+    def test_same_origin_api_rejects_options(self):
+        for path in ("/api/chat", "/api/review"):
+            c = http.client.HTTPConnection("127.0.0.1", self.port)
+            c.request("OPTIONS", path, headers={"Origin": "https://site.example",
+                                                "Access-Control-Request-Method": "POST"})
+            r = c.getresponse()
+            self.assertEqual((r.status, json.loads(r.read())["reason"]), (405, "method_not_allowed"))
+            self.assertIsNone(r.getheader("Access-Control-Allow-Origin"))
+            c.close()
+
+    def test_head_returns_status_and_headers_without_wire_body(self):
+        for path, expected in (("/api/chat/health", 200), ("/api/review/health", 200),
+                               ("/api/chat/status", 200), ("/api/review/status", 200), ("/missing", 404)):
+            with self.subTest(path=path):
+                with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+                    sock.sendall(f"HEAD {path} HTTP/1.0\r\n\r\n".encode())
+                    with sock.makefile("rb") as stream:
+                        response = stream.read()
+                headers, body = response.split(b"\r\n\r\n", 1)
+                lines = headers.split(b"\r\n")
+                self.assertEqual(int(lines[0].split()[1]), expected)
+                self.assertRegex(headers, rb"Content-Length: [1-9][0-9]*")
+                self.assertEqual(body, b"")
+
+    def test_unlabeled_name_echo_scrubbed_without_changing_legal_words(self):
+        for name, question in (
+            ("Sarah", "Can Sarah file in Marion County? Is Filing allowed?"),
+            ("Marcus", "He threatened Marcus. Is Filing allowed?"),
+        ):
+            with self.subTest(name=name):
+                reply = {"answer": f"{name} can file in Marion County using form PO-0100. Keep a copy of the filing.",
+                         "source_ids": [], "in_scope": True, "urgent": False}
+                with patch.object(server, "call_model", return_value=reply):
+                    status, body = self.post(self.msg(question))
+                self.assertEqual(status, 200)
+                self.assertEqual(body["answer"],
+                                 "[NAME] can file in Marion County using form PO-0100. Keep a copy of the filing.")
 
     def test_review_route_still_works(self):
         c = http.client.HTTPConnection("127.0.0.1", self.port)

@@ -84,9 +84,11 @@ How it stays safe:
 - Words about being in danger make `urgent` true on the server, whatever the model said, so 911 and the hotline come first.
 - No message text is logged. Counts and status codes only.
 
-Failures return `{"status": "unavailable", "reason": "...", "fallback": "faq"}` (503) so the page can show its saved FAQ answer. Other codes: 400 `bad_request` and friends for bad input, 403 `bad_origin`, 413 `too_large`, 415 `content_type_must_be_json`, 429 `rate_limited`.
+Failures return `{"status": "unavailable", "reason": "...", "fallback": "faq"}` (503) so the page can show its saved FAQ answer. If the latest user turn triggers crisis guidance, an unavailable response also includes `urgent: true` and an `urgent_note`. An empty JSON request body returns `missing_messages` for chat and `missing_text` for review. Other codes: 400 `bad_request` and friends for bad input, 403 `bad_origin`, 413 `too_large`, 415 `content_type_must_be_json`, 429 `rate_limited`.
 
-Extra routes: `GET /api/chat/health` and `GET /api/chat/status` (configured, daily budget left, limits).
+The chat and review `/health` and `/status` routes support GET and HEAD. GET returns configuration status, the remaining daily budget, and limits. HEAD returns the same headers with no body.
+
+Browser calls go through the same origin in production (Traefik) and development (Vite). `ALLOWED_ORIGIN` validates POST origins. Cross-origin requests are unsupported and OPTIONS returns 405.
 
 ```bash
 curl -s -X POST http://127.0.0.1:8787/api/chat \
@@ -196,8 +198,8 @@ The defaults above are the code defaults. The live site sets `PER_IP_PER_HOUR`, 
 
 ## Production
 
-`compose.prod.example.yml` matches how the live site runs: the container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap. Both routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, `TRAEFIK_NETWORK`, and `TRAEFIK_PROXY_IPS` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.
+`compose.prod.example.yml` shows the same-origin routing used by the live site. The container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap. Both routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, `TRAEFIK_NETWORK`, and `TRAEFIK_PROXY_IPS` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.
 
 Set `TRAEFIK_PROXY_IPS` to stable Traefik source addresses on the shared Docker network, or to a CIDR reserved for trusted proxy peers. A shared subnet with other containers would trust those containers too. The API uses Traefik's rightmost forwarded address for trusted peers and the socket address for other peers.
 
-The production example reserves a 2560 MiB memory limit with swap disabled for eight shared model slots. Measure peak memory on the target host before reducing the limit. If host memory is constrained, reduce `CONCURRENCY` and size the limit for the resulting number of CLI processes.
+The production example sets a 2560 MiB memory limit with swap disabled for eight shared model slots. Measure peak memory on the target host before reducing the limit. If host memory is constrained, reduce `CONCURRENCY` and size the limit for the resulting number of CLI processes.
