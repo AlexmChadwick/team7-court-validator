@@ -9,13 +9,14 @@ import { executeListRules } from "../src/tools/list-rules";
 describe("unit tests: check_petition", () => {
   it("runs checks on fictional answers and outputs findings with severity, message, and citations", async () => {
     const answers = fictionalAnswers();
-    const result = await executeCheckPetition(answers);
+    const result = await executeCheckPetition({ ...answers, detail: "full" });
 
     expect(result.count).toBeGreaterThan(0);
-    expect(result.findings.length).toBe(result.count);
+    expect(result.findings?.length).toBe(result.count);
     expect(result.disclaimer).toContain("not legal advice");
+    expect(result.disclaimer).toContain("legal information");
 
-    for (const finding of result.findings) {
+    for (const finding of result.findings ?? []) {
       expect(finding.ruleId).toBeDefined();
       expect(["likely-denial", "worth-checking", "info"]).toContain(finding.severity);
       expect(finding.message).toBeTypeOf("string");
@@ -23,6 +24,26 @@ describe("unit tests: check_petition", () => {
       expect(Array.isArray(finding.citations)).toBe(true);
       expect(finding.title).toBeTypeOf("string");
     }
+  });
+
+  it("defaults to a brief summary of at most 3 top issues and omits the full findings list", async () => {
+    const result = await executeCheckPetition(fictionalAnswers());
+    expect(result.detail).toBe("brief");
+    expect(result.count).toBeGreaterThan(3);
+    expect(result.issues.length).toBe(3);
+    expect(result.shown).toBe(3);
+    expect(result.more).toBe(result.count - 3);
+    expect(result.findings).toBeUndefined();
+    expect(result.status).toMatch(/Needs attention:/);
+    expect(result.disclaimer).toContain("not legal advice");
+    for (const issue of result.issues) {
+      expect(issue.issue.length).toBeGreaterThan(0);
+      expect(issue.howToFix.length).toBeGreaterThan(0);
+      expect(issue.citation).toMatch(/\(p\. |§ /);
+    }
+    const ranks = { "likely-denial": 0, "worth-checking": 1, info: 2 };
+    const order = result.issues.map((issue) => ranks[issue.severity]);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it("proves redaction runs before the rules: phone, SSN, and address in free text never reach rule layer or output unredacted", async () => {
@@ -195,6 +216,36 @@ describe("unit tests: find_resources", () => {
     expect(result.error).toContain("Unable to reach map-service");
     expect(result.error).toContain("ECONNREFUSED");
     expect(result.disclaimer).toContain("not legal advice");
+  });
+});
+
+describe("unit tests: explain_rule", () => {
+  it("explains a known rule with a citation and the legal-information notice", async () => {
+    const { executeExplainRule } = await import("../src/tools/explain-rule");
+    const result = executeExplainRule({ ruleId: "no-ground" });
+    expect(result.ruleId).toBe("no-ground");
+    expect(result.title.length).toBeGreaterThan(0);
+    expect(result.citation).toMatch(/\(p\. /);
+    expect(result.indianaRule.length).toBeGreaterThan(0);
+    expect(result.disclaimer).toContain("not legal advice");
+    expect(result.disclaimer).toContain("legal information");
+  });
+
+  it("rejects an unknown rule id with a fixed message that does not echo the value", async () => {
+    const { executeExplainRule } = await import("../src/tools/explain-rule");
+    const { SafeToolError } = await import("../src/errors");
+    const err = (() => {
+      try {
+        executeExplainRule({ ruleId: "SECRET-not-a-rule-317" });
+      } catch (e) {
+        return e as Error;
+      }
+      return new Error("did not throw");
+    })();
+    expect(err).toBeInstanceOf(SafeToolError);
+    expect(err.message).toContain("Unknown rule id");
+    expect(err.message).not.toContain("SECRET");
+    expect(err.message).not.toContain("317");
   });
 });
 

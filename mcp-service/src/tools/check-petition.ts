@@ -1,3 +1,4 @@
+import { TRUTH_NOTE } from "../../../src/domain/catalog";
 import { review } from "../../../src/domain/engine";
 import { blankIncident, emptyPetition } from "../../../src/domain/petition";
 import type { Flag, Petition } from "../../../src/domain/types";
@@ -5,18 +6,43 @@ import { emptyExtras, type FormAnswers, type FormExtras } from "../../../src/for
 import { checkedPetition } from "../../../src/form/po0100-check";
 import { redactAnswers } from "../redact";
 import { toSafeError } from "../errors";
-import { parseCheckPetitionInput } from "../schemas";
+import { LEGAL_NOTICE } from "../legal";
+import { parseCheckPetitionInput, takeCheckPetitionDetail } from "../schemas";
+import { z } from "zod";
 
 export const CHECK_PETITION_TOOL_NAME = "check_petition";
 export const CHECK_PETITION_DESCRIPTION =
-  "Looks over a draft Indiana protection order petition (form PO-0100) for gaps and mismatches that a court might ask about, " +
-  "and explains each one in plain words with a citation to the court's own instructions. " +
-  "It is written for someone helping a self-represented person fill out their own petition (a friend, family member, advocate, or assistant), not for court staff. " +
-  "This is not legal advice, and it cannot say whether a court will grant an order. A lawyer or a local advocate can. " +
+  "Looks over a draft Indiana protection order petition (form PO-0100) for gaps and mismatches that a court might ask about. " +
+  "By default it returns a short status plus at most 3 top issues, each as one plain sentence with a how to fix line and a rule or form citation with page. " +
+  "Pass detail \"full\" to get every finding. " +
+  "This is legal information, not legal advice. It does not tell the user what to write, and it cannot say whether a court will grant an order. " +
+  "It is meant for legal aid advocates, court staff, and developers helping a self-represented person with their own petition. Connecting a client takes a technical setup. " +
   "Send only the petition answers. Names, phone numbers, emails, street addresses and similar details in free text are redacted before any check runs, " +
   "nothing you send is logged or stored, and no AI model reads it. " +
   "If anyone is in danger right now, call 911. " +
-  "Input: { petition, extras? }, with the same field names the Petition Checker web form uses.";
+  "Input: { petition, extras?, detail? }, { answers: { petition, extras? }, detail? }, or a bare petition. detail is \"brief\" (default) or \"full\". " +
+  "Field names match the Petition Checker web form. Example: { \"petition\": { \"county\": \"Monroe\", \"grounds\": [\"domestic\"] }, \"detail\": \"brief\" }.";
+
+export const CHECK_PETITION_INPUT_SHAPE = {
+  petition: z
+    .any()
+    .optional()
+    .describe(
+      'Petition answers using the same field names as the web form. Example: { "county": "Monroe", "grounds": ["domestic"], "incidents": [{ "id": "inc-1", "date": "2024-03-01", "place": "Bloomington", "description": "A short factual summary." }] }.',
+    ),
+  extras: z
+    .any()
+    .optional()
+    .describe('Optional form extras such as other cases, weapons, or animals. Example: { "schoolName": "", "weapons": [] }.'),
+  answers: z
+    .any()
+    .optional()
+    .describe('Optional wrapped answers object { petition, extras }. Example: { "petition": { "county": "Monroe" }, "extras": {} }.'),
+  detail: z
+    .string()
+    .optional()
+    .describe('How much to return. Allowed values: brief (default, a status line plus at most 3 top issues) or full (every finding). Example: "brief".'),
+};
 
 export interface CheckPetitionOutputItem {
   /** Rule id, with a suffix when one rule fires more than once, such as once per incident. */
@@ -36,10 +62,141 @@ export interface CheckPetitionOutputItem {
   question: string;
 }
 
+export interface BriefIssue {
+  ruleId: string;
+  severity: "likely-denial" | "worth-checking" | "info";
+  issue: string;
+  howToFix: string;
+  citation: string;
+  formSection: string;
+}
+
 export interface CheckPetitionResult {
-  findings: CheckPetitionOutputItem[];
+  status: string;
+  issues: BriefIssue[];
+  findings?: CheckPetitionOutputItem[];
   count: number;
+  shown: number;
+  more: number;
+  detail: "brief" | "full";
   disclaimer: string;
+}
+
+const BriefIssueSchema = z.object({
+  ruleId: z.string(),
+  severity: z.enum(["likely-denial", "worth-checking", "info"]),
+  issue: z.string(),
+  howToFix: z.string(),
+  citation: z.string(),
+  formSection: z.string(),
+});
+
+const FindingSchema = z.object({
+  id: z.string(),
+  ruleId: z.string(),
+  severity: z.enum(["likely-denial", "worth-checking", "info"]),
+  message: z.string(),
+  title: z.string(),
+  citation: z.string(),
+  citations: z.array(
+    z.object({
+      document: z.string(),
+      location: z.string(),
+      quote: z.string(),
+    }),
+  ),
+  whatYouCanAdd: z.string(),
+  formSection: z.string(),
+  question: z.string(),
+});
+
+export const CHECK_PETITION_OUTPUT_SHAPE = {
+  status: z.string(),
+  issues: z.array(BriefIssueSchema),
+  findings: z.array(FindingSchema).optional(),
+  count: z.number(),
+  shown: z.number(),
+  more: z.number(),
+  detail: z.enum(["brief", "full"]),
+  disclaimer: z.string(),
+};
+
+const SEVERITY_RANK: Record<CheckPetitionOutputItem["severity"], number> = {
+  "likely-denial": 0,
+  "worth-checking": 1,
+  info: 2,
+};
+
+export function rankFindings<T extends { severity: CheckPetitionOutputItem["severity"] }>(items: T[]): T[] {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => SEVERITY_RANK[a.item.severity] - SEVERITY_RANK[b.item.severity] || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+export function statusLine(findings: CheckPetitionOutputItem[]): string {
+  if (findings.length === 0) return "No issues found.";
+  const counts = { "likely-denial": 0, "worth-checking": 0, info: 0 };
+  for (const finding of findings) counts[finding.severity] += 1;
+  const parts: string[] = [];
+  if (counts["likely-denial"]) parts.push(`${counts["likely-denial"]} likely-denial`);
+  if (counts["worth-checking"]) parts.push(`${counts["worth-checking"]} worth-checking`);
+  if (counts.info) parts.push(`${counts.info} info`);
+  return `Needs attention: ${parts.join(", ")} (${findings.length} total).`;
+}
+
+function firstCitation(citations: CheckPetitionOutputItem["citations"]): string {
+  if (citations.length === 0) return "";
+  const first = citations[0];
+  return `${first.document} (${first.location})`;
+}
+
+function howToFix(flag: CheckPetitionOutputItem): string {
+  let text = flag.whatYouCanAdd.trim();
+  if (text.endsWith(TRUTH_NOTE)) {
+    text = text.slice(0, -TRUTH_NOTE.length).trim();
+  }
+  const match = text.match(/^[^.!?]+[.!]?/);
+  const first = (match ? match[0] : text).trim();
+  return first || `Review the ${flag.formSection} section of the form.`;
+}
+
+export function toBriefIssue(flag: CheckPetitionOutputItem): BriefIssue {
+  return {
+    ruleId: flag.ruleId,
+    severity: flag.severity,
+    issue: flag.title,
+    howToFix: howToFix(flag),
+    citation: firstCitation(flag.citations),
+    formSection: flag.formSection,
+  };
+}
+
+export function formatCheckPetitionText(result: CheckPetitionResult): string {
+  if (result.detail === "full") {
+    return JSON.stringify(result, null, 2);
+  }
+  const lines: string[] = [`Status: ${result.status}`, ""];
+  if (result.issues.length === 0) {
+    lines.push("No issues to show.");
+  } else {
+    lines.push(result.more > 0 ? "Top issues:" : "Issues:");
+    result.issues.forEach((issue, index) => {
+      lines.push(`${index + 1}. [${issue.severity}] ${issue.issue}`);
+      lines.push(`   How to fix: ${issue.howToFix}`);
+      if (issue.citation) lines.push(`   Source: ${issue.citation}`);
+    });
+  }
+  if (result.more > 0) {
+    lines.push("");
+    const noun = result.more === 1 ? "issue" : "issues";
+    lines.push(
+      `${result.more} more ${noun} not shown. Call check_petition again with detail "full" to see every finding.`,
+    );
+  }
+  lines.push("");
+  lines.push(result.disclaimer);
+  return lines.join("\n");
 }
 
 function withIncident(petition: Partial<Petition>): Petition {
@@ -74,8 +231,10 @@ export async function executeCheckPetition(rawInput: unknown): Promise<CheckPeti
 }
 
 async function runCheck(rawInput: unknown): Promise<CheckPetitionResult> {
+  const { detail, rest } = takeCheckPetitionDetail(rawInput);
+
   // 1. Validate and normalize input shape (no logging of input content)
-  const answers = normalizeInput(rawInput);
+  const answers = normalizeInput(rest);
 
   // 2. Run all free text through redaction BEFORE rules are evaluated
   const redacted = await redactAnswers(answers);
@@ -106,10 +265,17 @@ async function runCheck(rawInput: unknown): Promise<CheckPetitionResult> {
     question: flag.question,
   }));
 
-  return {
-    findings,
+  const ranked = rankFindings(findings);
+  const issues = (detail === "brief" ? ranked.slice(0, 3) : ranked).map(toBriefIssue);
+  const result: CheckPetitionResult = {
+    status: statusLine(findings),
+    issues,
     count: findings.length,
-    disclaimer:
-      "This check provides legal information and automated document consistency checks based on Indiana PO-0100 rules, not legal advice.",
+    shown: issues.length,
+    more: findings.length - issues.length,
+    detail,
+    disclaimer: LEGAL_NOTICE,
   };
+  if (detail === "full") result.findings = findings;
+  return result;
 }

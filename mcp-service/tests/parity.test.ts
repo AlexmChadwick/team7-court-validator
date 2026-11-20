@@ -26,8 +26,12 @@ function expected(flags: Flag[]) {
 }
 
 async function actual(input: unknown) {
-  const out = await executeCheckPetition(input);
-  return out.findings.map(({ citation: _citation, ...rest }) => rest);
+  const withDetail =
+    input !== null && typeof input === "object" && !Array.isArray(input)
+      ? { ...(input as Record<string, unknown>), detail: "full" }
+      : input;
+  const out = await executeCheckPetition(withDetail);
+  return (out.findings ?? []).map(({ citation: _citation, ...rest }) => rest);
 }
 
 const answerSets: Array<{ name: string; answers: FormAnswers }> = [

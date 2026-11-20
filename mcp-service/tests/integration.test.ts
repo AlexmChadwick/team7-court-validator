@@ -51,12 +51,21 @@ describe("integration tests: Streamable HTTP MCP server", () => {
 
     expect(toolNames).toContain("check_petition");
     expect(toolNames).toContain("list_rules");
+    expect(toolNames).toContain("explain_rule");
     expect(toolNames).toContain("find_resources");
 
     for (const tool of listResult.tools) {
       expect(tool.description).toBeDefined();
+      expect(tool.description?.toLowerCase()).toContain("legal information");
       expect(tool.description?.toLowerCase()).toContain("not legal advice");
+      expect(tool.annotations?.readOnlyHint).toBe(true);
+      expect(tool.annotations?.idempotentHint).toBe(true);
+      expect(tool.annotations?.openWorldHint).toBe(false);
+      expect(tool.outputSchema).toBeDefined();
     }
+
+    expect(client.getInstructions()?.toLowerCase()).toContain("not legal advice");
+    expect(client.getInstructions()?.toLowerCase()).toContain("brief");
   });
 
   it("calls list_rules tool over HTTP and retrieves rules catalog", async () => {
@@ -68,10 +77,13 @@ describe("integration tests: Streamable HTTP MCP server", () => {
     expect(response.content).toHaveLength(1);
     const content = (response.content as Array<{ type: string; text?: string }>)[0];
     expect(content.type).toBe("text");
+    const structured = response.structuredContent as { count: number; rules: unknown[]; disclaimer: string };
+    expect(structured.count).toBeGreaterThan(50);
+    expect(structured.rules).toBeDefined();
+    expect(structured.disclaimer).toContain("not legal advice");
     if (content.type === "text") {
       const data = JSON.parse(content.text!);
-      expect(data.count).toBeGreaterThan(50);
-      expect(data.rules).toBeDefined();
+      expect(data.count).toBe(structured.count);
       expect(data.disclaimer).toContain("not legal advice");
     }
   });
@@ -88,17 +100,69 @@ describe("integration tests: Streamable HTTP MCP server", () => {
     expect(response.content).toHaveLength(1);
     const content = (response.content as Array<{ type: string; text?: string }>)[0];
     expect(content.type).toBe("text");
+    const structured = response.structuredContent as {
+      status: string;
+      issues: Array<{ issue: string; howToFix: string; citation: string }>;
+      count: number;
+      shown: number;
+      more: number;
+      detail: string;
+      disclaimer: string;
+      findings?: unknown;
+    };
+    expect(structured.detail).toBe("brief");
+    expect(structured.count).toBeGreaterThan(0);
+    expect(structured.issues.length).toBeLessThanOrEqual(3);
+    expect(structured.issues.length).toBe(structured.shown);
+    expect(structured.findings).toBeUndefined();
+    expect(structured.disclaimer).toContain("not legal advice");
     if (content.type === "text") {
-      const data = JSON.parse(content.text!);
-      expect(data.count).toBeGreaterThan(0);
-      expect(Array.isArray(data.findings)).toBe(true);
-      expect(data.disclaimer).toContain("not legal advice");
-
-      const firstFinding = data.findings[0];
-      expect(firstFinding.severity).toBeDefined();
-      expect(firstFinding.message).toBeDefined();
-      expect(firstFinding.citation).toBeDefined();
+      expect(content.text).toContain("Status:");
+      expect(content.text).toContain("How to fix:");
+      expect(content.text).toContain(structured.disclaimer);
+      expect(() => JSON.parse(content.text!)).toThrow();
     }
+
+    const full = await client.callTool({
+      name: "check_petition",
+      arguments: { answers, detail: "full" },
+    });
+    const fullData = full.structuredContent as { detail: string; findings: unknown[]; count: number; disclaimer: string };
+    expect(fullData.detail).toBe("full");
+    expect(fullData.findings.length).toBe(fullData.count);
+    expect(fullData.count).toBe(structured.count);
+    const fullText = (full.content as Array<{ type: string; text?: string }>)[0];
+    expect(JSON.parse(fullText.text!).findings.length).toBe(fullData.count);
+  });
+
+  it("calls explain_rule and serves the rule catalog as resources", async () => {
+    const explained = await client.callTool({
+      name: "explain_rule",
+      arguments: { ruleId: "no-ground" },
+    });
+    const data = explained.structuredContent as { ruleId: string; citation: string; disclaimer: string };
+    expect(data.ruleId).toBe("no-ground");
+    expect(data.citation).toMatch(/\(p\. /);
+    expect(data.disclaimer).toContain("not legal advice");
+
+    const resources = await client.listResources();
+    const uris = resources.resources.map((r) => r.uri);
+    expect(uris).toContain("po-checker://rules");
+    expect(uris.some((uri) => uri === "po-checker://rules/no-ground")).toBe(true);
+
+    const catalog = await client.readResource({ uri: "po-checker://rules" });
+    const catalogText = catalog.contents[0] && "text" in catalog.contents[0] ? catalog.contents[0].text : "";
+    const parsed = JSON.parse(String(catalogText)) as { count: number; disclaimer: string };
+    expect(parsed.count).toBeGreaterThan(50);
+    expect(parsed.disclaimer).toContain("not legal advice");
+
+    const prompts = await client.listPrompts();
+    expect(prompts.prompts.map((prompt) => prompt.name)).toContain("review_petition");
+    const prompt = await client.getPrompt({ name: "review_petition", arguments: { county: "Monroe" } });
+    const promptText = prompt.messages[0]?.content.type === "text" ? prompt.messages[0].content.text : "";
+    expect(promptText).toContain("not legal advice");
+    expect(promptText).toContain("Monroe");
+    expect(promptText).toContain("911");
   });
 
   it("calls find_resources tool over HTTP and handles response or clear error", async () => {

@@ -36,8 +36,8 @@ describe("check_petition input validation", () => {
   });
 
   it("treats an empty object as a blank petition and still returns findings", async () => {
-    const result = await executeCheckPetition({});
-    expect(result.count).toBe(result.findings.length);
+    const result = await executeCheckPetition({ detail: "full" });
+    expect(result.count).toBe(result.findings?.length);
     expect(result.count).toBeGreaterThan(0);
   });
 
@@ -61,7 +61,7 @@ describe("check_petition input validation", () => {
   it("accepts sparse relief details and safely rejects invalid relief keys", async () => {
     const answers = fictionalAnswers();
     const petition = { ...answers.petition, formDetails: { reliefDetails: { evict: "example" } } };
-    await expect(executeCheckPetition(petition)).resolves.toHaveProperty("findings");
+    await expect(executeCheckPetition({ ...petition, detail: "full" })).resolves.toHaveProperty("findings");
     for (const key of ["SECRETKEY555", "__proto__"]) {
       const formDetails = { reliefDetails: { [key]: "value" } };
       const error = await executeCheckPetition({ ...petition, formDetails }).catch((err) => err);
@@ -86,15 +86,15 @@ describe("check_petition input validation", () => {
 
   it("accepts a county the directory has never heard of, since county is free text here", async () => {
     const answers = fictionalAnswers();
-    const result = await executeCheckPetition({ petition: { ...answers.petition, county: "Atlantis" } });
-    expect(result.count).toBe(result.findings.length);
+    const result = await executeCheckPetition({ petition: { ...answers.petition, county: "Atlantis" }, detail: "full" });
+    expect(result.count).toBe(result.findings?.length);
   });
 
   it("accepts a free-text field of exactly 3000 characters and rejects 3001 with a fixed message", async () => {
     const answers = fictionalAnswers();
     answers.petition.incidents[0].description = "a".repeat(3000);
-    const ok = await executeCheckPetition(answers);
-    expect(ok.count).toBe(ok.findings.length);
+    const ok = await executeCheckPetition({ ...answers, detail: "full" });
+    expect(ok.count).toBe(ok.findings?.length);
     answers.petition.incidents[0].description = "a".repeat(3001);
     const err = await executeCheckPetition(answers).catch((e) => e);
     expect(err).toBeInstanceOf(SafeToolError);
@@ -118,6 +118,25 @@ describe("check_petition input validation", () => {
     for (const secret of [phone, "555-0147", email, "private.person", street, "4321"]) {
       expect(text).not.toContain(secret);
     }
+  });
+
+  it("rejects an invalid detail value without echoing it", async () => {
+    const err = await executeCheckPetition({ petition: {}, detail: "SECRET-full-317" }).catch((e) => e);
+    expect(err).toBeInstanceOf(SafeToolError);
+    expect(err.message).toContain("Invalid input");
+    expect(err.message).toContain("detail");
+    expect(err.message).not.toContain("SECRET");
+  });
+
+  it("accepts detail full on each input shape", async () => {
+    const answers = fictionalAnswers();
+    const wrapped = await executeCheckPetition({ answers, detail: "full" });
+    const split = await executeCheckPetition({ ...answers, detail: "full" });
+    const bare = await executeCheckPetition({ ...answers.petition, detail: "full" });
+    expect(wrapped.findings?.length).toBe(wrapped.count);
+    expect(split.findings?.length).toBe(split.count);
+    expect(bare.findings?.length).toBe(bare.count);
+    expect(wrapped.count).toBe(split.count);
   });
 });
 

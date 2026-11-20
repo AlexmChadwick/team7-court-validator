@@ -219,14 +219,58 @@ export function parseCheckPetitionInput(raw: unknown): CheckPetitionInput {
   return { kind: "bare", value: PetitionSchema.parse(raw) };
 }
 
+export const CheckPetitionDetailSchema = z.enum(["brief", "full"]);
+
+/**
+ * Pulls the optional tool-level `detail` flag off the raw check_petition arguments
+ * so it is never mistaken for a petition field.
+ */
+export function takeCheckPetitionDetail(raw: unknown): { detail: "brief" | "full"; rest: unknown } {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return { detail: "brief", rest: raw };
+  }
+  const rec = raw as Record<string, unknown>;
+  if (!Object.hasOwn(rec, "detail") || rec.detail === undefined) {
+    if (!Object.hasOwn(rec, "detail")) return { detail: "brief", rest: raw };
+    const rest = { ...rec };
+    delete rest.detail;
+    return { detail: "brief", rest };
+  }
+  const detail = z.object({ detail: CheckPetitionDetailSchema }).parse({ detail: rec.detail }).detail;
+  const rest = { ...rec };
+  delete rest.detail;
+  return { detail, rest };
+}
+
 export const ListRulesInputSchema = strictObject({
-  severity: SeveritySchema.optional().describe("Optional filter by severity level"),
+  severity: SeveritySchema.optional().describe(
+    "Optional filter by severity. Allowed values: likely-denial, worth-checking, info. Example: \"likely-denial\".",
+  ),
+});
+
+export const ExplainRuleInputSchema = strictObject({
+  ruleId: z
+    .string()
+    .min(1)
+    .max(100)
+    .describe('Catalog id of one check. Example: "no-ground".'),
 });
 
 export const FindResourcesInputSchema = strictObject({
-  county: z.string().max(100).optional().describe("Indiana county to find resources for, e.g. Monroe or Marion"),
-  category: z.enum(["court", "legal_aid", "advocacy", "other"]).optional().describe("Resource category"),
-  query: z.string().max(100).optional().describe("Search term matching name, city, address, or notes"),
+  county: z
+    .string()
+    .max(100)
+    .optional()
+    .describe('Indiana county to find resources for. Example: "Monroe" or "Marion".'),
+  category: z
+    .enum(["court", "legal_aid", "advocacy", "other"])
+    .optional()
+    .describe('Resource category. Allowed values: court, legal_aid, advocacy, other. Example: "legal_aid".'),
+  query: z
+    .string()
+    .max(100)
+    .optional()
+    .describe('Search term matching name, city, address, or notes. Example: "victim assistance".'),
 });
 
 /**

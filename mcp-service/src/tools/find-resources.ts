@@ -1,13 +1,54 @@
+import { z } from "zod";
 import { MAX_TIMER_DELAY_MS, positiveIntegerEnv } from "../env";
+import { LEGAL_NOTICE } from "../legal";
 import { FindResourcesInputSchema } from "../schemas";
 
 export const FIND_RESOURCES_TOOL_NAME = "find_resources";
 export const FIND_RESOURCES_DESCRIPTION =
   "Finds Indiana courts, legal aid offices and domestic violence advocacy programs from the Petition Checker public directory, optionally narrowed by county, category or a search word. " +
-  "It is written for someone helping a self-represented person find where to file or get free help, not for court staff. " +
-  "This is a public directory and not legal advice. Hours and phone numbers can change, so call before you go. " +
+  "This is legal information, not legal advice. It does not tell the user what to write. This is a public directory. Hours and phone numbers can change, so call before you go. " +
+  "It is meant for legal aid advocates, court staff, and developers helping a self-represented person find where to file or get free help. " +
   "If anyone is in danger right now, call 911. " +
-  "Nothing about the person is sent anywhere: the search words stay in this service, and the only outside call is a short request to the directory.";
+  "Nothing about the person is sent anywhere: the search words stay in this service, and the only outside call is a short request to the directory. " +
+  'Example: { "county": "Monroe", "category": "legal_aid" }.';
+
+export const FIND_RESOURCES_INPUT_SHAPE = {
+  county: z
+    .string()
+    .max(100)
+    .optional()
+    .describe('Indiana county to find resources for. Example: "Monroe" or "Marion".'),
+  category: z
+    .string()
+    .optional()
+    .describe('Resource category. Allowed values: court, legal_aid, advocacy, other. Example: "legal_aid".'),
+  query: z
+    .string()
+    .max(100)
+    .optional()
+    .describe('Search term matching name, city, address, or notes. Example: "victim assistance".'),
+};
+
+export const FIND_RESOURCES_OUTPUT_SHAPE = {
+  resources: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      category: z.enum(["court", "legal_aid", "advocacy", "other"]),
+      city: z.string(),
+      address: z.string(),
+      website: z.string(),
+      phone: z.string(),
+      notes: z.string(),
+      lat: z.number(),
+      lng: z.number(),
+      source: z.string(),
+    }),
+  ),
+  count: z.number(),
+  disclaimer: z.string(),
+  error: z.string().optional(),
+};
 
 export interface ResourcePoint {
   id: string;
@@ -220,8 +261,7 @@ export async function executeFindResources(
       resources: [],
       count: 0,
       error: errorMessage,
-      disclaimer:
-        "This tool provides public legal resource listings from map-service, not legal advice.",
+      disclaimer: LEGAL_NOTICE,
     };
   }
 
@@ -250,7 +290,6 @@ export async function executeFindResources(
   return {
     resources: filtered,
     count: filtered.length,
-    disclaimer:
-      "This directory provides public legal resource listings and contact information from map-service, not legal advice.",
+    disclaimer: LEGAL_NOTICE,
   };
 }

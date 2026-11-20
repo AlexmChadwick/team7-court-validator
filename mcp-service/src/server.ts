@@ -2,9 +2,10 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { toSafeError } from "./errors";
+import { LEGAL_NOTICE, SERVER_INSTRUCTIONS, TOOL_ANNOTATIONS } from "./legal";
 import {
   allowedHostnames,
   clientKey,
@@ -19,16 +20,30 @@ import { MAX_TIMER_DELAY_MS, positiveIntegerEnv } from "./env";
 import { JsonRpcBodySchema, MAX_BATCH, SessionIdSchema } from "./schemas";
 import {
   CHECK_PETITION_DESCRIPTION,
+  CHECK_PETITION_INPUT_SHAPE,
+  CHECK_PETITION_OUTPUT_SHAPE,
   CHECK_PETITION_TOOL_NAME,
   executeCheckPetition,
+  formatCheckPetitionText,
 } from "./tools/check-petition";
 import {
+  EXPLAIN_RULE_DESCRIPTION,
+  EXPLAIN_RULE_INPUT_SHAPE,
+  EXPLAIN_RULE_OUTPUT_SHAPE,
+  EXPLAIN_RULE_TOOL_NAME,
+  executeExplainRule,
+} from "./tools/explain-rule";
+import {
   FIND_RESOURCES_DESCRIPTION,
+  FIND_RESOURCES_INPUT_SHAPE,
+  FIND_RESOURCES_OUTPUT_SHAPE,
   FIND_RESOURCES_TOOL_NAME,
   executeFindResources,
 } from "./tools/find-resources";
 import {
   LIST_RULES_DESCRIPTION,
+  LIST_RULES_INPUT_SHAPE,
+  LIST_RULES_OUTPUT_SHAPE,
   LIST_RULES_TOOL_NAME,
   executeListRules,
 } from "./tools/list-rules";
@@ -74,74 +89,89 @@ function toolError(err: unknown) {
   return { content: [{ type: "text" as const, text: toSafeError(err).message }], isError: true };
 }
 
+function toolOk(result: object, text?: string) {
+  const body = text ?? JSON.stringify(result, null, 2);
+  return {
+    content: [{ type: "text" as const, text: body }],
+    structuredContent: result as Record<string, unknown>,
+  };
+}
+
 /**
- * Builds and configures the McpServer instance with the 3 PO-0100 petition tools.
+ * Builds and configures the McpServer instance with the PO-0100 petition tools, rule resources, and prompts.
  */
 export function createMcpServer(config: ServerConfig = {}): McpServer {
-  const server = new McpServer({
-    name: "po-checker-mcp",
-    version: "1.0.0",
-  });
+  const server = new McpServer(
+    {
+      name: "po-checker-mcp",
+      version: "1.1.0",
+    },
+    { instructions: SERVER_INSTRUCTIONS },
+  );
 
-  // Tool 1: check_petition
   server.registerTool(
     CHECK_PETITION_TOOL_NAME,
     {
+      title: "Check a PO-0100 petition",
       description: CHECK_PETITION_DESCRIPTION,
-      inputSchema: {
-        petition: z
-          .any()
-          .optional()
-          .describe("Petition answers containing petitioner, respondent, incidents, grounds, relief, etc."),
-        extras: z
-          .any()
-          .optional()
-          .describe("Optional form extras such as case details, weapons, or animals"),
-        answers: z
-          .any()
-          .optional()
-          .describe("Optional wrapped answers object { petition, extras }"),
-      },
+      inputSchema: CHECK_PETITION_INPUT_SHAPE,
+      outputSchema: CHECK_PETITION_OUTPUT_SHAPE,
+      annotations: TOOL_ANNOTATIONS,
     },
     async (rawArgs) => {
       try {
         const result = await executeCheckPetition(rawArgs);
-        return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+        return toolOk(result, formatCheckPetitionText(result));
       } catch (err) {
         return toolError(err);
       }
     },
   );
 
-  // Tool 2: list_rules
   server.registerTool(
     LIST_RULES_TOOL_NAME,
     {
+      title: "List petition checks",
       description: LIST_RULES_DESCRIPTION,
-      inputSchema: {
-        severity: z.any().optional().describe("Optional severity level filter"),
-      },
+      inputSchema: LIST_RULES_INPUT_SHAPE,
+      outputSchema: LIST_RULES_OUTPUT_SHAPE,
+      annotations: TOOL_ANNOTATIONS,
     },
     async (rawArgs) => {
       try {
-        const result = executeListRules(rawArgs);
-        return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+        return toolOk(executeListRules(rawArgs));
       } catch (err) {
         return toolError(err);
       }
     },
   );
 
-  // Tool 3: find_resources
+  server.registerTool(
+    EXPLAIN_RULE_TOOL_NAME,
+    {
+      title: "Explain one petition check",
+      description: EXPLAIN_RULE_DESCRIPTION,
+      inputSchema: EXPLAIN_RULE_INPUT_SHAPE,
+      outputSchema: EXPLAIN_RULE_OUTPUT_SHAPE,
+      annotations: TOOL_ANNOTATIONS,
+    },
+    async (rawArgs) => {
+      try {
+        return toolOk(executeExplainRule(rawArgs));
+      } catch (err) {
+        return toolError(err);
+      }
+    },
+  );
+
   server.registerTool(
     FIND_RESOURCES_TOOL_NAME,
     {
+      title: "Find local legal resources",
       description: FIND_RESOURCES_DESCRIPTION,
-      inputSchema: {
-        county: z.any().optional().describe("Indiana county to find resources for, e.g. Monroe or Marion"),
-        category: z.any().optional().describe("Resource category"),
-        query: z.any().optional().describe("Search term matching name, city, address, or notes"),
-      },
+      inputSchema: FIND_RESOURCES_INPUT_SHAPE,
+      outputSchema: FIND_RESOURCES_OUTPUT_SHAPE,
+      annotations: TOOL_ANNOTATIONS,
     },
     async (rawArgs) => {
       try {
@@ -150,12 +180,129 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
           timeoutMs: config.mapServiceTimeoutMs,
         });
         return {
-          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+          ...toolOk(result),
           ...(result.error ? { isError: true } : {}),
         };
       } catch (err) {
         return toolError(err);
       }
+    },
+  );
+
+  server.registerResource(
+    "rules",
+    "po-checker://rules",
+    {
+      title: "PO-0100 rule catalog",
+      description:
+        "Every check_petition rule with its title, severity, form section, and citation. This is legal information, not legal advice. It does not tell the user what to write.",
+      mimeType: "application/json",
+    },
+    async (uri) => {
+      const listed = executeListRules();
+      const rules = listed.rules.map((rule) => ({
+        ruleId: rule.ruleId,
+        title: rule.title,
+        severity: rule.severity,
+        formSection: rule.formSection,
+        citation:
+          rule.citations.length > 0
+            ? `${rule.citations[0].document} (${rule.citations[0].location})`
+            : "",
+      }));
+      return {
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: "application/json",
+            text: JSON.stringify({ rules, count: rules.length, disclaimer: LEGAL_NOTICE }, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerResource(
+    "rule",
+    new ResourceTemplate("po-checker://rules/{ruleId}", {
+      list: async () => {
+        const listed = executeListRules();
+        return {
+          resources: listed.rules.map((rule) => ({
+            uri: `po-checker://rules/${rule.ruleId}`,
+            name: rule.ruleId,
+            title: rule.title,
+            mimeType: "application/json",
+          })),
+        };
+      },
+    }),
+    {
+      title: "One PO-0100 rule",
+      description:
+        "The catalog entry for one rule id, including the citation and when the check applies. This is legal information, not legal advice. It does not tell the user what to write.",
+      mimeType: "application/json",
+    },
+    async (uri, variables) => {
+      const ruleId = typeof variables.ruleId === "string" ? variables.ruleId : "";
+      try {
+        const result = executeExplainRule({ ruleId });
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "application/json",
+              text: JSON.stringify(result, null, 2),
+            },
+          ],
+        };
+      } catch {
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "text/plain",
+              text: "Unknown rule id. Use list_rules or po-checker://rules to see valid ids.",
+            },
+          ],
+        };
+      }
+    },
+  );
+
+  server.registerPrompt(
+    "review_petition",
+    {
+      title: "Review a PO-0100 petition",
+      description:
+        "Walk through a consistency check of a draft Indiana PO-0100 petition. For legal aid advocates, court staff, and developers. This is legal information, not legal advice. Do not draft petition text.",
+      argsSchema: {
+        county: z
+          .string()
+          .optional()
+          .describe("Optional Indiana county, used only if the helper also looks up filing or help resources."),
+      },
+    },
+    ({ county }) => {
+      const resourceStep = county
+        ? `If useful, call find_resources with county "${county}".`
+        : "If useful, call find_resources with the county where the person may file.";
+      const text =
+        "Review this draft Indiana PO-0100 protection order petition as legal information, not legal advice. " +
+        "Do not write or rewrite petition text, and do not tell the filer what facts to add.\n\n" +
+        "1. Call check_petition (detail defaults to brief). If more than three issues matter, call again with detail \"full\".\n" +
+        "2. For any finding the helper does not understand, call explain_rule or read po-checker://rules/{ruleId}.\n" +
+        `3. ${resourceStep}\n` +
+        `4. End with this notice: ${LEGAL_NOTICE}\n` +
+        "If anyone is in danger right now, tell them to call 911.";
+      return {
+        messages: [
+          {
+            role: "user" as const,
+            content: { type: "text" as const, text },
+          },
+        ],
+      };
     },
   );
 

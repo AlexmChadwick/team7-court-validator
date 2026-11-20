@@ -1,12 +1,45 @@
+import { z } from "zod";
 import { RULE_CATALOG } from "../../../src/domain/catalog";
 import type { Citation, Severity } from "../../../src/domain/types";
-import { ListRulesInputSchema } from "../schemas";
+import { LEGAL_NOTICE } from "../legal";
+import { ListRulesInputSchema, SeveritySchema } from "../schemas";
 
 export const LIST_RULES_TOOL_NAME = "list_rules";
 export const LIST_RULES_DESCRIPTION =
-  "Lists every check that check_petition can run on a PO-0100 protection order petition: what each one looks for, how serious it is, why it matters, and the Indiana court instruction it comes from. " +
-  "It is written for someone helping a self-represented person understand a finding, not for court staff. " +
-  "This is not legal advice. It sends and stores nothing about any person. Optional filter: severity.";
+  "Lists every check that check_petition can run on a PO-0100 protection order petition: what each one looks for, how serious it is, why it matters, and the Indiana court instruction or form page it comes from. " +
+  "This is legal information, not legal advice. It does not tell the user what to write. " +
+  "It is meant for legal aid advocates, court staff, and developers helping a self-represented person understand a finding. " +
+  "It sends and stores nothing about any person. Optional filter: severity (likely-denial, worth-checking, or info). Example: { \"severity\": \"likely-denial\" }.";
+
+export const LIST_RULES_INPUT_SHAPE = {
+  severity: z
+    .string()
+    .optional()
+    .describe('Optional filter by severity. Allowed values: likely-denial, worth-checking, info. Example: "likely-denial".'),
+};
+
+export const LIST_RULES_OUTPUT_SHAPE = {
+  rules: z.array(
+    z.object({
+      ruleId: z.string(),
+      title: z.string(),
+      severity: SeveritySchema,
+      citations: z.array(
+        z.object({
+          document: z.string(),
+          location: z.string(),
+          quote: z.string(),
+        }),
+      ),
+      formSection: z.string(),
+      indianaRule: z.string(),
+      when: z.string(),
+      question: z.string(),
+    }),
+  ),
+  count: z.number(),
+  disclaimer: z.string(),
+};
 
 export interface RuleSummaryItem {
   ruleId: string;
@@ -51,7 +84,6 @@ export function executeListRules(rawInput?: unknown): ListRulesResult {
   return {
     rules,
     count: rules.length,
-    disclaimer:
-      "This catalog provides legal information and automated document consistency rules based on Indiana PO-0100 instructions, not legal advice.",
+    disclaimer: LEGAL_NOTICE,
   };
 }

@@ -2,27 +2,95 @@
 
 Streamable HTTP Model Context Protocol (MCP) server for Petition Checker, served at `https://po-checker.chadwicklabs.com/mcp`. Built using the official `@modelcontextprotocol/sdk` TypeScript package.
 
-This service exposes deterministic document consistency checks and public legal resources for self-represented Indiana litigants checking an Indiana PO-0100 protection order petition.
+This service exposes document consistency checks and public legal resources for a draft Indiana PO-0100 protection order petition. Connecting a client takes a technical setup, so the main audience is legal aid advocates, court staff, and developers helping a self-represented person.
 
-Important disclaimer: This tool provides automated document consistency checks and public directory information. It does not provide legal advice.
+Important disclaimer: This is legal information, not legal advice. It does not tell anyone what to write, and it cannot say what a court will do.
+
+## Connect a client
+
+The public MCP endpoint is `https://po-checker.chadwicklabs.com/mcp`. There is no login. Point the client at that URL only.
+
+### Claude Desktop
+
+Add this to the Claude Desktop MCP config file (Claude Desktop > Settings > Developer > Edit Config):
+
+```json
+{
+  "mcpServers": {
+    "po-checker": {
+      "type": "http",
+      "url": "https://po-checker.chadwicklabs.com/mcp"
+    }
+  }
+}
+```
+
+### ChatGPT
+
+In ChatGPT, open Settings > Connectors (or Apps & Connectors), add a custom MCP connector, and paste:
+
+```
+https://po-checker.chadwicklabs.com/mcp
+```
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json` or the project `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "po-checker": {
+      "url": "https://po-checker.chadwicklabs.com/mcp"
+    }
+  }
+}
+```
+
+### VS Code
+
+Add this to `.vscode/mcp.json` or your user MCP settings:
+
+```json
+{
+  "servers": {
+    "po-checker": {
+      "type": "http",
+      "url": "https://po-checker.chadwicklabs.com/mcp"
+    }
+  }
+}
+```
 
 ## Tools
 
-The exact wording a connected assistant sees is in `src/tools/*.ts` and is covered by `tests/descriptions.test.ts`. Each description says plainly that the tool is not legal advice and is written for someone helping a self-represented person, not for court staff.
+The exact wording a connected assistant sees is in `src/tools/*.ts` and is covered by `tests/descriptions.test.ts`. Each description says this is legal information, not legal advice, and that the tool does not tell the user what to write. Tools also advertise `readOnlyHint`, `idempotentHint`, and `openWorldHint: false`, and they return `structuredContent` that matches an `outputSchema`.
 
 ### 1. `check_petition`
-- Input: petition answers in the shape the web app's checks use: `{ petition, extras? }`, `{ answers: { petition, extras? } }`, or a bare petition. Unknown keys and bad values are rejected, and the error names the field, never the value.
+- Input: petition answers in the shape the web app's checks use: `{ petition, extras?, detail? }`, `{ answers: { petition, extras? }, detail? }`, or a bare petition with optional `detail`. Unknown keys and bad values are rejected, and the error names the field, never the value. `detail` is `brief` (default) or `full`.
 - Processing, in this order: validate with zod, fold look-alike characters (fullwidth and other-script digits, zero-width characters), redact every string with `src/redact` plus two backstops (bare 9+ digit runs, `name [at] host [dot] org`), then run `checkedPetition` and `review` from `src/domain`. The AI clarity reviewer is never called.
 - Limits: 3,000 characters per field and 6,000 in total. The shared redactor is slow on very long runs of dots or digits, so longer text is refused before redaction.
-- Output: findings with `id`, `ruleId`, `severity`, `title`, `message`, `citation`, `citations`, `whatYouCanAdd`, `question`, `formSection`. These match what the web app's `checkAnswers` gives for the same answers once free text is redacted (`tests/parity.test.ts`).
+- Default output (`detail: "brief"`): a short status line plus at most 3 top issues, each with one plain sentence, a how to fix line, and a rule or form citation with page. Issues are ranked likely-denial, then worth-checking, then info. The text is a short readable summary. `structuredContent` has `status`, `issues`, `count`, `shown`, `more`, `detail`, and `disclaimer`.
+- Full output (`detail: "full"`): every finding, including `id`, `ruleId`, `severity`, `title`, `message`, `citation`, `citations`, `whatYouCanAdd`, `question`, and `formSection`. These match what the web app's `checkAnswers` gives for the same answers once free text is redacted (`tests/parity.test.ts`). The text is JSON of that result, and `structuredContent` also includes `findings`.
+- Breaking change in 1.1.0: the default is no longer a JSON dump of every finding. Clients that parsed the text as JSON should pass `detail: "full"` or read `structuredContent`.
 
 ### 2. `list_rules`
 - Input: optional `severity` filter (`likely-denial`, `worth-checking`, `info`).
-- Output: every rule with `ruleId`, `title`, `severity`, `citations`, `indianaRule`, `formSection`, `when`, `question`.
+- Output: every rule with `ruleId`, `title`, `severity`, `citations`, `indianaRule`, `formSection`, `when`, `question`, plus the one-line legal-information notice.
 
-### 3. `find_resources`
+### 3. `explain_rule`
+- Input: `{ ruleId }`, for example `{ "ruleId": "no-ground" }`.
+- Output: that rule's title, severity, form section, when it applies, the Indiana instruction, a short citation with page, the full citations, and the one-line legal-information notice. Unknown ids return a fixed error that does not echo the value.
+
+### 4. `find_resources`
 - Input: optional `county`, `category` (`court`, `legal_aid`, `advocacy`, `other`), and `query`, each at most 100 characters. They are used for local filtering only and are never sent anywhere.
 - The only outbound network call in the service: a GET to `map-service` (`/api/map/points.geojson`) with a short timeout (default 2.5 s), no redirects, and a 2 MB response cap. Errors say what failed, with no address or URL.
+
+## Resources and prompts
+
+- `po-checker://rules`: compact catalog of every rule and citation.
+- `po-checker://rules/{ruleId}`: one rule, same content as `explain_rule`.
+- Prompt `review_petition`: a short workflow for an advocate reviewing a draft. Optional `county` argument. It tells the model not to draft petition text and to include the legal-information notice.
 
 ## Security and Privacy Controls
 
