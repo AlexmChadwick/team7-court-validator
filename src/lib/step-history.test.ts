@@ -19,13 +19,16 @@ describe("backPastSteps", () => {
 
   it("goes back past the step entries once, however many times Quick exit is pressed", async () => {
     const go = stubWindow({ idx: 5, usr: { formStep: 3, formStart: 2 } });
-    const { backPastSteps } = await import("./step-history");
+    const { BACK_PAST_STEPS_FALLBACK_MS, backPastSteps } = await import("./step-history");
     const then = vi.fn();
     backPastSteps(then);
     backPastSteps(then);
     backPastSteps(then);
     expect(go).toHaveBeenCalledTimes(1);
     expect(go).toHaveBeenCalledWith(-3);
+    const w = (globalThis as unknown as { window: { setTimeout: ReturnType<typeof vi.fn> } }).window;
+    expect(w.setTimeout).toHaveBeenCalledWith(expect.any(Function), BACK_PAST_STEPS_FALLBACK_MS);
+    expect(BACK_PAST_STEPS_FALLBACK_MS).toBeGreaterThanOrEqual(2000);
   });
 
   it("runs the exit straight away, each time, when there are no step entries to undo", async () => {

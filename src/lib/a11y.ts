@@ -34,8 +34,19 @@ export function useFocusHeading(key: string, focusOnMount = false) {
     const mount = first.current;
     if (mount) first.current = false;
     if (mount && !focusOnMount) return;
-    focusForReader(ref.current);
-    window.scrollTo({ top: 0 });
+    const apply = () => {
+      focusForReader(ref.current);
+      window.scrollTo({ top: 0 });
+    };
+    apply();
+    // Closing the first-load notice focuses main on the next frame, and WebKit can drop a
+    // scripted heading focus during a heavy route paint. Re-apply once those have run.
+    if (!focusOnMount) return;
+    const retry = window.setTimeout(() => {
+      const el = ref.current;
+      if (el && document.activeElement !== el) apply();
+    }, 0);
+    return () => window.clearTimeout(retry);
   }, [key, focusOnMount]);
   return ref;
 }

@@ -37,9 +37,13 @@ function stepEntriesToUndo(): number {
   return Math.min(0, start - state.idx);
 }
 
+/** If popstate never arrives, leave after this wait so Quick exit cannot get stuck. */
+export const BACK_PAST_STEPS_FALLBACK_MS = 2000;
+
 /**
- * Goes back past every step entry, then runs `then` once. Falls back to running it after a short wait
- * if the browser never reports the move.
+ * Goes back past every step entry, then runs `then` once. Falls back to running it after a wait
+ * if the browser never reports the move. The wait is long enough that a slow WebKit popstate is
+ * not treated as a missing event, which would leave form entries in history.
  */
 export function backPastSteps(then: () => void): void {
   if (leaving) return;
@@ -59,6 +63,6 @@ export function backPastSteps(then: () => void): void {
     then();
   };
   window.addEventListener("popstate", finish);
-  window.setTimeout(finish, 400);
+  window.setTimeout(finish, BACK_PAST_STEPS_FALLBACK_MS);
   window.history.go(delta);
 }
