@@ -84,3 +84,25 @@ def test_concurrent_reservations_cannot_exceed_daily_cap():
         thread.join()
     assert sum(reservation is not None for reservation, _, _ in results) == 1
     assert sum(reason == "daily_cap" for _, reason, _ in results) == 7
+
+
+def test_key_cap_evicts_oldest_and_preserves_daily_reservations(monkeypatch):
+    monkeypatch.setattr(server.Limiter, "MAX_TRACKED_KEYS", 2)
+    limiter = server.Limiter(2, 100000)
+    limiter.check("192.0.2.1")
+    evicted, _, _ = limiter.check("192.0.2.2")
+    limiter.check("192.0.2.1")
+    limiter.check("192.0.2.3")
+    assert list(limiter.hits) == ["192.0.2.1", "192.0.2.3"]
+    assert limiter.remaining() == 99996
+    assert limiter.check("192.0.2.2")[0] is not None
+    limiter.release(evicted)
+    assert list(limiter.hits) == ["192.0.2.3", "192.0.2.2"]
+    assert limiter.remaining() == 99996
+
+
+def test_ipv6_clients_share_a_limit_per_64():
+    limiter = server.Limiter(1, 100000)
+    assert limiter.check("2001:db8:12:34::1")[0] is not None
+    assert limiter.check("2001:db8:12:34:ffff::2")[1] == "rate_limited"
+    assert limiter.check("2001:db8:12:35::1")[0] is not None

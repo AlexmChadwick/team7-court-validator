@@ -1610,8 +1610,10 @@ def _unsafe(answer):
     return phone_unsafe(answer)
 
 
-# Infer a single name only within a sentence, where capitalization is informative.
-CHAT_NAME_ECHO = re.compile(r"(?<=[A-Za-z])[ \t]+([A-Z][a-z]+(?:['\u2019][A-Za-z]+)?)(?![\w'-])")
+# A single capitalized candidate in the user context can be enough to scrub an
+# answer echo in any case. Exclude common words and legal terms.
+CHAT_NAME_ECHO = re.compile(r"(?<![\w'-])[A-Z][a-z]+(?:['\u2019][A-Za-z]+)?(?![\w'-])")
+CHAT_NON_NAME_WORDS = NAME_END_WORDS | {"file", "files", "filed", "filing"}
 
 
 def validate_output(obj, last_user="", context_text="", known_names=None):
@@ -1628,8 +1630,8 @@ def validate_output(obj, last_user="", context_text="", known_names=None):
     context = context_text or last_user
     names = extract_names(context, known_names=known_names)
     answer = scrub_names(answer, names)
-    # Keep ordinary lowercase answer wording when the user's capitalization was ambiguous.
-    answer = scrub_names(answer, CHAT_NAME_ECHO.findall(context), case_sensitive=True)
+    echo_candidates = (word for word in CHAT_NAME_ECHO.findall(context) if word.lower() not in CHAT_NON_NAME_WORDS)
+    answer = scrub_names(answer, echo_candidates)
     if _unsafe(answer):
         return None
     seen, links = set(), []

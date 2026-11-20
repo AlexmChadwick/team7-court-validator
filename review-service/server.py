@@ -24,11 +24,34 @@ def positive_int(name, default, maximum=2**53 - 1):
 
 
 def positive_float(name, default):
-    try:
-        value = float(os.environ.get(name, ""))
-    except ValueError:
+    raw = os.environ.get(name, "").strip()
+    if not re.fullmatch(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", raw):
         return default
-    return value if math.isfinite(value) and value > 0 else default
+    value = float(raw)
+    return value if math.isfinite(value) and value >= 0.001 else default
+
+
+def trusted_proxy_networks(raw):
+    networks = []
+    for value in raw.split(","):
+        value = value.strip()
+        if not value:
+            continue
+        try:
+            network = ipaddress.ip_network(value)
+        except ValueError:
+            raise SystemExit(f"Invalid TRUSTED_PROXY_NETWORKS entry {value!r}: expected an IP address or CIDR") from None
+        if network.prefixlen == 0:
+            raise SystemExit(f"Invalid TRUSTED_PROXY_NETWORKS entry {value!r}: /0 networks are not allowed")
+        networks.append(network)
+    return tuple(networks)
+
+
+def normalized_ip(value):
+    address = ipaddress.ip_address(value)
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    return address
 
 
 MODEL = os.environ.get("REVIEW_MODEL", "claude-opus-5-5")
@@ -47,8 +70,7 @@ CRED_FILE = os.environ.get("CRED_FILE", "/run/po-review/credential")
 # Production sets this to the public site, for example https://your-domain.example
 ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in os.environ.get(
     "ALLOWED_ORIGIN", "http://127.0.0.1:4179,http://localhost:4179").split(",") if o.strip()}
-TRUSTED_PROXY_NETWORKS = tuple(ipaddress.ip_network(value.strip()) for value in
-                               os.environ.get("TRUSTED_PROXY_NETWORKS", "").split(",") if value.strip())
+TRUSTED_PROXY_NETWORKS = trusted_proxy_networks(os.environ.get("TRUSTED_PROXY_NETWORKS", ""))
 PORT = positive_int("PORT", 8080, maximum=65535)
 # Chat assistant (POST /api/chat). Separate counters from the clarity review.
 CHAT_MODEL = os.environ.get("CHAT_MODEL", MODEL)
@@ -147,7 +169,7 @@ PII_PATTERNS = [
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + chat.NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
     # Standalone ZIPs and ZIP+4, with boundaries for identifiers and formatted numbers.
-    (re.compile(r"(?<![\w$-])(?<!\d[.,])[0-9]{5}(?:-[0-9]{4})?(?![\w-]|[.,]\d)"), "[ZIP]"),
+    (re.compile(r"(?<![\w$])(?<!\d[-.,])(?<!(?i:PO-))[0-9]{5}(?:-[0-9]{4})?(?![\w-]|[.,]\d)"), "[ZIP]"),
     # 11 or more digits in a row, same as chat: "180079972331", "918007997233"
     (re.compile(r"\b(?:\d[ -]?){11,19}\b"), "[NUMBER]"),
     (chat.SPELLED_NUMBER, "[NUMBER]"),
@@ -334,7 +356,9 @@ stats = {"ok": 0, "rate_limited": 0, "daily_cap": 0, "busy": 0, "timeout": 0, "e
 sem = threading.BoundedSemaphore(CONCURRENCY)
 
 class Limiter:
-    """Reserve requests against a sliding hour per IP and a calendar day per route."""
+    """Reserve requests against a sliding hour per IPv4 address or IPv6 /64."""
+    MAX_TRACKED_KEYS = 16384
+
     def __init__(self, per_ip_per_hour, daily_cap):
         self.per_ip, self.cap = per_ip_per_hour, daily_cap
         self.hits = OrderedDict()
@@ -352,6 +376,10 @@ class Limiter:
 
     def check(self, ip):
         """Return (reservation, reason, retry_after_s), with no reservation on denial."""
+        if ":" in ip:
+            address = normalized_ip(ip)
+            ip = str(ipaddress.IPv6Network((int(address), 64), strict=False)
+                     if address.version == 6 else address)
         with self.lock:
             wall = datetime.datetime.now(TZ)
             date = wall.date()
@@ -383,6 +411,8 @@ class Limiter:
 
             ticket = object()
             hits[ticket] = now
+            if entry is None and len(self.hits) >= self.MAX_TRACKED_KEYS:
+                self.hits.popitem(last=False)
             self.hits[ip] = (now, hits)
             self.hits.move_to_end(ip)
             self.day["count"] += 1
@@ -552,7 +582,7 @@ class H(BaseHTTPRequestHandler):
         self.send(code, body, retry)
 
     def client_ip(self):
-        peer = ipaddress.ip_address(self.client_address[0])
+        peer = normalized_ip(self.client_address[0])
         if any(peer in network for network in TRUSTED_PROXY_NETWORKS):
             forwarded = self.headers.get_all("X-Forwarded-For") or []
             if forwarded:
@@ -560,7 +590,7 @@ class H(BaseHTTPRequestHandler):
                 value = forwarded[-1].rsplit(",", 1)[-1].strip()
                 if "%" not in value:
                     try:
-                        return str(ipaddress.ip_address(value))
+                        return str(normalized_ip(value))
                     except ValueError:
                         pass
         return str(peer)
