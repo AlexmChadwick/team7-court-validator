@@ -7,6 +7,7 @@ import base64, json, os, re, shutil, tempfile, subprocess, threading, time, date
 import chat
 import math
 from collections import OrderedDict
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
@@ -1073,10 +1074,14 @@ class H(BaseHTTPRequestHandler):
         stats["ok"] += 1; log("status=200 route=read")
         self.send(200, {"status": "ok", "model": READ_MODEL, "fields": fields})
 
-    def chat_unavailable(self, code, reason, retry=None):
+    def chat_unavailable(self, code, reason, retry=None, *, urgency):
         stats[reason] = stats.get(reason, 0) + 1
         log(f"status={code} reason=chat_{reason}")
         body = {"status": "unavailable", "reason": reason, "fallback": "faq"}
+        urgent, self_harm = urgency
+        if urgent:
+            body["urgent"] = True
+            body["urgent_note"] = chat.URGENT_NOTE + (" " + chat.LIFELINE_NOTE if self_harm else "")
         if retry: body["retry_after_s"] = retry
         self.send(code, body, retry)
 
@@ -1084,38 +1089,46 @@ class H(BaseHTTPRequestHandler):
         data, ok = self.read_json(CHAT_MAX_BODY)
         if not ok: return
         messages, err = chat.parse_messages(data)
-        if err == "redaction_failed":
-            return self.chat_unavailable(503, "redaction_failed")
-        if err:
+        if err and err != "redaction_failed":
             stats["bad_request"] += 1; log(f"status={413 if err == 'too_large' else 400} reason=chat_{err}")
             return self.send(413 if err == "too_large" else 400, {"status": "error", "reason": err,
                              "max_message_chars": chat.MAX_MSG_CHARS})
+        # Structural validation has already run, including on a redaction failure.
+        # Check the latest user turn before redaction can change crisis wording.
+        last = data["messages"][-1]
+        if last["role"] == "user":
+            last_user = " ".join(unicodedata.normalize("NFKC", last["content"]).split())
+        else:
+            last_user = messages[-1]["content"] if messages else ""
+        failure = partial(self.chat_unavailable, urgency=chat.urgency(last_user))
+        if err:
+            return failure(503, err)
         token = read_token()
         if not token:
-            return self.chat_unavailable(503, "not_configured")
+            return failure(503, "not_configured")
         ip = self.client_ip()
         reservation, reason, retry = chat_limits.check(ip)
         if reservation is None:
-            return self.chat_unavailable(429 if reason == "rate_limited" else 503, reason, retry)
+            return failure(429 if reason == "rate_limited" else 503, reason, retry)
         if not sem.acquire(timeout=5):
             chat_limits.release(reservation)
-            return self.chat_unavailable(503, "busy", 15)
+            return failure(503, "busy", 15)
         try:
             obj = call_model(chat.SYSTEM_PROMPT, chat.SCHEMA, chat.build_prompt(messages), token, CHAT_MODEL, CHAT_TIMEOUT_S)
         except chat.RedactionError:
             chat_limits.release(reservation)
-            return self.chat_unavailable(503, "redaction_failed")
+            return failure(503, "redaction_failed")
         except subprocess.TimeoutExpired:
-            return self.chat_unavailable(503, "timeout", 30)
+            return failure(503, "timeout", 30)
         except Exception:
-            return self.chat_unavailable(503, "error", 30)
+            return failure(503, "error", 30)
         finally:
             sem.release()
         user_texts = " ".join(m["content"] for m in messages if m.get("role") == "user")
         names = chat.extract_names(user_texts, request_data=data)
-        result = chat.validate_output(obj, last_user=messages[-1]["content"], context_text=user_texts, known_names=names)
+        result = chat.validate_output(obj, last_user=last_user, context_text=user_texts, known_names=names)
         if result is None:
-            return self.chat_unavailable(503, "error", 30)
+            return failure(503, "error", 30)
         stats["ok"] += 1; log("status=200 chat")
         self.send(200, {"status": "ok", "model": CHAT_MODEL, **result,
                         "notice": "General information from an AI assistant. Not legal advice."})

@@ -6,6 +6,9 @@ os.environ["CHAT_DAILY_CAP"] = "100"
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import server
 from http.server import ThreadingHTTPServer
+from concurrent.futures import ThreadPoolExecutor
+import subprocess
+from unittest.mock import patch
 
 CALLS = []
 REPLY = {"answer": "A protection order is a court order that can limit contact. A lawyer or advocate can tell you more.",
@@ -127,6 +130,58 @@ class ChatRoute(unittest.TestCase):
             self.assertEqual((s, d["reason"], d["fallback"]), (503, "not_configured", "faq"))
         finally:
             server.read_token = lambda: "test-token"
+
+    def assert_crisis_failure(self, response, status, reason, self_harm=True):
+        s, body = response
+        self.assertEqual((s, body["reason"], body["fallback"]), (status, reason, "faq"))
+        self.assertIs(body["urgent"], True)
+        self.assertIn("911", body["urgent_note"])
+        self.assertIn("1-800-799-7233", body["urgent_note"])
+        self.assertEqual("988" in body["urgent_note"], self_harm)
+
+    def test_crisis_notice_survives_rate_limit(self):
+        with patch.object(server, "chat_limits", server.Limiter(1, 10)):
+            self.assertEqual(self.post(self.msg())[0], 200)
+            self.assert_crisis_failure(self.post(self.msg("he has a gun")), 429, "rate_limited", False)
+
+    def test_crisis_notice_survives_other_backend_failures(self):
+        cases = [
+            ("not_configured", "read_token", {"return_value": None}),
+            ("timeout", "call_model", {"side_effect": subprocess.TimeoutExpired("stub", 1)}),
+            ("error", "call_model", {"return_value": {"answer": "Go to https://evil.example"}}),
+        ]
+        for reason, target, stub in cases:
+            with self.subTest(reason=reason), patch.object(server, target, **stub):
+                self.assert_crisis_failure(self.post(self.msg("I want to die")), 503, reason)
+
+    def test_saturated_semaphore_refunds_request_and_recovers(self):
+        entered, finish = threading.Event(), threading.Event()
+        limiter = server.Limiter(2, 2)
+        semaphore = threading.BoundedSemaphore(1)
+
+        def blocking_model(*args):
+            entered.set()
+            if not finish.wait(15):
+                raise RuntimeError("test did not release the model")
+            return REPLY
+
+        with (
+            patch.object(server, "chat_limits", limiter),
+            patch.object(server, "sem", semaphore),
+            patch.object(server, "call_model", side_effect=blocking_model) as model,
+            ThreadPoolExecutor(1) as pool,
+        ):
+            first = pool.submit(self.post, self.msg())
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assert_crisis_failure(self.post(self.msg("I want to die")), 503, "busy")
+                self.assertEqual(model.call_count, 1)
+                self.assertEqual(limiter.remaining(), 1)
+            finally:
+                finish.set()
+            self.assertEqual(first.result(timeout=5)[0], 200)
+            self.assertEqual(self.post(self.msg())[0], 200)
+            self.assertEqual(limiter.remaining(), 0)
 
     def test_health(self):
         c = http.client.HTTPConnection("127.0.0.1", self.port)
