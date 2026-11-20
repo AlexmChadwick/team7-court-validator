@@ -6,6 +6,7 @@ Configuration is by environment variable. See .env.example and README.md in this
 import json, os, re, shutil, tempfile, subprocess, threading, time, datetime, sys, unicodedata
 import chat
 import math
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
@@ -324,52 +325,77 @@ def unsafe_text(v, draft_text=""):
     return banned(v_excused) or banned(chat.dequoted(v_excused))
 
 # ---------- limits ----------
-lock = threading.Lock()
 stats = {"ok": 0, "rate_limited": 0, "daily_cap": 0, "busy": 0, "timeout": 0, "error": 0, "bad_request": 0}
 sem = threading.BoundedSemaphore(CONCURRENCY)
 
-def today():
-    return datetime.datetime.now(TZ).date().isoformat()
-
 class Limiter:
-    """Per-IP hourly limit plus a daily cap. Reserves a slot when check() says ok."""
+    """Reserve requests against a sliding hour per IP and a calendar day per route."""
     def __init__(self, per_ip_per_hour, daily_cap):
         self.per_ip, self.cap = per_ip_per_hour, daily_cap
-        self.hits, self.day = {}, {"day": None, "count": 0}
+        self.hits = OrderedDict()
+        self.day = {"day": None, "count": 0}
+        self.lock = threading.Lock()
 
-    def _roll(self):
-        if self.day["day"] != today():
-            self.day["day"], self.day["count"] = today(), 0
+    def _roll(self, date):
+        if self.day["day"] != date:
+            self.day.update(day=date, count=0)
 
     def remaining(self):
-        with lock:
-            self._roll()
+        with self.lock:
+            self._roll(datetime.datetime.now(TZ).date())
             return max(0, self.cap - self.day["count"])
 
     def check(self, ip):
-        """Returns (ok, reason, retry_after_s)."""
-        now = time.time()
-        with lock:
-            self._roll()
-            if self.day["count"] >= self.cap:
-                tmr = datetime.datetime.combine(datetime.datetime.now(TZ).date() + datetime.timedelta(days=1), datetime.time(), TZ)
-                return False, "daily_cap", int(tmr.timestamp() - now) + 1
-            hits = [t for t in self.hits.get(ip, []) if now - t < 3600]
-            if len(hits) >= self.per_ip:
-                self.hits[ip] = hits
-                return False, "rate_limited", int(3600 - (now - hits[0])) + 1
-            hits.append(now); self.hits[ip] = hits
-            self.day["count"] += 1
-            if len(self.hits) > 5000:  # bound memory
-                for k in [k for k, v in self.hits.items() if not v or now - v[-1] > 3600]:
-                    self.hits.pop(k, None)
-            return True, None, 0
+        """Return (reservation, reason, retry_after_s), with no reservation on denial."""
+        with self.lock:
+            wall = datetime.datetime.now(TZ)
+            date = wall.date()
+            self._roll(date)
+            now = time.monotonic()
+            cutoff = now - 3600
 
-    def release(self, ip):
-        """Refund a reserved slot when the model never ran (busy / not configured)."""
-        with lock:
-            if self.hits.get(ip): self.hits[ip].pop()
-            self.day["count"] = max(0, self.day["count"] - 1)
+            # IPs are ordered by their latest reservation time. Drop idle IPs
+            # from the front without rescanning the active part of the map.
+            while self.hits:
+                oldest_ip, (last_seen, _) = next(iter(self.hits.items()))
+                if last_seen > cutoff:
+                    break
+                self.hits.pop(oldest_ip)
+
+            if self.day["count"] >= self.cap:
+                midnight = datetime.datetime.combine(date + datetime.timedelta(days=1), datetime.time(), TZ)
+                return None, "daily_cap", int(midnight.timestamp() - wall.timestamp()) + 1
+
+            entry = self.hits.get(ip)
+            hits = entry[1] if entry else OrderedDict()
+            while hits:
+                oldest, stamp = next(iter(hits.items()))
+                if stamp > cutoff:
+                    break
+                hits.pop(oldest)
+            if len(hits) >= self.per_ip:
+                return None, "rate_limited", int(3600 - (now - stamp)) + 1
+
+            ticket = object()
+            hits[ticket] = now
+            self.hits[ip] = (now, hits)
+            self.hits.move_to_end(ip)
+            self.day["count"] += 1
+            return (ip, date, ticket), None, 0
+
+    def release(self, reservation):
+        """Refund the specific reservation when the model never ran."""
+        ip, date, ticket = reservation
+        with self.lock:
+            entry = self.hits.get(ip)
+            if entry:
+                hits = entry[1]
+                hits.pop(ticket, None)
+                if not hits:
+                    del self.hits[ip]
+            self._roll(datetime.datetime.now(TZ).date())
+            if self.day["day"] == date:
+                self.day["count"] -= 1
 
 review_limits = Limiter(PER_IP_PER_HOUR, DAILY_CAP)
 chat_limits = Limiter(CHAT_PER_IP_PER_HOUR, CHAT_DAILY_CAP)
@@ -590,16 +616,16 @@ class H(BaseHTTPRequestHandler):
         if not token:
             return self.unavailable(503, "not_configured", key="error")
         ip = self.client_ip()
-        ok, reason, retry = review_limits.check(ip)
-        if not ok:
+        reservation, reason, retry = review_limits.check(ip)
+        if reservation is None:
             return self.unavailable(429 if reason == "rate_limited" else 503, reason, retry)
         if not sem.acquire(timeout=5):
-            review_limits.release(ip)
+            review_limits.release(reservation)
             return self.unavailable(503, "busy", 30)
         try:
             sugg, err = run_model(redacted, token, context_text=text, request_data=data)
         except chat.RedactionError:
-            review_limits.release(ip)
+            review_limits.release(reservation)
             return self.unavailable(503, "redaction_failed", key="error")
         except subprocess.TimeoutExpired:
             return self.unavailable(503, "timeout", 60)
@@ -633,16 +659,16 @@ class H(BaseHTTPRequestHandler):
         if not token:
             return self.chat_unavailable(503, "not_configured")
         ip = self.client_ip()
-        ok, reason, retry = chat_limits.check(ip)
-        if not ok:
+        reservation, reason, retry = chat_limits.check(ip)
+        if reservation is None:
             return self.chat_unavailable(429 if reason == "rate_limited" else 503, reason, retry)
         if not sem.acquire(timeout=5):
-            chat_limits.release(ip)
+            chat_limits.release(reservation)
             return self.chat_unavailable(503, "busy", 15)
         try:
             obj = call_model(chat.SYSTEM_PROMPT, chat.SCHEMA, chat.build_prompt(messages), token, CHAT_MODEL, CHAT_TIMEOUT_S)
         except chat.RedactionError:
-            chat_limits.release(ip)
+            chat_limits.release(reservation)
             return self.chat_unavailable(503, "redaction_failed")
         except subprocess.TimeoutExpired:
             return self.chat_unavailable(503, "timeout", 30)
