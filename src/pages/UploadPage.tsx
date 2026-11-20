@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { CLARITY_NOTICE } from "../clarity/review";
+import { H } from "../components/heading-level";
 import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
 import { isOlderBrowser } from "../lib/compat";
@@ -8,8 +9,8 @@ import { limitMessage, READER_NOT_LOADED_MESSAGE } from "../import/limits";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/cn";
 
-export function UploadPage() {
-  usePageTitle("Check your petition");
+export function UploadPage({ embedded = false }: { embedded?: boolean }) {
+  usePageTitle("Check your petition", !embedded);
   const inputId = useId();
   const { acceptUpload } = usePetition();
   const [status, setStatus] = useState("");
@@ -98,15 +99,17 @@ export function UploadPage() {
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Check your petition</h1>
-        <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
-          For people filing for a protective order in Indiana.
-        </p>
+        <H className="text-3xl font-semibold text-navy sm:text-4xl">Check your petition</H>
+        {embedded ? null : (
+          <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
+            For people filing for a protective order in Indiana.
+          </p>
+        )}
       </header>
       <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
-        <h2 id="privacy-file" className="text-lg font-semibold text-navy">
+        <H levelOffset={1} id="privacy-file" className="text-lg font-semibold text-navy">
           Your file stays on this device
-        </h2>
+        </H>
         <p className="mt-2 text-sm leading-relaxed">
           Your file is not uploaded or saved. The check starts as soon as your file is read. A scan or
           photo can be read wrong, and you can fix what we read.

@@ -162,7 +162,7 @@ export function FormPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-      <nav aria-label="Form steps" className="no-print lg:sticky lg:top-36 lg:self-start">
+      <nav aria-label="Form steps" className="no-print lg:sticky lg:top-28 lg:self-start">
         {/* Phones get the list folded away, so the question is the first thing on screen. */}
         <details className="rounded border border-ink/15 bg-white lg:hidden">
           <summary className="flex min-h-11 cursor-pointer items-center px-3 font-semibold text-navy">

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 
-export function usePageTitle(title: string): void {
+export function usePageTitle(title: string, active = true): void {
   useEffect(() => {
+    if (!active) return;
     document.title = `${title} · Petition Checker`;
-  }, [title]);
+  }, [title, active]);
 }
 
 // Whether the last thing the person did was a key press. A browser may draw the focus ring on a

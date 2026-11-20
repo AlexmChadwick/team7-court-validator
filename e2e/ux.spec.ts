@@ -14,7 +14,7 @@ test("results filter hides other flags on screen and print shows them all", asyn
   const printed = await cards.evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== "none").length);
   expect(printed).toBe(total);
   await expect(page.getByRole("button", { name: "Quick exit" })).toBeHidden();
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeHidden();
 });
 
@@ -99,7 +99,7 @@ test.describe("upload errors", () => {
     const alert = page.getByRole("alert");
     await expect(alert).toContainText(/check your connection/i);
     await expect(alert).not.toContainText(/damaged/i);
-    await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
   });
 
   test("turns away a file over 15 MB without reading it into memory", async ({ page }) => {
@@ -156,7 +156,9 @@ test("an AI suggestion's source link says it opens a new tab", async ({ page, co
   });
   await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
   await page.goto("/results?sample=morgan");
-  await expect(page.getByText("Say where the second incident happened")).toBeVisible({ timeout: 90_000 });
+  const review = page.getByRole("region", { name: "AI review" });
+  await expect(review.getByText("Say where the second incident happened").first()).toBeVisible({ timeout: 90_000 });
+  await review.getByText("Show details").first().click();
   expect(reviewRequests).toHaveLength(1);
   const [reviewRequest] = reviewRequests;
   expect(reviewRequest.method).toBe("POST");
@@ -193,15 +195,13 @@ test.describe("chat sheet on a touch phone", () => {
 
     const main = page.locator("main#main");
     const header = page.locator("header.exit-bar");
-    const nav = page.locator("nav[aria-label='Main']");
     const footer = page.locator("footer");
 
     await expect(main).toHaveAttribute("inert");
     await expect(main).toHaveAttribute("aria-hidden", "true");
     await expect(header).toHaveAttribute("inert");
     await expect(header).toHaveAttribute("aria-hidden", "true");
-    await expect(nav).toHaveAttribute("inert");
-    await expect(nav).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("nav[aria-label='Main']")).toHaveCount(0);
     await expect(footer).toHaveAttribute("inert");
     await expect(footer).toHaveAttribute("aria-hidden", "true");
   });
@@ -272,15 +272,13 @@ test.describe("chat sheet on a touch phone", () => {
 
     const main = page.locator("main#main");
     const header = page.locator("header.exit-bar");
-    const nav = page.locator("nav[aria-label='Main']");
     const footer = page.locator("footer");
 
     await expect(main).not.toHaveAttribute("inert");
     await expect(main).not.toHaveAttribute("aria-hidden");
     await expect(header).not.toHaveAttribute("inert");
     await expect(header).not.toHaveAttribute("aria-hidden");
-    await expect(nav).not.toHaveAttribute("inert");
-    await expect(nav).not.toHaveAttribute("aria-hidden");
+    await expect(page.locator("nav[aria-label='Main']")).toHaveCount(0);
     await expect(footer).not.toHaveAttribute("inert");
     await expect(footer).not.toHaveAttribute("aria-hidden");
     await expect(toggle).toBeFocused();
@@ -297,12 +295,12 @@ test.describe("chat sheet on a touch phone", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
 
-    await expect(page).toHaveURL(/\/help$/);
+    await expect(page).toHaveURL(/\/#get-help$/);
     await expect(page.getByRole("dialog", { name: "Virtual assistant" })).toBeHidden();
     await expect(page.locator("main#main")).not.toHaveAttribute("inert");
     await expect(page.locator("main#main")).not.toHaveAttribute("aria-hidden");
     await expect(page.locator("header.exit-bar")).not.toHaveAttribute("inert");
-    await expect(page.locator("nav[aria-label='Main']")).not.toHaveAttribute("inert");
+    await expect(page.locator("nav[aria-label='Main']")).toHaveCount(0);
     await expect(page.locator("footer")).not.toHaveAttribute("inert");
   });
 });

@@ -23,7 +23,9 @@ const next = (page: Page) => page.getByRole("button", { name: /^(Continue|Go to 
 test("masks a witness name repeated in incident text before posting the review", async ({ page }) => {
   let payload = "";
   await page.route("**/api/review", (route) => {
-    payload = JSON.parse(route.request().postData() ?? "{}").text ?? "";
+    const raw = route.request().postData() ?? route.request().postDataBuffer()?.toString("utf8") ?? "";
+    const text = raw ? (JSON.parse(raw).text ?? "") : "";
+    if (text) payload = text;
     return route.fulfill({
       json: { status: "ok", model: "mock-reviewer", suggestions: [], disclaimer: "AI clarity suggestions." },
     });
@@ -33,7 +35,7 @@ test("masks a witness name repeated in incident text before posting the review",
   await page.getByLabel("What happened").fill("My sister veloura watched as he blocked the doorway and grabbed my wrist.");
   await goToStep(page, /^13\. Review$/);
   await expect(page.getByText("No AI suggestions beyond the rule checks.")).toBeVisible({ timeout: 90_000 });
-  expect(payload).toContain("People present: listed");
+  await expect.poll(() => payload, { timeout: 20_000 }).toContain("People present: listed");
   expect(payload).toContain("[REDACTED]");
   expect(payload).not.toMatch(/veloura|winn/i);
 });

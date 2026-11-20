@@ -1,11 +1,16 @@
 import { Link } from "react-router-dom";
+import { H } from "../components/heading-level";
 import { RULE_CATALOG } from "../domain/catalog";
 import { severityLabel } from "../domain/labels";
 import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
 
-export function AboutPage() {
-  usePageTitle("About");
+const MCP_SNIPPET = `{
+  "mcpServers": {}
+}`;
+
+export function AboutPage({ embedded = false }: { embedded?: boolean }) {
+  usePageTitle("About", !embedded);
   const { openSample } = usePetition();
   return (
     <article className="grid max-w-3xl gap-8">
@@ -13,7 +18,7 @@ export function AboutPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-pine">
           Northeastern University · AI for Impact · Team 7
         </p>
-        <h1 className="mt-2 text-3xl font-semibold text-navy">About Petition Checker</h1>
+        <H className="mt-2 text-3xl font-semibold text-navy">About Petition Checker</H>
         <p className="mt-3 leading-relaxed">
           Petition Checker was built by Northeastern University students for the Indiana Supreme Court Office of Judicial
           Administration. If you are filing on your own, it can help you fill out a Petition for an Order
@@ -23,7 +28,7 @@ export function AboutPage() {
       </header>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">What a flag means</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">What a flag means</H>
         <p className="mt-2 leading-relaxed">
           A red “listed denial reason” matches a gap the instruction booklet names, or a definition
           that booklet quotes, such as stalking’s two-incident course of conduct. “Worth checking”
@@ -49,7 +54,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Why the checks never pop up</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Why the checks never pop up</H>
         <p className="mt-2 leading-relaxed">
           Pop-up modal errors and unexpected alerts interrupt thinking and increase stress. The
           checks here never pop up or block your typing. Each step of the form lists its checks
@@ -61,7 +66,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Privacy</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Privacy</H>
         <p className="mt-2 leading-relaxed">
           Answers and an uploaded file live in memory in this browser tab. The app does not use
           local storage, cookies, or analytics. Quick exit and Start over clear that memory and, on
@@ -79,7 +84,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Checking a finished petition</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Checking a finished petition</H>
         <p className="mt-2 leading-relaxed">
           The main path is “Check your petition.” The file stays on this device. Limits are
           15 MB and 20 pages. PDF, JPG, and PNG are accepted. HEIC photos are not decoded.
@@ -96,7 +101,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Hiding personal details</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Hiding personal details</H>
         <p className="mt-2 leading-relaxed">
           Results can hide names, addresses, phone numbers, dates of birth, IDs, and case numbers
           before you print or show the page to an advocate. That step uses Rampart Edge (CC0) from
@@ -108,7 +113,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Sources</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Sources</H>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
           <li>PO-0100, Petition for an Order for Protection, revised by the Office of Judicial Administration 07/2026.</li>
           <li>PO-0102, Instructions for Petitions for Orders of Protection, revised by the Indiana Office of Court Services 05/25. The denial list is on pages 7 and 8.</li>
@@ -123,7 +128,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Rules in this check</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Rules in this check</H>
         <div className="rule-table-wrap mt-3 border border-ink/15">
           <table role="table" className="rule-table w-full border-collapse text-left text-sm">
             <caption className="sr-only">Rule catalog with severity and citation</caption>
@@ -154,7 +159,44 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Limits</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates, court staff, and developers</H>
+        <p className="mt-2 leading-relaxed">
+          If you are filing a petition, stay on this page. Do not paste your story into ChatGPT, Claude.ai, or any other
+          outside AI tool. The review on this website stays here.
+        </p>
+        <p className="mt-2 leading-relaxed">
+          Legal aid advocates, court staff, and developers who run the review service should know that it starts with an
+          empty MCP tool list. The model cannot call an outside tool. Do not add a server that sends a petition off this site.
+        </p>
+        <details className="mt-3 rounded-lg border border-ink/15 bg-white px-4 py-2">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-navy">
+            Setup snippets for common clients
+          </summary>
+          <div className="grid gap-4 pb-3 pt-2 text-sm leading-relaxed">
+            <p>
+              Paste this empty tool list into the client config. It matches the review service, which starts with no MCP tools.
+            </p>
+            <p>
+              <span className="font-semibold text-navy">Claude Desktop. </span>
+              claude_desktop_config.json
+            </p>
+            <pre className="overflow-x-auto bg-paper p-3 text-sm">{MCP_SNIPPET}</pre>
+            <p>
+              <span className="font-semibold text-navy">Cursor. </span>
+              .cursor/mcp.json
+            </p>
+            <pre className="overflow-x-auto bg-paper p-3 text-sm">{MCP_SNIPPET}</pre>
+            <p>
+              <span className="font-semibold text-navy">VS Code. </span>
+              .vscode/mcp.json
+            </p>
+            <pre className="overflow-x-auto bg-paper p-3 text-sm">{MCP_SNIPPET}</pre>
+          </div>
+        </details>
+      </section>
+
+      <section>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Limits</H>
         <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed">
           <li>A real official PO-0100 that was filled in Word or Acrobat may not match the sample field names. Text and OCR cover what the labels still match. Empty or scrambled scans need you to correct the read-out.</li>
           <li>Clarity suggestions come from /api/review. They are about wording, not about whether a judge will sign an order. If that call fails, the message is that the review is unavailable and the rule checks are complete.</li>

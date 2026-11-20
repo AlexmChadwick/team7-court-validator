@@ -82,9 +82,9 @@ test.describe("sample PDFs are test fixtures only", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Sample petitions" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "See the flags" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Check your petition" })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("button", { name: "Fill out your petition" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What we check" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Check your petition", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Where will you file?" })).toBeVisible();
+    await expect(page.getByLabel("Petition file")).toBeVisible();
 
     await page.goto("/about");
     await page.getByRole("link", { name: "Try a fictional example" }).click();
@@ -169,6 +169,8 @@ test.describe("focus ring", () => {
   test("a heading focused on page load has focus but no ring; keyboard focus still shows one", async ({ page }) => {
     await page.goto("/results?sample=riley");
     const heading = page.getByRole("heading", { level: 1 });
+    // The title changes once names are hidden. Focus after that, or the new heading drops focus.
+    await expect(heading).toContainText("sample petition");
     await heading.focus();
     await expect(heading).toBeFocused();
     const ring = await heading.evaluate((el) => {
@@ -190,15 +192,15 @@ test.describe("focus ring", () => {
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("the menu is a clean toggle named Menu", async ({ page }) => {
-    await page.goto("/upload");
-    const toggle = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Menu/ });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).not.toContainText("Open");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(toggle).not.toContainText("Close");
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" })).toBeVisible();
+  test("there is no menu bar, and Quick exit stays on screen", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Menu/ })).toHaveCount(0);
+    const exit = page.getByRole("banner").getByRole("button", { name: "Quick exit" });
+    await expect(exit).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await expect(exit).toBeInViewport();
+    await expect(page.getByText("Quick Exit clears this page and your answers on this device.")).toBeVisible();
   });
 
   test("the chat button is a 44px or larger target that leaves the end of the page clear", async ({ page }) => {
@@ -229,7 +231,9 @@ test.describe("chat button stays clear of content", () => {
       test(`${route} at ${size.width}x${size.height}`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto(route);
+        await expect(page.getByRole("dialog", { name: "Before you start" })).toHaveCount(0);
         const button = page.getByRole("button", { name: "Ask a question" });
+        await button.scrollIntoViewIfNeeded();
         await expect(button).toBeVisible();
         await button.focus();
         await expect(button).toBeFocused();

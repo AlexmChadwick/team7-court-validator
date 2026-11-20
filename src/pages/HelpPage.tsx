@@ -1,16 +1,17 @@
 import { RESOURCES } from "../content/resources";
+import { H } from "../components/heading-level";
 import { usePageTitle } from "../lib/a11y";
 import { Button } from "../components/ui/button";
 import { PhoneText } from "../components/PhoneText";
 import { usePetition } from "../state/store";
 
-export function HelpPage() {
-  usePageTitle("Get help");
+export function HelpPage({ embedded = false }: { embedded?: boolean }) {
+  usePageTitle("Get help", !embedded);
   const { quickExit } = usePetition();
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <h1 className="text-3xl font-semibold text-navy">Get help from a person</h1>
+        <H className="text-3xl font-semibold text-navy">Get help from a person</H>
         <p className="mt-3 leading-relaxed">
           This website cannot tell you what to file, and it cannot keep you safe. If you are not
           sure, talk with an advocate. The deskbook says that is the better practice, and that
@@ -30,7 +31,7 @@ export function HelpPage() {
       <ul className="grid gap-4">
         {RESOURCES.map((resource) => (
           <li key={resource.name} className="rounded-lg bg-white p-5 shadow-card">
-            <h2 className="text-xl font-semibold text-navy">{resource.name}</h2>
+            <H levelOffset={1} className="text-xl font-semibold text-navy">{resource.name}</H>
             <p className="mt-2 leading-relaxed">
               <PhoneText text={resource.detail} />
             </p>
@@ -44,7 +45,7 @@ export function HelpPage() {
         ))}
       </ul>
       <section className="rounded-lg bg-white p-5 shadow-card">
-        <h2 className="text-xl font-semibold text-navy">What this page will not do</h2>
+        <H levelOffset={1} className="text-xl font-semibold text-navy">What this page will not do</H>
         <p className="mt-2">
           It will not message an advocate for you, store your story, or tell you the outcome of a
           case. If a link and a phone number disagree, use the number printed on the current court

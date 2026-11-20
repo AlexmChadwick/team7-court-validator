@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   IN_APP_NAVIGATE_OPTIONS,
   QUICK_EXIT_URL,
+  clearOwnedStorage,
   executeQuickExit,
   isQuickExitBlockedByDialog,
   shouldTriggerQuickExitOnKeydown,
@@ -51,16 +52,41 @@ describe("quick exit", () => {
 });
 
 describe("quick exit clears state before it leaves", () => {
-  it("forgets state and blanks the history entry before replacing the location", () => {
+  it("forgets state, clears storage, and blanks the history entry before replacing the location", () => {
     const order: string[] = [];
     executeQuickExit({
       forgetState: () => order.push("forget"),
+      clearStorage: () => order.push("storage"),
       scrubHistory: () => order.push("scrub"),
       clearBody: () => order.push("body"),
       showLeavingNote: () => order.push("note"),
       replaceLocation: () => order.push("leave"),
     });
-    expect(order).toEqual(["forget", "scrub", "body", "note", "leave"]);
+    expect(order).toEqual(["forget", "storage", "scrub", "body", "note", "leave"]);
+  });
+
+  it("clears every key the page stored in localStorage and sessionStorage", () => {
+    function memory() {
+      const keys: string[] = [];
+      return {
+        get length() {
+          return keys.length;
+        },
+        key: (index: number) => keys[index] ?? null,
+        removeItem: (key: string) => {
+          const at = keys.indexOf(key);
+          if (at >= 0) keys.splice(at, 1);
+        },
+        set: (key: string) => keys.push(key),
+      };
+    }
+    const local = memory();
+    const session = memory();
+    local.set("po-checker:draft");
+    session.set("po-checker:step");
+    clearOwnedStorage(local, session);
+    expect(local.length).toBe(0);
+    expect(session.length).toBe(0);
   });
 
   it("still leaves when a cleanup step throws", () => {

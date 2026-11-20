@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { TRUTH_NOTE } from "../domain/catalog";
 import { review } from "../domain/engine";
 import { rileyPetition } from "../domain/samples";
-import { AiCard, FlagCard, withoutTruthNote } from "./finding-card";
+import { AiSummary } from "./ai-summary";
+import { FlagCard, withoutTruthNote } from "./finding-card";
 
 const flag = review(rileyPetition).find((item) => item.citations.length > 1)!;
 
@@ -50,15 +51,28 @@ describe("finding card", () => {
     expect(card()).not.toContain(TRUTH_NOTE);
   });
 
-  it("an AI card keeps its warning visible and folds the question into Details", () => {
-    const html = renderToStaticMarkup(
-      <ol>
-        <AiCard eyebrow="AI suggestion" issue="Say who was there" why="No witness." question="Who saw it?" source={null} hidden={false} />
-      </ol>,
-    );
-    const details = html.indexOf("<details");
-    expect(html.indexOf("it is not legal advice")).toBeLessThan(details);
-    expect(html.indexOf("Who saw it?")).toBeGreaterThan(details);
+  it("an AI summary shows at most three issues and folds the explanation", () => {
+    const suggestions = [1, 2, 3, 4].map((incident) => ({
+      issue: `Say who was there for incident ${incident}.`,
+      why: "No witness was listed.",
+      questionToAskYourself: "Who saw it?",
+      severity: "worth-checking" as const,
+      incident,
+      category: "witness" as const,
+      source: "PO-0102" as const,
+    }));
+    const html = renderToStaticMarkup(<AiSummary suggestions={suggestions} duplicates={0} disclaimer="Not a prediction." />);
+    expect(html).toContain("This is legal information, not legal advice.");
+    expect(html).toContain("Top 3 of 4 issues");
+    expect(html).toContain("How to fix:");
+    const firstDetails = html.indexOf("<details");
+    expect(html.indexOf("This is legal information, not legal advice.")).toBeLessThan(firstDetails);
+    expect(html.indexOf("incident 1")).toBeLessThan(firstDetails);
+    expect(html.indexOf("incident 4")).toBeGreaterThan(firstDetails);
+    expect(html.indexOf("Why this was flagged")).toBeGreaterThan(firstDetails);
+    expect(html).toContain("PO-0100, p. 3");
+    expect(html).toContain("Show details");
+    expect(html).not.toMatch(/<details[^>]* open/);
   });
 });
 

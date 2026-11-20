@@ -8,6 +8,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -48,6 +49,8 @@ html {
   .screen-filter-hidden,
   details.flag-details,
   details.flag-details > *,
+  details.review-details,
+  details.review-details > *,
   details.more-sources,
   details.more-sources > * {
     display: block !important;
@@ -99,10 +102,6 @@ html {
 /* Keep focused headings clear of the sticky bar on phones. The rule table stacks into cards;
    AboutPage sets explicit ARIA table roles because display: block drops table semantics in Safari. */
 @media (max-width: 639px) {
-  html {
-    scroll-padding-top: 5rem;
-  }
-
   .rule-table-wrap {
     overflow-x: visible;
   }
@@ -205,6 +204,19 @@ html {
 .chat-launch {
   margin-bottom: env(safe-area-inset-bottom);
   margin-right: env(safe-area-inset-right);
+}
+/* The page uses the full width, so a closed chat button cannot float over the text.
+   It sits in normal flow under the footer. Opening it uses the fixed panel again. */
+.chat-launch[data-open="false"]:not(.map-chat-launch) {
+  position: static;
+  z-index: auto;
+  right: auto;
+  bottom: auto;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  max-width: 88rem;
+  padding: 0.75rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
 }
 /* A 600-character word or link must wrap, not widen the sheet. break-word covers Safari 15.0-15.3. */
 .chat-bubble {

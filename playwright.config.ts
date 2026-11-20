@@ -20,7 +20,9 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: `VITE_E2E=1 npx vite --host 0.0.0.0 --port ${PORT} --strictPort`,
+    // The product hides the chat unless VITE_HIDE_CHAT=false. These tests set it so the assistant
+    // specs still run. The hidden default is covered by src/chat/flag.test.ts.
+    command: `VITE_E2E=1 VITE_HIDE_CHAT=false npx vite --host 0.0.0.0 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

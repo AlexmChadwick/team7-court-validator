@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { NAV_LINKS } from "../components/Shell";
+import { FOOTER_LINKS } from "../components/Shell";
 import { FieldFindingsProvider, TextField } from "../components/fields";
 import type { Flag } from "../domain/types";
 import { FORM_STEPS, fieldForFinding, stepsForFinding } from "../form/steps";
@@ -29,8 +29,8 @@ describe("Enter in the guided form", () => {
 });
 
 describe("names", () => {
-  it("the page title matches the navigation label", () => {
-    expect(NAV_LINKS.find((link) => link.to === "/check")?.label).toBe(FORM_TITLE);
+  it("the page title matches the footer link to the form", () => {
+    expect(FOOTER_LINKS.find((link) => link.to === "/check")?.label).toBe(FORM_TITLE);
   });
   it("no step is called what the /upload page is called", () => {
     for (const step of FORM_STEPS) expect(step.title).not.toBe("Check your petition");

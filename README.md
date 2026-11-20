@@ -6,7 +6,7 @@ It helps a self-represented person fill out or check Indiana form **PO-0100**, P
 
 It is meant for real use: the form takes your real details and makes the actual PO-0100 you can file. It is not an official court site. It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
-Two more parts sit beside the checker: a **virtual assistant** (a chat window at the bottom right of every page that answers general questions in plain language and points to official sources) and a **public resource map** at `/map` where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
+Two more parts sit beside the checker: a **virtual assistant** and a **public resource map**. The assistant is a chat window. It is hidden unless the build sets `VITE_HIDE_CHAT=false`. When it is on, it sits at the bottom right, answers general questions in plain language, and points to official sources. The map is on the home page and at `/map`, where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
 
 ## System design
 
@@ -106,7 +106,9 @@ How it works:
 
 **Virtual assistant (`/api/chat`)**
 
-- The chat window is on every page. The question you type is sent to the same `po-review` service, which asks Claude with every tool turned off. Before you send, the page blocks text that looks like a name, address, phone number, case number, labeled name ("Respondent: ..."), self-introduction ("I am called ..."), or date of birth, and says so. The page and then the server each redact every message in the history again before the model sees it, and the server refuses the request (the window falls back to saved answers) if its redaction fails. The window always shows a notice that messages go to an AI service.
+The chat is off by default. Set `VITE_HIDE_CHAT=false` when you start Vite or build the site to show it. When the variable is unset, the page does not render the chat button or panel and does not call `/api/chat`. The AI review of a petition (`POST /api/review`) stays on either way. The Playwright suite sets `VITE_HIDE_CHAT=false` so it can open the assistant. `src/chat/flag.test.ts` covers both flag states.
+
+- When the chat is on, the window is on every page. The question you type is sent to the same `po-review` service, which asks Claude with every tool turned off. Before you send, the page blocks text that looks like a name, address, phone number, case number, labeled name ("Respondent: ..."), self-introduction ("I am called ..."), or date of birth, and says so. The page and then the server each redact every message in the history again before the model sees it, and the server refuses the request (the window falls back to saved answers) if its redaction fails. The window always shows a notice that messages go to an AI service.
 - The model never writes a web address or a phone number. It picks from a fixed list of verified official sources (Indiana Courts forms, the self-service legal center, the National Domestic Violence Hotline, this site's own pages), and the server turns those picks into links. A reply is rejected if it contains a link, a phone number that is not on the list, or a promise about what a judge will do. It does not give legal advice and says so when asked for it.
 - It answers only about Indiana protection orders, the PO-0100 steps, this checker, and where to get help. Other topics get a polite redirect. Text in a question that tries to change its rules is treated as part of the question, not as an instruction.
 - Limits: 8 messages, 600 characters each, 3,000 total, 100,000 questions per IP per hour, 100,000 a day for the whole site, and a Traefik rate limit and 8 KB body cap. Message text is never logged and never stored.
@@ -186,7 +188,7 @@ To approve a place you suggested while testing, see "Approve, reject, or delete"
 - Open definitions in place. They are not pop-ups.
 - Use **Quick exit** to leave immediately. It clears the answers and the uploaded file in the tab and opens the National Weather Service.
 - Print the results, or use the browser’s “Save as PDF.”
-- Ask the assistant a general question (bottom right on every page): what a protection order is, how the PO-0100 steps go, what the checker does and does not do, where the official forms and free legal help are. Starter questions are one tap. It tells you not to type personal details.
+- Ask the assistant a general question when `VITE_HIDE_CHAT=false` (bottom right on every page): what a protection order is, how the PO-0100 steps go, what the checker does and does not do, where the official forms and free legal help are. Starter questions are one tap. It tells you not to type personal details. With the default build the chat is hidden.
 - Open the **Resource map** to find Indiana courts, legal aid, and advocacy groups, filter by type, and suggest a place that is missing. Suggestions are reviewed before they show.
 - Read Get help for advocate and court links that appear in the court materials or on the Indiana Judicial Branch site.
 

@@ -10,7 +10,7 @@ import type { Incident, Petition } from "../domain/types";
 import { blankIncident, emptyPetition } from "../domain/petition";
 import { getSample } from "../domain/samples";
 import type { ImportReport } from "../import/report";
-import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
+import { IN_APP_NAVIGATE_OPTIONS, clearOwnedStorage, executeQuickExit } from "../lib/safety";
 import { backPastSteps } from "../lib/step-history";
 import { clearClarityCache } from "../clarity/review";
 import { emptyExtras, type FormExtras } from "../form/answers";
@@ -147,6 +147,8 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         // Step entries in history would let Back return to an app page, so go back past them first.
         backPastSteps(() =>
           executeQuickExit({
+            clearStorage: () => clearOwnedStorage(window.localStorage, window.sessionStorage),
+            // Replace the entry the app is on, after backPastSteps has walked off the step entries it pushed.
             scrubHistory: () => window.history.replaceState(null, "", "/"),
             clearBody: () => document.body.replaceChildren(),
             showLeavingNote: () => {

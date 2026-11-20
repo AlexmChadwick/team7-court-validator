@@ -7,15 +7,15 @@ import { Button } from "../components/ui/button";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
-import type { ClaritySuggestion } from "../clarity/review";
-import { AI_SOURCE_LINKS, mergeAiFindings } from "../clarity/findings";
+import { mergeAiFindings } from "../clarity/findings";
 import { maskKnownNames } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
 import { FORM_STEPS } from "../form/steps";
 import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
-import { AiCard, FlagCard } from "./finding-card";
+import { AiSummary } from "./ai-summary";
+import { FlagCard } from "./finding-card";
 import { TRUTH_NOTE } from "../domain/catalog";
 
 const FILTERS: { id: "all" | Severity; label: string }[] = [
@@ -33,16 +33,6 @@ interface HiddenCopy {
 
 
 const quietLink = "inline-flex min-h-11 items-center px-2 font-semibold text-pine underline underline-offset-4 hover:text-navy";
-
-const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
-  when: "When",
-  where: "Where",
-  what: "What happened",
-  witness: "Who was there",
-  vague: "Clarity",
-  inconsistency: "Inconsistent detail",
-  "boxes-mismatch": "Boxes and description",
-};
 
 export function ResultsPage() {
   usePageTitle("Results");
@@ -274,7 +264,7 @@ export function ResultsPage() {
         </div>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section className="grid gap-4" aria-labelledby="findings-heading">
           <div className="grid gap-3">
             <h2 id="findings-heading" className="text-2xl font-semibold text-navy">
@@ -302,7 +292,7 @@ export function ResultsPage() {
           </div>
           <p role="status" className="sr-only">
             {filterPicked
-              ? shownCountText(shownCount(flags.map((flag) => flag.severity), ai.shown.length, filter))
+              ? shownCountText(shownCount(flags.map((flag) => flag.severity), 0, filter))
               : ""}
           </p>
           <p className="truth-note rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">
@@ -318,31 +308,17 @@ export function ResultsPage() {
                 hidden={filter !== "all" && flag.severity !== filter}
               />
             ))}
-            {ai.shown.map((finding, index) => (
-              <AiCard
-                key={`ai-${finding.incident}-${finding.category}-${index}`}
-                eyebrow={`AI suggestion · ${finding.severity === "likely-issue" ? "Missing detail" : "Worth checking"} · ${
-                  finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"
-                } · ${AI_CATEGORY_LABELS[finding.category]}`}
-                issue={finding.issue}
-                why={finding.why}
-                question={finding.questionToAskYourself}
-                source={AI_SOURCE_LINKS[finding.source]}
-                hidden={filter !== "all" && filter !== "worth-checking"}
-              />
-            ))}
           </ol>
         </section>
 
         <section
-          className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-4"
+          className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-24"
           aria-labelledby="clarity-heading"
           aria-busy={aiLoading}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review
           </h2>
-          <p className="mt-2 text-sm font-semibold">AI suggestions, not legal advice</p>
           <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">
             Only a redacted copy of your answers goes to the AI reviewer automatically. It looks for missing
             details and unclear wording.
@@ -370,19 +346,9 @@ export function ResultsPage() {
             ) : null}
             {clarity.status === "skipped" ? <p>{clarity.message}</p> : null}
             {clarity.status === "ready" ? (
-              <p>
-                {ai.shown.length === 0
-                  ? "No AI suggestions beyond the rule checks."
-                  : `${ai.shown.length} AI ${ai.shown.length === 1 ? "suggestion is" : "suggestions are"} listed with the checklist, labeled AI suggestion.`}
-                {ai.duplicates > 0
-                  ? ` ${ai.duplicates} ${ai.duplicates === 1 ? "repeat was" : "repeats were"} left out because a rule check already covers ${ai.duplicates === 1 ? "it" : "them"}.`
-                  : ""}
-              </p>
+              <AiSummary suggestions={ai.shown} duplicates={ai.duplicates} disclaimer={clarity.disclaimer} />
             ) : null}
           </div>
-          {clarity.status === "ready" ? (
-            <p className="mt-3 text-sm leading-relaxed text-[#3d4551]">{clarity.disclaimer}</p>
-          ) : null}
         </section>
       </div>
 

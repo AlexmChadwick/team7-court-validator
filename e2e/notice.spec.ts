@@ -45,8 +45,9 @@ test.describe("first-load notice", () => {
     await page.getByRole("button", { name: "I understand, continue" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("div[inert]")).toHaveCount(0);
-    await page.getByRole("link", { name: "Check a file" }).first().click();
-    await expect(page).toHaveURL(/\/upload$/);
+    await page.getByRole("contentinfo").getByRole("link", { name: "Check a file" }).click();
+    await expect(page).toHaveURL(/\/#check-file$/);
+    await expect(page.getByLabel("Petition file")).toBeVisible();
     expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ""]);
     expect(await context.cookies()).toEqual([]);
   });

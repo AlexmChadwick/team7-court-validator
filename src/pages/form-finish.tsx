@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { TRUTH_NOTE } from "../domain/catalog";
 import type { Flag } from "../domain/types";
-import { AI_SOURCE_LINKS, mergeAiFindings } from "../clarity/findings";
+import { mergeAiFindings } from "../clarity/findings";
 import { Button } from "../components/ui/button";
 import type { FormAnswers } from "../form/answers";
 import { fieldForFinding, stepsForFinding } from "../form/steps";
@@ -10,7 +10,8 @@ import { checkedPetition } from "../form/po0100-check";
 import { PUBLIC_REMINDER, nextSteps, type NextStep } from "../form/next-steps";
 import type { FillResult } from "../form/po0100-fill";
 import { UnavailableReview, useClarityReview } from "./clarity-run";
-import { AiCard, FlagCard } from "./finding-card";
+import { AiSummary } from "./ai-summary";
+import { FlagCard } from "./finding-card";
 
 export function mustFix(flags: readonly Flag[]): Flag[] {
   return flags.filter((flag) => flag.severity === "likely-denial");
@@ -131,23 +132,8 @@ export function CheckStep({
           Everything the check found
         </h2>
         {flags.length === 0 ? <p>The check found nothing to look at.</p> : <FindingList flags={flags} onGoToQuestion={onGoToQuestion} />}
-        {ai.shown.length > 0 ? (
-          <ol className="grid gap-3">
-            {ai.shown.map((finding, index) => (
-              <AiCard
-                key={`ai-${finding.incident}-${finding.category}-${index}`}
-                eyebrow={`AI suggestion · ${finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"}`}
-                issue={finding.issue}
-                why={finding.why}
-                question={finding.questionToAskYourself}
-                source={AI_SOURCE_LINKS[finding.source]}
-                hidden={false}
-              />
-            ))}
-          </ol>
-        ) : null}
       </section>
-      <section className="grid gap-3 rounded-lg bg-white p-5 shadow-card" aria-labelledby="ai-heading">
+      <section className="grid max-w-3xl gap-3 rounded-lg bg-white p-5 shadow-card" aria-labelledby="ai-heading">
         <h2 id="ai-heading" className="text-xl font-semibold text-navy">
           AI review
         </h2>
@@ -155,7 +141,6 @@ export function CheckStep({
           Only a redacted copy of your answers goes to the AI reviewer automatically. It looks for
           missing details and unclear wording. The rule checks run on this device.
         </p>
-        <p className="text-sm font-semibold">AI suggestions, not legal advice</p>
         <div className="text-sm" role="status" aria-live="polite">
           {clarity.status === "loading" ? <p>Checking the redacted text. This can take up to 90 seconds.</p> : null}
           {clarity.status === "unavailable" ? (
@@ -163,14 +148,9 @@ export function CheckStep({
           ) : null}
           {clarity.status === "skipped" ? <p>{clarity.message}</p> : null}
           {clarity.status === "ready" ? (
-            <p>
-              {ai.shown.length === 0
-                ? "No AI suggestions beyond the rule checks."
-                : `${ai.shown.length} AI ${ai.shown.length === 1 ? "suggestion is" : "suggestions are"} listed above, labeled AI suggestion.`}
-            </p>
+            <AiSummary suggestions={ai.shown} duplicates={ai.duplicates} disclaimer={clarity.disclaimer} />
           ) : null}
         </div>
-        {clarity.status === "ready" ? <p className="text-sm text-[#3d4551]">{clarity.disclaimer}</p> : null}
       </section>
     </div>
   );
