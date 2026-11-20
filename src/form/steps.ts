@@ -114,6 +114,7 @@ const RULE_FIELDS: Readonly<Record<string, string>> = {
   "no-ground": "grounds-group",
   "paragraph1-unchecked": "grounds-group",
   "acts-unchecked": "acts-group",
+  "related-case-missing": "other-case-group",
 };
 
 /** The steps where a finding is shown while the person is on them. */

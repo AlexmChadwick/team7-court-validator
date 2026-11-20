@@ -46,6 +46,7 @@ export function backPastSteps(then: () => void): void {
   leaving = true;
   const delta = stepEntriesToUndo();
   if (delta === 0) {
+    leaving = false;
     then();
     return;
   }
@@ -54,6 +55,7 @@ export function backPastSteps(then: () => void): void {
     if (done) return;
     done = true;
     window.removeEventListener("popstate", finish);
+    leaving = false;
     then();
   };
   window.addEventListener("popstate", finish);

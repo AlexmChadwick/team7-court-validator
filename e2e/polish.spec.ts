@@ -4,10 +4,6 @@ import path from "node:path";
 
 const samples = path.resolve("e2e/fixtures/samples");
 
-test.beforeEach(async ({ context }) => {
-  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
-});
-
 test.describe("upload drop zone", () => {
   test("a dropped PDF is read and lands on results", async ({ page }) => {
     await page.goto("/upload");

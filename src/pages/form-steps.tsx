@@ -74,7 +74,7 @@ function YesNo({
   onChange: (value: YesNoUnsure) => void;
 }) {
   return (
-    <Group legend={legend}>
+    <Group id={`${name}-group`} legend={legend}>
       <RadioChoice name={name} checked={value === "no"} onChange={() => onChange("no")} label="No" />
       <RadioChoice name={name} checked={value === "yes"} onChange={() => onChange("yes")} label="Yes" />
       <RadioChoice name={name} checked={value === "unsure"} onChange={() => onChange("unsure")} label="Not sure" />

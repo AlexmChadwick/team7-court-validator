@@ -28,14 +28,32 @@ describe("backPastSteps", () => {
     expect(go).toHaveBeenCalledWith(-3);
   });
 
-  it("runs the exit once, straight away, when there are no step entries to undo", async () => {
+  it("runs the exit straight away, each time, when there are no step entries to undo", async () => {
     const go = stubWindow({ idx: 2 });
     const { backPastSteps } = await import("./step-history");
     const then = vi.fn();
     backPastSteps(then);
     backPastSteps(then);
     expect(go).not.toHaveBeenCalled();
+    expect(then).toHaveBeenCalledTimes(2);
+  });
+
+  it("can leave twice: the guard resets after the popstate path and after the timeout fallback", async () => {
+    const go = stubWindow({ idx: 5, usr: { formStep: 3, formStart: 2 } });
+    const w = (globalThis as unknown as { window: { addEventListener: ReturnType<typeof vi.fn>; setTimeout: ReturnType<typeof vi.fn> } }).window;
+    const { backPastSteps } = await import("./step-history");
+    const then = vi.fn();
+    backPastSteps(then);
+    backPastSteps(then);
+    expect(go).toHaveBeenCalledTimes(1);
+    (w.addEventListener.mock.calls[0][1] as () => void)();
     expect(then).toHaveBeenCalledTimes(1);
+    backPastSteps(then);
+    expect(go).toHaveBeenCalledTimes(2);
+    (w.setTimeout.mock.calls[1][0] as () => void)();
+    expect(then).toHaveBeenCalledTimes(2);
+    backPastSteps(then);
+    expect(go).toHaveBeenCalledTimes(3);
   });
 
   it("does not go back when the current entry is not a form step, even after a form visit", async () => {

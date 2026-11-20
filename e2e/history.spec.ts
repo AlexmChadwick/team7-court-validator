@@ -96,7 +96,6 @@ test("on a phone, a chat link out of the sheet replaces history too", async ({ p
 for (const path of ["/", "/upload", "/check", "/results?sample=morgan", "/help", "/map", "/words", "/about"]) {
   test(`Quick exit from ${path} leaves no app page one step back`, async ({ page, context }) => {
     await offline(context);
-    await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
     await page.goto(PREVIOUS);
     await page.goto(path);
     await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
@@ -115,7 +114,6 @@ for (const [label, path] of [
 ] as const) {
   test(`main navigation from results to ${path} cannot bury petition state in history`, async ({ page, context }) => {
     await offline(context);
-    await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
     await openResults(page);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path.replace("/", "\\/")}$`));
@@ -131,7 +129,6 @@ for (const [label, path] of [
 // replaced only that one and Back reached /results?sample=morgan again.
 test("skip link, then Quick exit from results: Back does not reach the results page", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await openResults(page);
   const before = await page.evaluate(() => history.length);
   await page.getByRole("link", { name: "Skip to content" }).focus();
@@ -145,7 +142,6 @@ test("skip link, then Quick exit from results: Back does not reach the results p
 
 test("Escape on results, after in-page links, leaves no app page in history", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await openResults(page);
   const before = await page.evaluate(() => history.length);
   // in-page links on results and the pages they lead to all replace the entry
@@ -160,7 +156,6 @@ test("Escape on results, after in-page links, leaves no app page in history", as
 
 test("typed practice answers, Quick exit, Back: no app page and nothing typed comes back", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await page.goto(PREVIOUS);
   await page.goto("/");
   const before = await page.evaluate(() => history.length);
@@ -176,7 +171,6 @@ test("typed practice answers, Quick exit, Back: no app page and nothing typed co
 
 test("upload goes straight to results without adding history, and Quick exit, Back stays safe", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await page.goto(PREVIOUS);
   await page.goto("/upload");
   const before = await page.evaluate(() => history.length);

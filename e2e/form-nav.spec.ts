@@ -9,7 +9,6 @@ const LONG_COURT = "Marion Superior Court Division 16 Civil and Criminal Joint D
 async function offline(context: BrowserContext) {
   await context.route(PREVIOUS, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>Previous site</p>" }));
   await context.route("https://www.weather.gov/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>Weather</p>" }));
-  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
 }
 
 const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });

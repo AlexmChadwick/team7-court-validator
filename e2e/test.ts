@@ -5,9 +5,14 @@ export { expect };
 /**
  * Same as Playwright's test, but the first-load notice is dismissed whenever it appears, so
  * existing flows (including reloads and later page.goto calls) are not blocked by it.
- * notice.spec.ts uses the plain Playwright test on purpose.
+ * Every /api/** request is aborted unless a spec routes it itself (later routes win), so no spec can
+ * reach the network by accident. notice.spec.ts uses the plain Playwright test on purpose.
  */
 export const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
+    await use(context);
+  },
   page: async ({ page }, use) => {
     await page.addLocatorHandler(page.getByRole("dialog", { name: "Before you start" }), async (dialog) => {
       await dialog.getByRole("button", { name: "I understand, continue" }).click();

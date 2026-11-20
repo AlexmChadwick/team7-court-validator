@@ -7,7 +7,7 @@ import { FORM_STEPS, fieldForFinding, stepsForFinding } from "../form/steps";
 import { fictionalAnswers } from "../form/fictional-answers";
 import { checkAnswers } from "../form/po0100-check";
 import { FindingList } from "./form-finish";
-import { GroundsStep } from "./form-steps";
+import { CasesStep, GroundsStep } from "./form-steps";
 import { FORM_TITLE, stepDocumentTitle, stopEnterSubmit } from "./FormPage";
 
 function key(name: string, tag: string) {
@@ -70,6 +70,19 @@ describe("findings tied to questions", () => {
     const quiet = renderToStaticMarkup(<GroundsStep {...props} />);
     expect(quiet).not.toContain("flag-no-ground");
     expect(quiet).not.toContain("aria-invalid");
+  });
+
+  it("gives each yes/no group an id so findings link to it and keep working describedby", () => {
+    const answers = fictionalAnswers();
+    const props = { petition: answers.petition, extras: answers.extras, update: () => undefined, updateExtras: () => undefined };
+    const tied = renderToStaticMarkup(
+      <FieldFindingsProvider value={new Map([["other-case-group", ["related-case-missing"]]])}>
+        <CasesStep {...props} />
+      </FieldFindingsProvider>,
+    );
+    expect(tied).toMatch(/<fieldset id="other-case-group"[^>]*aria-describedby="flag-related-case-missing"/);
+    expect(tied).toMatch(/<fieldset id="school-group"/);
+    expect(fieldForFinding({ ruleId: "related-case-missing", id: "related-case-missing" })).toBe("other-case-group");
   });
 
   it("names the question for incident findings by their incident id", () => {

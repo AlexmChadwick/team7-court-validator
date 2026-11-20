@@ -10,7 +10,6 @@ const PREVIOUS = "https://previous.example/";
 async function offline(context: BrowserContext) {
   await context.route(PREVIOUS, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>Previous site</p>" }));
   await context.route("https://www.weather.gov/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>Weather</p>" }));
-  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
 }
 
 async function noSideScroll(page: Page) {

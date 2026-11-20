@@ -1,9 +1,5 @@
 import { expect, test } from "./test";
 
-test.beforeEach(async ({ context }) => {
-  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
-});
-
 test("results filter hides other flags on screen and print shows them all", async ({ page }) => {
   await page.goto("/results?sample=riley");
   const cards = page.locator(".flag-card");
@@ -69,7 +65,6 @@ test("with the floating desktop chat open, Escape is still Quick exit", async ({
   await context.route("https://www.weather.gov/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
   );
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await page.getByRole("button", { name: "Ask a question" }).click();
