@@ -5,14 +5,34 @@ Stdlib only. Logs counts and status codes only, never request or response conten
 Configuration is by environment variable. See .env.example and README.md in this folder."""
 import json, os, re, shutil, tempfile, subprocess, threading, time, datetime, sys, unicodedata
 import chat
+import math
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
+def positive_int(name, default, maximum=2**53 - 1):
+    raw = os.environ.get(name, "").strip()
+    if not re.fullmatch(r"[0-9]+", raw):
+        return default
+    digits = raw.lstrip("0")
+    if not digits or len(digits) > len(str(maximum)):
+        return default
+    value = int(digits)
+    return value if value <= maximum else default
+
+
+def positive_float(name, default):
+    try:
+        value = float(os.environ.get(name, ""))
+    except ValueError:
+        return default
+    return value if math.isfinite(value) and value > 0 else default
+
+
 MODEL = os.environ.get("REVIEW_MODEL", "claude-opus-5-5")
-PER_IP_PER_HOUR = int(os.environ.get("PER_IP_PER_HOUR", "10"))
-DAILY_CAP = int(os.environ.get("DAILY_CAP", "200"))
-CONCURRENCY = int(os.environ.get("CONCURRENCY", "2"))
-TIMEOUT_S = int(os.environ.get("TIMEOUT_S", "90"))
+PER_IP_PER_HOUR = positive_int("PER_IP_PER_HOUR", 10)
+DAILY_CAP = positive_int("DAILY_CAP", 200)
+CONCURRENCY = positive_int("CONCURRENCY", 2)
+TIMEOUT_S = positive_float("TIMEOUT_S", 90)
 MAX_CHARS = 8000
 MAX_BODY = 32 * 1024
 # Provider backend (swappable by env):
@@ -24,12 +44,12 @@ CRED_FILE = os.environ.get("CRED_FILE", "/run/po-review/credential")
 # Production sets this to the public site, for example https://your-domain.example
 ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in os.environ.get(
     "ALLOWED_ORIGIN", "http://127.0.0.1:4179,http://localhost:4179").split(",") if o.strip()}
-PORT = int(os.environ.get("PORT", "8080"))
+PORT = positive_int("PORT", 8080, maximum=65535)
 # Chat assistant (POST /api/chat). Separate counters from the clarity review.
 CHAT_MODEL = os.environ.get("CHAT_MODEL", MODEL)
-CHAT_PER_IP_PER_HOUR = int(os.environ.get("CHAT_PER_IP_PER_HOUR", "30"))
-CHAT_DAILY_CAP = int(os.environ.get("CHAT_DAILY_CAP", "400"))
-CHAT_TIMEOUT_S = int(os.environ.get("CHAT_TIMEOUT_S", "60"))
+CHAT_PER_IP_PER_HOUR = positive_int("CHAT_PER_IP_PER_HOUR", 30)
+CHAT_DAILY_CAP = positive_int("CHAT_DAILY_CAP", 400)
+CHAT_TIMEOUT_S = positive_float("CHAT_TIMEOUT_S", 60)
 CHAT_MAX_BODY = 8 * 1024
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", "/usr/local/bin/claude")
 TZ = ZoneInfo("America/New_York")
@@ -121,7 +141,7 @@ PII_PATTERNS = [
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + chat.NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
-    (re.compile(r"\b\d{5}(?:-\d{4})\b"), "[ZIP]"),
+    (re.compile(r"(?<![\w$-])(?<!\d[.,])[0-9]{5}(?:-[0-9]{4})?(?![\w-]|[.,]\d)"), "[ZIP]"),
     # 11 or more digits in a row, same as chat: "180079972331", "918007997233"
     (re.compile(r"\b(?:\d[ -]?){11,19}\b"), "[NUMBER]"),
     (chat.SPELLED_NUMBER, "[NUMBER]"),
