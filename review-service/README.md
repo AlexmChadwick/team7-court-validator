@@ -215,6 +215,10 @@ Stop it with `docker compose down`.
 
 The defaults above are the code defaults. The live site sets `PER_IP_PER_HOUR`, `DAILY_CAP`, `CHAT_PER_IP_PER_HOUR`, `CHAT_DAILY_CAP`, `READ_PER_IP_PER_HOUR` and `READ_DAILY_CAP` to `100000` and `CONCURRENCY` to `8`, matching `compose.prod.example.yml`.
 
+Timeouts accept plain decimal seconds of at least 0.001. Invalid values use the defaults. Invalid proxy entries and /0 networks prevent startup with a configuration error. Use IPv4 proxy entries for IPv4-mapped IPv6 peers.
+
+Hourly limits group clients by IPv4 address or IPv6 /64. Each route tracks up to 16,384 keys and evicts the key with the oldest accepted reservation when it needs room. Eviction leaves the daily counter in place.
+
 ## Production
 
 `compose.prod.example.yml` shows the same-origin routing used by the live site. The container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap. Both routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, `TRAEFIK_NETWORK`, and `TRAEFIK_PROXY_IPS` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.

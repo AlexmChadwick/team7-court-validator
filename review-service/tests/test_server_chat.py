@@ -10,6 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import socket
 import ipaddress
+from email.message import Message
+from types import SimpleNamespace
 from unittest.mock import patch
 
 CALLS = []
@@ -124,6 +126,18 @@ class ChatRoute(unittest.TestCase):
         with patch.object(server, "TRUSTED_PROXY_NETWORKS", (ipaddress.ip_network("127.0.0.1"),)):
             self.assertEqual(self.post(self.msg(), ip="198.51.100.10, invalid")[0], 429)
             self.assertEqual(self.post(self.msg(), ip="2001:db8::1")[0], 200)
+
+    def test_mapped_ipv6_addresses_share_ipv4_trust_and_rate_limits(self):
+        handler = SimpleNamespace(client_address=("::ffff:192.0.2.10", 12345), headers=Message())
+        handler.headers["X-Forwarded-For"] = "::ffff:198.51.100.9"
+        with patch.object(server, "TRUSTED_PROXY_NETWORKS", (ipaddress.ip_network("192.0.2.0/24"),)):
+            self.assertEqual(server.H.client_ip(handler), "198.51.100.9")
+        with patch.object(server, "TRUSTED_PROXY_NETWORKS", ()):
+            peer = server.H.client_ip(handler)
+        self.assertEqual(peer, "192.0.2.10")
+        limiter = server.Limiter(1, 100000)
+        self.assertIsNotNone(limiter.check(peer)[0])
+        self.assertEqual(limiter.check("::ffff:192.0.2.10")[1], "rate_limited")
 
     def test_model_failure_is_a_fallback_not_a_crash(self):
         global REPLY
@@ -254,6 +268,13 @@ class ChatRoute(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual(body["answer"],
                                  "[NAME] can file in Marion County using form PO-0100. Keep a copy of the filing.")
+
+    def test_single_name_echo_matches_sentence_initial_context_and_mixed_case(self):
+        reply = {"answer": "ZOey can file using form PO-0100. Keep a copy of the filing.", "source_ids": []}
+        with patch.object(server, "call_model", return_value=reply):
+            status, body = self.post(self.msg("Zoey needs help. Is Filing allowed?"))
+        self.assertEqual(status, 200)
+        self.assertEqual(body["answer"], "[NAME] can file using form PO-0100. Keep a copy of the filing.")
 
     def test_review_route_still_works(self):
         c = http.client.HTTPConnection("127.0.0.1", self.port)
