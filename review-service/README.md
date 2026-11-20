@@ -1,6 +1,6 @@
 # review-service (po-review)
 
-The small backend behind `POST /api/review` and `POST /api/chat`. The chat route powers the virtual assistant (see below). The review route takes the redacted petition text from the browser (the checked boxes as fixed labels, then each incident's date, time, place, description, and people present) and returns up to eight structured findings from Claude (Opus 5.5) through the Claude Code CLI in headless mode, with every tool turned off. It is Python standard library only, has no database, and logs only counts and status codes, never request or response text.
+The small backend behind `POST /api/review`, `POST /api/chat`, and `POST /api/read-handwriting`. The chat route powers the virtual assistant (see below). The review route takes the redacted petition text from the browser (the checked boxes as fixed labels, then each incident's date, time, place, description, and people present) and returns up to eight structured findings from Claude (Opus 5.5) through the Claude Code CLI in headless mode, with every tool turned off. It is Python standard library only, has no database, and logs only counts and status codes, never request or response text.
 
 The rule checks in the app do not need this service. Without it, the app still works and the AI review section says the review is unavailable.
 
@@ -18,7 +18,7 @@ The rule checks in the app do not need this service. Without it, the app still w
 
 - The browser redacts first. The on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]` before anything is sent.
 - The service redacts again. `server.py` and `chat.py` run their own regex scrub (emails, phone numbers, SSNs, case numbers, street addresses, ZIP+4 codes, long numbers, and labeled names, self-introductions, and written dates of birth in any case) before the text reaches the model. For the chat, every message in the history is scrubbed, including earlier assistant turns.
-- It fails closed. Both routes reach the model only through `call_model`, which refuses a prompt that still holds a labeled name, self-introduction, or date of birth. If redaction fails, the route returns 503 `redaction_failed` and the model is never called.
+- It fails closed for review and chat. Those routes reach the model only through `call_model`, which refuses a prompt that still holds a labeled name, self-introduction, or date of birth. If redaction fails, the route returns 503 `redaction_failed` and the model is never called. The handwriting route is different: a page image cannot be redacted first, so it calls `run_claude` directly and must only run against a zero-data-retention model account (see below).
 - These scrubs are regular expressions. They catch the common, clearly labeled cases; they do not guarantee that every personal detail is removed.
 - Each call runs in a fresh temporary folder that is deleted right after.
 - With a subscription login or a normal API key, Anthropic's standard data retention applies. Zero data retention needs an API key under a ZDR agreement.
@@ -94,6 +94,21 @@ curl -s -X POST http://127.0.0.1:8787/api/chat \
   -d '{"messages":[{"role":"user","content":"What is a protection order?"}]}'
 ```
 
+
+## The handwriting reader: `POST /api/read-handwriting`
+
+The upload page can send one PO-0100 page image (PNG or JPEG, after the person opts in) when on-device OCR looks handwritten or reads poorly. The route returns JSON field values the importer already knows, plus checkbox states, a per-field confidence (`high`, `medium`, or `low`), and an optional bounding box (`x`, `y`, `w`, `h` as fractions from 0 to 1, from the top left of the image).
+
+Request: `{"image": "<base64>", "media_type": "image/png"}` (or `image/jpeg`). The decoded image must be at most 8 MB; the JSON body must be at most 12 MB.
+
+Success: `{"status": "ok", "model": "...", "fields": [{"name": "PetitionerName", "value": "...", "confidence": "high", "box": {"x": 0.1, "y": 0.2, "w": 0.4, "h": 0.03}}, ...]}`.
+
+This route sends an unredacted page image, which will contain personal details, to the model. It must only run against a zero-data-retention model account. The service never logs the image or the returned values, and it writes the image only to a temporary file that is deleted when the call finishes (including on error). It has its own rate-limit counter, separate from review and chat. The live site should set `READ_PER_IP_PER_HOUR` and `READ_DAILY_CAP` to `100000`, like the other routes.
+
+The browser still redacts the petition text before any later `POST /api/review` call. Values from this route are not forwarded to the review route unredacted.
+
+Failures return `{"status": "unavailable", "reason": "...", "fallback": "ocr"}` so the page can keep the on-device OCR reading. Extra routes: `GET /api/read-handwriting/health` and `GET /api/read-handwriting/status`.
+
 ## Run it locally
 
 ### 1. Prerequisites
@@ -139,7 +154,7 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:4179 and check a sample petition. In dev, Vite forwards `/api/review` and `/api/chat` to http://127.0.0.1:8787 (the `server.proxy` setting in `vite.config.ts`). To point it somewhere else, start Vite with `REVIEW_URL=http://host:port npm run dev`. The production build and `npm run preview` do not use this proxy.
+Open http://127.0.0.1:4179 and check a sample petition. In dev, Vite forwards `/api/review`, `/api/chat`, and `/api/read-handwriting` to http://127.0.0.1:8787 (the `server.proxy` setting in `vite.config.ts`). To point it somewhere else, start Vite with `REVIEW_URL=http://host:port npm run dev`. The production build and `npm run preview` do not use this proxy.
 
 If you open the dev server from another address (for example your LAN IP), add that origin to `ALLOWED_ORIGIN` in `.env`, or the service answers 403 `bad_origin`.
 
@@ -186,13 +201,17 @@ Stop it with `docker compose down`.
 | `CHAT_PER_IP_PER_HOUR` | `30` | Assistant questions per IP per hour |
 | `CHAT_DAILY_CAP` | `400` | Assistant questions per day for the whole site (resets at midnight Eastern) |
 | `CHAT_TIMEOUT_S` | `60` | Seconds before an assistant call is stopped |
+| `READ_MODEL` | same as `REVIEW_MODEL` | Model for the handwriting reader |
+| `READ_PER_IP_PER_HOUR` | `10` | Handwriting reads per IP per hour |
+| `READ_DAILY_CAP` | `200` | Handwriting reads per day (resets at midnight Eastern) |
+| `READ_TIMEOUT_S` | `90` | Seconds before a handwriting call is stopped |
 | `TIMEOUT_S` | `90` | Seconds before a model call is stopped |
 | `ALLOWED_ORIGIN` | `http://127.0.0.1:4179,http://localhost:4179` | Comma-separated browser origins allowed to POST. Requests with no Origin header, like curl, are allowed |
 | `PORT` | `8080` | Port inside the container |
 | `REVIEW_PORT` | `8787` | Port on your computer (compose.yml only) |
 
-The defaults above are the code defaults. The live site sets `PER_IP_PER_HOUR`, `DAILY_CAP`, `CHAT_PER_IP_PER_HOUR` and `CHAT_DAILY_CAP` to `100000` and `CONCURRENCY` to `8`, matching `compose.prod.example.yml`.
+The defaults above are the code defaults. The live site sets `PER_IP_PER_HOUR`, `DAILY_CAP`, `CHAT_PER_IP_PER_HOUR`, `CHAT_DAILY_CAP`, `READ_PER_IP_PER_HOUR` and `READ_DAILY_CAP` to `100000` and `CONCURRENCY` to `8`, matching `compose.prod.example.yml`.
 
 ## Production
 
-`compose.prod.example.yml` matches how the live site runs: the container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap. Both routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, and `TRAEFIK_NETWORK` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.
+`compose.prod.example.yml` matches how the live site runs: the container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap, and a third router sends `PathPrefix(/api/read-handwriting)` to it with a 12 MB body cap (one page image). All three routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. The handwriting router must only be enabled when the credential is a zero-data-retention model account. Set `PO_DOMAIN`, `CRED_PATH`, and `TRAEFIK_NETWORK` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only, and the handwriting reader falls back to on-device OCR.

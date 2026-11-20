@@ -1,4 +1,4 @@
-import { expect, test } from "./test";
+import { expect, finishUpload, test } from "./test";
 import type { BrowserContext, Page } from "@playwright/test";
 
 // QA-20261105-47 #3: after Quick exit, the browser Back button must not bring back a page that shows the petition.
@@ -173,7 +173,7 @@ test("upload goes straight to results without adding history, and Quick exit, Ba
   await page.goto("/upload");
   const before = await page.evaluate(() => history.length);
   await page.getByLabel("Petition file").setInputFiles("e2e/fixtures/samples/dana.pdf");
-  await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+  await finishUpload(page);
   await expect(page.getByText("File: dana.pdf")).toBeVisible();
   expect(await page.evaluate(() => history.length)).toBe(before);
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();

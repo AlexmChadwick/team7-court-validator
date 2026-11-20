@@ -1,6 +1,18 @@
 import { expect, test as base } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 export { expect };
+
+/** After a file is chosen, skip the optional AI prompt, confirm the read, and wait for results. */
+export async function finishUpload(page: Page, timeout = 150_000) {
+  const skip = page.getByRole("button", { name: "Use what we read here" });
+  const run = page.getByRole("button", { name: "Run the check" });
+  await expect(skip.or(run)).toBeVisible({ timeout });
+  if (await skip.isVisible()) await skip.click();
+  await expect(run).toBeVisible({ timeout: 30_000 });
+  await run.click();
+  await expect(page).toHaveURL(/\/results$/, { timeout: 30_000 });
+}
 
 /**
  * Same as Playwright's test, but the first-load notice is dismissed whenever it appears, so

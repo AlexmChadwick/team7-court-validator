@@ -21,9 +21,9 @@ describe("UploadPage wording", () => {
     expect(html).toContain("can be read wrong");
   });
 
-  it("says the check runs right after the read, not after the questions", () => {
+  it("says you can check what we read, then run the check, not answer the questions first", () => {
     expect(html).not.toContain("correct every answer before the check runs");
-    expect(html).toContain("The check starts as soon as your file is read.");
+    expect(html).toContain("you can check what we read, then run the check");
     expect(html).toContain("fix what we read");
   });
 

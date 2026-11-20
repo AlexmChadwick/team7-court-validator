@@ -12,7 +12,7 @@ import { CourtStep } from "./form-steps";
 import { StepFindings } from "./form-finish";
 import { GlossaryPage } from "./GlossaryPage";
 import { HelpPage } from "./HelpPage";
-import { UploadPage } from "./UploadPage";
+import { UploadPage, type UploadStage } from "./UploadPage";
 
 function MapSection() {
   const [attempt, setAttempt] = useState(0);
@@ -63,6 +63,10 @@ export function HomePage() {
   const { hash } = useLocation();
   const navigate = useNavigate();
   const { petition, extras, update, updateExtras, setStep } = usePetition();
+  const [uploadStage, setUploadStage] = useState<UploadStage>("idle");
+  // The confirm audit and the handwriting prompt need the full page width, so step 1
+  // moves under them until the person is back to choosing a file.
+  const uploadExpanded = uploadStage !== "idle";
   const answers = useMemo(() => ({ petition, extras }), [petition, extras]);
   const stepFlags = useMemo(
     () => checkAnswers(answers).filter((flag) => stepsForFinding(flag.ruleId, flag.formSection).includes("court")),
@@ -102,10 +106,10 @@ export function HomePage() {
         </p>
       </header>
 
-      <div className="grid items-start gap-10 xl:grid-cols-2 xl:gap-12">
+      <div className={uploadExpanded ? "grid items-start gap-10" : "grid items-start gap-10 xl:grid-cols-2 xl:gap-12"}>
         <section id="check-file" className="scroll-mt-32 min-w-0">
           <HeadingScope level={2}>
-            <UploadPage embedded />
+            <UploadPage embedded onStageChange={setUploadStage} />
           </HeadingScope>
         </section>
         <section id="file-where" aria-labelledby="file-where-heading" className="scroll-mt-32 min-w-0 rounded-lg bg-white p-5 shadow-card sm:p-6">

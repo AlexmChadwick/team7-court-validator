@@ -25,6 +25,7 @@ describe("HomePage wording", () => {
     expect(html).toContain("Check your petition before you file it.");
     expect(html).toContain("Where will you file?");
     expect(html).toContain(">Continue</button>");
+    expect(html).toContain("xl:grid-cols-2");
   });
 
   it("puts the sections in order", () => {

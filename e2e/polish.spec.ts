@@ -1,4 +1,4 @@
-import { expect, test } from "./test";
+import { expect, finishUpload, test } from "./test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -20,7 +20,7 @@ test.describe("upload drop zone", () => {
     await expect(zone).toHaveAttribute("data-state", "dragging");
     await zone.dispatchEvent("dragover", { dataTransfer: transfer });
     await zone.dispatchEvent("drop", { dataTransfer: transfer });
-    await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+    await finishUpload(page);
     await expect(page.getByRole("heading", { level: 1, name: "Your petition check" })).toBeVisible();
     await expect(page.getByText("File: riley.pdf")).toBeVisible();
   });

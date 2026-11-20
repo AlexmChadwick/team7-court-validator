@@ -54,6 +54,7 @@ export default defineConfig({
     proxy: {
       "/api/review": { target: process.env.REVIEW_URL ?? "http://127.0.0.1:8787" },
       "/api/chat": { target: process.env.REVIEW_URL ?? "http://127.0.0.1:8787" },
+      "/api/read-handwriting": { target: process.env.REVIEW_URL ?? "http://127.0.0.1:8787" },
       "/api/map": { target: process.env.MAP_URL ?? "http://127.0.0.1:8788" },
     },
   },
