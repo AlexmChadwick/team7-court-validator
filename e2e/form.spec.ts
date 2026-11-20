@@ -166,3 +166,30 @@ test("Esc on the form erases the answers in this tab", async ({ page, context })
   await expect(page).toHaveURL(PREVIOUS);
   await expect(page.locator("body")).not.toContainText("Zorvath");
 });
+
+test("repeated Esc after several steps still lands on the exit page and keeps the previous site behind it", async ({ page, context }) => {
+  await offline(context);
+  await page.goto(PREVIOUS);
+  await page.goto("/check");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("h1").click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("https://www.weather.gov/");
+  await page.goBack();
+  await expect(page).toHaveURL(PREVIOUS);
+});
+
+test("a question is not marked invalid until the person has moved on from its step", async ({ page, context }) => {
+  await offline(context);
+  await page.goto("/check");
+  await expect(stepChecks(page)).toBeVisible();
+  await expect(page.locator("[aria-invalid='true']")).toHaveCount(0);
+  await page.getByLabel("Name of the court").fill("Monroe Circuit");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /^1\. / }).click();
+  await expect(page.locator("[aria-invalid='true']").first()).toBeVisible();
+});

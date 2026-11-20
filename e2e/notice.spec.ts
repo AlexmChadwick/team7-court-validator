@@ -60,7 +60,7 @@ test.describe("first-load notice", () => {
           status: "ok",
           model: "mock-reviewer",
           suggestions: [],
-          disclaimer: "These are AI suggestions from a reviewer in a student practice tool.",
+          disclaimer: "These are AI suggestions about clarity from Petition Checker.",
         },
       });
     });

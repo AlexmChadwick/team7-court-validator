@@ -337,6 +337,7 @@ export function ResultsPage() {
         <section
           className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-4"
           aria-labelledby="clarity-heading"
+          aria-busy={aiLoading}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review

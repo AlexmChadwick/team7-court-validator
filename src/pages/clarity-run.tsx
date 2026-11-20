@@ -15,6 +15,20 @@ type ClarityState =
 
 const NOT_ENOUGH_TEXT = "Clarity review was not sent. There is not enough incident text to review.";
 
+/** Every name the form collected. They are masked on the device before the model sees the text. */
+export function knownNames(petition: Petition, extras: FormExtras): string[] {
+  return [
+    petition.petitionerName,
+    petition.respondentName,
+    ...petition.incidents.map(({ peoplePresent }) => peoplePresent),
+    extras.familyNames,
+    ...extras.cases.map(({ name }) => name),
+    ...extras.protectAnimals.map(({ name }) => name),
+    ...extras.exclusiveAnimals.map(({ name }) => name),
+    ...extras.phones.map(({ accountHolder }) => accountHolder),
+  ];
+}
+
 async function reviewIncidents(petition: Petition, extras: FormExtras, signal: AbortSignal): Promise<ClarityState> {
   const incidentText = petition.incidents.map(({ description }) => description.trim()).filter(Boolean).join(" ");
   if (incidentText.length < 20 || incidentText === "Uploaded petition") {
@@ -34,16 +48,7 @@ async function reviewIncidents(petition: Petition, extras: FormExtras, signal: A
     `Description: ${incident.description}`,
     `People present: ${incident.peoplePresent.trim() ? "listed" : "blank"}`,
   ].join("\n")).join("\n\n");
-  const names = [
-    petition.petitionerName,
-    petition.respondentName,
-    ...petition.incidents.map(({ peoplePresent }) => peoplePresent),
-    extras.familyNames,
-    ...extras.cases.map(({ name }) => name),
-    ...extras.protectAnimals.map(({ name }) => name),
-    ...extras.exclusiveAnimals.map(({ name }) => name),
-    ...extras.phones.map(({ accountHolder }) => accountHolder),
-  ];
+  const names = knownNames(petition, extras);
   const redacted = await redactText(maskKnownNames(narrative, names));
   if (signal.aborted) throw new DOMException("Review cancelled", "AbortError");
   if (redacted.mode !== "model") return { status: "skipped", message: MODEL_NOT_LOADED };

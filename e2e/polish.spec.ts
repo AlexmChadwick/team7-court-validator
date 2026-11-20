@@ -165,7 +165,7 @@ test.describe("results page", () => {
     await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
     await expect(status).toContainText("up to 90 seconds");
-    await expect(panel).not.toHaveAttribute("aria-busy", "true");
+    await expect(panel).toHaveAttribute("aria-busy", "true");
   });
 });
 

@@ -123,10 +123,14 @@ export function FormPage() {
     }
   }, [entryStep, index, location.pathname, location.search, navigate]);
 
+  // A step marks its questions invalid only after the person has typed in it or moved on from it.
+  const [attempted, setAttempted] = useState<ReadonlySet<string>>(new Set());
+
   function go(next: number) {
     const target = Math.min(Math.max(next, 0), FORM_STEPS.length - 1);
     if (target === index) return;
     const formStart = noteStepPush();
+    setAttempted((seen) => new Set(seen).add(current.id));
     navigate({ pathname: location.pathname, search: location.search }, { state: { formStep: target, formStart } });
     window.scrollTo({ top: 0 });
   }
@@ -138,6 +142,7 @@ export function FormPage() {
     if (target < 0) return;
     const field = fieldForFinding(flag);
     setPendingField(field ? { id: field, step: target } : null);
+    if (stepId) setAttempted((seen) => new Set(seen).add(stepId));
     go(target);
   }
   // Once the step has drawn, put the cursor in the question. Without one, the heading already has focus.
@@ -148,7 +153,10 @@ export function FormPage() {
     setPendingField(null);
   }, [pendingField, index]);
 
-  const fieldFindings = useMemo(() => fieldFindingMap(stepFlags), [stepFlags]);
+  const fieldFindings = useMemo(
+    () => fieldFindingMap(attempted.has(current.id) ? stepFlags : []),
+    [attempted, current.id, stepFlags],
+  );
   const props: StepProps = { petition, extras, update, updateExtras };
   const Body = current.id in STEP_BODY ? STEP_BODY[current.id as keyof typeof STEP_BODY] : null;
 
@@ -168,6 +176,7 @@ export function FormPage() {
         className="grid min-w-0 gap-5"
         autoComplete="off"
         onKeyDown={stopEnterSubmit}
+        onInput={() => setAttempted((seen) => (seen.has(current.id) ? seen : new Set(seen).add(current.id)))}
         onSubmit={(event) => {
           event.preventDefault();
           if (!last) go(index + 1);

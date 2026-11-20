@@ -7,3 +7,4 @@ coverage
 review-service/*
 !review-service/chat.py
 .env
+qa-logs

@@ -151,7 +151,7 @@ function parseSuggestion(item: unknown): ClaritySuggestion | null {
 
 function parseOk(body: JsonRecord): ClarityOk | null {
   if (body.status !== "ok") return null;
-  const disclaimer = plainField(body.disclaimer)?.replace(/ from a reviewer in a student practice tool/i, " about clarity from Petition Checker");
+  const disclaimer = plainField(body.disclaimer);
   if (!disclaimer || !Array.isArray(body.suggestions)) return null;
   const suggestions: ClaritySuggestion[] = [];
   for (const item of body.suggestions) {

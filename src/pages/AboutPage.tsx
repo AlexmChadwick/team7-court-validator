@@ -73,8 +73,8 @@ export function AboutPage() {
           The review runs automatically. Only a redacted copy of the answers is sent to the AI
           service Anthropic through this same website at /api/review. The unredacted wording is
           never sent. That review is not legal advice. If the service is down, busy, or capped, the
-          rule checks still stand. Anthropic’s standard retention applies to the redacted text under
-          the current subscription. Zero data retention requires a separate agreement with Anthropic.
+          rule checks still stand. Today Anthropic’s standard data retention applies to the redacted
+          text. The production site will use zero data retention.
         </p>
       </section>
 
