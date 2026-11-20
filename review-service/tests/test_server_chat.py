@@ -8,6 +8,7 @@ import server
 from http.server import ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 import subprocess
+import ipaddress
 from unittest.mock import patch
 
 CALLS = []
@@ -107,11 +108,21 @@ class ChatRoute(unittest.TestCase):
         self.assertFalse(CALLS)
 
     def test_rate_limit_per_ip_and_fallback_body(self):
-        for _ in range(3):
-            self.assertEqual(self.post(self.msg(), ip="198.51.100.9")[0], 200)
-        s, d = self.post(self.msg(), ip="198.51.100.9")
-        self.assertEqual(s, 429); self.assertEqual(d["fallback"], "faq"); self.assertEqual(d["status"], "unavailable")
-        self.assertEqual(self.post(self.msg(), ip="198.51.100.10")[0], 200)
+        with patch.object(server, "TRUSTED_PROXY_NETWORKS", (ipaddress.ip_network("127.0.0.1"),)):
+            for _ in range(3):
+                self.assertEqual(self.post(self.msg(), ip="198.51.100.9")[0], 200)
+            s, d = self.post(self.msg(), ip="203.0.113.1, 198.51.100.9")
+            self.assertEqual((s, d["fallback"], d["status"]), (429, "faq", "unavailable"))
+            self.assertEqual(self.post(self.msg(), ip="198.51.100.10")[0], 200)
+
+    def test_only_trusted_peers_supply_forwarded_addresses(self):
+        with patch.object(server, "TRUSTED_PROXY_NETWORKS", ()):
+            for _ in range(3):
+                self.assertEqual(self.post(self.msg())[0], 200)
+            self.assertEqual(self.post(self.msg(), ip="198.51.100.10")[0], 429)
+        with patch.object(server, "TRUSTED_PROXY_NETWORKS", (ipaddress.ip_network("127.0.0.1"),)):
+            self.assertEqual(self.post(self.msg(), ip="198.51.100.10, invalid")[0], 429)
+            self.assertEqual(self.post(self.msg(), ip="2001:db8::1")[0], 200)
 
     def test_model_failure_is_a_fallback_not_a_crash(self):
         global REPLY

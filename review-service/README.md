@@ -207,6 +207,7 @@ Stop it with `docker compose down`.
 | `READ_TIMEOUT_S` | `90` | Seconds before a handwriting call is stopped |
 | `TIMEOUT_S` | `90` | Seconds before a model call is stopped |
 | `ALLOWED_ORIGIN` | `http://127.0.0.1:4179,http://localhost:4179` | Comma-separated browser origins allowed to POST. Requests with no Origin header, like curl, are allowed |
+| `TRUSTED_PROXY_NETWORKS` | empty | Comma-separated proxy IP addresses or CIDRs whose forwarded client IPs count toward per-IP limits |
 | `PORT` | `8080` | Port inside the container |
 | `REVIEW_PORT` | `8787` | Port on your computer (compose.yml only) |
 
@@ -214,4 +215,8 @@ The defaults above are the code defaults. The live site sets `PER_IP_PER_HOUR`, 
 
 ## Production
 
-`compose.prod.example.yml` matches how the live site runs: the container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap, and a third router sends `PathPrefix(/api/read-handwriting)` to it with a 12 MB body cap (one page image). All three routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. The handwriting router must only be enabled when the credential is a zero-data-retention model account. Set `PO_DOMAIN`, `CRED_PATH`, and `TRAEFIK_NETWORK` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only, and the handwriting reader falls back to on-device OCR.
+`compose.prod.example.yml` matches how the live site runs: the container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap. Both routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, `TRAEFIK_NETWORK`, and `TRAEFIK_PROXY_IPS` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.
+
+Set `TRAEFIK_PROXY_IPS` to stable Traefik source addresses on the shared Docker network, or to a CIDR reserved for trusted proxy peers. A shared subnet with other containers would trust those containers too. The API uses Traefik's rightmost forwarded address for trusted peers and the socket address for other peers.
+
+The production example reserves a 2560 MiB memory limit with swap disabled for eight shared model slots. Measure peak memory on the target host before reducing the limit. If host memory is constrained, reduce `CONCURRENCY` and size the limit for the resulting number of CLI processes.

@@ -5,6 +5,7 @@ Stdlib only. Logs counts and status codes only, never request or response conten
 Configuration is by environment variable. See .env.example and README.md in this folder."""
 import base64, json, os, re, shutil, tempfile, subprocess, threading, time, datetime, sys, unicodedata
 import chat
+import ipaddress
 import math
 from collections import OrderedDict
 from functools import partial
@@ -46,6 +47,8 @@ CRED_FILE = os.environ.get("CRED_FILE", "/run/po-review/credential")
 # Production sets this to the public site, for example https://your-domain.example
 ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in os.environ.get(
     "ALLOWED_ORIGIN", "http://127.0.0.1:4179,http://localhost:4179").split(",") if o.strip()}
+TRUSTED_PROXY_NETWORKS = tuple(ipaddress.ip_network(value.strip()) for value in
+                               os.environ.get("TRUSTED_PROXY_NETWORKS", "").split(",") if value.strip())
 PORT = positive_int("PORT", 8080, maximum=65535)
 # Chat assistant (POST /api/chat). Separate counters from the clarity review.
 CHAT_MODEL = os.environ.get("CHAT_MODEL", MODEL)
@@ -920,9 +923,18 @@ class H(BaseHTTPRequestHandler):
         self.send(code, body, retry)
 
     def client_ip(self):
-        xff = self.headers.get("X-Forwarded-For", "")
-        parts = [p.strip() for p in xff.split(",") if p.strip()]
-        return parts[-1] if parts else self.client_address[0]  # Traefik appends the real peer last
+        peer = ipaddress.ip_address(self.client_address[0])
+        if any(peer in network for network in TRUSTED_PROXY_NETWORKS):
+            forwarded = self.headers.get_all("X-Forwarded-For") or []
+            if forwarded:
+                # Traefik appends its immediate client to the chain.
+                value = forwarded[-1].rsplit(",", 1)[-1].strip()
+                if "%" not in value:
+                    try:
+                        return str(ipaddress.ip_address(value))
+                    except ValueError:
+                        pass
+        return str(peer)
 
     def do_GET(self):
         if self.path.rstrip("/") in ("/api/review/health", "/api/review/status"):
