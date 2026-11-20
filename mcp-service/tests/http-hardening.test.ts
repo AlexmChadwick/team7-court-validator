@@ -2,7 +2,7 @@ import type { Server } from "node:http";
 import { request } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fictionalAnswers } from "../../src/form/fictional-answers";
-import { JsonRpcBodySchema, MAX_BATCH } from "../src/schemas";
+import { JsonRpcBodySchema } from "../src/schemas";
 import { createApp, type ServerConfig } from "../src/server";
 
 const ORIGIN = "https://po-checker.chadwicklabs.com";
@@ -193,17 +193,35 @@ describe("request validation", () => {
     }
   });
 
-  it("rejects an oversized batch before schema parsing", async () => {
+  it("accepts a batch of exactly 20 messages, the documented limit", async () => {
+    const { port } = await start();
+    const batch = Array.from({ length: 20 }, (_, id) => ({ jsonrpc: "2.0", id, method: "ping" }));
+    const res = await raw(port, { headers: MCP_HEADERS, body: JSON.stringify(batch) });
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects an oversized batch of 21 messages before schema parsing", async () => {
     const { port } = await start();
     const parse = vi.spyOn(JsonRpcBodySchema, "safeParse");
-    const batch = Array.from({ length: MAX_BATCH + 1 }, () => null);
+    const batch = Array.from({ length: 21 }, () => null);
     const res = await raw(port, { headers: MCP_HEADERS, body: JSON.stringify(batch) });
     expect(res.status).toBe(400);
     expect(JSON.parse(res.text).error).toEqual({
       code: -32600,
-      message: `A JSON-RPC batch may contain at most ${MAX_BATCH} messages.`,
+      message: "A JSON-RPC batch may contain at most 20 messages.",
     });
     expect(parse).not.toHaveBeenCalled();
+  });
+
+  it("answers a numeric id that overflows to Infinity with -32700 (SDK parse error), not -32600", async () => {
+    const { port } = await start();
+    const res = await raw(port, { headers: MCP_HEADERS, body: '{"jsonrpc":"2.0","id":1e999,"method":"ping"}' });
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.text)).toEqual({
+      jsonrpc: "2.0",
+      error: { code: -32700, message: "Parse error: Invalid JSON-RPC message" },
+      id: null,
+    });
   });
 
   it("rejects a batch containing more than one tools/call with a clear JSON-RPC error", async () => {

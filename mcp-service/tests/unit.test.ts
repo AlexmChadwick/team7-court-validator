@@ -1,5 +1,7 @@
+import { ZodError } from "zod";
 import { describe, expect, it } from "vitest";
 import { fictionalAnswers } from "../../src/form/fictional-answers";
+import { describeZodError } from "../src/errors";
 import { executeCheckPetition } from "../src/tools/check-petition";
 import { executeFindResources } from "../src/tools/find-resources";
 import { executeListRules } from "../src/tools/list-rules";
@@ -193,5 +195,28 @@ describe("unit tests: find_resources", () => {
     expect(result.error).toContain("Unable to reach map-service");
     expect(result.error).toContain("ECONNREFUSED");
     expect(result.disclaimer).toContain("not legal advice");
+  });
+});
+
+describe("describeZodError path allowlist", () => {
+  it("names known fields and array indexes, and replaces unknown or symbol path keys with ?", () => {
+    const err = new ZodError([
+      { code: "invalid_type", expected: "string", path: ["petition", "SECRET317-555-0199"], message: "SECRET317-555-0199 value" },
+      { code: "custom", path: [Symbol("SECRETSYM"), "incidents", 3, "description"], message: "bad" },
+      { code: "custom", path: ["SECRETKEY555"], message: "bad" },
+    ] as never);
+    const text = describeZodError(err);
+    expect(text).toBe(
+      "Invalid input: petition.? (invalid_type), ?.incidents[3].description (custom), ? (custom). Check the field names and allowed values against the check_petition description.",
+    );
+    expect(text).not.toContain("SECRET");
+    expect(text).not.toContain("555");
+  });
+
+  it("returns (input) when an issue has no path", () => {
+    const err = new ZodError([{ code: "custom", path: [], message: "SECRET317" }] as never);
+    expect(describeZodError(err)).toBe(
+      "Invalid input: (input) (custom). Check the field names and allowed values against the check_petition description.",
+    );
   });
 });
