@@ -249,6 +249,7 @@ function PageViewer({ pages, pageIndex, onPage, readings, activeName, onSelectFi
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest("[data-testid^='confirm-box-']")) return;
     drag.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -329,6 +330,7 @@ function PageViewer({ pages, pageIndex, onPage, readings, activeName, onSelectFi
                   width: `${box.w * 100}%`,
                   height: `${box.h * 100}%`,
                 }}
+                onPointerDown={(event) => event.stopPropagation()}
                 onClick={(event) => {
                   event.stopPropagation();
                   onSelectField(field.name);
