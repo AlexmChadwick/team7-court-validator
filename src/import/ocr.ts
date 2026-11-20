@@ -39,11 +39,21 @@ export const TURNABLE_CONFIDENCE = 20;
 export const MAX_FAILED_TURN_SEARCHES = 2;
 export const QUARTER_TURNS = [0, Math.PI, Math.PI / 2, -Math.PI / 2] as const;
 
+export interface OcrWord {
+  text: string;
+  confidence: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface OcrPage {
   text: string;
   confidence: number;
   /** Radians the page was turned before it read well. 0 when it was upright. */
   turned: number;
+  words: OcrWord[];
 }
 
 export interface OcrSession {
@@ -105,11 +115,16 @@ export async function openOcrSession(onProgress: (progress: number) => void = ()
       const turns = failedSearches >= MAX_FAILED_TURN_SEARCHES ? [preferred] : turnOrder(preferred);
       for (const turn of turns) {
         const result = await worker.recognize(source, { rotateRadians: turn });
-        const page: OcrPage = { text: result.data.text ?? "", confidence: result.data.confidence ?? 0, turned: turn };
+        const page: OcrPage = {
+          text: result.data.text ?? "",
+          confidence: result.data.confidence ?? 0,
+          turned: turn,
+          words: wordsFromTesseract({ words: (result.data as TesseractData).words }),
+        };
         if (!best || page.confidence > best.confidence) best = page;
         if (readsUpright(page)) break;
       }
-      if (!best) return { text: "", confidence: 0, turned: 0 };
+      if (!best) return { text: "", confidence: 0, turned: 0, words: [] };
       if (best.confidence >= UPRIGHT_CONFIDENCE) {
         preferred = best.turned;
         return best;
@@ -121,6 +136,38 @@ export async function openOcrSession(onProgress: (progress: number) => void = ()
       await worker.terminate();
     },
   };
+}
+
+interface TesseractWord {
+  text?: string;
+  confidence?: number;
+  bbox?: { x0?: number; y0?: number; x1?: number; y1?: number };
+}
+
+interface TesseractData {
+  words?: TesseractWord[];
+}
+
+export function wordsFromTesseract(data: TesseractData | { words?: TesseractWord[] }, pageWidth = 0, pageHeight = 0): OcrWord[] {
+  const words = ("words" in data ? data.words : undefined) ?? [];
+  const maxX = Math.max(pageWidth, ...words.map((word) => word.bbox?.x1 ?? 0), 1);
+  const maxY = Math.max(pageHeight, ...words.map((word) => word.bbox?.y1 ?? 0), 1);
+  return words
+    .map((word) => {
+      const x0 = word.bbox?.x0 ?? 0;
+      const y0 = word.bbox?.y0 ?? 0;
+      const x1 = word.bbox?.x1 ?? 0;
+      const y1 = word.bbox?.y1 ?? 0;
+      return {
+        text: word.text ?? "",
+        confidence: word.confidence ?? 0,
+        x: x0 / maxX,
+        y: y0 / maxY,
+        w: Math.max(0, (x1 - x0) / maxX),
+        h: Math.max(0, (y1 - y0) / maxY),
+      };
+    })
+    .filter((word) => word.w > 0 && word.h > 0);
 }
 
 export async function recognizeImage(

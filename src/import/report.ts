@@ -5,7 +5,7 @@ export interface ImportReport {
   readings: ReadField[];
   missing: string[];
   warnings: string[];
-  method: "form-field" | "text" | "ocr" | "mixed";
+  method: "form-field" | "text" | "ocr" | "ai" | "mixed";
   recognized: boolean;
   readCount: number;
 }

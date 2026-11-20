@@ -1,8 +1,10 @@
 import "../lib/compat";
 import { parseTranscript, type FieldRecord } from "./fields";
+import { boxFromPdfRect, type NamedBox } from "./boxes";
 import { OCR_PAGE_LIMIT } from "./limits";
 
 export interface PdfRead {
+  boxes: NamedBox[];
   fields: FieldRecord;
   text: FieldRecord;
   plainText: string;
@@ -143,6 +145,7 @@ interface AnnotationLike {
   contentsObj?: { str?: string };
   contents?: string;
   textContent?: string[];
+  fieldName?: string;
   fieldType?: string;
   fieldValue?: unknown;
   checkBox?: boolean;
@@ -280,9 +283,10 @@ export async function readPdf(data: Uint8Array, maxPages: number = Number.POSITI
   const present = new Set<string>();
   const lines: string[] = [];
   const pages = pdf.numPages;
+  const boxes: NamedBox[] = [];
   try {
     if (pages > maxPages) {
-      return { fields: { values, present }, text: { values: {}, present: new Set() }, plainText: "", pages };
+      return { fields: { values, present }, text: { values: {}, present: new Set() }, plainText: "", pages, boxes: [] };
     }
     const fieldMap = await pdf.getFieldObjects();
     if (fieldMap) {
@@ -295,6 +299,7 @@ export async function readPdf(data: Uint8Array, maxPages: number = Number.POSITI
     }
     for (let pageNumber = 1; pageNumber <= pages; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 1 });
       const content = await page.getTextContent();
       const pageItems: PositionedText[] = [];
       for (const item of content.items) {
@@ -304,6 +309,12 @@ export async function readPdf(data: Uint8Array, maxPages: number = Number.POSITI
       try {
         const annotations = (await page.getAnnotations()) as AnnotationLike[];
         pageItems.push(...annotationText(annotations));
+        for (const annotation of annotations) {
+          const name = annotation.fieldName;
+          if (!name || annotation.subtype !== "Widget" || !annotation.rect) continue;
+          const box = boxFromPdfRect(annotation.rect, viewport.width, viewport.height, pageNumber - 1);
+          if (box) boxes.push({ ...box, name });
+        }
       } catch {
         // A page with unreadable annotations still has its printed text.
       }
@@ -320,10 +331,10 @@ export async function readPdf(data: Uint8Array, maxPages: number = Number.POSITI
     text: parseTranscript(plainText),
     plainText,
     pages,
+    boxes,
   };
 }
 
-// iOS Safari refuses a canvas over about 16.7 million pixels (4096 x 4096) and draws nothing.
 export const MAX_CANVAS_PIXELS = 4096 * 4096;
 const RENDER_SCALE = 2;
 

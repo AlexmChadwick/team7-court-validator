@@ -13,8 +13,16 @@ import type {
 
 export const MAX_PDF_INCIDENTS = 3;
 
-export type ReadSource = "form-field" | "text" | "ocr" | "missing";
+export type ReadSource = "form-field" | "text" | "ocr" | "ai" | "missing";
 export type ReadConfidence = "high" | "medium" | "low" | "none";
+
+export interface FieldBox {
+  page: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 export interface ReadField {
   name: string;
@@ -22,6 +30,7 @@ export interface ReadField {
   value: string;
   source: ReadSource;
   confidence: ReadConfidence;
+  box?: FieldBox;
 }
 
 export interface FieldRecord {
@@ -244,7 +253,7 @@ for (let index = 0; index < MAX_PDF_INCIDENTS; index += 1) {
   }
 }
 
-const CORE_FIELDS = [
+export const CORE_FIELDS = [
   "PetitionerName",
   "RespondentName",
   "RespondentAge",
@@ -1006,9 +1015,15 @@ export function labelForName(name: string): string {
   return NAME_TO_LABEL.get(name) ?? name;
 }
 
+export function sourceConfidence(source: ReadSource): ReadConfidence {
+  if (source === "form-field") return "high";
+  if (source === "text") return "medium";
+  if (source === "ocr" || source === "ai") return "low";
+  return "none";
+}
+
 export function readingsFromRecord(record: FieldRecord, source: ReadSource): ReadField[] {
-  const confidence: ReadConfidence =
-    source === "form-field" ? "high" : source === "text" ? "medium" : source === "ocr" ? "low" : "none";
+  const confidence = sourceConfidence(source);
   return ALL_FIELD_NAMES.map((name) => {
     const found = record.present.has(name);
     return {
@@ -1044,7 +1059,7 @@ export function mergeRecords(primary: FieldRecord, secondary: FieldRecord, prima
         label: labelForName(name),
         value: values[name],
         source: secondarySource,
-        confidence: secondarySource === "ocr" ? "low" : "medium",
+        confidence: sourceConfidence(secondarySource),
       });
     } else if (primaryHas) {
       values[name] = primaryValue;
@@ -1054,7 +1069,7 @@ export function mergeRecords(primary: FieldRecord, secondary: FieldRecord, prima
         label: labelForName(name),
         value: primaryValue,
         source: primarySource,
-        confidence: primarySource === "form-field" ? "high" : primarySource === "text" ? "medium" : "low",
+        confidence: sourceConfidence(primarySource),
       });
     } else {
       readings.push({
@@ -1083,4 +1098,31 @@ export function missingCoreLabels(record: FieldRecord): string[] {
 
 export function fieldCoverageCount(): { mapped: number; incidentSlots: number } {
   return { mapped: ALL_FIELD_NAMES.length, incidentSlots: MAX_PDF_INCIDENTS };
+}
+
+export function recordFromReadings(readings: ReadField[]): FieldRecord {
+  const values: Record<string, string> = {};
+  const present = new Set<string>();
+  for (const field of readings) {
+    if (field.source === "missing" && field.value.trim() === "") continue;
+    values[field.name] = field.value;
+    present.add(field.name);
+  }
+  return { values, present };
+}
+
+/** Fill gaps in primary from secondary, keeping each field's own source, confidence, and box. */
+export function mergeReadings(primary: ReadField[], secondary: ReadField[]): ReadField[] {
+  const byName = new Map(secondary.map((field) => [field.name, field]));
+  return primary.map((field) => {
+    const other = byName.get(field.name);
+    if (!other || other.source === "missing") return field;
+    const empty = field.source === "missing" || field.value.trim() === "";
+    if (empty && (other.value.trim() !== "" || field.source === "missing")) return other;
+    return field;
+  });
+}
+
+export function applyFieldEdits(readings: ReadField[], edits: Record<string, string>): ReadField[] {
+  return readings.map((field) => (field.name in edits ? { ...field, value: edits[field.name] ?? "" } : field));
 }
