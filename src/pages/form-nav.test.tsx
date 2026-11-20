@@ -7,6 +7,7 @@ import { FORM_STEPS, fieldForFinding, stepsForFinding } from "../form/steps";
 import { fictionalAnswers } from "../form/fictional-answers";
 import { checkAnswers } from "../form/po0100-check";
 import { FindingList } from "./form-finish";
+import { GroundsStep } from "./form-steps";
 import { FORM_TITLE, stepDocumentTitle, stopEnterSubmit } from "./FormPage";
 
 function key(name: string, tag: string) {
@@ -54,6 +55,21 @@ describe("findings tied to questions", () => {
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="court-name-hint flag-court-name-overflow"');
     expect(html.match(/aria-invalid/g)).toHaveLength(1);
+  });
+
+  it("links a checkbox group finding to its fieldset, keeping the hint, and leaves untouched groups alone", () => {
+    const answers = fictionalAnswers();
+    const props = { petition: answers.petition, extras: answers.extras, update: () => undefined, updateExtras: () => undefined };
+    const tied = renderToStaticMarkup(
+      <FieldFindingsProvider value={new Map([["grounds-group", ["no-ground"]]])}>
+        <GroundsStep {...props} />
+      </FieldFindingsProvider>,
+    );
+    expect(tied).toMatch(/<fieldset id="grounds-group"[^>]*aria-describedby="\S+ flag-no-ground"/);
+    expect(tied).not.toContain("aria-invalid");
+    const quiet = renderToStaticMarkup(<GroundsStep {...props} />);
+    expect(quiet).not.toContain("flag-no-ground");
+    expect(quiet).not.toContain("aria-invalid");
   });
 
   it("names the question for incident findings by their incident id", () => {

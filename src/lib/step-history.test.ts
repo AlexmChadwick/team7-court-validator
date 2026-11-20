@@ -37,4 +37,16 @@ describe("backPastSteps", () => {
     expect(go).not.toHaveBeenCalled();
     expect(then).toHaveBeenCalledTimes(1);
   });
+
+  it("does not go back when the current entry is not a form step, even after a form visit", async () => {
+    const go = stubWindow({ idx: 2, usr: { formStep: 3, formStart: 2 } });
+    const { backPastSteps, noteStepPush } = await import("./step-history");
+    noteStepPush();
+    const w = (globalThis as unknown as { window: { history: { state: unknown } } }).window;
+    w.history.state = { idx: 6, usr: null };
+    const then = vi.fn();
+    backPastSteps(then);
+    expect(go).not.toHaveBeenCalled();
+    expect(then).toHaveBeenCalledTimes(1);
+  });
 });

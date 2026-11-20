@@ -3,8 +3,6 @@
  * the step before instead of leaving the app. An entry holds only the step number, never answers.
  */
 
-/** The history index of the first entry this tab tagged with a step. Null until a step is pushed. */
-let firstIndex: number | null = null;
 let leaving = false;
 
 interface RouterState {
@@ -21,20 +19,22 @@ export function stepOfEntry(state: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) ? value : null;
 }
 
-/** Remembers where the run of step entries starts, so Quick exit can step back past all of them. */
+/**
+ * The history index where the run of step entries containing this entry starts. Read from the entry
+ * itself, never cached, so a later form visit or a non-form page can not inherit an old start.
+ */
 export function noteStepPush(): number {
   const state = routerState();
-  firstIndex ??= state.usr?.formStart ?? state.idx ?? 0;
-  return firstIndex;
+  return state.usr?.formStart ?? state.idx ?? 0;
 }
 
 /** How many entries Quick exit must go back to reach the page the person came from. Zero or negative. */
 function stepEntriesToUndo(): number {
   const state = routerState();
-  const start = firstIndex ?? state.usr?.formStart;
-  if (start === undefined) return 0;
-  const here = state.idx ?? start;
-  return Math.min(0, start - here);
+  if (stepOfEntry(state) === null) return 0;
+  const start = state.usr?.formStart ?? state.idx;
+  if (start === undefined || state.idx === undefined) return 0;
+  return Math.min(0, start - state.idx);
 }
 
 /**

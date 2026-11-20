@@ -111,6 +111,9 @@ const RULE_FIELDS: Readonly<Record<string, string>> = {
   "unprinted-characters-sign": "sign-name",
   "party-names-same": "respondent-name",
   "juvenile-respondent": "respondent-age",
+  "no-ground": "grounds-group",
+  "paragraph1-unchecked": "grounds-group",
+  "acts-unchecked": "acts-group",
 };
 
 /** The steps where a finding is shown while the person is on them. */

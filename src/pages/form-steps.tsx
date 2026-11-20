@@ -44,10 +44,12 @@ function updateRowsAndFocus(update: () => void, fieldId: string) {
   focusForReader(document.getElementById(fieldId));
 }
 
-function Group({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
+function Group({ id, legend, hint, children }: { id?: string; legend: string; hint?: string; children: ReactNode }) {
   const hintId = useId();
+  const tie = useFieldFindings(id ?? "", false);
+  const describedBy = [hint ? hintId : null, id ? tie.describedBy : null].filter(Boolean).join(" ");
   return (
-    <fieldset className="grid gap-2" aria-describedby={hint ? hintId : undefined}>
+    <fieldset id={id} tabIndex={id ? -1 : undefined} className="grid gap-2 outline-none" aria-describedby={describedBy || undefined}>
       <legend className="font-semibold">{legend}</legend>
       {hint ? <p id={hintId} className="text-sm text-[#3d3832]">{hint}</p> : null}
       {children}
@@ -202,7 +204,7 @@ export function PeopleStep({ petition, update }: StepProps) {
 export function GroundsStep({ petition, update }: StepProps) {
   return (
     <div className="grid gap-5">
-      <Group legend="Paragraph 1. I am filing this petition for myself because I am or have been a victim of:" hint="Check every one that applies.">
+      <Group id="grounds-group" legend="Paragraph 1. I am filing this petition for myself because I am or have been a victim of:" hint="Check every one that applies.">
         {GROUND_OPTIONS.map((option) => (
           <CheckChoice
             key={option.id}
@@ -424,7 +426,7 @@ export function AddressStep({ petition, extras, update, updateExtras }: StepProp
 export function ActsStep({ petition, update }: StepProps) {
   return (
     <div className="grid gap-5">
-      <Group legend="Paragraph 7. The respondent has:" hint="Check every one that applies. You describe what happened on the next step.">
+      <Group id="acts-group" legend="Paragraph 7. The respondent has:" hint="Check every one that applies. You describe what happened on the next step.">
         {ACT_OPTIONS.map((option) => (
           <CheckChoice
             key={option.id}
