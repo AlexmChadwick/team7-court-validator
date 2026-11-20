@@ -64,8 +64,10 @@ test.describe("local PO-0100 uploads", () => {
 
   test("reads an image-only scan with on-device OCR", async ({ page }) => {
     await upload(page, path.join(fixtures, "po0100-filled-fictional-scan.pdf"));
-    await expect(page.getByText(/OCR|picture/i).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Letters can be misread" })).toBeVisible();
+    // On-device OCR takes about 30 seconds on a loaded machine, so the render that follows gets a longer wait.
+    const ocrWait = { timeout: 90_000 };
+    await expect(page.getByText(/OCR|picture/i).first()).toBeVisible(ocrWait);
+    await expect(page.getByRole("heading", { name: "Letters can be misread" })).toBeVisible(ocrWait);
     // The read answers are on the question form behind the fix link.
     await page.getByRole("link", { name: "Fix what we read" }).first().click();
     await expect(page).toHaveURL(/\/check$/);

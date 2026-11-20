@@ -97,6 +97,8 @@ for (const [label, viewport] of [
       await page.goBack();
       await expect(h1(page, "You and the respondent")).toBeVisible();
       await page.goBack();
+      // WebKit reports a same-document Back before the router has drawn, so wait for each step.
+      await expect(h1(page, "Where will you file?")).toBeVisible();
       await page.goBack();
       await expect(page).toHaveURL(PREVIOUS);
     });
