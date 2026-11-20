@@ -12,6 +12,7 @@ import { AI_SOURCE_LINKS, mergeAiFindings } from "../clarity/findings";
 import { maskKnownNames } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
+import { FORM_STEPS } from "../form/steps";
 import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiCard, FlagCard } from "./finding-card";
@@ -61,7 +62,7 @@ export function ResultsPage() {
   const [hideDetails, setHideDetails] = useState(true);
   const [hidden, setHidden] = useState<HiddenCopy | null>(null);
   const [hideFailed, setHideFailed] = useState(false);
-  const clarity = useClarityReview(petition);
+  const clarity = useClarityReview(petition, extras);
   const likely = flags.filter((flag) => flag.severity === "likely-denial").length;
   const check = flags.filter((flag) => flag.severity === "worth-checking").length;
   const info = flags.filter((flag) => flag.severity === "info").length;
@@ -241,7 +242,7 @@ export function ResultsPage() {
             Make a private copy for an advocate
           </Button>
           <div className="flex flex-wrap gap-x-2">
-            <Link to="/check" replace className={quietLink} onClick={() => setStep(0)}>
+            <Link to="/check" replace className={quietLink} onClick={() => setStep(guidedResults ? FORM_STEPS.findIndex(({ id }) => id === "check") : 0)}>
               Edit answers
             </Link>
             <Link to="/help" replace className={quietLink}>

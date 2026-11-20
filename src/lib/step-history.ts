@@ -3,16 +3,13 @@
  * the step before instead of leaving the app. An entry holds only the step number, never answers.
  */
 
-export interface StepState {
-  formStep: number;
-}
-
 /** The history index of the first entry this tab tagged with a step. Null until a step is pushed. */
 let firstIndex: number | null = null;
+let leaving = false;
 
 interface RouterState {
   idx?: number;
-  usr?: { formStep?: unknown } | null;
+  usr?: { formStep?: unknown; formStart?: number } | null;
 }
 
 function routerState(): RouterState {
@@ -25,15 +22,19 @@ export function stepOfEntry(state: unknown): number | null {
 }
 
 /** Remembers where the run of step entries starts, so Quick exit can step back past all of them. */
-export function noteStepPush(): void {
-  firstIndex ??= routerState().idx ?? 0;
+export function noteStepPush(): number {
+  const state = routerState();
+  firstIndex ??= state.usr?.formStart ?? state.idx ?? 0;
+  return firstIndex;
 }
 
 /** How many entries Quick exit must go back to reach the page the person came from. Zero or negative. */
-export function stepEntriesToUndo(): number {
-  if (firstIndex === null) return 0;
-  const here = routerState().idx ?? firstIndex;
-  return Math.min(0, firstIndex - here);
+function stepEntriesToUndo(): number {
+  const state = routerState();
+  const start = firstIndex ?? state.usr?.formStart;
+  if (start === undefined) return 0;
+  const here = state.idx ?? start;
+  return Math.min(0, start - here);
 }
 
 /**
@@ -41,6 +42,8 @@ export function stepEntriesToUndo(): number {
  * if the browser never reports the move.
  */
 export function backPastSteps(then: () => void): void {
+  if (leaving) return;
+  leaving = true;
   const delta = stepEntriesToUndo();
   if (delta === 0) {
     then();

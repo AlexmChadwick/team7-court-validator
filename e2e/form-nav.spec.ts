@@ -21,6 +21,24 @@ async function goToStep(page: Page, name: RegExp) {
 }
 const next = (page: Page) => page.getByRole("button", { name: /^(Continue|Go to download)$/ }).click();
 
+test("masks a witness name repeated in incident text before posting the review", async ({ page }) => {
+  let payload = "";
+  await page.route("**/api/review", (route) => {
+    payload = JSON.parse(route.request().postData() ?? "{}").text ?? "";
+    return route.fulfill({
+      json: { status: "ok", model: "mock-reviewer", suggestions: [], disclaimer: "AI clarity suggestions." },
+    });
+  });
+  await page.goto("/check?step=7");
+  await page.getByLabel("Who was there?").fill("Veloura Winn");
+  await page.getByLabel("What happened").fill("My sister veloura watched as he blocked the doorway and grabbed my wrist.");
+  await goToStep(page, /^13\. Review$/);
+  await expect(page.getByText("No AI suggestions beyond the rule checks.")).toBeVisible({ timeout: 90_000 });
+  expect(payload).toContain("People present: listed");
+  expect(payload).toContain("[REDACTED]");
+  expect(payload).not.toMatch(/veloura|winn/i);
+});
+
 for (const [label, viewport] of [
   ["desktop", { width: 1280, height: 900 }],
   ["390 wide", { width: 390, height: 844 }],
@@ -113,14 +131,20 @@ for (const [label, viewport] of [
       await expect(page.locator("body")).not.toContainText(/Rowan|Zorvath/);
     });
 
-    test("Esc after several steps leaves the same way", async ({ page, context }) => {
+    test("repeated Esc after a reload skips the form history", async ({ page, context }) => {
       await offline(context);
       await page.goto(PREVIOUS);
       await page.goto("/check");
       await next(page);
       await next(page);
+      await page.reload();
+      await expect(h1(page, "Why are you asking for protection?")).toBeVisible();
       await page.locator("h1").click();
-      await page.keyboard.press("Escape");
+      await page.evaluate(() => {
+        for (let press = 0; press < 3; press += 1) {
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+        }
+      });
       await expect(page).toHaveURL("https://www.weather.gov/");
       await page.goBack();
       await expect(page).toHaveURL(PREVIOUS);
@@ -146,6 +170,8 @@ for (const [label, viewport] of [
       await goToStep(page, /^13\. Review$/);
       await page.getByRole("link", { name: "Open the printable results" }).click();
       await expect(page.locator("#flag-court-name-overflow")).toBeVisible();
+      await page.getByRole("link", { name: "Edit answers" }).click();
+      await expect(h1(page, "Review your answers")).toBeVisible();
     });
 
     test("the download is held back when a one-line field cannot fit", async ({ page, context }) => {

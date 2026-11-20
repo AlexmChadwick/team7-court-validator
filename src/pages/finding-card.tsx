@@ -96,9 +96,9 @@ export function FlagCard({ flag, problem, change, hidden, question }: FlagCardPr
       <p className={cn("text-xs font-bold uppercase tracking-wide", style.text)}>
         {severityLabel(flag.severity)} · {flag.formSection}
       </p>
-      <h2 id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
+      <h3 id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
         {flag.title}
-      </h2>
+      </h3>
       <p className="mt-2 leading-relaxed">
         <strong className="font-semibold text-navy">What to change: </strong>
         {withoutTruthNote(change)}
@@ -119,19 +119,19 @@ export function FlagCard({ flag, problem, change, hidden, question }: FlagCardPr
       ) : null}
       <FindingDetails titleId={titleId}>
         <div>
-          <h3 className={label}>What we found</h3>
+          <h4 className={label}>What we found</h4>
           <p className="mt-1 text-sm leading-relaxed">{problem}</p>
         </div>
         <div>
-          <h3 className={label}>The Indiana rule in plain words</h3>
+          <h4 className={label}>The Indiana rule in plain words</h4>
           <p className="mt-1 text-sm leading-relaxed">{flag.indianaRule}</p>
         </div>
         <div>
-          <h3 className={label}>A question to ask yourself</h3>
+          <h4 className={label}>A question to ask yourself</h4>
           <p className="mt-1 text-sm leading-relaxed">{flag.question}</p>
         </div>
         <div>
-          <h3 className={label}>Source</h3>
+          <h4 className={label}>Source</h4>
           <CitationList citations={flag.citations} />
         </div>
       </FindingDetails>
@@ -158,9 +158,9 @@ export function AiCard({ eyebrow, issue, why, question, source, hidden }: AiCard
       )}
     >
       <p className="text-xs font-bold uppercase tracking-wide text-navy">{eyebrow}</p>
-      <h2 id={titleId} className="mt-1 text-xl font-semibold text-navy">
+      <h3 id={titleId} className="mt-1 text-xl font-semibold text-navy">
         {issue}
-      </h2>
+      </h3>
       <p className="mt-2 leading-relaxed">{why}</p>
       <p className="mt-3 text-sm text-[#3d4551]">
         {source ? (
@@ -177,7 +177,7 @@ export function AiCard({ eyebrow, issue, why, question, source, hidden }: AiCard
       </p>
       <FindingDetails titleId={titleId}>
         <div>
-          <h3 className={label}>A question to ask yourself</h3>
+          <h4 className={label}>A question to ask yourself</h4>
           <p className="mt-1 text-sm leading-relaxed">{question}</p>
         </div>
       </FindingDetails>

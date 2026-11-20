@@ -98,7 +98,7 @@ export function CheckStep({
   onGoToQuestion?: (flag: Flag) => void;
 }) {
   const petition = useMemo(() => checkedPetition(answers), [answers]);
-  const clarity = useClarityReview(petition);
+  const clarity = useClarityReview(petition, answers.extras);
   const ai = useMemo(
     () => (clarity.status === "ready" ? mergeAiFindings([...flags], clarity.suggestions, petition) : { shown: [], duplicates: 0 }),
     [clarity, flags, petition],

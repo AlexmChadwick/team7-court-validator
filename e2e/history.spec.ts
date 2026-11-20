@@ -119,6 +119,9 @@ for (const [label, path] of [
     await openResults(page);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path.replace("/", "\\/")}$`));
+    if (path === "/check") {
+      await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
+    }
     await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
     await expectBackIsSafe(page);
   });

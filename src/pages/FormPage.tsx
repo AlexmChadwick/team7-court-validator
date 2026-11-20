@@ -126,8 +126,8 @@ export function FormPage() {
   function go(next: number) {
     const target = Math.min(Math.max(next, 0), FORM_STEPS.length - 1);
     if (target === index) return;
-    noteStepPush();
-    navigate({ pathname: location.pathname, search: location.search }, { state: { formStep: target } });
+    const formStart = noteStepPush();
+    navigate({ pathname: location.pathname, search: location.search }, { state: { formStep: target, formStart } });
     window.scrollTo({ top: 0 });
   }
 

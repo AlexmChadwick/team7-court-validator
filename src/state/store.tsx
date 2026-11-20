@@ -51,8 +51,7 @@ function readInitial(): { petition: Petition; step: number } {
   const sample = params.get("sample");
   const petition = (sample && getSample(sample)) || emptyPetition();
   const requested = Number(params.get("step"));
-  const onResults = window.location.pathname.startsWith("/results");
-  const step = Number.isInteger(requested) && params.has("step") ? requested : onResults ? 7 : 0;
+  const step = Number.isInteger(requested) && params.has("step") ? requested : 0;
   return { petition, step };
 }
 
@@ -112,7 +111,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         setPetition(sample);
         setExtras(emptyExtras());
         setImportReport(null);
-        setStepState(dest === "results" ? 7 : 0);
+        setStepState(0);
         navigate(
           {
             pathname: dest === "results" ? "/results" : "/check",
@@ -136,7 +135,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         setImportReport(report);
         // The person will fix the PDF itself, so the check runs on the read answers right away.
         // The results page links back to the question form to fix a misread.
-        setStepState(7);
+        setStepState(0);
         navigate({ pathname: "/results", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {

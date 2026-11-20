@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import type { FormExtras } from "../form/answers";
 import type { Petition } from "../domain/types";
 import { CLARITY_UNAVAILABLE, clarityRetryNote, requestClarityReview, type ClaritySuggestion } from "../clarity/review";
 import { aiReviewText } from "../clarity/findings";
@@ -14,7 +15,7 @@ type ClarityState =
 
 const NOT_ENOUGH_TEXT = "Clarity review was not sent. There is not enough incident text to review.";
 
-async function reviewIncidents(petition: Petition, signal: AbortSignal): Promise<ClarityState> {
+async function reviewIncidents(petition: Petition, extras: FormExtras, signal: AbortSignal): Promise<ClarityState> {
   const incidentText = petition.incidents.map(({ description }) => description.trim()).filter(Boolean).join(" ");
   if (incidentText.length < 20 || incidentText === "Uploaded petition") {
     return { status: "skipped", message: NOT_ENOUGH_TEXT };
@@ -33,7 +34,16 @@ async function reviewIncidents(petition: Petition, signal: AbortSignal): Promise
     `Description: ${incident.description}`,
     `People present: ${incident.peoplePresent.trim() ? "listed" : "blank"}`,
   ].join("\n")).join("\n\n");
-  const names = [petition.petitionerName, petition.respondentName];
+  const names = [
+    petition.petitionerName,
+    petition.respondentName,
+    ...petition.incidents.map(({ peoplePresent }) => peoplePresent),
+    extras.familyNames,
+    ...extras.cases.map(({ name }) => name),
+    ...extras.protectAnimals.map(({ name }) => name),
+    ...extras.exclusiveAnimals.map(({ name }) => name),
+    ...extras.phones.map(({ accountHolder }) => accountHolder),
+  ];
   const redacted = await redactText(maskKnownNames(narrative, names));
   if (signal.aborted) throw new DOMException("Review cancelled", "AbortError");
   if (redacted.mode !== "model") return { status: "skipped", message: MODEL_NOT_LOADED };
@@ -45,7 +55,7 @@ async function reviewIncidents(petition: Petition, signal: AbortSignal): Promise
     : { status: "unavailable", retryAfterSeconds: result.retryAfterSeconds };
 }
 
-export function useClarityReview(petition: Petition): ClarityState {
+export function useClarityReview(petition: Petition, extras: FormExtras): ClarityState {
   const noticeOpen = useOutletContext<boolean | null>();
   const [state, setState] = useState<ClarityState>({ status: "loading" });
   useEffect(() => {
@@ -53,12 +63,12 @@ export function useClarityReview(petition: Petition): ClarityState {
     const controller = new AbortController();
     const { signal } = controller;
     setState({ status: "loading" });
-    void reviewIncidents(petition, signal).then(
+    void reviewIncidents(petition, extras, signal).then(
       (result) => { if (!signal.aborted) setState(result); },
       () => { if (!signal.aborted) setState({ status: "unavailable", retryAfterSeconds: null }); },
     );
     return () => controller.abort();
-  }, [noticeOpen, petition]);
+  }, [noticeOpen, petition, extras]);
   return state;
 }
 
