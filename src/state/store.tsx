@@ -13,6 +13,7 @@ import type { ImportReport } from "../import/report";
 import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
 import { backPastSteps } from "../lib/step-history";
 import { clearClarityCache } from "../clarity/review";
+import { abortHandwritingReads } from "../import/handwriting";
 import { emptyExtras, type FormExtras } from "../form/answers";
 
 interface StoreValue {
@@ -65,6 +66,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
 
   function releaseReader() {
     setImportReport(null);
+    abortHandwritingReads();
     void import("../redact/client").then((mod) => mod.releaseRedactor()).catch(() => undefined);
   }
 
@@ -129,6 +131,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       acceptUpload: (next, report) => {
+        abortHandwritingReads();
         clearClarityCache();
         setPetition(next);
         setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "" });

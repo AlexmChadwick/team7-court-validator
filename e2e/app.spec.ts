@@ -1,4 +1,4 @@
-import { expect, test } from "./test";
+import { expect, finishUpload, test } from "./test";
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import path from "node:path";
 
@@ -25,7 +25,7 @@ const samples = path.resolve("e2e/fixtures/samples");
 async function upload(page: Page, file: string) {
   await page.goto("/upload");
   await page.getByLabel("Petition file").setInputFiles(file);
-  await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+  await finishUpload(page);
   await expect(page.getByRole("heading", { name: "What we read from your file" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 }
