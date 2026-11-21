@@ -47,7 +47,7 @@ describe("ConfirmRead audit layout", () => {
   });
 
   it("lists flagged fields first with a counter, source tags, and looks-right checks", () => {
-    const first = html.indexOf("Check these first (2 to check)");
+    const first = html.indexOf("Check these first");
     const caption = html.indexOf("Caption and names");
     const respondentRow = html.indexOf("data-testid=\"confirm-row-RespondentName\"");
     const countyRow = html.indexOf("data-testid=\"confirm-row-County\"");
@@ -65,5 +65,6 @@ describe("ConfirmRead audit layout", () => {
     expect(html).toMatch(/2 low-confidence or empty required fields have not been marked/);
     expect(html).toContain('aria-describedby="confirm-field-County-warning"');
     expect(html).toContain('aria-describedby="confirm-field-RespondentName-warning"');
+    expect(html).toContain('<span role="status">(2 to check)</span>');
   });
 });

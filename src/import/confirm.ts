@@ -176,6 +176,8 @@ export function groupOrder(readings: readonly ReadField[]): string[] {
 export interface ConfirmSection {
   id: string;
   title: string;
+  /** Live count announced to assistive tech, such as "3 to check". */
+  status?: string;
   fields: ReadField[];
 }
 
@@ -198,7 +200,8 @@ export function confirmSections(
   if (flagged.length > 0) {
     sections.push({
       id: "check-first",
-      title: `${CHECK_FIRST_TITLE} (${pending.length} to check)`,
+      title: CHECK_FIRST_TITLE,
+      status: `${pending.length} to check`,
       fields: flagged.map((name) => byName.get(name)).filter((field): field is ReadField => Boolean(field)),
     });
     for (const name of flagged) used.add(name);

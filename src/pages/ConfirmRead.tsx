@@ -99,6 +99,12 @@ export function ConfirmRead({ fileName, pages, readings, onRun, notice }: Confir
             <section key={section.id} className="rounded-lg bg-white p-4 shadow-card" aria-labelledby={`confirm-${section.id}`}>
               <H levelOffset={1} id={`confirm-${section.id}`} className="text-lg font-semibold text-navy">
                 {section.title}
+                {section.status ? (
+                  <>
+                    {" "}
+                    <span role="status">({section.status})</span>
+                  </>
+                ) : null}
               </H>
               <ol className="mt-3 grid gap-3">
                 {section.fields.map((field) => (

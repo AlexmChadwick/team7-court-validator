@@ -292,7 +292,9 @@ def unsafe_text(v, draft_text=""):
     v_clean = chat._NEUTRAL.sub(" ", v_clean)
     if fake_instruction_quote_dropped(v_clean):
         return True
-    if not banned(v_clean) and not banned(chat.dequoted(v_clean)):
+    # dequoted() is a no-op when the finding has no quotes; skip the second banned() pass then
+    dequoted = chat.dequoted(v_clean)
+    if not banned(v_clean) and (dequoted == v_clean or not banned(dequoted)):
         return False
 
     def replace_legit_quote(m):
@@ -311,7 +313,10 @@ def unsafe_text(v, draft_text=""):
 
     v_excused = SHORT_QUOTE.sub(replace_legit_quote, v_clean)
     # a quoted fragment must not split an advice phrase: 'The tutorial says "You must" request custody.'
-    return banned(v_excused) or banned(chat.dequoted(v_excused))
+    if banned(v_excused):
+        return True
+    excused_dequoted = chat.dequoted(v_excused)
+    return excused_dequoted != v_excused and banned(excused_dequoted)
 
 # ---------- limits ----------
 lock = threading.Lock()

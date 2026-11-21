@@ -36,7 +36,8 @@ describe("flagged-first confirm order", () => {
   it("puts flagged fields in Check these first, then the form sections without repeating them", () => {
     const sections = confirmSections(readings);
     expect(sections[0]?.id).toBe("check-first");
-    expect(sections[0]?.title).toBe("Check these first (2 to check)");
+    expect(sections[0]?.title).toBe("Check these first");
+    expect(sections[0]?.status).toBe("2 to check");
     expect(sections[0]?.fields.map((item) => item.name)).toEqual(["RespondentName", "County"]);
     const later = sections.flatMap((section) => section.fields.map((item) => item.name));
     expect(later.filter((name) => name === "County")).toEqual(["County"]);
@@ -53,13 +54,15 @@ describe("flagged-first confirm order", () => {
     expect(sections[0]?.fields.find((item) => item.name === "RespondentName")?.value).toBe("A");
     const ticked = confirmSections(current, { flagFrom: readings, confirmed: new Set(["RespondentName"]) });
     expect(ticked[0]?.fields.map((item) => item.name)).toEqual(["RespondentName", "County"]);
-    expect(ticked[0]?.title).toBe("Check these first (1 to check)");
+    expect(ticked[0]?.title).toBe("Check these first");
+    expect(ticked[0]?.status).toBe("1 to check");
   });
 
   it("keeps a Looks-right row under Check these first so the checkbox is not remounted", () => {
     const ticked = confirmSections(readings, { flagFrom: readings, confirmed: new Set(["County"]) });
     expect(ticked[0]?.fields.map((item) => item.name)).toEqual(["RespondentName", "County"]);
-    expect(ticked[0]?.title).toBe("Check these first (1 to check)");
+    expect(ticked[0]?.title).toBe("Check these first");
+    expect(ticked[0]?.status).toBe("1 to check");
     expect(ticked.find((section) => section.id === "caption")?.fields.map((item) => item.name)).toEqual(["PetitionerName"]);
   });
 

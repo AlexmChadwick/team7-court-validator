@@ -112,7 +112,7 @@ NOT_A_STREET_WORD = r"(?!(?:County|Superior|Circuit|Juvenile|Supreme|City|Town)\
 
 # Seven or more digits typed as words ("three one seven five five five zero one nine nine") are a phone or ID number.
 DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
-SPELLED_NUMBER = re.compile(r"\b(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
+SPELLED_NUMBER = re.compile(r"(?<![\w.,-])(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
                             + DIGIT_WORD + r"\b|\d)", re.I)
 # "jane(at)doe(dot)com", "jane [at] doe . com", "jane at doe dot com"
 # The tool's own source hosts (the model may name them, so the third alternative skips them).
@@ -948,7 +948,7 @@ LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\b
 
 _URL = re.compile(r"(?:https?://|www\.|javascript:|data:)\S*", re.I)
 # bare domains like "evil.com" or "evil.example/x"; links only ever come from source ids
-_DOMAIN = re.compile(r"\b((?:[a-z0-9-]+\.){1,10}(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
+_DOMAIN = re.compile(r"(?<![a-z0-9-])((?:[a-z0-9-]+\.){1,10}(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
 _EMAIL = re.compile(r"[^\s@]{1,64}@[^\s@]{1,255}\.\w{1,32}")
 # A maximal run of digit groups joined by one space, dot, hyphen, or parenthesis, or by a slash (optional spaces)
 # between groups of three or more digits. The whole run is judged, so "918007997233" is not read as the hotline
@@ -1447,8 +1447,8 @@ _PLACE_REFUSAL = re.compile(
     # passive coverage refusals with their subject (vibe-review14): "Illinois is not covered by this tool.",
     # "Tribal courts are outside this tool." The subject stops at a clause word, so
     # "Tribal orders last a year and Ohio is outside this tool." keeps "Tribal orders last a year".
-    r"(?:\b(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+not\s+(?:\w+\s+){0,3}covered\b" + _OBJECT + r"|"
-    r"(?:\b(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+outside\b" + _OBJECT, re.I)
+    r"(?:(?<![\w'-])(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+not\s+(?:\w+\s+){0,3}covered\b" + _OBJECT + r"|"
+    r"(?:(?<![\w'-])(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+outside\b" + _OBJECT, re.I)
 # After a refusal, the place it turns down: "I only cover Indiana, not Michigan.", "This tool covers Indiana, not tribal court or military orders."
 _NOT_PLACE = re.compile(r"(?:^|,)\s*(?:and\s+|but\s+)?not\s+(?:about\s+|for\s+|with\s+)?(?:\w+\s+){0,5}?\w+(?=\s*(?:[.!?;,]|$))", re.I)
 # The hotline pointer the prompt asks for: "call the National Domestic Violence Hotline at 1-800-799-7233",

@@ -97,6 +97,53 @@ class Speed(unittest.TestCase):
             self.timed(server.unsafe_text, text)
             self.timed(chat._unsafe, text)
 
+    def test_filters_stay_fast_on_50k_hyphen_runs(self):
+        # Each call on these 50k-character hyphen runs must finish in under 1s.
+        limit = 1.0
+        for text in ("1-" * (LONG // 2), "a-" * (LONG // 2), "- " * (LONG // 2), "9-9." * (LONG // 4)):
+            for fn in (chat.clean_output, chat.advice_or_outcome, server.banned, server.unsafe_text, chat._unsafe,
+                       chat._DOMAIN.search, chat.SPELLED_NUMBER.search, chat._PLACE_REFUSAL.search):
+                start = time.process_time()
+                fn(text)
+                took = time.process_time() - start
+                name = getattr(fn, "__name__", None) or getattr(fn, "__qualname__", repr(fn))
+                self.assertLess(took, limit, f"{name} took {took:.2f}s on {text[:20]!r}... ({len(text)} chars)")
+
+
+
+    def test_domain_matches_on_common_hosts(self):
+        # Boolean unsafe/host checks stay the same. A leading hyphen is now part of the
+        # match ("-example.com") because the lookbehind will not start after a hyphen.
+        cases = {
+            "evil.com": ["evil.com"],
+            "see example.com please": ["example.com"],
+            "foo-bar.com": ["foo-bar.com"],
+            "visit www.example.com": ["www.example.com"],
+            "x-example.com": ["x-example.com"],
+            "hello example.org/x": ["example.org"],
+            "not a domain": [],
+            "the .com file": [],
+            "a.b.c.example": ["a.b.c.example"],
+            "end with example.com.": ["example.com"],
+            "(example.net)": ["example.net"],
+            "Example.COM": ["Example.COM"],
+            "foo.example.com": ["foo.example.com"],
+            "user@example.com": ["example.com"],
+            "https://example.com/path": ["example.com"],
+            "indiana.gov": ["indiana.gov"],
+            "ok.ly": ["ok.ly"],
+            "a.io": ["a.io"],
+            "-example.com": ["-example.com"],
+            "see-example.com": ["see-example.com"],
+            "good.com, bad.org": ["good.com", "bad.org"],
+            "word example.com word example.net": ["example.com", "example.net"],
+        }
+        for text, want in cases.items():
+            got = [m.group(0) for m in chat._DOMAIN.finditer(text)]
+            self.assertEqual(got, want, text)
+        self.assertTrue(server.unsafe_text("Visit evil.com first."))
+        self.assertTrue(chat._unsafe("Go to example.com now"))
+
 
 if __name__ == "__main__":
     unittest.main()

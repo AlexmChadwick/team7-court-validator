@@ -188,10 +188,14 @@ test.describe("Looks right keeps keyboard focus", () => {
       const checkFirst = page.locator("section").filter({ has: page.getByRole("heading", { name: /Check these first/ }) });
       const row = checkFirst.getByTestId("confirm-row-County");
       const box = row.getByRole("checkbox", { name: "Looks right" });
+      const count = checkFirst.getByRole("heading", { name: /Check these first/ }).getByRole("status");
+      const before = (await count.innerText()).match(/(\d+) to check/);
+      expect(before).toBeTruthy();
       await box.focus();
       await expect(box).toBeFocused();
       await box.press("Space");
       await expect(box).toBeChecked();
+      await expect(count).toHaveText(`(${Number(before![1]) - 1} to check)`);
       await expect(box).toBeFocused();
       await expect(row).toBeVisible();
       await expect(checkFirst.getByTestId("confirm-row-County")).toBeVisible();
