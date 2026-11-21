@@ -286,7 +286,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
           .any()
           .optional()
           .describe(
-            'Optional Indiana county, used only if the helper also looks up filing or help resources. Up to 100 letters, spaces, apostrophes, or hyphens. Example: "Monroe".',
+            'Optional Indiana county, used only if the helper also looks up filing or help resources. Up to 100 letters, spaces, periods, apostrophes, or hyphens. Example: "St. Joseph".',
           ),
       },
     },

@@ -145,12 +145,16 @@ export function statusLine(findings: CheckPetitionOutputItem[]): string {
   return `Needs attention: ${parts.join(", ")} (${findings.length} total).`;
 }
 
-const PAGED_LOCATION = /\bpp?\.\s*\d/;
+export const PAGED_LOCATION = /\bpp?\.\s*[1-9]\d*\b/;
+
+export function isPagedLocation(location: string): boolean {
+  return PAGED_LOCATION.test(location);
+}
 
 /** Pick a citation that names a page, falling back to the first citation. */
 export function citationWithPage(citations: CheckPetitionOutputItem["citations"]): string {
   if (citations.length === 0) return "";
-  const paged = citations.find((entry) => PAGED_LOCATION.test(entry.location));
+  const paged = citations.find((entry) => isPagedLocation(entry.location));
   const chosen = paged ?? citations[0];
   return `${chosen.document} (${chosen.location})`;
 }
@@ -160,6 +164,8 @@ const ADVOCATE_FIX: Record<string, string> = {
     "On the real petition, fill in the respondent's correct legal name. Do not send a real name to this tool; it is only for checking a draft.",
   "petitioner-name-missing":
     "On the real petition, fill in the filer's name on the Petitioner line. Do not send a real name to this tool; it is only for checking a draft.",
+  "correct-legal-name":
+    "Check the box when you understand the difference: the real court file needs the respondent's correct legal name, and this checker does not.",
 };
 
 export function howToFix(flag: CheckPetitionOutputItem): string {

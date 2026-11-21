@@ -39,7 +39,7 @@ describe("unit tests: check_petition", () => {
     for (const issue of result.issues) {
       expect(issue.issue.length).toBeGreaterThan(0);
       expect(issue.howToFix.length).toBeGreaterThan(0);
-      expect(issue.citation).toMatch(/\(pp?\.\s*\d/);
+      expect(issue.citation).toMatch(/\(pp?\.\s*[1-9]\d*\b/);
     }
   });
 

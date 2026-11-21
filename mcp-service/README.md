@@ -12,11 +12,13 @@ The public MCP endpoint is `https://po-checker.chadwicklabs.com/mcp`. There is n
 
 ### Claude Desktop
 
-Add the remote server in Claude Desktop under Settings > Connectors > Add custom connector, and paste:
+Add the remote server in Claude Desktop under Customize > Connectors, then + Add, then Add custom connector, and paste:
 
 ```
 https://po-checker.chadwicklabs.com/mcp
 ```
+
+Team and Enterprise users go to Organization settings > Connectors. Only owners can add a custom connector (see https://support.claude.com/en/articles/11175166 and https://support.claude.com/en/articles/11176164).
 
 Do not put this URL in `claude_desktop_config.json` as a `type: http` entry. That file is for local stdio servers started with a command and args.
 
@@ -28,7 +30,7 @@ In ChatGPT on the web, open Plugins, select the plus button, then Add custom MCP
 https://po-checker.chadwicklabs.com/mcp
 ```
 
-There is no login; choose no authentication if the form asks. OpenAI's help article (https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) says you do not need to turn on Developer Mode first. Full MCP support is available for ChatGPT Business and Enterprise/Edu. The same article says Pro users can connect custom MCP servers with read and fetch permissions.
+This server has no login, so no credentials are needed. OpenAI's help article (https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) says you do not need to turn on Developer Mode first. Full MCP support is available for ChatGPT Business and Enterprise/Edu. On Business, only admins and owners can create the connection. Free and Plus are not listed by OpenAI for custom MCP servers. The same article says Pro users can connect custom MCP servers with read and fetch permissions.
 
 ### Cursor
 
@@ -68,8 +70,9 @@ The exact wording a connected assistant sees is in `src/tools/*.ts` and is cover
 - Processing, in this order: validate with zod, fold look-alike characters (fullwidth and other-script digits, zero-width characters), redact every string with `src/redact` plus two backstops (bare 9+ digit runs, `name [at] host [dot] org`), then run `checkedPetition` and `review` from `src/domain`. The AI clarity reviewer is never called.
 - Limits: 3,000 characters per field and 6,000 in total. The shared redactor is slow on very long runs of dots or digits, so longer text is refused before redaction.
 - Default output (`detail: "brief"`): a short status line plus at most 3 top issues, each with one plain sentence, a how to fix line, and a rule or form citation with page. Issues are ranked likely-denial, then worth-checking, then info. The text is a short readable summary. `structuredContent` has `status`, `issues`, `count`, `shown`, `more`, `detail`, and `disclaimer`.
-- Full output (`detail: "full"`): every finding, including `id`, `ruleId`, `severity`, `title`, `message`, `citation`, `citations`, `whatYouCanAdd`, `question`, and `formSection`. These match what the web app's `checkAnswers` gives for the same answers once free text is redacted (`tests/parity.test.ts`). The text is JSON of that result, and `structuredContent` also includes `findings`.
+- Full output (`detail: "full"`): every finding, including `id`, `ruleId`, `severity`, `title`, `message`, `citation`, `citations`, `whatYouCanAdd`, `question`, and `formSection`. Finding fields other than `citation` match what the web app's `checkAnswers` gives for the same answers once free text is redacted (`tests/parity.test.ts`). The text is JSON of that result, and `structuredContent` also includes `findings`.
 - Breaking change in 1.1.0: the default is no longer a JSON dump of every finding. Clients that parsed the text as JSON should pass `detail: "full"` or read `structuredContent`.
+- In 1.1.1 and later, `findings[].citation` is `document (location)` only. It no longer appends the quote. The quote is still in `findings[].citations[]`.
 
 ### 2. `list_rules`
 - Input: optional `severity` filter (`likely-denial`, `worth-checking`, `info`).

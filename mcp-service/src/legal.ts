@@ -32,8 +32,8 @@ export const REVIEW_NO_DRAFTING =
 
 export const REVIEW_NOTICE_STEP_PREFIX = "End with this notice: ";
 
-/** Optional county for the review_petition prompt: at most 100 letters, spaces, apostrophes, or hyphens. */
-export const REVIEW_COUNTY_PATTERN = /^[A-Za-z][A-Za-z '-]{0,99}$/;
+/** Optional county for the review_petition prompt: at most 100 letters, spaces, periods, apostrophes, or hyphens. */
+export const REVIEW_COUNTY_PATTERN = /^[A-Za-z][A-Za-z .'-]{0,99}$/;
 
 export function parseReviewCounty(value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined;
