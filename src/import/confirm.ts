@@ -180,8 +180,10 @@ export interface ConfirmSection {
 }
 
 /** Puts low-confidence and empty required fields in "Check these first", then the form sections.
- *  The flagged list comes from the original readings (and Looks-right ticks), not live edits, so
- *  typing in an empty required field does not move or remount that field. */
+ *  The flagged list comes from the original readings, not live edits, so typing in an empty
+ *  required field or ticking Looks right does not move or remount that field. A confirmed
+ *  row stays in this section until the person leaves the page. The "to check" count still
+ *  drops as boxes are ticked. */
 export function confirmSections(
   readings: ReadField[],
   options?: { flagFrom?: readonly ReadField[]; confirmed?: ReadonlySet<string> },
@@ -189,13 +191,14 @@ export function confirmSections(
   const byName = new Map(readings.map((field) => [field.name, field]));
   const flagFrom = options?.flagFrom ?? readings;
   const confirmed = options?.confirmed ?? new Set<string>();
-  const flagged = flaggedNames(flagFrom).filter((name) => !confirmed.has(name));
+  const flagged = flaggedNames(flagFrom);
+  const pending = flagged.filter((name) => !confirmed.has(name));
   const used = new Set<string>();
   const sections: ConfirmSection[] = [];
   if (flagged.length > 0) {
     sections.push({
       id: "check-first",
-      title: `${CHECK_FIRST_TITLE} (${flagged.length} to check)`,
+      title: `${CHECK_FIRST_TITLE} (${pending.length} to check)`,
       fields: flagged.map((name) => byName.get(name)).filter((field): field is ReadField => Boolean(field)),
     });
     for (const name of flagged) used.add(name);

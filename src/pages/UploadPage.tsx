@@ -345,9 +345,9 @@ export function UploadPage({
         </H>
         <p className="mt-2 text-sm leading-relaxed">
           The file is read on this device, unless you later choose the handwriting option. If you do, the picture of
-          your page, including any names and addresses on it, is sent to an AI model run by Anthropic. After we read
-          your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can
-          fix what we read.
+          your page, including any names and addresses on it, is sent to an AI model run by Anthropic. Anthropic may
+          keep it for a limited time under its standard terms. After we read your file, you can check what we read,
+          then run the check. A scan or photo can be read wrong, and you can fix what we read.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
       </section>

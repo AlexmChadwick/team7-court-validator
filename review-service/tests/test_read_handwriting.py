@@ -487,11 +487,14 @@ class RealClaudeCli(unittest.TestCase):
             self.assertNotEqual(mid.returncode, 0)
             self.assertIn("requires --verbose", (mid.stderr or "") + (mid.stdout or ""))
 
-            new = subprocess.run(
-                [exe, "-p", "--verbose", "--input-format", "stream-json", "--output-format", "stream-json"],
-                input=msg, capture_output=True, text=True, timeout=20, env=env, cwd=work,
-            )
-            combined = (new.stderr or "") + (new.stdout or "")
+            # Built from the same helper run_claude uses, so a revert of the image argv fails this test.
+            cmd = server.claude_cmd("sys", {"type": "object"}, "model", image=True)
+            self.assertEqual(cmd[cmd.index("--output-format") + 1], "stream-json")
+            self.assertIn("--verbose", cmd)
+            self.assertEqual(cmd[cmd.index("--input-format") + 1], "stream-json")
+            cmd[0] = exe
+            built = subprocess.run(cmd, input=msg, capture_output=True, text=True, timeout=20, env=env, cwd=work)
+            combined = (built.stderr or "") + (built.stdout or "")
             self.assertNotIn("requires output-format=stream-json", combined)
             self.assertNotIn("requires --verbose", combined)
             self.assertNotIn("unknown option", combined.lower())

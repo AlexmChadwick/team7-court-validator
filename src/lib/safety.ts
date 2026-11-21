@@ -83,14 +83,7 @@ export async function clearOwnedStorage(
 }
 
 export async function executeQuickExit(actions: QuickExitActions): Promise<void> {
-  // Cleanup must never stop the exit itself.
-  for (const step of [actions.forgetState, actions.clearStorage, actions.scrubHistory]) {
-    try {
-      await step?.();
-    } catch {
-      // keep leaving
-    }
-  }
+  // Blank the page first so IndexedDB or cache work is not visible. Cleanup must never stop the exit.
   try {
     actions.clearBody();
   } catch {
@@ -100,6 +93,13 @@ export async function executeQuickExit(actions: QuickExitActions): Promise<void>
     actions.showLeavingNote();
   } catch {
     // keep leaving
+  }
+  for (const step of [actions.forgetState, actions.clearStorage, actions.scrubHistory]) {
+    try {
+      await step?.();
+    } catch {
+      // keep leaving
+    }
   }
   actions.replaceLocation(QUICK_EXIT_URL);
 }

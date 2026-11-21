@@ -1,4 +1,5 @@
 import { expect, test } from "./test";
+import type { BrowserContext, Page } from "@playwright/test";
 import path from "node:path";
 
 const fixtures = path.resolve("test/fixtures/po0100");
@@ -59,6 +60,7 @@ test.describe("confirm what we read", () => {
     });
     await expect(page.getByText("sent to an AI model run by Anthropic")).toBeVisible();
     await expect(page.getByText("names and addresses")).toBeVisible();
+    await expect(page.getByText("Anthropic may keep it for a limited time under its standard terms")).toBeVisible();
     await page.getByRole("button", { name: "Read it with AI" }).click();
     await expect(page.getByRole("button", { name: "Run the check" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("AI reader").first()).toBeVisible();
@@ -152,4 +154,58 @@ test("the confirm audit uses the full page width, sits side by side on a wide sc
   const narrowImage = (await page.getByTestId("confirm-page").boundingBox())!;
   const narrowFields = (await columns.locator("section").first().boundingBox())!;
   expect(narrowFields.y).toBeGreaterThan(narrowImage.y + narrowImage.height / 2);
+});
+
+async function openMockedConfirm(page: Page, context: BrowserContext) {
+  await context.route("**/api/read-handwriting", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "ok",
+        model: "test-model",
+        fields: [
+          { name: "PetitionerName", value: "Jordan Handwritten", confidence: "medium" },
+          { name: "RespondentName", value: "", confidence: "none" },
+          { name: "County", value: "Marion", confidence: "low" },
+        ],
+      }),
+    });
+  });
+  await page.goto("/upload");
+  await page.getByLabel("Petition file").setInputFiles(hardToRead);
+  await expect(page.getByRole("button", { name: "Read it with AI" })).toBeVisible({ timeout: 150_000 });
+  await page.getByRole("button", { name: "Read it with AI" }).click();
+  await expect(page.getByRole("button", { name: "Run the check" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: /Check these first/ })).toBeVisible();
+}
+
+test.describe("Looks right keeps keyboard focus", () => {
+  for (const width of [1280, 375] as const) {
+    test(`Space on Looks right keeps focus on the checkbox at ${width}`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height: width === 1280 ? 900 : 812 });
+      await openMockedConfirm(page, context);
+      const checkFirst = page.locator("section").filter({ has: page.getByRole("heading", { name: /Check these first/ }) });
+      const row = checkFirst.getByTestId("confirm-row-County");
+      const box = row.getByRole("checkbox", { name: "Looks right" });
+      await box.focus();
+      await expect(box).toBeFocused();
+      await box.press("Space");
+      await expect(box).toBeChecked();
+      await expect(box).toBeFocused();
+      await expect(row).toBeVisible();
+      await expect(checkFirst.getByTestId("confirm-row-County")).toBeVisible();
+      const active = await page.evaluate(() => {
+        const el = document.activeElement;
+        return {
+          tag: el?.tagName ?? "",
+          isBody: el === document.body,
+          type: el instanceof HTMLInputElement ? el.type : "",
+        };
+      });
+      expect(active.isBody).toBe(false);
+      expect(active.tag).toBe("INPUT");
+      expect(active.type).toBe("checkbox");
+    });
+  }
 });

@@ -63,7 +63,7 @@ describe("quick exit clears state before it leaves", () => {
       showLeavingNote: () => { order.push("note"); },
       replaceLocation: () => { order.push("leave"); },
     });
-    expect(order).toEqual(["forget", "storage", "scrub", "body", "note", "leave"]);
+    expect(order).toEqual(["body", "note", "forget", "storage", "scrub", "leave"]);
   });
 
   it("clears every key the page stored in localStorage and sessionStorage", () => {
@@ -153,7 +153,7 @@ describe("quick exit clears state before it leaves", () => {
     expect(Date.now() - started).toBeLessThan(STORE_CLEAR_CAP_MS + 250);
   });
 
-  it("awaits storage cleanup before it replaces the location", async () => {
+  it("shows the leaving note first, then awaits storage cleanup before it replaces the location", async () => {
     const order: string[] = [];
     let release: () => void = () => undefined;
     const blocked = new Promise<void>((resolve) => {
@@ -170,10 +170,10 @@ describe("quick exit clears state before it leaves", () => {
       replaceLocation: () => { order.push("leave"); },
     });
     await Promise.resolve();
-    expect(order).toEqual(["storage-start"]);
+    expect(order).toEqual(["body", "note", "storage-start"]);
     release();
     await done;
-    expect(order).toEqual(["storage-start", "storage-done", "body", "note", "leave"]);
+    expect(order).toEqual(["body", "note", "storage-start", "storage-done", "leave"]);
   });
 });
 

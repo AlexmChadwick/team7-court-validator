@@ -158,11 +158,7 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
         <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates, court staff, and developers</H>
         <p className="mt-2 leading-relaxed">
           If you are filing a petition, stay on this page. Do not paste your story into ChatGPT, Claude.ai, or any other
-          outside AI tool. Legal aid advocates, court staff, and developers can add this site as an MCP connector at{" "}
-          <a className="font-semibold text-pine underline" href="https://po-checker.chadwicklabs.com/mcp">
-            po-checker.chadwicklabs.com/mcp
-          </a>{" "}
-          so their own tools can run the same check.
+          outside AI tool.
         </p>
       </section>
 

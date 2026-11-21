@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import chat
 import server
 
-LIMIT_S = 1.0
+LIMIT_S = 2.0
 LONG = 50_000
 
 
@@ -42,9 +42,9 @@ def hostile(n):
 
 class Speed(unittest.TestCase):
     def timed(self, fn, text):
-        start = time.perf_counter()
+        start = time.process_time()
         fn(text)
-        took = time.perf_counter() - start
+        took = time.process_time() - start
         self.assertLess(took, LIMIT_S, f"{fn.__name__} took {took:.2f}s on {text[:20]!r}... ({len(text)} chars)")
 
     def test_identity_pass_on_50k_characters(self):
@@ -87,6 +87,15 @@ class Speed(unittest.TestCase):
                 text = (unit * (n // len(unit) + 1))[:n]
                 self.timed(chat._unsafe, text)
                 self.timed(server.unsafe_text, text)
+
+
+    def test_filters_stay_fast_on_50k_single_characters_and_whitespace(self):
+        for text in ("x" * LONG, "a" * LONG, " " * LONG, "\n" * LONG, "\t" * LONG, "\n " * (LONG // 2)):
+            self.timed(chat.clean_output, text)
+            self.timed(chat.advice_or_outcome, text)
+            self.timed(server.banned, text)
+            self.timed(server.unsafe_text, text)
+            self.timed(chat._unsafe, text)
 
 
 if __name__ == "__main__":

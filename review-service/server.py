@@ -528,6 +528,29 @@ def parse_claude_stdout(out, stream_json=False):
     return parse_model_object(last_result)
 
 
+def claude_settings():
+    """Settings JSON passed to every headless Claude Code call."""
+    return json.dumps({"cleanupPeriodDays": 1, "includeCoAuthoredBy": False,
+                       "permissions": {"deny": ["Bash", "Edit", "Write", "Read", "WebFetch", "WebSearch",
+                                                "Glob", "Grep", "NotebookEdit", "Task", "TodoWrite"]}})
+
+
+def claude_cmd(system_prompt, schema, model, *, image=False):
+    """Build the Claude Code argv used by run_claude. Image calls use stream-json in and out, plus --verbose."""
+    cmd = [CLAUDE_BIN, "-p", "--model", model, "--output-format", "json",
+           "--tools", "", "--disallowedTools", "Bash,Edit,Write,Read,WebFetch,WebSearch,Glob,Grep,NotebookEdit,Task,TodoWrite",
+           "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+           "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
+           "--permission-mode", "dontAsk", "--settings", claude_settings(), "--system-prompt", system_prompt,
+           "--json-schema", json.dumps(schema)]
+    if image:
+        # Real CLI 2.1.311: stream-json input requires stream-json output, and
+        # --print with stream-json output requires --verbose.
+        cmd[cmd.index("--output-format") + 1] = "stream-json"
+        cmd.extend(["--verbose", "--input-format", "stream-json"])
+    return cmd
+
+
 def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes=None, image_suffix=".png"):
     """One headless Claude Code call with no tools. Returns the structured JSON object or None.
 
@@ -549,24 +572,12 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes
         env["ANTHROPIC_API_KEY"] = token
     else:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
-    settings = json.dumps({"cleanupPeriodDays": 1, "includeCoAuthoredBy": False,
-                           "permissions": {"deny": ["Bash", "Edit", "Write", "Read", "WebFetch", "WebSearch",
-                                                    "Glob", "Grep", "NotebookEdit", "Task", "TodoWrite"]}})
-    cmd = [CLAUDE_BIN, "-p", "--model", model, "--output-format", "json",
-           "--tools", "", "--disallowedTools", "Bash,Edit,Write,Read,WebFetch,WebSearch,Glob,Grep,NotebookEdit,Task,TodoWrite",
-           "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-           "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
-           "--permission-mode", "dontAsk", "--settings", settings, "--system-prompt", system_prompt,
-           "--json-schema", json.dumps(schema)]
+    cmd = claude_cmd(system_prompt, schema, model, image=image_bytes is not None)
     stdin = prompt
     stream_json = False
     try:
         if image_bytes is not None:
             suffix = image_suffix if image_suffix in (".png", ".jpg") else ".png"
-            # Real CLI 2.1.311: stream-json input requires stream-json output, and
-            # --print with stream-json output requires --verbose.
-            cmd[cmd.index("--output-format") + 1] = "stream-json"
-            cmd.extend(["--verbose", "--input-format", "stream-json"])
             stdin = stream_json_image_message(prompt, image_bytes, suffix)
             stream_json = True
         p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, env=env, cwd=work)

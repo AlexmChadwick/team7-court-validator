@@ -52,7 +52,15 @@ describe("flagged-first confirm order", () => {
     expect(sections[0]?.fields.map((item) => item.name)).toEqual(["RespondentName", "County"]);
     expect(sections[0]?.fields.find((item) => item.name === "RespondentName")?.value).toBe("A");
     const ticked = confirmSections(current, { flagFrom: readings, confirmed: new Set(["RespondentName"]) });
-    expect(ticked[0]?.fields.map((item) => item.name)).toEqual(["County"]);
+    expect(ticked[0]?.fields.map((item) => item.name)).toEqual(["RespondentName", "County"]);
+    expect(ticked[0]?.title).toBe("Check these first (1 to check)");
+  });
+
+  it("keeps a Looks-right row under Check these first so the checkbox is not remounted", () => {
+    const ticked = confirmSections(readings, { flagFrom: readings, confirmed: new Set(["County"]) });
+    expect(ticked[0]?.fields.map((item) => item.name)).toEqual(["RespondentName", "County"]);
+    expect(ticked[0]?.title).toBe("Check these first (1 to check)");
+    expect(ticked.find((section) => section.id === "caption")?.fields.map((item) => item.name)).toEqual(["PetitionerName"]);
   });
 
   it("counts pending checks and moves to the next flagged field", () => {

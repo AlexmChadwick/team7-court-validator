@@ -103,7 +103,7 @@ Request: `{"image": "<base64>", "media_type": "image/png"}` (or `image/jpeg`). T
 
 Success: `{"status": "ok", "model": "...", "fields": [{"name": "PetitionerName", "value": "...", "confidence": "high", "box": {"x": 0.1, "y": 0.2, "w": 0.4, "h": 0.03}}, ...]}`.
 
-This route sends an unredacted page image, which will contain personal details, to the model. It must only run against a zero-data-retention model account. The service never logs the image or the returned values, and it writes the image only to a temporary file that is deleted when the call finishes (including on error). It has its own rate-limit counter, separate from review and chat. The live site should set `READ_PER_IP_PER_HOUR` and `READ_DAILY_CAP` to `100000`, like the other routes.
+This route sends an unredacted page image, which will contain personal details, to the model. It must only run against a zero-data-retention model account. The service never logs the image or the returned values, and it never writes the image to a file: the page is sent on stdin as a stream-json content block, and the isolated temp work directory is deleted when the call finishes (including on error). It has its own rate-limit counter, separate from review and chat. The live site should set `READ_PER_IP_PER_HOUR` and `READ_DAILY_CAP` to `100000`, like the other routes.
 
 The browser still redacts the petition text before any later `POST /api/review` call. Values from this route are not forwarded to the review route unredacted.
 

@@ -10,7 +10,7 @@ import { UPRIGHT_CONFIDENCE } from "./ocr";
 
 export const HANDWRITING_PROMPT_TITLE = "This looks handwritten. Read it with AI?";
 export const HANDWRITING_PROMPT_BODY =
-  "If you choose this, the picture of your page, including any names and addresses on it, is sent to an AI model run by Anthropic to read the handwriting.";
+  "If you choose this, the picture of your page, including any names and addresses on it, is sent to an AI model run by Anthropic to read the handwriting. Anthropic may keep it for a limited time under its standard terms.";
 export const HANDWRITING_ACCEPT = "Read it with AI";
 export const HANDWRITING_DECLINE = "Use what we read here";
 export const HANDWRITING_CANCEL = "Cancel and use what we already read";

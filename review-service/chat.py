@@ -8,6 +8,8 @@ MAX_MESSAGES = 8          # most recent turns the client may send
 MAX_MSG_CHARS = 600       # per message
 MAX_TOTAL_CHARS = 3000    # all messages together
 MAX_ANSWER_CHARS = 1100
+# Model text is cut here before any regex in clean_output. 4x the shown-answer cap.
+CLEAN_OUTPUT_MAX = 4 * MAX_ANSWER_CHARS
 
 # Only these links can ever reach a user. The model picks ids, the server maps them to URLs.
 SOURCES = {
@@ -849,13 +851,15 @@ def fold_lookalikes(text):
 def clean_output(text):
     """Model text in the form the filters read: fullwidth letters folded, invisible characters out, dashes plain.
     Without this "gr\u200banted" or "\uff57\uff49\uff4e" would slip past every banned-word check."""
+    text = (text or "")[:CLEAN_OUTPUT_MAX]
     text = fold_lookalikes(text)
     text = re.sub(r"[\ud800-\udfff]", "", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
     text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u2028\u2029]", " ", text)
     # a long dash between digits joins a number ("317\u2014555\u20140199"), so it stays a "-" the phone check can read
     text = re.sub(r"(?<=\d)[\u2014\u2015\u2e3a\u2e3b\ufe58](?=\d)", "-", text)
-    text = re.sub(r"\s*[\u2014\u2015\u2e3a\u2e3b\ufe58]\s*|\s+--\s+", ", ", text)
+    # Horizontal whitespace only around dashes. A whitespace run around the dash was quadratic.
+    text = re.sub(r"[ \t]*[\u2014\u2015\u2e3a\u2e3b\ufe58][ \t]*|[ \t]+--[ \t]+", ", ", text)
     return re.sub(r"[\u2010-\u2013\u2212\ufe63\uff0d]", "-", text).strip()
 
 
@@ -944,8 +948,8 @@ LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\b
 
 _URL = re.compile(r"(?:https?://|www\.|javascript:|data:)\S*", re.I)
 # bare domains like "evil.com" or "evil.example/x"; links only ever come from source ids
-_DOMAIN = re.compile(r"\b((?:[a-z0-9-]+\.)+(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
-_EMAIL = re.compile(r"\S+@\S+\.\w+")
+_DOMAIN = re.compile(r"\b((?:[a-z0-9-]+\.){1,10}(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
+_EMAIL = re.compile(r"[^\s@]{1,64}@[^\s@]{1,255}\.\w{1,32}")
 # A maximal run of digit groups joined by one space, dot, hyphen, or parenthesis, or by a slash (optional spaces)
 # between groups of three or more digits. The whole run is judged, so "918007997233" is not read as the hotline
 # with a stray 9 in front, and "317/555/0199" or "1-800-799-7233 / 4567" is one number (QA-20261110-11).
@@ -1147,7 +1151,7 @@ RELIEF_OPTION = re.compile(
 # The same thing as a command at the start of a sentence: "Request supervised visitation."
 # A short opener still leaves a command: "Well, Describe the incident", "Honestly, Say what happened", "Please list the incidents".
 _CMD_OPENER = r"(?:(?:well|honestly|please|so|ok|okay|now)\s*[,:]?\s+)?"
-_CMD_START = r"(?:^|[.!?;:]\s+|\n\s*|[\"\u201c\u2018']\s*)" + _CMD_OPENER
+_CMD_START = r"(?:^|[.!?;:][ \t]+|\n[ \t]*|[\"\u201c\u2018'][ \t]*)" + _CMD_OPENER
 IMPERATIVE_ADVICE = re.compile(
     # a quote opening is a sentence start too: 'The tutorial says "Describe the choking in Incident 1."' (int20)
     _CMD_START + r"(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
