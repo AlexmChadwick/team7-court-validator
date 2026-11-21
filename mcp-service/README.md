@@ -18,7 +18,7 @@ Add the remote server in Claude Desktop under Customize > Connectors, then + Add
 https://po-checker.chadwicklabs.com/mcp
 ```
 
-Team and Enterprise users go to Organization settings > Connectors. Only owners can add a custom connector (see https://support.claude.com/en/articles/11175166 and https://support.claude.com/en/articles/11176164).
+Team and Enterprise users go to Organization settings > Connectors. On Team, only Owners and Primary Owners can add one. On Enterprise, Owners, Primary Owners, and custom roles with Manage access to Libraries can (see https://support.claude.com/en/articles/11175166 and https://support.claude.com/en/articles/11176164).
 
 Do not put this URL in `claude_desktop_config.json` as a `type: http` entry. That file is for local stdio servers started with a command and args.
 

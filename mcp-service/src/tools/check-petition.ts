@@ -165,7 +165,18 @@ const ADVOCATE_FIX: Record<string, string> = {
   "petitioner-name-missing":
     "On the real petition, fill in the filer's name on the Petitioner line. Do not send a real name to this tool; it is only for checking a draft.",
   "correct-legal-name":
-    "Check the box when you understand the difference: the real court file needs the respondent's correct legal name, and this checker does not.",
+    "On the real petition, use the respondent's correct legal name. This checker does not need a real name, so do not send one.",
+  "witnesses-blank":
+    "On the real petition, list everyone who was present, including the filer if they were there. Do not send real names to this tool; it is only for checking a draft.",
+  "self-not-listed":
+    "On the real petition, if the filer was present, include them on the people-who-were-present line. Do not send real names to this tool; it is only for checking a draft.",
+  "ex-parte-not-automatic":
+    "Fill in dates, places, and what happened. Bring any evidence you have if a hearing is set. This checker is not that evidence.",
+};
+
+const BRIEF_ISSUE_TITLE: Record<string, string> = {
+  "respondent-name-missing": "The respondent's name is blank",
+  "petitioner-name-missing": "The petitioner's name is blank",
 };
 
 export function howToFix(flag: CheckPetitionOutputItem): string {
@@ -182,7 +193,7 @@ export function toBriefIssue(flag: CheckPetitionOutputItem): BriefIssue {
   return {
     ruleId: flag.ruleId,
     severity: flag.severity,
-    issue: flag.title,
+    issue: BRIEF_ISSUE_TITLE[flag.ruleId] ?? flag.title,
     howToFix: howToFix(flag),
     citation: citationWithPage(flag.citations),
     formSection: flag.formSection,
