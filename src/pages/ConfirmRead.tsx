@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ReadField } from "../import/fields";
 import { applyFieldEdits, recordFromReadings, recordToPetition } from "../import/fields";
 import {
   LOOKS_RIGHT_LABEL,
+  NEXT_FIELD_LABEL,
   RUN_CHECK_LABEL,
   confirmSections,
   fieldInputId,
@@ -35,8 +36,11 @@ export function ConfirmRead({ fileName, pages, readings, onRun, notice }: Confir
   const [activeName, setActiveName] = useState<string | undefined>();
   const [pageIndex, setPageIndex] = useState(0);
   const current = useMemo(() => applyFieldEdits(readings, edits), [readings, edits]);
-  const sections = useMemo(() => confirmSections(current), [current]);
-  const pending = pendingCheckCount(current, confirmed);
+  const sections = useMemo(
+    () => confirmSections(current, { flagFrom: readings, confirmed }),
+    [current, readings, confirmed],
+  );
+  const pending = pendingCheckCount(readings, confirmed);
   const active = current.find((field) => field.name === activeName);
 
   useEffect(() => {
@@ -46,17 +50,18 @@ export function ConfirmRead({ fileName, pages, readings, onRun, notice }: Confir
     }
   }, [active, pages.length]);
 
-  function onKey(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Enter" && event.key !== "Tab") return;
-    const target = event.target;
-    if (!(target instanceof HTMLElement) || !target.id.startsWith("confirm-field-")) return;
-    const currentName = target.id.slice("confirm-field-".length);
-    if (event.key === "Tab" && event.shiftKey) return;
-    const next = nextFieldToCheck(current, confirmed, currentName);
-    if (!next) return;
-    event.preventDefault();
-    setActiveName(next);
-    document.getElementById(fieldInputId(next))?.focus();
+  function focusField(name: string) {
+    setActiveName(name);
+    document.getElementById(fieldInputId(name))?.focus();
+  }
+
+  function goToNextField(from = activeName) {
+    const next = nextFieldToCheck(readings, confirmed, from);
+    if (next) focusField(next);
+  }
+
+  function onFieldEnter(name: string) {
+    goToNextField(name);
   }
 
   function run() {
@@ -64,7 +69,7 @@ export function ConfirmRead({ fileName, pages, readings, onRun, notice }: Confir
   }
 
   return (
-    <div className="grid gap-4" data-testid="confirm-read" onKeyDown={onKey}>
+    <div className="grid gap-4" data-testid="confirm-read">
       <header>
         <H className="text-3xl font-semibold text-navy sm:text-4xl">Check what we read</H>
         <p className="mt-2 text-sm leading-relaxed [overflow-wrap:anywhere]">File: {fileName}</p>
@@ -100,11 +105,12 @@ export function ConfirmRead({ fileName, pages, readings, onRun, notice }: Confir
                   <FieldRow
                     key={field.name}
                     field={field}
-                    flagged={needsCheck(field)}
+                    flagged={needsCheck(readings.find((item) => item.name === field.name) ?? field) && !confirmed.has(field.name)}
                     confirmed={confirmed.has(field.name)}
                     active={activeName === field.name}
                     onFocus={() => setActiveName(field.name)}
                     onChange={(value) => setEdits((currentEdits) => ({ ...currentEdits, [field.name]: value }))}
+                    onEnter={() => onFieldEnter(field.name)}
                     onToggle={() =>
                       setConfirmed((set) => {
                         const next = new Set(set);
@@ -127,7 +133,14 @@ export function ConfirmRead({ fileName, pages, readings, onRun, notice }: Confir
             ) : (
               <p className="mb-2 text-sm text-[#3d4551]">You can run the check when you are ready.</p>
             )}
-            <Button onClick={run}>{RUN_CHECK_LABEL}</Button>
+            <div className="flex flex-wrap gap-3">
+              {pending > 0 ? (
+                <Button type="button" variant="secondary" onClick={() => goToNextField()}>
+                  {NEXT_FIELD_LABEL}
+                </Button>
+              ) : null}
+              <Button onClick={run}>{RUN_CHECK_LABEL}</Button>
+            </div>
           </div>
         </div>
       </div>
@@ -142,10 +155,11 @@ interface RowProps {
   active: boolean;
   onFocus: () => void;
   onChange: (value: string) => void;
+  onEnter: () => void;
   onToggle: () => void;
 }
 
-function FieldRow({ field, flagged, confirmed, active, onFocus, onChange, onToggle }: RowProps) {
+function FieldRow({ field, flagged, confirmed, active, onFocus, onChange, onEnter, onToggle }: RowProps) {
   const warning = fieldWarning(field);
   const warningId = warning ? `${fieldInputId(field.name)}-warning` : undefined;
   const long = field.name.endsWith("What") || field.name.endsWith("Note") || field.name.startsWith("Detail");
@@ -187,6 +201,11 @@ function FieldRow({ field, flagged, confirmed, active, onFocus, onChange, onTogg
           aria-describedby={warningId}
           onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            onEnter();
+          }}
         />
       )}
       {warning ? (
@@ -216,6 +235,10 @@ function PageViewer({ pages, pageIndex, onPage, readings, activeName, onSelectFi
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const scaleRef = useRef(scale);
+  const offsetRef = useRef(offset);
+  scaleRef.current = scale;
+  offsetRef.current = offset;
   const page = pages[pageIndex];
   const boxes = readings.filter((field) => field.box && field.box.page === pageIndex && field.source !== "missing");
   const active = readings.find((field) => field.name === activeName && field.box?.page === pageIndex)?.box;
@@ -234,19 +257,27 @@ function PageViewer({ pages, pageIndex, onPage, readings, activeName, onSelectFi
     });
   }, [activeName, pageIndex, active?.x, active?.y, active?.w, active?.h]);
 
-  function onWheel(event: React.WheelEvent<HTMLDivElement>) {
-    if (!stage.current) return;
-    event.preventDefault();
-    const rect = stage.current.getBoundingClientRect();
-    const px = event.clientX - rect.left;
-    const py = event.clientY - rect.top;
-    const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
-    const next = Math.min(4, Math.max(1, scale * factor));
-    const ox = px - (px - offset.x) * (next / scale);
-    const oy = py - (py - offset.y) * (next / scale);
-    setScale(next);
-    setOffset({ x: ox, y: oy });
-  }
+  useEffect(() => {
+    const view = stage.current;
+    if (!view) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const rect = view.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
+      const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
+      const scaleNow = scaleRef.current;
+      const offsetNow = offsetRef.current;
+      const next = Math.min(4, Math.max(1, scaleNow * factor));
+      setScale(next);
+      setOffset({
+        x: px - (px - offsetNow.x) * (next / scaleNow),
+        y: py - (py - offsetNow.y) * (next / scaleNow),
+      });
+    };
+    view.addEventListener("wheel", onWheel, { passive: false });
+    return () => view.removeEventListener("wheel", onWheel);
+  }, [pages.length]);
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -295,7 +326,6 @@ function PageViewer({ pages, pageIndex, onPage, readings, activeName, onSelectFi
         data-testid="confirm-page"
         className="relative max-h-48 overflow-hidden bg-[#dfe1e2] lg:max-h-[70vh]"
         style={{ touchAction: "none" }}
-        onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

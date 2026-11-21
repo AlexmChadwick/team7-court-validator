@@ -3,6 +3,7 @@ import { CORE_FIELDS, type ReadField, type ReadSource } from "./fields";
 export const CHECK_FIRST_TITLE = "Check these first";
 export const RUN_CHECK_LABEL = "Run the check";
 export const LOOKS_RIGHT_LABEL = "Looks right";
+export const NEXT_FIELD_LABEL = "Next field to check";
 
 export interface FieldGroup {
   id: string;
@@ -152,13 +153,13 @@ export function needsCheck(field: ReadField): boolean {
   return false;
 }
 
-export function flaggedNames(readings: ReadField[]): string[] {
+export function flaggedNames(readings: readonly ReadField[]): string[] {
   const order = groupOrder(readings);
   const flagged = new Set(readings.filter(needsCheck).map((field) => field.name));
   return order.filter((name) => flagged.has(name));
 }
 
-export function groupOrder(readings: ReadField[]): string[] {
+export function groupOrder(readings: readonly ReadField[]): string[] {
   const known = new Set(readings.map((field) => field.name));
   const names: string[] = [];
   for (const section of FORM_SECTIONS) {
@@ -178,10 +179,17 @@ export interface ConfirmSection {
   fields: ReadField[];
 }
 
-/** Puts low-confidence and empty required fields in "Check these first", then the form sections. */
-export function confirmSections(readings: ReadField[]): ConfirmSection[] {
+/** Puts low-confidence and empty required fields in "Check these first", then the form sections.
+ *  The flagged list comes from the original readings (and Looks-right ticks), not live edits, so
+ *  typing in an empty required field does not move or remount that field. */
+export function confirmSections(
+  readings: ReadField[],
+  options?: { flagFrom?: readonly ReadField[]; confirmed?: ReadonlySet<string> },
+): ConfirmSection[] {
   const byName = new Map(readings.map((field) => [field.name, field]));
-  const flagged = flaggedNames(readings);
+  const flagFrom = options?.flagFrom ?? readings;
+  const confirmed = options?.confirmed ?? new Set<string>();
+  const flagged = flaggedNames(flagFrom).filter((name) => !confirmed.has(name));
   const used = new Set<string>();
   const sections: ConfirmSection[] = [];
   if (flagged.length > 0) {
@@ -202,12 +210,12 @@ export function confirmSections(readings: ReadField[]): ConfirmSection[] {
   return sections;
 }
 
-export function pendingCheckCount(readings: ReadField[], confirmed: ReadonlySet<string>): number {
+export function pendingCheckCount(readings: readonly ReadField[], confirmed: ReadonlySet<string>): number {
   return flaggedNames(readings).filter((name) => !confirmed.has(name)).length;
 }
 
 export function nextFieldToCheck(
-  readings: ReadField[],
+  readings: readonly ReadField[],
   confirmed: ReadonlySet<string>,
   current?: string,
 ): string | undefined {

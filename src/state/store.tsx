@@ -149,8 +149,9 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         setStepState(0);
         // Step entries in history would let Back return to an app page, so go back past them first.
         backPastSteps(() =>
-          executeQuickExit({
-            clearStorage: () => clearOwnedStorage(window.localStorage, window.sessionStorage),
+          void executeQuickExit({
+            clearStorage: () =>
+              clearOwnedStorage(window.localStorage, window.sessionStorage, window.indexedDB, window.caches),
             // Replace the entry the app is on, after backPastSteps has walked off the step entries it pushed.
             scrubHistory: () => window.history.replaceState(null, "", "/"),
             clearBody: () => document.body.replaceChildren(),

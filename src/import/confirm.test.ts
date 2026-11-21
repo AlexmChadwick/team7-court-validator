@@ -43,6 +43,18 @@ describe("flagged-first confirm order", () => {
     expect(sections.find((section) => section.id === "caption")?.fields.map((item) => item.name)).toEqual(["PetitionerName"]);
   });
 
+  it("keeps an originally empty required field under Check these first after the typist starts filling it", () => {
+    const current = readings.map((item) =>
+      item.name === "RespondentName" ? { ...item, value: "A" } : item,
+    );
+    const sections = confirmSections(current, { flagFrom: readings, confirmed: new Set() });
+    expect(sections[0]?.id).toBe("check-first");
+    expect(sections[0]?.fields.map((item) => item.name)).toEqual(["RespondentName", "County"]);
+    expect(sections[0]?.fields.find((item) => item.name === "RespondentName")?.value).toBe("A");
+    const ticked = confirmSections(current, { flagFrom: readings, confirmed: new Set(["RespondentName"]) });
+    expect(ticked[0]?.fields.map((item) => item.name)).toEqual(["County"]);
+  });
+
   it("counts pending checks and moves to the next flagged field", () => {
     const confirmed = new Set<string>(["County"]);
     expect(pendingCheckCount(readings, confirmed)).toBe(1);

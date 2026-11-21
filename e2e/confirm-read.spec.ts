@@ -14,39 +14,8 @@ test.describe("confirm what we read", () => {
     await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible();
     await expect(page.getByTestId("confirm-page")).toBeVisible();
 
-    const checkFirst = page.getByRole("heading", { name: /Check these first/ });
-    if (await checkFirst.isVisible()) {
-      const firstSection = page.locator("section").filter({ has: checkFirst });
-      const firstFlagged = firstSection.locator("[data-flagged='true']").first();
-      await expect(firstFlagged).toBeVisible();
-      const firstFlaggedTop = await firstFlagged.boundingBox();
-      const later = page.locator("section").filter({ hasNot: checkFirst }).locator("li").first();
-      if (await later.count()) {
-        const laterBox = await later.boundingBox();
-        expect(firstFlaggedTop && laterBox && firstFlaggedTop.y < laterBox.y).toBeTruthy();
-      }
-    }
-
-    const boxed = page.locator("[data-testid^='confirm-box-']").first();
-    if (await boxed.count()) {
-      const testId = await boxed.getAttribute("data-testid");
-      const name = testId?.replace("confirm-box-", "") ?? "";
-      await boxed.click();
-      await expect(page.locator(`#confirm-field-${name}`)).toBeFocused();
-    }
-
-    const flagged = page.locator("[data-testid^='confirm-row-'][data-flagged='true']");
-    const flagCount = await flagged.count();
-    if (flagCount >= 2) {
-      const firstName = (await flagged.nth(0).getAttribute("data-testid"))?.replace("confirm-row-", "") ?? "";
-      const secondName = (await flagged.nth(1).getAttribute("data-testid"))?.replace("confirm-row-", "") ?? "";
-      const firstInput = page.locator(`#confirm-field-${firstName}`);
-      await firstInput.focus();
-      await firstInput.press("Enter");
-      await expect(page.locator(`#confirm-field-${secondName}`)).toBeFocused();
-      await expect(page.locator(`#confirm-field-${secondName}-warning`)).toBeVisible();
-    }
-
+    // Flagged-field, box, and Enter-to-next assertions live in the mocked-reader tests below,
+    // which always have those controls. This path still confirms a real PDF can reach results.
     await page.getByRole("button", { name: "Run the check" }).click();
     await expect(page).toHaveURL(/\/results$/);
     await expect(page.getByRole("heading", { name: "What we read from your file" })).toBeVisible();
@@ -70,6 +39,7 @@ test.describe("confirm what we read", () => {
               confidence: "medium",
               box: { x: 0.1, y: 0.15, w: 0.5, h: 0.05 },
             },
+            { name: "RespondentName", value: "", confidence: "none" },
             {
               name: "County",
               value: "Marion",
@@ -87,16 +57,49 @@ test.describe("confirm what we read", () => {
     await expect(page.getByRole("heading", { name: "This looks handwritten. Read it with AI?" })).toBeVisible({
       timeout: 150_000,
     });
-    await expect(page.getByText("The picture is sent to our AI reader and is not kept.")).toBeVisible();
+    await expect(page.getByText("sent to an AI model run by Anthropic")).toBeVisible();
+    await expect(page.getByText("names and addresses")).toBeVisible();
     await page.getByRole("button", { name: "Read it with AI" }).click();
     await expect(page.getByRole("button", { name: "Run the check" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("AI reader").first()).toBeVisible();
     await expect(page.getByRole("heading", { name: /Check these first/ })).toBeVisible();
+    const checkFirst = page.locator("section").filter({ has: page.getByRole("heading", { name: /Check these first/ }) });
+    await expect(checkFirst.getByTestId("confirm-row-RespondentName")).toBeVisible();
+    await expect(checkFirst.getByTestId("confirm-row-County")).toBeVisible();
+    const respondentBox = await checkFirst.getByTestId("confirm-row-RespondentName").boundingBox();
+    const later = page.locator("section").filter({ hasNot: page.getByRole("heading", { name: /Check these first/ }) }).locator("li").first();
+    const laterBox = await later.boundingBox();
+    expect(respondentBox && laterBox && respondentBox.y < laterBox.y).toBeTruthy();
     await expect(page.getByTestId("confirm-box-PetitionerName")).toBeVisible();
     await page.getByTestId("confirm-box-County").click();
     await expect(page.locator("#confirm-field-County")).toBeFocused();
     await expect(page.locator("#confirm-field-County")).toHaveValue("Marion");
     await expect(page.locator("#confirm-field-PetitionerName")).toHaveValue("Jordan Handwritten");
+
+    const respondent = page.locator("#confirm-field-RespondentName");
+    await respondent.click();
+    await respondent.pressSequentially("Pat Lee", { delay: 40 });
+    await expect(respondent).toHaveValue("Pat Lee");
+    await expect(respondent).toBeFocused();
+    await expect(checkFirst.getByTestId("confirm-row-RespondentName")).toBeVisible();
+    await expect(checkFirst.getByTestId("confirm-row-RespondentName")).toHaveAttribute("data-flagged", "true");
+
+    const flagged = checkFirst.locator("[data-testid^='confirm-row-'][data-flagged='true']");
+    await expect.poll(() => flagged.count()).toBeGreaterThanOrEqual(2);
+    const names = [];
+    const flagCount = await flagged.count();
+    for (let index = 0; index < flagCount; index += 1) {
+      names.push((await flagged.nth(index).getAttribute("data-testid"))?.replace("confirm-row-", "") ?? "");
+    }
+    const firstInput = page.locator(`#confirm-field-${names[0]}`);
+    await firstInput.focus();
+    await firstInput.press("Enter");
+    await expect(page.locator(`#confirm-field-${names[1]}`)).toBeFocused();
+
+    await page.getByRole("button", { name: "Next field to check" }).click();
+    const afterNext = names[2] ?? names[0];
+    await expect(page.locator(`#confirm-field-${afterNext}`)).toBeFocused();
+
     await page.getByRole("button", { name: "Run the check" }).click();
     await expect(page).toHaveURL(/\/results$/);
     await expect(page.getByRole("heading", { name: "What we read from your file" })).toBeVisible();

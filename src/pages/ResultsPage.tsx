@@ -63,7 +63,7 @@ export function ResultsPage() {
     let opened: HTMLDetailsElement[] = [];
     const before = () => {
       opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(
-          "details.flag-details:not([open]), details.more-sources:not([open])",
+          "details.flag-details:not([open]), details.more-sources:not([open]), details.review-details:not([open])",
         ));
       for (const d of opened) d.open = true;
     };

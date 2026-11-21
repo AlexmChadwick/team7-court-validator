@@ -9,9 +9,11 @@ import {
 import { UPRIGHT_CONFIDENCE } from "./ocr";
 
 export const HANDWRITING_PROMPT_TITLE = "This looks handwritten. Read it with AI?";
-export const HANDWRITING_PROMPT_BODY = "The picture is sent to our AI reader and is not kept.";
+export const HANDWRITING_PROMPT_BODY =
+  "If you choose this, the picture of your page, including any names and addresses on it, is sent to an AI model run by Anthropic to read the handwriting.";
 export const HANDWRITING_ACCEPT = "Read it with AI";
 export const HANDWRITING_DECLINE = "Use what we read here";
+export const HANDWRITING_CANCEL = "Cancel and use what we already read";
 export const HANDWRITING_DOWN =
   "The AI reader is unavailable. We will use what we read on this device.";
 export const HANDWRITING_READING = "Reading the picture with AI.";
@@ -34,6 +36,9 @@ export interface HandwritingFailure {
 }
 
 export type HandwritingResult = HandwritingSuccess | HandwritingFailure;
+
+/** Client abort slightly above the server READ_TIMEOUT_S default of 90 seconds. */
+export const HANDWRITING_CLIENT_TIMEOUT_MS = 95_000;
 
 const activeReads = new Set<AbortController>();
 
@@ -133,16 +138,18 @@ function isAbortError(error: unknown): boolean {
 
 export async function requestHandwritingRead(
   image: Blob,
-  options: { signal?: AbortSignal; fetchImpl?: typeof fetch } = {},
+  options: { signal?: AbortSignal; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<HandwritingResult> {
   if (options.signal?.aborted) return { ok: false, reason: "aborted" };
   const controller = new AbortController();
   activeReads.add(controller);
   const cancel = () => controller.abort();
   options.signal?.addEventListener("abort", cancel, { once: true });
+  const timeoutMs = options.timeoutMs ?? HANDWRITING_CLIENT_TIMEOUT_MS;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const prepared = await prepareImage(image);
-    if (controller.signal.aborted) return { ok: false, reason: "aborted" };
+    if (controller.signal.aborted) return { ok: false, reason: options.signal?.aborted ? "aborted" : "unavailable" };
     const fetchImpl = options.fetchImpl ?? fetch;
     const response = await fetchImpl("/api/read-handwriting", {
       method: "POST",
@@ -165,9 +172,11 @@ export async function requestHandwritingRead(
     );
     return { ok: true, fields };
   } catch (error) {
-    if (isAbortError(error) || controller.signal.aborted) return { ok: false, reason: "aborted" };
+    if (options.signal?.aborted) return { ok: false, reason: "aborted" };
+    if (isAbortError(error) || controller.signal.aborted) return { ok: false, reason: "unavailable" };
     return { ok: false, reason: "unavailable" };
   } finally {
+    clearTimeout(timer);
     activeReads.delete(controller);
     options.signal?.removeEventListener("abort", cancel);
   }

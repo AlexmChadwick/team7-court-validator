@@ -5,10 +5,6 @@ import { severityLabel } from "../domain/labels";
 import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
 
-const MCP_SNIPPET = `{
-  "mcpServers": {}
-}`;
-
 export function AboutPage({ embedded = false }: { embedded?: boolean }) {
   usePageTitle("About", !embedded);
   const { openSample } = usePetition();
@@ -162,37 +158,12 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
         <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates, court staff, and developers</H>
         <p className="mt-2 leading-relaxed">
           If you are filing a petition, stay on this page. Do not paste your story into ChatGPT, Claude.ai, or any other
-          outside AI tool. The review on this website stays here.
+          outside AI tool. Legal aid advocates, court staff, and developers can add this site as an MCP connector at{" "}
+          <a className="font-semibold text-pine underline" href="https://po-checker.chadwicklabs.com/mcp">
+            po-checker.chadwicklabs.com/mcp
+          </a>{" "}
+          so their own tools can run the same check.
         </p>
-        <p className="mt-2 leading-relaxed">
-          Legal aid advocates, court staff, and developers who run the review service should know that it starts with an
-          empty MCP tool list. The model cannot call an outside tool. Do not add a server that sends a petition off this site.
-        </p>
-        <details className="mt-3 rounded-lg border border-ink/15 bg-white px-4 py-2">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-navy">
-            Setup snippets for common clients
-          </summary>
-          <div className="grid gap-4 pb-3 pt-2 text-sm leading-relaxed">
-            <p>
-              Paste this empty tool list into the client config. It matches the review service, which starts with no MCP tools.
-            </p>
-            <p>
-              <span className="font-semibold text-navy">Claude Desktop. </span>
-              claude_desktop_config.json
-            </p>
-            <pre className="overflow-x-auto bg-paper p-3 text-sm">{MCP_SNIPPET}</pre>
-            <p>
-              <span className="font-semibold text-navy">Cursor. </span>
-              .cursor/mcp.json
-            </p>
-            <pre className="overflow-x-auto bg-paper p-3 text-sm">{MCP_SNIPPET}</pre>
-            <p>
-              <span className="font-semibold text-navy">VS Code. </span>
-              .vscode/mcp.json
-            </p>
-            <pre className="overflow-x-auto bg-paper p-3 text-sm">{MCP_SNIPPET}</pre>
-          </div>
-        </details>
       </section>
 
       <section>

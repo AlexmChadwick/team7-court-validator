@@ -16,9 +16,11 @@ describe("handwriting opt-in and merge", () => {
     expect(looksHandwritten([{ confidence: 35, text: "a".repeat(80) }])).toBe(true);
   });
 
-  it("keeps the opt-in wording short and says the picture is not kept", () => {
+  it("says the picture, including names and addresses, is sent to an Anthropic model", () => {
     expect(HANDWRITING_PROMPT_TITLE).toBe("This looks handwritten. Read it with AI?");
-    expect(HANDWRITING_PROMPT_BODY).toBe("The picture is sent to our AI reader and is not kept.");
+    expect(HANDWRITING_PROMPT_BODY).toContain("sent to an AI model run by Anthropic");
+    expect(HANDWRITING_PROMPT_BODY).toContain("names and addresses");
+    expect(HANDWRITING_PROMPT_BODY).not.toContain("not kept");
   });
 
   it("merges AI fields as the primary read and fills gaps from OCR", () => {
@@ -72,5 +74,18 @@ describe("handwriting opt-in and merge", () => {
     controller.abort();
     const result = await requestHandwritingRead(new Blob(["x"], { type: "image/png" }), { signal: controller.signal });
     expect(result).toEqual({ ok: false, reason: "aborted" });
+  });
+
+  it("times out a hung request and treats it as unavailable, not aborted", async () => {
+    const fetchImpl = vi.fn((_url: string, init?: { signal?: AbortSignal }) =>
+      new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(Object.assign(new Error("Aborted"), { name: "AbortError" })));
+      }),
+    );
+    const result = await requestHandwritingRead(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }), {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      timeoutMs: 20,
+    });
+    expect(result).toEqual({ ok: false, reason: "unavailable" });
   });
 });

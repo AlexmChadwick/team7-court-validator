@@ -1,5 +1,5 @@
 """Route-level tests for POST /api/read-handwriting with the model call stubbed out."""
-import base64, http.client, io, json, os, sys, tempfile, threading, unittest, pathlib
+import base64, http.client, io, json, os, shutil, subprocess, sys, tempfile, threading, unittest, pathlib
 os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import server
@@ -220,26 +220,30 @@ class ReadRoute(unittest.TestCase):
 
 
 class TempCleanup(unittest.TestCase):
-    def test_image_temp_file_is_gone_after_run(self):
+    def test_image_is_sent_on_stdin_and_temp_dir_is_removed(self):
         seen = {}
-        def fake_subprocess(**kwargs):
+        def fake_subprocess(*args, **kwargs):
+            cmd = args[0] if args else kwargs.get("args")
             cwd = kwargs.get("cwd")
-            files = list(pathlib.Path(cwd).glob("page.*")) if cwd else []
-            seen["files"] = [f.name for f in files]
-            seen["exists"] = all(f.exists() and f.stat().st_size == len(PNG) for f in files)
+            seen["cmd"] = list(cmd)
+            seen["stdin"] = kwargs.get("input") or ""
+            seen["files"] = [f.name for f in pathlib.Path(cwd).glob("page.*")] if cwd else []
             seen["cwd"] = cwd
             class R:
                 stdout = json.dumps({"structured_output": {"fields": []}})
             return R()
         orig = server.subprocess.run
-        server.subprocess.run = lambda *a, **k: fake_subprocess(**k)
+        server.subprocess.run = lambda *a, **k: fake_subprocess(*a, **k)
         try:
             server.run_claude("sys", {"type": "object"}, "prompt", "tok", "model", 5,
                               image_bytes=PNG, image_suffix=".png")
         finally:
             server.subprocess.run = orig
-        self.assertEqual(seen.get("files"), ["page.png"])
-        self.assertTrue(seen.get("exists"))
+        self.assertNotIn("--image", seen.get("cmd"))
+        self.assertIn("--input-format", seen.get("cmd"))
+        self.assertEqual(seen["cmd"][seen["cmd"].index("--input-format") + 1], "stream-json")
+        self.assertEqual(seen.get("files"), [])
+        self.assertIn(base64.b64encode(PNG).decode("ascii"), seen.get("stdin"))
         self.assertFalse(pathlib.Path(seen["cwd"]).exists())
 
     def test_temp_dir_removed_when_the_model_raises(self):
@@ -258,6 +262,163 @@ class TempCleanup(unittest.TestCase):
         leftovers = [p for p in pathlib.Path("/tmp").glob("r-*") if p.is_dir()]
         # Other processes may have folders; none of ours should remain.
         self.assertNotIn(seen["cwd"], {str(p) for p in leftovers})
+
+
+def _png_with_size(width, height):
+    blob = bytearray(PNG)
+    blob[16:20] = width.to_bytes(4, "big")
+    blob[20:24] = height.to_bytes(4, "big")
+    return bytes(blob)
+
+
+class DecodeLimits(unittest.TestCase):
+    def test_rejects_oversized_pixel_dimensions(self):
+        huge = _png_with_size(7000, 7000)
+        blob, suffix, err = server.decode_read_image({"image": base64.b64encode(huge).decode(), "media_type": "image/png"})
+        self.assertEqual((blob, suffix, err), (None, None, "too_large"))
+        wide = _png_with_size(server.MAX_READ_SIDE + 1, 10)
+        self.assertEqual(server.decode_read_image({"image": base64.b64encode(wide).decode(), "media_type": "image/png"})[2], "too_large")
+
+    def test_keeps_a_normal_png_and_jpeg(self):
+        blob, suffix, err = server.decode_read_image({"image": base64.b64encode(PNG).decode(), "media_type": "image/png"})
+        self.assertEqual((suffix, err, len(blob)), (".png", None, len(PNG)))
+        blob, suffix, err = server.decode_read_image({"image": base64.b64encode(JPEG).decode(), "media_type": "image/jpeg"})
+        self.assertEqual((suffix, err, len(blob)), (".jpg", None, len(JPEG)))
+
+
+class ClaudeArgv(unittest.TestCase):
+    def test_stream_json_image_block_and_no_image_flag(self):
+        stub = pathlib.Path(__file__).with_name("strict_claude_stub.py")
+        seen = {}
+        orig_bin = server.CLAUDE_BIN
+        orig_run = server.subprocess.run
+        def wrapped(*args, **kwargs):
+            cmd = args[0] if args else kwargs.get("args")
+            seen["argv"] = list(cmd)
+            seen["stdin"] = kwargs.get("input") or ""
+            return orig_run(*args, **kwargs)
+        server.CLAUDE_BIN = str(stub)
+        server.subprocess.run = wrapped
+        try:
+            obj = server.run_claude("sys", {"type": "object"}, "Read this page.", "tok", "model", 5,
+                                    image_bytes=PNG, image_suffix=".png")
+        finally:
+            server.CLAUDE_BIN = orig_bin
+            server.subprocess.run = orig_run
+        self.assertEqual(obj, {"fields": []})
+        argv = seen["argv"]
+        # argv[0] is the stub path; flags start after it.
+        self.assertNotIn("--image", argv)
+        self.assertIn("--input-format", argv)
+        self.assertEqual(argv[argv.index("--input-format") + 1], "stream-json")
+        self.assertIn("--tools", argv)
+        self.assertEqual(argv[argv.index("--tools") + 1], "")
+        line = json.loads(seen["stdin"].splitlines()[0])
+        self.assertEqual(line["type"], "user")
+        content = line["message"]["content"]
+        self.assertEqual(content[0], {"type": "text", "text": "Read this page."})
+        self.assertEqual(content[1]["type"], "image")
+        self.assertEqual(content[1]["source"]["type"], "base64")
+        self.assertEqual(content[1]["source"]["media_type"], "image/png")
+        self.assertEqual(content[1]["source"]["data"], base64.b64encode(PNG).decode("ascii"))
+        # The strict stub would have exited if an unknown flag such as --image had been passed.
+
+    def test_strict_stub_rejects_the_old_image_flag(self):
+        stub = pathlib.Path(__file__).with_name("strict_claude_stub.py")
+        result = subprocess.run([sys.executable, str(stub), "-p", "--image", "page.png"],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--image", result.stderr)
+
+
+class RouteLimiterCountsBadRequests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.orig = server.run_claude, server.read_token
+        server.run_claude = fake_run_claude
+        server.read_token = lambda: "test-token"
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        server.run_claude, server.read_token = cls.orig
+
+    def setUp(self):
+        CALLS.clear()
+        server.read_limits.hits.clear(); server.read_limits.day.update(day=None, count=0)
+
+    def post(self, body, ip="203.0.113.80"):
+        c = http.client.HTTPConnection("127.0.0.1", self.port)
+        raw = json.dumps(body)
+        c.request("POST", "/api/read-handwriting", raw, {
+            "Content-Type": "application/json", "X-Forwarded-For": ip,
+        })
+        r = c.getresponse(); d = json.loads(r.read() or b"{}")
+        return r.status, d
+
+    def test_bad_bodies_spend_a_rate_limit_slot(self):
+        self.assertEqual(self.post({"image": "", "media_type": "image/png"})[0], 400)
+        self.assertEqual(server.read_limits.day["count"], 1)
+        self.assertEqual(len(CALLS), 0)
+
+
+def _claude_bin():
+    return os.environ.get("CLAUDE_BIN") or shutil.which("claude") or (
+        "/home/box/.local/bin/claude" if os.path.exists("/home/box/.local/bin/claude") else None
+    )
+
+
+def _has_model_token():
+    if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        return True
+    for path in (os.environ.get("CRED_FILE"), "/run/po-review/credential"):
+        if path and os.path.isfile(path) and os.path.getsize(path) > 0:
+            return True
+    return False
+
+
+class RealClaudeCli(unittest.TestCase):
+    def test_help_lists_stream_json_and_has_no_image_flag(self):
+        exe = _claude_bin()
+        if not exe or not os.path.exists(exe):
+            self.skipTest("claude CLI is not installed")
+        result = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=30)
+        text = (result.stdout or "") + (result.stderr or "")
+        self.assertIn("--input-format", text)
+        self.assertIn("stream-json", text)
+        self.assertNotRegex(text, r"(?m)--image\b")
+
+    def test_smoke_accepts_a_stream_json_image_block(self):
+        # Pending: do not make a live model call while Claude Code is at its quota limit
+        # (reset 1:40am ET Saturday). Help and the strict stub still cover the argv shape.
+        self.skipTest("live Claude smoke call is pending until the Claude quota resets")
+        exe = _claude_bin()
+        if not exe or not os.path.exists(exe):
+            self.skipTest("claude CLI is not installed")
+        if not _has_model_token():
+            self.skipTest("no model credential is available for a live smoke call")
+        message = server.stream_json_image_message(
+            "This is a synthetic 1x1 test image, not a person's handwriting. Reply with the word ok.",
+            PNG, ".png",
+        )
+        cmd = [exe, "-p", "--output-format", "json", "--input-format", "stream-json",
+               "--model", os.environ.get("READ_MODEL", "claude-haiku-4-5"),
+               "--tools", "", "--permission-mode", "dontAsk",
+               "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"]
+        try:
+            result = subprocess.run(cmd, input=message, capture_output=True, text=True, timeout=45)
+        except subprocess.TimeoutExpired:
+            self.skipTest("live Claude smoke call timed out")
+            return
+        combined = (result.stdout or "") + (result.stderr or "")
+        self.assertNotIn("unknown option", combined.lower())
+        self.assertNotRegex(combined, r"unknown option.*--image")
+        if result.returncode != 0:
+            # Quota or auth failures are not a product regression of the argv shape.
+            self.skipTest("live Claude smoke call did not complete")
 
 
 if __name__ == "__main__":

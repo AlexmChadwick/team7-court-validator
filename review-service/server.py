@@ -38,6 +38,8 @@ READ_DAILY_CAP = int(os.environ.get("READ_DAILY_CAP", "200"))
 READ_TIMEOUT_S = int(os.environ.get("READ_TIMEOUT_S", "90"))
 MAX_READ_IMAGE = 8 * 1024 * 1024
 MAX_READ_BODY = 12 * 1024 * 1024
+MAX_READ_SIDE = 6000
+MAX_READ_PIXELS = 40_000_000
 READ_MEDIA = {"image/png": ".png", "image/jpeg": ".jpg", "image/jpg": ".jpg"}
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", "/usr/local/bin/claude")
 TZ = ZoneInfo("America/New_York")
@@ -408,11 +410,80 @@ def validate(obj, draft_text="", request_data=None, known_names=None):
         if len(out) == MAX_FINDINGS: break
     return out
 
+def png_dimensions(blob):
+    """Width and height from a PNG IHDR, or None."""
+    if len(blob) < 24 or not blob.startswith(b"\x89PNG") or blob[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(blob[16:20], "big"), int.from_bytes(blob[20:24], "big")
+
+
+def jpeg_dimensions(blob):
+    """Width and height from a JPEG SOF marker, or None."""
+    if len(blob) < 4 or not blob.startswith(b"\xff\xd8"):
+        return None
+    i, n = 2, len(blob)
+    sof = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+    while i + 9 <= n:
+        if blob[i] != 0xFF:
+            i += 1
+            continue
+        while i < n and blob[i] == 0xFF:
+            i += 1
+        if i >= n:
+            return None
+        marker = blob[i]
+        i += 1
+        if marker in (0x00, 0x01, 0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+            continue
+        if i + 2 > n:
+            return None
+        seglen = int.from_bytes(blob[i:i + 2], "big")
+        if seglen < 2:
+            return None
+        if marker in sof:
+            if seglen < 7 or i + 7 > n:
+                return None
+            height = int.from_bytes(blob[i + 3:i + 5], "big")
+            width = int.from_bytes(blob[i + 5:i + 7], "big")
+            return width, height
+        i += seglen
+    return None
+
+
+def image_dimensions(blob, suffix):
+    if suffix == ".png":
+        return png_dimensions(blob)
+    if suffix == ".jpg":
+        return jpeg_dimensions(blob)
+    return None
+
+
+def stream_json_image_message(prompt, image_bytes, image_suffix):
+    """One NDJSON user message with a text block and a base64 image content block."""
+    media = "image/jpeg" if image_suffix == ".jpg" else "image/png"
+    return json.dumps({
+        "type": "user",
+        "message": {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image", "source": {
+                    "type": "base64",
+                    "media_type": media,
+                    "data": base64.b64encode(image_bytes).decode("ascii"),
+                }},
+            ],
+        },
+        "parent_tool_use_id": None,
+    }, separators=(",", ":")) + "\n"
+
+
 def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes=None, image_suffix=".png"):
     """One headless Claude Code call with no tools. Returns the structured JSON object or None.
 
-    image_bytes, when set, is written into the same temp folder (as page.png or page.jpg) and
-    passed with --image. The folder is always deleted in the finally block.
+    When image_bytes is set, the page is sent as a stream-json user message with a base64 image
+    content block (the Claude Code CLI has no --image flag). The temp HOME/config folder is
+    always deleted in the finally block. The image is never written to a file.
     """
     # Zero retention: every call gets a fresh private config/home dir on tmpfs, deleted right after.
     work = tempfile.mkdtemp(prefix="r-", dir="/tmp")
@@ -436,13 +507,13 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes
            "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
            "--permission-mode", "dontAsk", "--settings", settings, "--system-prompt", system_prompt,
            "--json-schema", json.dumps(schema)]
+    stdin = prompt
     try:
         if image_bytes is not None:
-            image_path = os.path.join(work, "page" + (image_suffix if image_suffix in (".png", ".jpg") else ".png"))
-            with open(image_path, "wb") as fh:
-                fh.write(image_bytes)
-            cmd.extend(["--image", image_path])
-        p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, env=env, cwd=work)
+            suffix = image_suffix if image_suffix in (".png", ".jpg") else ".png"
+            cmd.extend(["--input-format", "stream-json"])
+            stdin = stream_json_image_message(prompt, image_bytes, suffix)
+        p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, env=env, cwd=work)
         out = p.stdout
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -698,6 +769,12 @@ def decode_read_image(data):
         return None, None, "bad_image"
     if suffix == ".jpg" and not blob.startswith(b"\xff\xd8\xff"):
         return None, None, "bad_image"
+    size = image_dimensions(blob, suffix)
+    if not size or size[0] < 1 or size[1] < 1:
+        return None, None, "bad_image"
+    width, height = size
+    if width > MAX_READ_SIDE or height > MAX_READ_SIDE or width * height > MAX_READ_PIXELS:
+        return None, None, "too_large"
     return blob, suffix, None
 
 
@@ -742,7 +819,9 @@ class H(BaseHTTPRequestHandler):
         if self.path.rstrip("/") in ("/api/read-handwriting/health", "/api/read-handwriting/status"):
             return self.send(200, {"status": "ok", "configured": bool(read_token()), "model": READ_MODEL,
                                    "daily_remaining": read_limits.remaining(), "limits": {"per_ip_per_hour": READ_PER_IP_PER_HOUR,
-                                   "daily_cap": READ_DAILY_CAP, "max_image_bytes": MAX_READ_IMAGE, "timeout_s": READ_TIMEOUT_S}})
+                                   "daily_cap": READ_DAILY_CAP, "max_image_bytes": MAX_READ_IMAGE,
+                                   "max_image_side": MAX_READ_SIDE, "max_pixels": MAX_READ_PIXELS,
+                                   "timeout_s": READ_TIMEOUT_S}})
         self.send(404, {"status": "error", "reason": "not_found"})
 
     def do_OPTIONS(self):
@@ -835,20 +914,26 @@ class H(BaseHTTPRequestHandler):
     def post_read(self):
         # This route sends an unredacted page image to the model. Do not use call_model
         # (that path requires a redacted prompt). Never log the image or the values.
+        ip = self.client_ip()
         data, ok = self.read_json(MAX_READ_BODY)
-        if not ok: return
+        if not ok:
+            # Count invalid bodies toward the limiter so they cannot be used to skip it.
+            read_limits.check(ip)
+            return
         image, suffix, err = decode_read_image(data)
         if err:
+            read_limits.check(ip)
             code = 413 if err == "too_large" else 400
             stats["bad_request"] += 1; log(f"status={code} reason={err} route=read")
             body = {"status": "error", "reason": err}
             if err == "too_large":
                 body["max_image_bytes"] = MAX_READ_IMAGE
+                body["max_image_side"] = MAX_READ_SIDE
+                body["max_pixels"] = MAX_READ_PIXELS
             return self.send(code, body)
         token = read_token()
         if not token:
             return self.read_unavailable(503, "not_configured")
-        ip = self.client_ip()
         ok, reason, retry = read_limits.check(ip)
         if not ok:
             return self.read_unavailable(429 if reason == "rate_limited" else 503, reason, retry)

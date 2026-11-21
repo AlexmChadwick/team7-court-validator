@@ -15,6 +15,7 @@ import {
 import type { ImportResult, ImportSuccess } from "../import/ingest";
 import {
   HANDWRITING_ACCEPT,
+  HANDWRITING_CANCEL,
   HANDWRITING_DECLINE,
   HANDWRITING_DOWN,
   HANDWRITING_PROMPT_BODY,
@@ -52,7 +53,8 @@ export function UploadPage({
   const dragDepth = useRef(0);
   const pageUrls = useRef<string[]>([]);
   const abortRef = useRef<AbortController | null>(null);
-  const promptPages = useRef<ConfirmPage[]>([]);
+  const cancelToOcr = useRef(false);
+  const [preparedPages, setPreparedPages] = useState<ConfirmPage[] | null>(null);
 
   function revokePages() {
     for (const url of pageUrls.current) URL.revokeObjectURL(url);
@@ -64,6 +66,7 @@ export function UploadPage({
     abortRef.current = null;
     abortHandwritingReads();
     revokePages();
+    setPreparedPages(null);
     setPrompt(null);
     setConfirm(null);
   }
@@ -131,8 +134,8 @@ export function UploadPage({
     return urls;
   }
 
-  async function showConfirm(result: ImportSuccess, notice?: string, readings?: ReadField[]) {
-    const pages = await pagesFor(result);
+  async function showConfirm(result: ImportSuccess, notice?: string, readings?: ReadField[], readyPages?: ConfirmPage[]) {
+    const pages = readyPages ?? preparedPages ?? (await pagesFor(result));
     const next: ImportSuccess = readings
       ? {
           ...result,
@@ -188,10 +191,8 @@ export function UploadPage({
       if (result.looksHandwritten) {
         const pages = await pagesFor(result);
         setConfirm(null);
+        setPreparedPages(pages);
         setPrompt(result);
-        // Keep page URLs already created by pagesFor for the later confirm view.
-        // pagesFor stored them on pageUrls; stash them on the prompt via a dummy confirm cache.
-        promptPages.current = pages;
         setBusy(false);
         setStatus("");
         return;
@@ -209,8 +210,14 @@ export function UploadPage({
     }
   }
 
+  async function fallbackToOnDevice(result: ImportSuccess, notice?: string) {
+    const boxed = attachBoxes(result.report.readings, result.pages.flatMap((page) => page.words), result.fieldBoxes);
+    await showConfirm(result, notice, boxed, preparedPages ?? undefined);
+  }
+
   async function acceptHandwriting() {
     if (!prompt) return;
+    cancelToOcr.current = false;
     const controller = new AbortController();
     abortRef.current = controller;
     setBusy(true);
@@ -219,19 +226,26 @@ export function UploadPage({
     const aiPages = [];
     let failed = false;
     for (const page of pageBlobs) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        if (cancelToOcr.current) await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
+        return;
+      }
       const result = await requestHandwritingRead(page.blob, { signal: controller.signal });
       if (result.ok) aiPages.push(readingsFromAi(result.fields, aiPages.length));
-      else if (result.reason === "aborted") return;
-      else {
+      else if (result.reason === "aborted") {
+        if (cancelToOcr.current) await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
+        return;
+      } else {
         failed = true;
         break;
       }
     }
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) {
+      if (cancelToOcr.current) await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
+      return;
+    }
     if (failed || aiPages.length === 0) {
-      const boxed = attachBoxes(prompt.report.readings, prompt.pages.flatMap((page) => page.words), prompt.fieldBoxes);
-      await showConfirm(prompt, HANDWRITING_DOWN, boxed);
+      await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
       return;
     }
     const merged = attachBoxes(
@@ -241,13 +255,18 @@ export function UploadPage({
       prompt.pages.flatMap((page) => page.words),
       prompt.fieldBoxes,
     );
-    await showConfirm(prompt, undefined, merged);
+    await showConfirm(prompt, undefined, merged, preparedPages ?? undefined);
+  }
+
+  function cancelHandwritingToOcr() {
+    cancelToOcr.current = true;
+    abortRef.current?.abort();
+    abortHandwritingReads();
   }
 
   async function declineHandwriting() {
     if (!prompt) return;
-    const boxed = attachBoxes(prompt.report.readings, prompt.pages.flatMap((page) => page.words), prompt.fieldBoxes);
-    await showConfirm(prompt, undefined, boxed);
+    await fallbackToOnDevice(prompt);
   }
 
   function runCheck(readings: ReadField[]) {
@@ -289,9 +308,14 @@ export function UploadPage({
           <p className="mt-3 leading-relaxed">{HANDWRITING_PROMPT_BODY}</p>
         </header>
         {busy ? (
-          <p role="status" aria-live="polite" className="font-semibold text-navy">
-            {status || HANDWRITING_READING}
-          </p>
+          <div className="grid gap-3">
+            <p role="status" aria-live="polite" className="font-semibold text-navy">
+              {status || HANDWRITING_READING}
+            </p>
+            <Button type="button" variant="secondary" onClick={cancelHandwritingToOcr}>
+              {HANDWRITING_CANCEL}
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button onClick={() => void acceptHandwriting()}>{HANDWRITING_ACCEPT}</Button>
@@ -317,12 +341,13 @@ export function UploadPage({
       </header>
       <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
         <H levelOffset={1} id="privacy-file" className="text-lg font-semibold text-navy">
-          Your file stays on this device
+          Your file is read on this device
         </H>
         <p className="mt-2 text-sm leading-relaxed">
-          Your file is not uploaded or saved. After we read your file, you can check what we read, then run the
-          check. A scan or photo can be read wrong, and you can fix what we read. If a page looks handwritten, you can
-          choose to send that picture to our AI reader, and it is not kept.
+          The file is read on this device, unless you later choose the handwriting option. If you do, the picture of
+          your page, including any names and addresses on it, is sent to an AI model run by Anthropic. After we read
+          your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can
+          fix what we read.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
       </section>

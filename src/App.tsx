@@ -23,7 +23,7 @@ export function App() {
             <Route path="map" element={<ToSection hash="#resource-map" />} />
             <Route path="words" element={<ToSection hash="#word-list" />} />
             <Route path="about" element={<ToSection hash="#about" />} />
-            <Route path="*" element={<HomePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </PetitionProvider>

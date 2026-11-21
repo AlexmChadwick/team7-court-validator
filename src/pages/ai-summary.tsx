@@ -1,12 +1,14 @@
 import { AI_SOURCE_LINKS, AI_SUMMARY_LIMIT, LEGAL_INFO_NOTE, aiFixLine, aiRuleCitation, plainSentence } from "../clarity/findings";
 import type { ClaritySuggestion } from "../clarity/review";
 
-function IssueDetails({ finding }: { finding: ClaritySuggestion }) {
+function IssueDetails({ finding, index }: { finding: ClaritySuggestion; index: number }) {
   const citation = aiRuleCitation(finding.category);
   const source = AI_SOURCE_LINKS[finding.source];
   return (
     <details className="review-details mt-2 border-t border-ink/10">
-      <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">Show details</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
+        Show details for issue {index + 1}
+      </summary>
       <div className="grid gap-2 pb-1 pt-2 text-sm leading-relaxed">
         <p>
           <span className="font-semibold text-navy">Why this was flagged: </span>
@@ -29,7 +31,7 @@ function IssueDetails({ finding }: { finding: ClaritySuggestion }) {
   );
 }
 
-function IssueSummary({ finding }: { finding: ClaritySuggestion }) {
+function IssueSummary({ finding, index }: { finding: ClaritySuggestion; index: number }) {
   const where = finding.incident > 0 ? `Incident ${finding.incident}. ` : "";
   return (
     <li className="rounded-lg border border-ink/10 bg-white px-4 py-3">
@@ -41,7 +43,7 @@ function IssueSummary({ finding }: { finding: ClaritySuggestion }) {
         <span className="font-semibold text-navy">How to fix: </span>
         {aiFixLine(finding.category)}
       </p>
-      <IssueDetails finding={finding} />
+      <IssueDetails finding={finding} index={index} />
     </li>
   );
 }
@@ -72,38 +74,43 @@ export function AiSummary({
       <p className="text-sm leading-relaxed text-[#3d4551]">
         {top.length === suggestions.length
           ? `${suggestions.length} ${suggestions.length === 1 ? "issue" : "issues"} to look at.`
-          : `Top ${top.length} of ${suggestions.length} issues. The rest are under Show details.`}
+          : `Top ${top.length} of ${suggestions.length} issues. The rest are under Show the remaining issues.`}
         {duplicates > 0
           ? ` ${duplicates} ${duplicates === 1 ? "repeat was" : "repeats were"} left out because a rule check already covers ${duplicates === 1 ? "it" : "them"}.`
           : ""}
       </p>
       <ol className="grid gap-3">
         {top.map((finding, index) => (
-          <IssueSummary key={`${finding.incident}-${finding.category}-${index}`} finding={finding} />
+          <IssueSummary key={`${finding.incident}-${finding.category}-${index}`} finding={finding} index={index} />
         ))}
       </ol>
-      <details className="review-details rounded-lg border border-ink/10 bg-white px-4 py-1">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">Show details</summary>
-        <div className="grid gap-4 pb-3 pt-2">
-          <ol className="grid gap-4">
-            {suggestions.map((finding, index) => (
-              <li key={`full-${finding.incident}-${finding.category}-${index}`} className="text-sm leading-relaxed">
-                <p className="font-semibold text-navy">
-                  {finding.incident > 0 ? `Incident ${finding.incident}. ` : ""}
-                  {finding.issue}
-                </p>
-                <p className="mt-1">{finding.why}</p>
-                <p className="mt-1">
-                  Source: {aiRuleCitation(finding.category).label}, {aiRuleCitation(finding.category).location}.
-                </p>
-                <p className="mt-1">How to fix: {aiFixLine(finding.category)}</p>
-              </li>
-            ))}
-          </ol>
-          {rest.length > 0 ? <p className="text-sm">{rest.length} more {rest.length === 1 ? "issue is" : "issues are"} in the list above.</p> : null}
-          <p className="text-sm leading-relaxed text-[#3d4551]">{disclaimer}</p>
-        </div>
-      </details>
+      {rest.length > 0 ? (
+        <details className="review-details rounded-lg border border-ink/10 bg-white px-4 py-1">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
+            Show the remaining issues
+          </summary>
+          <div className="grid gap-4 pb-3 pt-2">
+            <ol className="grid gap-4">
+              {rest.map((finding, index) => (
+                <li key={`rest-${finding.incident}-${finding.category}-${index}`} className="text-sm leading-relaxed">
+                  <p className="font-semibold text-navy">
+                    {finding.incident > 0 ? `Incident ${finding.incident}. ` : ""}
+                    {finding.issue}
+                  </p>
+                  <p className="mt-1">{finding.why}</p>
+                  <p className="mt-1">
+                    Source: {aiRuleCitation(finding.category).label}, {aiRuleCitation(finding.category).location}.
+                  </p>
+                  <p className="mt-1">How to fix: {aiFixLine(finding.category)}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="text-sm leading-relaxed text-[#3d4551]">{disclaimer}</p>
+          </div>
+        </details>
+      ) : (
+        <p className="text-sm leading-relaxed text-[#3d4551]">{disclaimer}</p>
+      )}
     </div>
   );
 }

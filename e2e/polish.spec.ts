@@ -135,6 +135,7 @@ test.describe("results page", () => {
   test("the AI review shows a polite loading state while it waits", async ({ page, context }) => {
     await context.unrouteAll({ behavior: "ignoreErrors" });
     const reviewRequests: { method: string; url: string; body: Record<string, unknown> }[] = [];
+    let held: { abort: (errorCode?: string) => Promise<void> } | null = null;
     await context.route("**/api/review", (route) => {
       const request = route.request();
       reviewRequests.push({
@@ -142,26 +143,31 @@ test.describe("results page", () => {
         url: request.url(),
         body: request.postDataJSON() as Record<string, unknown>,
       });
+      held = route;
       return new Promise(() => undefined);
     });
     await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
-    await page.goto("/results?sample=morgan");
-    const panel = page.getByRole("region", { name: "AI review" });
-    await expect(panel).toBeVisible();
-    await expect.poll(() => reviewRequests.length, { timeout: 90_000 }).toBe(1);
-    const [reviewRequest] = reviewRequests;
-    expect(reviewRequest.method).toBe("POST");
-    expect(new URL(reviewRequest.url).origin).toBe(new URL(page.url()).origin);
-    expect(new URL(reviewRequest.url).pathname).toBe("/api/review");
-    expect(Object.keys(reviewRequest.body)).toEqual(["text"]);
-    const text = String(reviewRequest.body.text);
-    expect(text).toContain("[REDACTED]");
-    expect(text).not.toMatch(/Morgan Ellis|Sam Patel|Oak Street/i);
-    const status = panel.getByRole("status");
-    await expect(status).toHaveAttribute("aria-live", "polite");
-    await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
-    await expect(status).toContainText("up to 90 seconds");
-    await expect(panel).toHaveAttribute("aria-busy", "true");
+    try {
+      await page.goto("/results?sample=morgan");
+      const panel = page.getByRole("region", { name: "AI review" });
+      await expect(panel).toBeVisible();
+      await expect.poll(() => reviewRequests.length, { timeout: 90_000 }).toBe(1);
+      const [reviewRequest] = reviewRequests;
+      expect(reviewRequest.method).toBe("POST");
+      expect(new URL(reviewRequest.url).origin).toBe(new URL(page.url()).origin);
+      expect(new URL(reviewRequest.url).pathname).toBe("/api/review");
+      expect(Object.keys(reviewRequest.body)).toEqual(["text"]);
+      const text = String(reviewRequest.body.text);
+      expect(text).toContain("[REDACTED]");
+      expect(text).not.toMatch(/Morgan Ellis|Sam Patel|Oak Street/i);
+      const status = panel.getByRole("status");
+      await expect(status).toHaveAttribute("aria-live", "polite");
+      await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
+      await expect(status).toContainText("up to 90 seconds");
+      await expect(panel).toHaveAttribute("aria-busy", "true");
+    } finally {
+      if (held) await held.abort("blockedbyclient").catch(() => undefined);
+    }
   });
 });
 
