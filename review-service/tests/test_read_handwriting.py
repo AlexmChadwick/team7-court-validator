@@ -230,7 +230,10 @@ class TempCleanup(unittest.TestCase):
             seen["files"] = [f.name for f in pathlib.Path(cwd).glob("page.*")] if cwd else []
             seen["cwd"] = cwd
             class R:
-                stdout = json.dumps({"structured_output": {"fields": []}})
+                stdout = json.dumps({
+                    "type": "result", "subtype": "success", "is_error": False,
+                    "structured_output": {"fields": []},
+                }) + "\n"
             return R()
         orig = server.subprocess.run
         server.subprocess.run = lambda *a, **k: fake_subprocess(*a, **k)
@@ -286,6 +289,24 @@ class DecodeLimits(unittest.TestCase):
         self.assertEqual((suffix, err, len(blob)), (".jpg", None, len(JPEG)))
 
 
+class ParseClaudeStdout(unittest.TestCase):
+    def test_text_path_reads_a_single_json_object(self):
+        self.assertEqual(server.parse_claude_stdout('{"structured_output": {"ok": true}}', False), {"ok": True})
+        self.assertIsNone(server.parse_claude_stdout('{"is_error": true, "structured_output": {"ok": true}}', False))
+
+    def test_stream_json_keeps_the_final_result_and_rejects_errors(self):
+        ok = "\n".join([
+            '{"type": "system", "subtype": "init"}',
+            '{"type": "assistant", "message": {"content": "x"}}',
+            '{"type": "result", "subtype": "success", "structured_output": {"fields": [1]}}',
+        ])
+        self.assertEqual(server.parse_claude_stdout(ok, True), {"fields": [1]})
+        text_only = json.dumps({"type": "result", "result": json.dumps({"ok": True, "transcription": "hi"})})
+        self.assertEqual(server.parse_claude_stdout(text_only, True), {"ok": True, "transcription": "hi"})
+        self.assertIsNone(server.parse_claude_stdout('{"type": "error", "error": {"message": "nope"}}\n', True))
+        self.assertIsNone(server.parse_claude_stdout('{"type": "result", "is_error": true, "result": "fail"}\n', True))
+
+
 class ClaudeArgv(unittest.TestCase):
     def test_stream_json_image_block_and_no_image_flag(self):
         stub = pathlib.Path(__file__).with_name("strict_claude_stub.py")
@@ -313,6 +334,8 @@ class ClaudeArgv(unittest.TestCase):
         self.assertEqual(argv[argv.index("--input-format") + 1], "stream-json")
         self.assertIn("--tools", argv)
         self.assertEqual(argv[argv.index("--tools") + 1], "")
+        self.assertEqual(argv[argv.index("--output-format") + 1], "stream-json")
+        self.assertIn("--verbose", argv)
         line = json.loads(seen["stdin"].splitlines()[0])
         self.assertEqual(line["type"], "user")
         content = line["message"]["content"]
@@ -321,7 +344,8 @@ class ClaudeArgv(unittest.TestCase):
         self.assertEqual(content[1]["source"]["type"], "base64")
         self.assertEqual(content[1]["source"]["media_type"], "image/png")
         self.assertEqual(content[1]["source"]["data"], base64.b64encode(PNG).decode("ascii"))
-        # The strict stub would have exited if an unknown flag such as --image had been passed.
+        # The strict stub would have exited if an unknown flag such as --image had been passed,
+        # or if stream-json input was paired with --output-format json (the b020772 argv).
 
     def test_strict_stub_rejects_the_old_image_flag(self):
         stub = pathlib.Path(__file__).with_name("strict_claude_stub.py")
@@ -329,6 +353,45 @@ class ClaudeArgv(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("--image", result.stderr)
+
+    def test_strict_stub_rejects_the_b020772_stream_json_argv(self):
+        # site38 called the CLI with stream-json input and --output-format json.
+        stub = pathlib.Path(__file__).with_name("strict_claude_stub.py")
+        old = [sys.executable, str(stub), "-p", "--input-format", "stream-json", "--output-format", "json"]
+        result = subprocess.run(old, input="{}", capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("requires output-format=stream-json", result.stderr)
+
+    def test_strict_stub_requires_verbose_with_print_and_stream_json_output(self):
+        stub = pathlib.Path(__file__).with_name("strict_claude_stub.py")
+        mid = [sys.executable, str(stub), "-p", "--input-format", "stream-json", "--output-format", "stream-json"]
+        result = subprocess.run(mid, input="{}", capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("requires --verbose", result.stderr)
+
+    def test_text_only_review_keeps_json_output(self):
+        stub = pathlib.Path(__file__).with_name("strict_claude_stub.py")
+        seen = {}
+        orig_bin = server.CLAUDE_BIN
+        orig_run = server.subprocess.run
+        def wrapped(*args, **kwargs):
+            cmd = args[0] if args else kwargs.get("args")
+            seen["argv"] = list(cmd)
+            seen["stdin"] = kwargs.get("input") or ""
+            return orig_run(*args, **kwargs)
+        server.CLAUDE_BIN = str(stub)
+        server.subprocess.run = wrapped
+        try:
+            obj = server.run_claude("sys", {"type": "object"}, "Review this draft.", "tok", "model", 5)
+        finally:
+            server.CLAUDE_BIN = orig_bin
+            server.subprocess.run = orig_run
+        self.assertEqual(obj, {"fields": []})
+        argv = seen["argv"]
+        self.assertEqual(argv[argv.index("--output-format") + 1], "json")
+        self.assertNotIn("--input-format", argv)
+        self.assertNotIn("--verbose", argv)
+        self.assertEqual(seen["stdin"], "Review this draft.")
 
 
 class RouteLimiterCountsBadRequests(unittest.TestCase):
@@ -391,34 +454,49 @@ class RealClaudeCli(unittest.TestCase):
         self.assertIn("stream-json", text)
         self.assertNotRegex(text, r"(?m)--image\b")
 
-    def test_smoke_accepts_a_stream_json_image_block(self):
-        # Pending: do not make a live model call while Claude Code is at its quota limit
-        # (reset 1:40am ET Saturday). Help and the strict stub still cover the argv shape.
-        self.skipTest("live Claude smoke call is pending until the Claude quota resets")
+    def test_real_cli_flag_combinations_without_auth(self):
+        # Dry run: isolated HOME, no credentials. Flag parse errors show up before a model call.
         exe = _claude_bin()
         if not exe or not os.path.exists(exe):
             self.skipTest("claude CLI is not installed")
-        if not _has_model_token():
-            self.skipTest("no model credential is available for a live smoke call")
-        message = server.stream_json_image_message(
-            "This is a synthetic 1x1 test image, not a person's handwriting. Reply with the word ok.",
-            PNG, ".png",
-        )
-        cmd = [exe, "-p", "--output-format", "json", "--input-format", "stream-json",
-               "--model", os.environ.get("READ_MODEL", "claude-haiku-4-5"),
-               "--tools", "", "--permission-mode", "dontAsk",
-               "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence"]
+        work = tempfile.mkdtemp(prefix="claude-flag-")
+        env = {
+            "PATH": "/usr/local/bin:/usr/bin:/bin:" + str(pathlib.Path(exe).parent),
+            "HOME": os.path.join(work, "home"),
+            "CLAUDE_CONFIG_DIR": os.path.join(work, "cfg"),
+            "TMPDIR": work,
+            "DISABLE_TELEMETRY": "1",
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        }
+        os.makedirs(env["HOME"], exist_ok=True)
+        os.makedirs(env["CLAUDE_CONFIG_DIR"], exist_ok=True)
+        msg = json.dumps({"type": "user", "message": {"role": "user", "content": "hi"},
+                          "parent_tool_use_id": None}) + "\n"
         try:
-            result = subprocess.run(cmd, input=message, capture_output=True, text=True, timeout=45)
-        except subprocess.TimeoutExpired:
-            self.skipTest("live Claude smoke call timed out")
-            return
-        combined = (result.stdout or "") + (result.stderr or "")
-        self.assertNotIn("unknown option", combined.lower())
-        self.assertNotRegex(combined, r"unknown option.*--image")
-        if result.returncode != 0:
-            # Quota or auth failures are not a product regression of the argv shape.
-            self.skipTest("live Claude smoke call did not complete")
+            old = subprocess.run(
+                [exe, "-p", "--input-format", "stream-json", "--output-format", "json"],
+                input=msg, capture_output=True, text=True, timeout=20, env=env, cwd=work,
+            )
+            self.assertNotEqual(old.returncode, 0)
+            self.assertIn("requires output-format=stream-json", (old.stderr or "") + (old.stdout or ""))
+
+            mid = subprocess.run(
+                [exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json"],
+                input=msg, capture_output=True, text=True, timeout=20, env=env, cwd=work,
+            )
+            self.assertNotEqual(mid.returncode, 0)
+            self.assertIn("requires --verbose", (mid.stderr or "") + (mid.stdout or ""))
+
+            new = subprocess.run(
+                [exe, "-p", "--verbose", "--input-format", "stream-json", "--output-format", "stream-json"],
+                input=msg, capture_output=True, text=True, timeout=20, env=env, cwd=work,
+            )
+            combined = (new.stderr or "") + (new.stdout or "")
+            self.assertNotIn("requires output-format=stream-json", combined)
+            self.assertNotIn("requires --verbose", combined)
+            self.assertNotIn("unknown option", combined.lower())
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 if __name__ == "__main__":

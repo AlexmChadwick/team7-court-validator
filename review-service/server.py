@@ -478,12 +478,63 @@ def stream_json_image_message(prompt, image_bytes, image_suffix):
     }, separators=(",", ":")) + "\n"
 
 
+def parse_model_object(res):
+    """Pull the structured object from a Claude CLI result payload. Returns None on error."""
+    if not isinstance(res, dict):
+        return None
+    if res.get("is_error"):
+        return None
+    obj = res.get("structured_output")
+    if obj is None:
+        text = res.get("result", "")
+        if not isinstance(text, str):
+            text = ""
+        m = re.search(r"\{.*\}", text, re.S)
+        try:
+            obj = json.loads(m.group(0)) if m else None
+        except Exception:
+            obj = None
+    return obj
+
+
+def parse_claude_stdout(out, stream_json=False):
+    """Parse CLI stdout. Text-only review uses one JSON object (--output-format json).
+    Stream-json (used when a page image is sent) is NDJSON; the last `result` event is kept.
+    A `type=error` event or `is_error` is a failure."""
+    if not out or not str(out).strip():
+        return None
+    if not stream_json:
+        try:
+            return parse_model_object(json.loads(out))
+        except Exception:
+            return None
+    last_result = None
+    for line in str(out).splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            ev = json.loads(line)
+        except Exception:
+            continue
+        if not isinstance(ev, dict):
+            continue
+        if ev.get("type") == "error" or ev.get("is_error") is True:
+            return None
+        if ev.get("type") == "result":
+            last_result = ev
+    if last_result is None:
+        return None
+    return parse_model_object(last_result)
+
+
 def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes=None, image_suffix=".png"):
     """One headless Claude Code call with no tools. Returns the structured JSON object or None.
 
     When image_bytes is set, the page is sent as a stream-json user message with a base64 image
-    content block (the Claude Code CLI has no --image flag). The temp HOME/config folder is
-    always deleted in the finally block. The image is never written to a file.
+    content block (the Claude Code CLI has no --image flag). Stream-json input requires
+    stream-json output, and -p with stream-json output requires --verbose. The temp HOME/config
+    folder is always deleted in the finally block. The image is never written to a file.
     """
     # Zero retention: every call gets a fresh private config/home dir on tmpfs, deleted right after.
     work = tempfile.mkdtemp(prefix="r-", dir="/tmp")
@@ -508,28 +559,21 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes
            "--permission-mode", "dontAsk", "--settings", settings, "--system-prompt", system_prompt,
            "--json-schema", json.dumps(schema)]
     stdin = prompt
+    stream_json = False
     try:
         if image_bytes is not None:
             suffix = image_suffix if image_suffix in (".png", ".jpg") else ".png"
-            cmd.extend(["--input-format", "stream-json"])
+            # Real CLI 2.1.311: stream-json input requires stream-json output, and
+            # --print with stream-json output requires --verbose.
+            cmd[cmd.index("--output-format") + 1] = "stream-json"
+            cmd.extend(["--verbose", "--input-format", "stream-json"])
             stdin = stream_json_image_message(prompt, image_bytes, suffix)
+            stream_json = True
         p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, env=env, cwd=work)
         out = p.stdout
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    try:
-        res = json.loads(out)
-    except Exception:
-        return None
-    if res.get("is_error"):
-        return None
-    obj = res.get("structured_output")
-    if obj is None:
-        r = res.get("result", "")
-        m = re.search(r"\{.*\}", r or "", re.S)
-        try: obj = json.loads(m.group(0)) if m else None
-        except Exception: obj = None
-    return obj
+    return parse_claude_stdout(out, stream_json=stream_json)
 
 def call_model(system_prompt, schema, prompt, token, model, timeout):
     """The only way either route reaches the model. Refuses (chat.RedactionError) when the prompt still
