@@ -172,6 +172,10 @@ const ADVOCATE_FIX: Record<string, string> = {
     "On the real petition, if the filer was present, include them on the people-who-were-present line. Do not send real names to this tool; it is only for checking a draft.",
   "ex-parte-not-automatic":
     "Fill in dates, places, and what happened. Bring any evidence you have if a hearing is set. This checker is not that evidence.",
+  "form-not-recognized":
+    "This file was not recognized as form PO-0100. Check that it is the July 2026 petition and that the lines are readable.",
+  "field-not-read":
+    "Some lines could not be read. Check those answers on the real form.",
 };
 
 const BRIEF_ISSUE_TITLE: Record<string, string> = {
