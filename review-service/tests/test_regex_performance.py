@@ -97,19 +97,49 @@ class Speed(unittest.TestCase):
             self.timed(server.unsafe_text, text)
             self.timed(chat._unsafe, text)
 
-    def test_filters_stay_fast_on_50k_hyphen_runs(self):
-        # Each call on these 50k-character hyphen runs must finish in under 1s.
+    def test_filters_stay_fast_on_hyphen_and_separator_runs(self):
+        # Each call must finish in under 1s and stay linear from 50k to 200k.
         limit = 1.0
-        for text in ("1-" * (LONG // 2), "a-" * (LONG // 2), "- " * (LONG // 2), "9-9." * (LONG // 4)):
-            for fn in (chat.clean_output, chat.advice_or_outcome, server.banned, server.unsafe_text, chat._unsafe,
-                       chat._DOMAIN.search, chat.SPELLED_NUMBER.search, chat._PLACE_REFUSAL.search):
-                start = time.process_time()
-                fn(text)
-                took = time.process_time() - start
-                name = getattr(fn, "__name__", None) or getattr(fn, "__qualname__", repr(fn))
-                self.assertLess(took, limit, f"{name} took {took:.2f}s on {text[:20]!r}... ({len(text)} chars)")
+        units = ("1-", "a-", "- ", "9-9.", "1 - ", "1 ", "1,", "1.1 ")
+        fns_50k = (chat.clean_output, chat.advice_or_outcome, server.banned, server.unsafe_text, chat._unsafe,
+                   server.scrub, chat.scrub, chat._DOMAIN.search, chat.SPELLED_NUMBER.search, chat._PLACE_REFUSAL.search)
+        # unsafe_text/banned/advice stay linear past 50k but can exceed 1s at 200k (QA finding 3);
+        # 200k checks the spelled-number path and the capped scrub/_unsafe defences.
+        fns_200k = (chat._unsafe, server.scrub, chat.scrub, chat._DOMAIN.search, chat.SPELLED_NUMBER.search,
+                    chat._PLACE_REFUSAL.search)
+        spelled_times = {}
+        for n, fns in ((LONG, fns_50k), (200_000, fns_200k)):
+            for unit in units:
+                text = (unit * (n // len(unit) + 1))[:n]
+                for fn in fns:
+                    start = time.process_time()
+                    fn(text)
+                    took = time.process_time() - start
+                    name = getattr(fn, "__name__", None) or getattr(fn, "__qualname__", repr(fn))
+                    self.assertLess(took, limit, f"{name} took {took:.2f}s on {unit!r} ({len(text)} chars)")
+                    if getattr(fn, "__self__", None) is chat.SPELLED_NUMBER:
+                        spelled_times[(unit, n)] = took
+        for unit in units:
+            t50 = spelled_times[(unit, LONG)]
+            t200 = spelled_times[(unit, 200_000)]
+            # 4x the length should not blow up; allow a wide constant-factor margin.
+            self.assertLess(t200, max(t50, 0.002) * 12 + 0.05,
+                            f"SPELLED_NUMBER not linear on {unit!r}: 50k={t50:.4f}s 200k={t200:.4f}s")
 
-
+    def test_spelled_number_redacts_qa_leak_cases(self):
+        cases = {
+            "my number is one two three four five six seven": "my number is [NUMBER]",
+            "phone-one two three four five six seven": "phone-[NUMBER]",
+            "phone: one-two-three-four-five-six-seven": "phone: [NUMBER]",
+            "tel.five five five zero one nine nine": "tel.[NUMBER]",
+            "call me,five five five zero one nine nine": "call me,[NUMBER]",
+            "ssn-nine nine nine one two three four five six": "ssn-[NUMBER]",
+        }
+        for raw, want in cases.items():
+            self.assertEqual(server.scrub(raw), want, raw)
+            self.assertEqual(chat.scrub(raw), want, raw)
+        self.assertTrue(chat._unsafe("phone-five five five one two three four"))
+        self.assertTrue(chat.SPELLED_NUMBER.search("phone-one two three four five six seven"))
 
     def test_domain_matches_on_common_hosts(self):
         # Boolean unsafe/host checks stay the same. A leading hyphen is now part of the

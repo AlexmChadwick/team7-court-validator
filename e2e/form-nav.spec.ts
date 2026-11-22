@@ -156,8 +156,11 @@ for (const [label, viewport] of [
     test("a finding links to its question and marks it", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
-      await page.getByLabel("Name of the court").fill(LONG_COURT);
       const field = page.getByLabel("Name of the court");
+      await field.fill(LONG_COURT);
+      // WebKit at 390 sometimes applies fill without a bubbling input, so the step
+      // would not be marked attempted and aria-invalid would stay unset.
+      await field.dispatchEvent("input");
       await expect(field).toHaveAttribute("aria-invalid", "true");
       const flagId = await page.locator('[id^="flag-court-name-overflow"]').getAttribute("id");
       await expect(field).toHaveAttribute("aria-describedby", new RegExp(flagId ?? "missing"));

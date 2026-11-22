@@ -14,7 +14,7 @@ import { GlossaryPage } from "./GlossaryPage";
 import { HelpPage } from "./HelpPage";
 import { UploadPage, type UploadStage } from "./UploadPage";
 
-function MapSection() {
+function MapSection({ hideFallback = false }: { hideFallback?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   const [MapView, setMapView] = useState<ComponentType<{ embedded?: boolean }> | null>(null);
   const [failed, setFailed] = useState(false);
@@ -39,6 +39,9 @@ function MapSection() {
     };
   }, [attempt]);
   if (failed) {
+    // Hide this fallback when the page already shows its own alert (for example the
+    // upload reader error), so a screen reader hears one message, not two.
+    if (hideFallback) return null;
     return <p role="alert">This section did not load. It will try again when you reconnect.</p>;
   }
   if (!MapView) return <p role="status">Loading the map...</p>;
@@ -64,6 +67,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const { petition, extras, update, updateExtras, setStep } = usePetition();
   const [uploadStage, setUploadStage] = useState<UploadStage>("idle");
+  const [uploadAlert, setUploadAlert] = useState(false);
   // The confirm audit and the handwriting prompt need the full page width, so step 1
   // moves under them until the person is back to choosing a file.
   const uploadExpanded = uploadStage !== "idle";
@@ -109,7 +113,7 @@ export function HomePage() {
       <div className={uploadExpanded ? "grid items-start gap-10" : "grid items-start gap-10 xl:grid-cols-2 xl:gap-12"}>
         <section id="check-file" className="scroll-mt-32 min-w-0">
           <HeadingScope level={2}>
-            <UploadPage embedded onStageChange={setUploadStage} />
+            <UploadPage embedded onStageChange={setUploadStage} onAlertChange={setUploadAlert} />
           </HeadingScope>
         </section>
         <section id="file-where" aria-labelledby="file-where-heading" className="scroll-mt-32 min-w-0 rounded-lg bg-white p-5 shadow-card sm:p-6">
@@ -152,7 +156,7 @@ export function HomePage() {
       </section>
 
       <section id="resource-map" className="scroll-mt-32">
-        <MapSection />
+        <MapSection hideFallback={uploadAlert} />
       </section>
     </div>
   );

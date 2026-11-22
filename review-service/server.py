@@ -146,6 +146,10 @@ def scrub(text):
     # Zero-width characters are removed first so they cannot split a phone number or an email.
     # Public hotline numbers are split out first inside the loop below, the same way chat.scrub does,
     # so 1-800-332-7385 is not read as a personal phone.
+    if not isinstance(text, str) or not text:
+        return text
+    if len(text) > chat.FILTER_MAX_CHARS:
+        text = text[:chat.FILTER_MAX_CHARS]
     text = chat.normalize_scrub_text(text)
     names = set()
     text = chat.redact_identity(text, names)

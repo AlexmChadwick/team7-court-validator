@@ -36,9 +36,11 @@ export type UploadStage = "idle" | "prompt" | "confirm";
 export function UploadPage({
   embedded = false,
   onStageChange,
+  onAlertChange,
 }: {
   embedded?: boolean;
   onStageChange?: (stage: UploadStage) => void;
+  onAlertChange?: (visible: boolean) => void;
 }) {
   usePageTitle("Check your petition", !embedded);
   const inputId = useId();
@@ -82,6 +84,11 @@ export function UploadPage({
   useEffect(() => {
     onStageChange?.(confirm ? "confirm" : prompt ? "prompt" : "idle");
   }, [confirm, prompt, onStageChange]);
+
+  useEffect(() => {
+    onAlertChange?.(Boolean(error));
+    return () => onAlertChange?.(false);
+  }, [error, onAlertChange]);
 
   useEffect(() => () => onStageChange?.("idle"), [onStageChange]);
 

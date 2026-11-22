@@ -97,6 +97,7 @@ test.describe("upload errors", () => {
       buffer: Buffer.from("%PDF-1.7\n%%EOF\n"),
     });
     const alert = page.getByRole("alert");
+    await expect(alert).toHaveCount(1);
     await expect(alert).toContainText(/check your connection/i);
     await expect(alert).not.toContainText(/damaged/i);
     await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();

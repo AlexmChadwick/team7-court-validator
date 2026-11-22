@@ -10,6 +10,8 @@ MAX_TOTAL_CHARS = 3000    # all messages together
 MAX_ANSWER_CHARS = 1100
 # Model text is cut here before any regex in clean_output. 4x the shown-answer cap.
 CLEAN_OUTPUT_MAX = 4 * MAX_ANSWER_CHARS
+# Defence in depth for _unsafe and scrub: above request caps, under a 50k-character bound.
+FILTER_MAX_CHARS = 50_000
 
 # Only these links can ever reach a user. The model picks ids, the server maps them to URLs.
 SOURCES = {
@@ -112,8 +114,38 @@ NOT_A_STREET_WORD = r"(?!(?:County|Superior|Circuit|Juvenile|Supreme|City|Town)\
 
 # Seven or more digits typed as words ("three one seven five five five zero one nine nine") are a phone or ID number.
 DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
-SPELLED_NUMBER = re.compile(r"(?<![\w.,-])(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
-                            + DIGIT_WORD + r"\b|\d)", re.I)
+# Start at (?<!\w), the same as the old leading \b (the first character is always a word
+# character). The lookahead uses a possessive *+ so a long digit-and-separator run is
+# not partitioned every way. _SpelledNumber skips the regex when no digit word is present.
+_HAS_DIGIT_WORD = re.compile(DIGIT_WORD + r"\b", re.I)
+_SPELLED_NUMBER_RX = re.compile(
+    r"(?<!\w)(?=(?:\d[\s,.-]*)*+" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
+    + DIGIT_WORD + r"\b|\d)", re.I)
+
+
+class _SpelledNumber:
+    """Compiled-pattern facade so search, finditer, and sub stay linear on digit-only runs."""
+
+    pattern = _SPELLED_NUMBER_RX.pattern
+    flags = _SPELLED_NUMBER_RX.flags
+
+    def search(self, text, pos=0, endpos=None):
+        if not text or not _HAS_DIGIT_WORD.search(text, pos, len(text) if endpos is None else endpos):
+            return None
+        return _SPELLED_NUMBER_RX.search(text, pos) if endpos is None else _SPELLED_NUMBER_RX.search(text, pos, endpos)
+
+    def finditer(self, text, pos=0, endpos=None):
+        if not text or not _HAS_DIGIT_WORD.search(text, pos, len(text) if endpos is None else endpos):
+            return iter(())
+        return _SPELLED_NUMBER_RX.finditer(text, pos) if endpos is None else _SPELLED_NUMBER_RX.finditer(text, pos, endpos)
+
+    def sub(self, repl, text, count=0):
+        if not text or not _HAS_DIGIT_WORD.search(text):
+            return text
+        return _SPELLED_NUMBER_RX.sub(repl, text, count=count)
+
+
+SPELLED_NUMBER = _SpelledNumber()
 # "jane(at)doe(dot)com", "jane [at] doe . com", "jane at doe dot com"
 # The tool's own source hosts (the model may name them, so the third alternative skips them).
 _ALLOWED_HOSTS = {re.sub(r"^https://(?:www\.)?([^/]+).*$", r"\1", u).lower() for _, u in SOURCES.values() if u.startswith("https://")}
@@ -733,6 +765,10 @@ def normalize_scrub_text(text):
 
 
 def scrub(text):
+    if not isinstance(text, str) or not text:
+        return text
+    if len(text) > FILTER_MAX_CHARS:
+        text = text[:FILTER_MAX_CHARS]
     text = normalize_scrub_text(text)
     text = redact_identity(text)
     text = redact_loose_addresses(text)
@@ -1598,6 +1634,10 @@ def strip_known_instruction_quotes(text):
 
 
 def _unsafe(answer):
+    if not isinstance(answer, str) or not answer:
+        return False
+    if len(answer) > FILTER_MAX_CHARS:
+        return True
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
     folded = strip_known_instruction_quotes(FINE_ANSWER.sub(" ", fold_spaced_words(answer)))

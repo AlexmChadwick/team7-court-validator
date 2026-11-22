@@ -29,13 +29,9 @@ export const test = base.extend({
     const notice = page.getByRole("dialog", { name: "Before you start" });
     await page.addLocatorHandler(notice, async (dialog) => {
       // A short timeout so a stalled dismiss fails fast instead of eating the 180s test budget.
-      // A native click avoids Playwright's pointer/stability wait, which can hang in WebKit when
-      // this dialog remounts (React Strict Mode) while the handler is mid-click.
       const button = dialog.getByRole("button", { name: "I understand, continue" });
       await button.waitFor({ state: "visible", timeout: 5_000 });
-      await button.evaluate((el) => {
-        if (el instanceof HTMLElement) el.click();
-      });
+      await button.click({ timeout: 5_000 });
     });
     await use(page);
   },
