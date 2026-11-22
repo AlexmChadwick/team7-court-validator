@@ -121,6 +121,8 @@ _HAS_DIGIT_WORD = re.compile(DIGIT_WORD + r"\b", re.I)
 _DIGIT_WORDS = ("three", "seven", "eight", "zero", "four", "five", "nine", "one", "two", "six", "oh")
 _DIGIT_WORD_SET = frozenset(_DIGIT_WORDS)
 _LETTER_RUN = re.compile(r"[^\W\d_]{2,}")
+# Spaced or dotted "DOB" ("D O B:", "D.O.B.") has no 2+ letter token.
+_SPACED_DOB = re.compile(r"(?i)\bd\s*(?:\.\s*)?o\s*(?:\.\s*)?b\b")
 _SEP_CHARS = frozenset(" \t\n\r\f\v,.-")
 
 
@@ -139,7 +141,10 @@ def _may_have_email(text):
 
 
 def _needs_identity_or_address(text):
-    """True when a 2+ letter token is not a spelled digit word (names, streets, prose)."""
+    """True when a 2+ letter token is not a spelled digit word (names, streets, prose),
+    or when a spaced/dotted DOB label is present."""
+    if _SPACED_DOB.search(text):
+        return True
     for m in _LETTER_RUN.finditer(text):
         if m.group().casefold() not in _DIGIT_WORD_SET:
             return True
