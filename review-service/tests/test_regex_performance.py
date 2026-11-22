@@ -1,7 +1,7 @@
 """Redaction and filters stay fast on long or hostile input. 8e6816e made "birth" followed by a run of spaces
 backtrack exponentially (35 characters took over 10 seconds), and "dob" followed by spaces was cubic in the
 [DATE] pattern, so one review draft could hold a worker for minutes."""
-import os, sys, time, unittest
+import os, sys, time, unittest, signal
 os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import chat
@@ -9,6 +9,33 @@ import server
 
 LIMIT_S = 2.0
 LONG = 50_000
+CALL_ALARM_S = 3
+
+
+class _TimeUp(Exception):
+    pass
+
+
+def _alarm(*_a):
+    raise _TimeUp()
+
+
+def timed_call(fn, text, limit, label):
+    """Run fn(text) under a wall-clock alarm so a quadratic regression fails instead of hanging."""
+    prev = signal.signal(signal.SIGALRM, _alarm)
+    start = time.process_time()
+    try:
+        signal.alarm(CALL_ALARM_S)
+        fn(text)
+    except _TimeUp:
+        raise AssertionError(f"{label} exceeded {CALL_ALARM_S}s wall on {text[:20]!r}... ({len(text)} chars)")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, prev)
+    took = time.process_time() - start
+    if took >= limit:
+        raise AssertionError(f"{label} took {took:.2f}s on {text[:20]!r}... ({len(text)} chars)")
+    return took
 
 
 def hostile(n):
@@ -140,6 +167,68 @@ class Speed(unittest.TestCase):
             self.assertEqual(chat.scrub(raw), want, raw)
         self.assertTrue(chat._unsafe("phone-five five five one two three four"))
         self.assertTrue(chat.SPELLED_NUMBER.search("phone-one two three four five six seven"))
+
+    def test_filters_stay_fast_on_digit_word_adversarial_runs(self):
+        # unit*n plus a digit word, and a leading "one " plus a run, at 50k and 200k.
+        # Each call has a 3s alarm so a quadratic regex fails instead of hanging the job.
+        units = ("1-", "a-", "- ", "9-9.", "1 - ", "1 ", "1,", "1.1 ")
+        times = {}
+        for n in (LONG, 200_000):
+            texts = []
+            for unit in units:
+                run = (unit * (n // len(unit) + 1))[:n]
+                tail = " x one"
+                texts.append((unit + " + x one", (run[:max(0, n - len(tail))] + tail)))
+                texts.append(("one + " + unit, ("one " + run)[:n]))
+            limit = 0.2 if n == LONG else 1.0
+            for label, text in texts:
+                for fn, name, lim in (
+                    (server.scrub, "server.scrub", limit),
+                    (chat.scrub, "chat.scrub", limit),
+                    (chat._unsafe, "chat._unsafe", limit),
+                    (chat.SPELLED_NUMBER.search, "SPELLED_NUMBER.search", 1.0),
+                    (lambda t: chat.SPELLED_NUMBER.sub("N", t), "SPELLED_NUMBER.sub", 1.0),
+                ):
+                    took = timed_call(fn, text, lim, f"{name} on {label}")
+                    if name == "server.scrub":
+                        times[(label, n)] = took
+        # Linear: 200k should not blow up versus 50k.
+        for unit in units:
+            for kind in (unit + " + x one", "one + " + unit):
+                t50 = times[(kind, LONG)]
+                t200 = times[(kind, 200_000)]
+                self.assertLess(t200, max(t50, 0.01) * 12 + 0.05,
+                                f"server.scrub not linear on {kind!r}: 50k={t50:.4f}s 200k={t200:.4f}s")
+
+    def test_plain_comma_run_unsafe_and_scrub_stay_linear(self):
+        for n, limit in ((LONG, 0.2), (200_000, 1.0)):
+            text = ("1," * (n // 2 + 1))[:n]
+            timed_call(chat._unsafe, text, limit, f"_unsafe on 1, ({n})")
+            timed_call(server.scrub, text, limit, f"server.scrub on 1, ({n})")
+
+    def test_scrub_redacts_before_the_length_cap(self):
+        cap = chat.FILTER_MAX_CHARS
+        # A number that straddles the cap must be redacted, not left as a fragment like 317-55.
+        straddle = "x" * (cap - 6) + "317-555-0199" + " y" * 10
+        for fn in (server.scrub, chat.scrub):
+            out = fn(straddle)
+            self.assertNotIn("317", out)
+            self.assertNotIn("555-0199", out)
+            self.assertLessEqual(len(out), cap)
+            self.assertIn("[cut]", out)
+        # PII placed after the cap is redacted (then may be trimmed away).
+        pii = " call 317-555-0199 email a@b.com"
+        over = ("x " * (cap + 50))[: cap + 1] + pii
+        for fn in (server.scrub, chat.scrub):
+            out = fn(over)
+            self.assertNotIn("317-555-0199", out)
+            self.assertNotIn("a@b.com", out)
+            self.assertLessEqual(len(out), cap)
+        # Non-string input is fail-safe: both scrubs return an empty string.
+        for fn in (server.scrub, chat.scrub):
+            self.assertEqual(fn(5), "")
+            self.assertEqual(fn(None), "")
+            self.assertEqual(fn(""), "")
 
     def test_domain_matches_on_common_hosts(self):
         # Boolean unsafe/host checks stay the same. A leading hyphen is now part of the

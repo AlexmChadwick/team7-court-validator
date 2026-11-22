@@ -146,25 +146,32 @@ def scrub(text):
     # Zero-width characters are removed first so they cannot split a phone number or an email.
     # Public hotline numbers are split out first inside the loop below, the same way chat.scrub does,
     # so 1-800-332-7385 is not read as a personal phone.
-    if not isinstance(text, str) or not text:
+    # Non-string input returns an empty string, same as chat.scrub (fail-safe). The full
+    # string is redacted first; trim_scrubbed then cuts at the last whitespace before the cap.
+    if not isinstance(text, str):
+        return ""
+    if not text:
         return text
-    if len(text) > chat.FILTER_MAX_CHARS:
-        text = text[:chat.FILTER_MAX_CHARS]
     text = chat.normalize_scrub_text(text)
     names = set()
-    text = chat.redact_identity(text, names)
-    text = chat.redact_loose_addresses(text)
+    if any(c.isalpha() for c in text):
+        text = chat.redact_identity(text, names)
+        text = chat.redact_loose_addresses(text)
     parts = chat.PUBLIC_NUMBER.split(text)
     out = []
     for i, part in enumerate(parts):
         if i % 2:
             out.append(part)
             continue
+        has_at = "@" in part or "at" in part.lower()
         for rx, tok in PII_PATTERNS:
+            if tok == "[EMAIL]" and not has_at:
+                continue
             part = rx.sub(tok, part)
         out.append(part)
     text = "".join(out)
-    return chat.scrub_names(text, names) if names else text
+    text = chat.scrub_names(text, names) if names else text
+    return chat.trim_scrubbed(text)
 
 BANNED = re.compile(r"(likely (?:to )?(?:be )?(?:granted|denied|win|succeed)|chances? of|you should (?:claim|say|add|allege|check|ask for)|"
                     r"(?:will|would|could|might) (?:likely )?(?:be|get) (?:granted|denied|approved|rejected)|legal advice:|exaggerat|"

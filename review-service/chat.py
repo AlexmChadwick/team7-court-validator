@@ -10,8 +10,9 @@ MAX_TOTAL_CHARS = 3000    # all messages together
 MAX_ANSWER_CHARS = 1100
 # Model text is cut here before any regex in clean_output. 4x the shown-answer cap.
 CLEAN_OUTPUT_MAX = 4 * MAX_ANSWER_CHARS
-# Defence in depth for _unsafe and scrub: above request caps, under a 50k-character bound.
+# After a full redaction, scrub output is trimmed to this many characters (request caps are lower).
 FILTER_MAX_CHARS = 50_000
+SCRUB_CUT_MARK = " [cut]"
 
 # Only these links can ever reach a user. The model picks ids, the server maps them to URLs.
 SOURCES = {
@@ -114,35 +115,148 @@ NOT_A_STREET_WORD = r"(?!(?:County|Superior|Circuit|Juvenile|Supreme|City|Town)\
 
 # Seven or more digits typed as words ("three one seven five five five zero one nine nine") are a phone or ID number.
 DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
-# Start at (?<!\w), the same as the old leading \b (the first character is always a word
-# character). The lookahead uses a possessive *+ so a long digit-and-separator run is
-# not partitioned every way. _SpelledNumber skips the regex when no digit word is present.
 _HAS_DIGIT_WORD = re.compile(DIGIT_WORD + r"\b", re.I)
-_SPELLED_NUMBER_RX = re.compile(
-    r"(?<!\w)(?=(?:\d[\s,.-]*)*+" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
-    + DIGIT_WORD + r"\b|\d)", re.I)
+# Same tokens as the old regex: a digit word with a trailing word boundary, or one decimal digit.
+# Separators between tokens are [\s,.-]*. The start rule is (?<!\w).
+_DIGIT_WORDS = ("three", "seven", "eight", "zero", "four", "five", "nine", "one", "two", "six", "oh")
+_SEP_CHARS = frozenset(" \t\n\r\f\v,.-")
+
+
+def _is_word_char(c):
+    return c.isalnum() or c == "_"
+
+
+def _is_sep(c):
+    return c in _SEP_CHARS or c.isspace()
+
+
+def _token_at(text, i, n):
+    """End index and whether the token is a digit word, or None."""
+    for word in _DIGIT_WORDS:
+        end = i + len(word)
+        if end <= n and text[i:end].lower() == word and (end == n or not _is_word_char(text[end])):
+            return end, True
+    if text[i].isdecimal():
+        return i + 1, False
+    return None
+
+
+class _SpanMatch:
+    """Minimal match object for the spelled-number facade."""
+
+    __slots__ = ("_text", "_start", "_end", "string", "pos", "endpos")
+    lastindex = None
+    lastgroup = None
+    re = None
+
+    def __init__(self, text, start, end):
+        self._text = text
+        self._start = start
+        self._end = end
+        self.string = text
+        self.pos = 0
+        self.endpos = len(text)
+
+    def group(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._text[self._start:self._end]
+
+    def groups(self):
+        return ()
+
+    def start(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._start
+
+    def end(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._end
+
+    def span(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._start, self._end
+
+    def expand(self, template):
+        # No capturing groups, so backreferences are not used.
+        return template
+
+
+def _iter_spelled_spans(text, pos=0, endpos=None):
+    """One left-to-right pass. A run of 7 or more tokens that contains a digit word is one match."""
+    if not text:
+        return
+    n = len(text) if endpos is None else min(endpos, len(text))
+    i = pos
+    while i < n:
+        if i == 0 or not _is_word_char(text[i - 1]):
+            tok = _token_at(text, i, n)
+            if tok is not None:
+                start = i
+                end, is_word = tok
+                count = 1
+                has_word = is_word
+                j = end
+                while j < n:
+                    k = j
+                    while k < n and _is_sep(text[k]):
+                        k += 1
+                    nxt = _token_at(text, k, n) if k < n else None
+                    if nxt is None:
+                        break
+                    end, is_word = nxt
+                    count += 1
+                    has_word = has_word or is_word
+                    j = end
+                if count >= 7 and has_word:
+                    yield start, j
+                    i = j
+                    continue
+                # Later starts in this run have fewer tokens, so they cannot match either.
+                i = j if j > i else i + 1
+                continue
+        i += 1
 
 
 class _SpelledNumber:
-    """Compiled-pattern facade so search, finditer, and sub stay linear on digit-only runs."""
+    """search, finditer, and sub over a single-pass tokenizer. Linear in the length of the text."""
 
-    pattern = _SPELLED_NUMBER_RX.pattern
-    flags = _SPELLED_NUMBER_RX.flags
+    # Kept for callers that read .pattern / .flags; this is not executed as a regex.
+    pattern = r"(?<!\w)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:" + DIGIT_WORD + r"\b|\d)"
+    flags = re.I
 
     def search(self, text, pos=0, endpos=None):
-        if not text or not _HAS_DIGIT_WORD.search(text, pos, len(text) if endpos is None else endpos):
+        if not text:
             return None
-        return _SPELLED_NUMBER_RX.search(text, pos) if endpos is None else _SPELLED_NUMBER_RX.search(text, pos, endpos)
+        for start, end in _iter_spelled_spans(text, pos, endpos):
+            return _SpanMatch(text, start, end)
+        return None
 
     def finditer(self, text, pos=0, endpos=None):
-        if not text or not _HAS_DIGIT_WORD.search(text, pos, len(text) if endpos is None else endpos):
-            return iter(())
-        return _SPELLED_NUMBER_RX.finditer(text, pos) if endpos is None else _SPELLED_NUMBER_RX.finditer(text, pos, endpos)
+        if not text:
+            return
+        for start, end in _iter_spelled_spans(text, pos, endpos):
+            yield _SpanMatch(text, start, end)
 
     def sub(self, repl, text, count=0):
-        if not text or not _HAS_DIGIT_WORD.search(text):
+        if not text:
             return text
-        return _SPELLED_NUMBER_RX.sub(repl, text, count=count)
+        out = []
+        last = 0
+        n = 0
+        for start, end in _iter_spelled_spans(text):
+            out.append(text[last:start])
+            piece = text[start:end]
+            out.append(repl( _SpanMatch(text, start, end) ) if callable(repl) else repl)
+            last = end
+            n += 1
+            if count and n >= count:
+                break
+        out.append(text[last:])
+        return "".join(out)
 
 
 SPELLED_NUMBER = _SpelledNumber()
@@ -727,7 +841,10 @@ def _edges(found, token):
 
 
 def _scrub_part(text):
+    has_at = "@" in text or "at" in text.lower()
     for rx, tok in PII_PATTERNS:
+        if tok == "[EMAIL]" and not has_at:
+            continue
         # several patterns swallow spaces at either end; give them back so "call [PHONE] now" keeps its gaps
         text = rx.sub(lambda m, tok=tok: _edges(m.group(0), m.expand(tok)), text)
     return text
@@ -764,17 +881,36 @@ def normalize_scrub_text(text):
     return _SLASH_PHONE.sub(_slash_phone_sub, text)
 
 
-def scrub(text):
-    if not isinstance(text, str) or not text:
+def trim_scrubbed(text):
+    """Cut redacted text back to FILTER_MAX_CHARS at the last whitespace and mark the cut.
+    Redaction must already have run on the full input, so a number on the boundary cannot leak."""
+    if not isinstance(text, str) or len(text) <= FILTER_MAX_CHARS:
         return text
-    if len(text) > FILTER_MAX_CHARS:
-        text = text[:FILTER_MAX_CHARS]
+    budget = FILTER_MAX_CHARS - len(SCRUB_CUT_MARK)
+    if budget < 1:
+        return SCRUB_CUT_MARK[:FILTER_MAX_CHARS]
+    head = text[:budget]
+    cut = max(head.rfind(c) for c in (" ", "\t", "\n", "\r"))
+    if cut >= 0:
+        head = head[:cut]
+    return head + SCRUB_CUT_MARK
+
+
+def scrub(text):
+    """Redact identity and PII. A non-string returns an empty string (fail-safe; server.scrub
+    does the same). The full string is redacted first; only then is the result trimmed to
+    FILTER_MAX_CHARS at the last whitespace and marked with ' [cut]'."""
+    if not isinstance(text, str):
+        return ""
+    if not text:
+        return text
     text = normalize_scrub_text(text)
-    text = redact_identity(text)
-    text = redact_loose_addresses(text)
+    if any(c.isalpha() for c in text):
+        text = redact_identity(text)
+        text = redact_loose_addresses(text)
     parts = PUBLIC_NUMBER.split(text)
     # odd indexes are the captured public numbers
-    return "".join(p if i % 2 else _scrub_part(p) for i, p in enumerate(parts))
+    return trim_scrubbed("".join(p if i % 2 else _scrub_part(p) for i, p in enumerate(parts)))
 
 
 def _clean_text(text, one_line=True):
@@ -1563,7 +1699,15 @@ _LEAK_TOKENS = {"[EMAIL]", "[SSN]", "[PHONE]", "[CASE_NUMBER]", "[ADDRESS]", "[Z
 
 def _leaks(answer):
     text = PUBLIC_NUMBER.sub(" ", answer)
-    return any(tok in _LEAK_TOKENS and rx.search(text) for rx, tok in PII_PATTERNS)
+    has_at = "@" in text or "at" in text.lower()
+    for rx, tok in PII_PATTERNS:
+        if tok not in _LEAK_TOKENS:
+            continue
+        if tok == "[EMAIL]" and not has_at:
+            continue
+        if rx.search(text):
+            return True
+    return False
 
 
 def _digits(s):
@@ -1633,21 +1777,45 @@ def strip_known_instruction_quotes(text):
     return SHORT_QUOTE.sub(swap, text)
 
 
+# Word-based advice and place checks only need the surrounding prose. Long filler of
+# digits, separators, or single letters is dropped; phone, email, and leak checks use
+# the original text.
+_WORD2 = re.compile(r"[A-Za-z]{2,}")
+
+
+def _for_word_rules(text):
+    if not any(c.isalpha() for c in text):
+        return ""
+    if len(text) < 800:
+        return text
+    parts = []
+    for m in _WORD2.finditer(text):
+        a, b = max(0, m.start() - 120), min(len(text), m.end() + 120)
+        if parts and a <= parts[-1][1]:
+            parts[-1] = (parts[-1][0], max(parts[-1][1], b))
+        else:
+            parts.append((a, b))
+    if not parts:
+        return ""
+    return " ".join(text[a:b] for a, b in parts)
+
+
 def _unsafe(answer):
     if not isinstance(answer, str) or not answer:
         return False
-    if len(answer) > FILTER_MAX_CHARS:
-        return True
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
-    folded = strip_known_instruction_quotes(FINE_ANSWER.sub(" ", fold_spaced_words(answer)))
-    neutral = _excuse_court_asks(_NEUTRAL.sub(" ", folded))
-    if _says_advice(neutral) or _says_advice(dequoted(neutral)):
-        return True
-    if not _place_law_answer_ok(answer):
-        return True
-    if _other_place_how_to(answer):
-        return True
+    body = _for_word_rules(answer)
+    if body:
+        folded = strip_known_instruction_quotes(FINE_ANSWER.sub(" ", fold_spaced_words(body)))
+        neutral = _excuse_court_asks(_NEUTRAL.sub(" ", folded))
+        dequoted_neutral = dequoted(neutral)
+        if _says_advice(neutral) or (dequoted_neutral != neutral and _says_advice(dequoted_neutral)):
+            return True
+        if not _place_law_answer_ok(body):
+            return True
+        if _other_place_how_to(body):
+            return True
     for m in _DOMAIN.finditer(answer):
         if m.group(1).lower().removeprefix("www.") not in _ALLOWED_HOSTS:
             return True
