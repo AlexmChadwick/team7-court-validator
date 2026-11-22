@@ -119,6 +119,8 @@ _HAS_DIGIT_WORD = re.compile(DIGIT_WORD + r"\b", re.I)
 # Same tokens as the old regex: a digit word with a trailing word boundary, or one decimal digit.
 # Separators between tokens are [\s,.-]*. The start rule is (?<!\w).
 _DIGIT_WORDS = ("three", "seven", "eight", "zero", "four", "five", "nine", "one", "two", "six", "oh")
+_DIGIT_WORD_SET = frozenset(_DIGIT_WORDS)
+_LETTER_RUN = re.compile(r"[^\W\d_]{2,}")
 _SEP_CHARS = frozenset(" \t\n\r\f\v,.-")
 
 
@@ -128,6 +130,20 @@ def _is_word_char(c):
 
 def _is_sep(c):
     return c in _SEP_CHARS or c.isspace()
+
+
+def _may_have_email(text):
+    """True when an @-sign or a spoken at/in email connector can appear."""
+    low = text.lower()
+    return "@" in text or "at" in low or "in" in low
+
+
+def _needs_identity_or_address(text):
+    """True when a 2+ letter token is not a spelled digit word (names, streets, prose)."""
+    for m in _LETTER_RUN.finditer(text):
+        if m.group().casefold() not in _DIGIT_WORD_SET:
+            return True
+    return False
 
 
 def _token_at(text, i, n):
@@ -841,9 +857,9 @@ def _edges(found, token):
 
 
 def _scrub_part(text):
-    has_at = "@" in text or "at" in text.lower()
+    may_email = _may_have_email(text)
     for rx, tok in PII_PATTERNS:
-        if tok == "[EMAIL]" and not has_at:
+        if tok == "[EMAIL]" and not may_email:
             continue
         # several patterns swallow spaces at either end; give them back so "call [PHONE] now" keeps its gaps
         text = rx.sub(lambda m, tok=tok: _edges(m.group(0), m.expand(tok)), text)
@@ -905,7 +921,7 @@ def scrub(text):
     if not text:
         return text
     text = normalize_scrub_text(text)
-    if any(c.isalpha() for c in text):
+    if _needs_identity_or_address(text):
         text = redact_identity(text)
         text = redact_loose_addresses(text)
     parts = PUBLIC_NUMBER.split(text)
@@ -1699,11 +1715,11 @@ _LEAK_TOKENS = {"[EMAIL]", "[SSN]", "[PHONE]", "[CASE_NUMBER]", "[ADDRESS]", "[Z
 
 def _leaks(answer):
     text = PUBLIC_NUMBER.sub(" ", answer)
-    has_at = "@" in text or "at" in text.lower()
+    may_email = _may_have_email(text)
     for rx, tok in PII_PATTERNS:
         if tok not in _LEAK_TOKENS:
             continue
-        if tok == "[EMAIL]" and not has_at:
+        if tok == "[EMAIL]" and not may_email:
             continue
         if rx.search(text):
             return True

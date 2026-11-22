@@ -154,7 +154,7 @@ def scrub(text):
         return text
     text = chat.normalize_scrub_text(text)
     names = set()
-    if any(c.isalpha() for c in text):
+    if chat._needs_identity_or_address(text):
         text = chat.redact_identity(text, names)
         text = chat.redact_loose_addresses(text)
     parts = chat.PUBLIC_NUMBER.split(text)
@@ -163,9 +163,9 @@ def scrub(text):
         if i % 2:
             out.append(part)
             continue
-        has_at = "@" in part or "at" in part.lower()
+        may_email = chat._may_have_email(part)
         for rx, tok in PII_PATTERNS:
-            if tok == "[EMAIL]" and not has_at:
+            if tok == "[EMAIL]" and not may_email:
                 continue
             part = rx.sub(tok, part)
         out.append(part)
