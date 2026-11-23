@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { RULE_CATALOG } from "../../src/domain/catalog";
@@ -53,6 +54,66 @@ describe("explain_rule and the rules resource cite a paged source", () => {
       expect(relief?.citation).not.toContain("Relief step");
     } finally {
       await client.close();
+    }
+  });
+});
+
+const MCP_HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+const INIT = {
+  jsonrpc: "2.0",
+  id: 1,
+  method: "initialize",
+  params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } },
+};
+
+describe("per-client session cap under concurrent initialize", () => {
+  it("stays at three sessions when two initializes race an eviction", async () => {
+    const { app, sessions, close } = createApp({
+      allowedOrigin: "https://po-checker.chadwicklabs.com",
+      rateLimitMaxRequests: 100,
+    });
+    const http = await new Promise<Server>((resolve) => {
+      const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
+    });
+    const addr = http.address();
+    const base = `http://127.0.0.1:${typeof addr === "object" && addr ? addr.port : 0}`;
+    const owner = "203.0.113.77";
+    const originalClose = StreamableHTTPServerTransport.prototype.close;
+    let release = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let gated = false;
+    StreamableHTTPServerTransport.prototype.close = async function (this: StreamableHTTPServerTransport) {
+      if (!gated) {
+        gated = true;
+        await gate;
+      }
+      return originalClose.call(this);
+    };
+    const init = async () => {
+      const response = await fetch(`${base}/mcp`, {
+        method: "POST",
+        headers: { ...MCP_HEADERS, "X-Forwarded-For": owner },
+        body: JSON.stringify(INIT),
+      });
+      await response.text();
+      return response.status;
+    };
+    try {
+      for (let n = 0; n < 3; n += 1) expect(await init()).toBe(200);
+      const raced = Promise.all([init(), init()]);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      release();
+      const statuses = await raced;
+      expect(statuses.every((status) => status === 200 || status === 503)).toBe(true);
+      const owned = [...sessions.values()].filter((record) => record.clientKey === owner).length;
+      expect(owned).toBeLessThanOrEqual(3);
+    } finally {
+      release();
+      StreamableHTTPServerTransport.prototype.close = originalClose;
+      close();
+      await new Promise<void>((resolve) => http.close(() => resolve()));
     }
   });
 });
