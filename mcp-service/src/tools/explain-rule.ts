@@ -4,6 +4,7 @@ import type { Citation, Severity } from "../../../src/domain/types";
 import { SafeToolError, toSafeError } from "../errors";
 import { LEGAL_NOTICE } from "../legal";
 import { ExplainRuleInputSchema } from "../schemas";
+import { citationWithPage } from "./check-petition";
 
 export const EXPLAIN_RULE_TOOL_NAME = "explain_rule";
 export const EXPLAIN_RULE_DESCRIPTION =
@@ -65,7 +66,6 @@ export function executeExplainRule(rawInput?: unknown): ExplainRuleResult {
       location: c.location,
       quote: c.quote,
     }));
-    const first = citations[0];
     return {
       ruleId: entry.ruleId,
       title: entry.title,
@@ -75,7 +75,7 @@ export function executeExplainRule(rawInput?: unknown): ExplainRuleResult {
       indianaRule: entry.indianaRule,
       question: entry.question,
       citations,
-      citation: first ? `${first.document} (${first.location})` : "",
+      citation: citationWithPage(citations),
       disclaimer: LEGAL_NOTICE,
     };
   } catch (err) {
