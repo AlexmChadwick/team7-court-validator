@@ -92,6 +92,22 @@ describe("incident dates use the Indiana calendar", () => {
   });
 });
 
+describe("St. Joseph court names", () => {
+  async function courtMessage(courtName: string): Promise<string> {
+    const result = await executeCheckPetition({
+      detail: "full",
+      petition: { county: "Marion" },
+      extras: { courtName },
+    });
+    return result.findings?.find((finding) => finding.ruleId === "court-county")?.message ?? "";
+  }
+
+  it("does not treat a dotted county name as a pattern", async () => {
+    expect(await courtMessage("StX Joseph Circuit Court")).not.toContain("St. Joseph");
+    expect(await courtMessage("St. Joseph Circuit Court")).toContain("St. Joseph");
+  });
+});
+
 describe("oversized map-service responses", () => {
   it("cancels a body whose Content-Length is over the cap", async () => {
     let cancelled = false;
