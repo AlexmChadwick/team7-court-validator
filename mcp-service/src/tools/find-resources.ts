@@ -122,6 +122,7 @@ function fetchIdentity(fetchFn: typeof fetch): number {
 async function readCapped(response: Response, maxBytes: number): Promise<string> {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel().catch(() => undefined);
     throw new MapServiceError("map-service returned more data than expected.");
   }
   if (!response.body) return "";
