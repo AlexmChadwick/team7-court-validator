@@ -518,48 +518,59 @@ export function createApp(config: ServerConfig = {}): {
         if (messages.some((m) => m.method === "initialize")) {
           const owner = clientKey(req);
           const owned = () => [...sessions].filter(([, record]) => record.clientKey === owner);
-          const clientInitializing = initializingByClient.get(owner) ?? 0;
-          if (owned().length + clientInitializing >= MAX_SESSIONS_PER_CLIENT) {
-            const oldest = owned().filter(([, record]) => record.activeRequests === 0).sort((a, b) => a[1].lastSeen - b[1].lastSeen)[0];
-            if (oldest) await closeSession(oldest[0]);
-            else {
-              res.setHeader("Retry-After", "1");
-              rpcError(res, 503, -32000, "Too many active sessions for this client. Try again shortly.");
+          // Count this request before any await. Two initializes that both read the old count
+          // and then wait on an eviction can each open a session and exceed the per-client cap.
+          initializing += 1;
+          initializingByClient.set(owner, (initializingByClient.get(owner) ?? 0) + 1);
+          try {
+            const others = () => owned().length + (initializingByClient.get(owner) ?? 0) - 1;
+            if (others() >= MAX_SESSIONS_PER_CLIENT) {
+              const oldest = owned().filter(([, record]) => record.activeRequests === 0).sort((a, b) => a[1].lastSeen - b[1].lastSeen)[0];
+              if (oldest) await closeSession(oldest[0]);
+              else {
+                res.setHeader("Retry-After", "1");
+                rpcError(res, 503, -32000, "Too many active sessions for this client. Try again shortly.");
+                return;
+              }
+              if (others() >= MAX_SESSIONS_PER_CLIENT) {
+                res.setHeader("Retry-After", "1");
+                rpcError(res, 503, -32000, "Too many active sessions for this client. Try again shortly.");
+                return;
+              }
+            }
+            // This request is already in `initializing`, so the cap is exceeded only above maxSessions.
+            if (sessions.size + initializing > maxSessions) await sweepIdleSessions();
+            if (sessions.size + initializing > maxSessions) {
+              res.setHeader("Retry-After", "60");
+              rpcError(res, 503, -32000, "Too many open sessions. Try again later.");
               return;
             }
-          }
-          if (sessions.size + initializing >= maxSessions) await sweepIdleSessions();
-          if (sessions.size + initializing >= maxSessions) {
-            res.setHeader("Retry-After", "60");
-            rpcError(res, 503, -32000, "Too many open sessions. Try again later.");
-            return;
-          }
-          initializing += 1;
-          initializingByClient.set(owner, clientInitializing + 1);
-          const server = createMcpServer(config);
-          const transport = new StreamableHTTPServerTransport({
-            sessionIdGenerator: () => randomUUID(),
-            // The session is recorded only once initialize has succeeded, so a failed or malformed
-            // initialize leaves nothing behind.
-            onsessioninitialized: (id) => {
-              sessions.set(id, { transport, server, lastSeen: now(), clientKey: owner, activeRequests: 0 });
-            },
-          });
-          transport.onclose = () => {
-            if (transport.sessionId) sessions.delete(transport.sessionId);
-          };
-          try {
-            await server.connect(transport);
-            await transport.handleRequest(req, res, req.body);
+            const server = createMcpServer(config);
+            const transport = new StreamableHTTPServerTransport({
+              sessionIdGenerator: () => randomUUID(),
+              // The session is recorded only once initialize has succeeded, so a failed or malformed
+              // initialize leaves nothing behind.
+              onsessioninitialized: (id) => {
+                sessions.set(id, { transport, server, lastSeen: now(), clientKey: owner, activeRequests: 0 });
+              },
+            });
+            transport.onclose = () => {
+              if (transport.sessionId) sessions.delete(transport.sessionId);
+            };
+            try {
+              await server.connect(transport);
+              await transport.handleRequest(req, res, req.body);
+            } finally {
+              if (!transport.sessionId || !sessions.has(transport.sessionId)) {
+                void transport.close().catch(() => undefined);
+                void server.close().catch(() => undefined);
+              }
+            }
           } finally {
             initializing -= 1;
             const remaining = (initializingByClient.get(owner) ?? 1) - 1;
             if (remaining) initializingByClient.set(owner, remaining);
             else initializingByClient.delete(owner);
-            if (!transport.sessionId || !sessions.has(transport.sessionId)) {
-              void transport.close().catch(() => undefined);
-              void server.close().catch(() => undefined);
-            }
           }
           return;
         }
