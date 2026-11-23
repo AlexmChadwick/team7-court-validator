@@ -230,6 +230,20 @@ export function formatCheckPetitionText(result: CheckPetitionResult): string {
   return lines.join("\n");
 }
 
+const INDIANA_TIME_ZONE = "America/Indiana/Indianapolis";
+
+/** Calendar noon for the Indiana civil day, so a UTC host does not treat the next UTC date as today. */
+export function indianaCalendarToday(now = new Date()): Date {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: INDIANA_TIME_ZONE,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(now);
+  const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
+  return new Date(Date.UTC(value("year"), value("month") - 1, value("day"), 12));
+}
+
 function withIncident(petition: Partial<Petition>): Petition {
   return {
     ...emptyPetition(),
@@ -274,7 +288,7 @@ async function runCheck(rawInput: unknown): Promise<CheckPetitionResult> {
   const petition = checkedPetition(redacted);
 
   // 4. Run deterministic rule engine (never calls AI clarity reviewer)
-  const flags: Flag[] = review(petition);
+  const flags: Flag[] = review(petition, { today: indianaCalendarToday() });
 
   // 5. Map findings into output structure
   const findings: CheckPetitionOutputItem[] = flags.map((flag) => ({

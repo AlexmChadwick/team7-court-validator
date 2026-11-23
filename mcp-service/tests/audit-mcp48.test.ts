@@ -2,10 +2,10 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Server } from "node:http";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RULE_CATALOG } from "../../src/domain/catalog";
 import { createApp } from "../src/server";
-import { citationWithPage } from "../src/tools/check-petition";
+import { citationWithPage, executeCheckPetition } from "../src/tools/check-petition";
 import { executeExplainRule } from "../src/tools/explain-rule";
 
 const RULES = "po-checker://rules";
@@ -65,6 +65,31 @@ const INIT = {
   method: "initialize",
   params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } },
 };
+
+describe("incident dates use the Indiana calendar", () => {
+  it("flags an incident dated tomorrow in Indiana while it is already that UTC day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-15T03:30:00.000Z"));
+    try {
+      const result = await executeCheckPetition({
+        detail: "full",
+        petition: {
+          county: "Marion",
+          incidents: [
+            {
+              date: "July 15, 2026",
+              place: "library lobby",
+              description: "He shoved me against the wall and I fell.",
+            },
+          ],
+        },
+      });
+      expect(result.findings?.some((finding) => finding.ruleId === "future-date")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe("per-client session cap under concurrent initialize", () => {
   it("stays at three sessions when two initializes race an eviction", async () => {
