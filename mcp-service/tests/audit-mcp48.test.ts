@@ -92,6 +92,31 @@ describe("incident dates use the Indiana calendar", () => {
   });
 });
 
+describe("omitted incident ids", () => {
+  it("keeps invalid-date finding ids unique when several incidents omit an id", async () => {
+    const result = await executeCheckPetition({
+      detail: "full",
+      petition: {
+        incidents: [
+          {
+            date: "February 31, 2024",
+            place: "library lobby",
+            description: "He shoved me against the wall and I fell.",
+          },
+          {
+            date: "April 31, 2024",
+            place: "library lobby",
+            description: "He shoved me against the wall and I fell again.",
+          },
+        ],
+      },
+    });
+    const ids = (result.findings ?? []).filter((finding) => finding.ruleId === "invalid-date").map((finding) => finding.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+  });
+});
+
 describe("St. Joseph court names", () => {
   async function courtMessage(courtName: string): Promise<string> {
     const result = await executeCheckPetition({
