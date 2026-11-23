@@ -254,7 +254,8 @@ function calendarNoon(now: Date, timeZone: string): Date {
     day: "numeric",
   }).formatToParts(now);
   const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
-  return new Date(Date.UTC(value("year"), value("month") - 1, value("day"), 12));
+  // Local noon, because the engine reads this date back with local getters (startOfDayUtc).
+  return new Date(value("year"), value("month") - 1, value("day"), 12);
 }
 
 /** Noon on the civil day for this county. A missing or unknown county uses the later of the two Indiana days. */
@@ -267,17 +268,21 @@ export function indianaCalendarToday(now = new Date(), county = ""): Date {
   return eastern.getTime() >= central.getTime() ? eastern : central;
 }
 
-function withUniqueIncidentIds<T extends { id: string }>(incidents: T[]): T[] {
-  const seen = new Set<string>();
-  return incidents.map((incident) => {
-    let id = incident.id;
-    if (!id || seen.has(id)) {
-      let n = 1;
-      while (seen.has(`inc-${n}`)) n += 1;
-      id = `inc-${n}`;
-    }
-    seen.add(id);
-    return id === incident.id ? incident : { ...incident, id };
+export function withUniqueIncidentIds<T extends { id: string }>(incidents: T[]): T[] {
+  // Reserve each explicit id that is the first use of its value, then fill the rest with generated ids.
+  const taken = new Set<string>();
+  const keeps = incidents.map((incident) => {
+    if (!incident.id || taken.has(incident.id)) return false;
+    taken.add(incident.id);
+    return true;
+  });
+  let n = 1;
+  return incidents.map((incident, index) => {
+    if (keeps[index]) return incident;
+    while (taken.has(`inc-${n}`)) n += 1;
+    const id = `inc-${n}`;
+    taken.add(id);
+    return { ...incident, id };
   });
 }
 
