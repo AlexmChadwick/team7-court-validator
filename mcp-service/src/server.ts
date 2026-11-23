@@ -33,6 +33,7 @@ import {
   CHECK_PETITION_INPUT_SHAPE,
   CHECK_PETITION_OUTPUT_SHAPE,
   CHECK_PETITION_TOOL_NAME,
+  citationWithPage,
   executeCheckPetition,
   formatCheckPetitionText,
 } from "./tools/check-petition";
@@ -215,10 +216,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
         title: rule.title,
         severity: rule.severity,
         formSection: rule.formSection,
-        citation:
-          rule.citations.length > 0
-            ? `${rule.citations[0].document} (${rule.citations[0].location})`
-            : "",
+        citation: citationWithPage(rule.citations),
       }));
       return {
         contents: [
