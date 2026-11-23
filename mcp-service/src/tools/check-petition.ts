@@ -244,11 +244,26 @@ export function indianaCalendarToday(now = new Date()): Date {
   return new Date(Date.UTC(value("year"), value("month") - 1, value("day"), 12));
 }
 
+function withUniqueIncidentIds<T extends { id: string }>(incidents: T[]): T[] {
+  const seen = new Set<string>();
+  return incidents.map((incident) => {
+    let id = incident.id;
+    if (!id || seen.has(id)) {
+      let n = 1;
+      while (seen.has(`inc-${n}`)) n += 1;
+      id = `inc-${n}`;
+    }
+    seen.add(id);
+    return id === incident.id ? incident : { ...incident, id };
+  });
+}
+
 function withIncident(petition: Partial<Petition>): Petition {
+  const incidents = petition.incidents && petition.incidents.length > 0 ? petition.incidents : [blankIncident()];
   return {
     ...emptyPetition(),
     ...petition,
-    incidents: petition.incidents && petition.incidents.length > 0 ? petition.incidents : [blankIncident()],
+    incidents: withUniqueIncidentIds(incidents),
   } as Petition;
 }
 
