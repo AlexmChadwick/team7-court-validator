@@ -1134,7 +1134,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         problems.push(`“${county}” is not one of Indiana’s 92 counties`);
       } else if (county && court.trim()) {
         const courtCounty = INDIANA_COUNTIES.find((name) =>
-          new RegExp(`\\b${name.replace(/\s+/g, "\\s+")}\\b`, "i").test(court),
+          new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}\\b`, "i").test(court),
         );
         if (courtCounty && countyKey(courtCounty) !== countyKey(county)) {
           problems.push(`the court says ${courtCounty} and the county line says ${county}`);
