@@ -7,6 +7,7 @@ import { RULE_CATALOG } from "../../src/domain/catalog";
 import { createApp } from "../src/server";
 import { citationWithPage, executeCheckPetition } from "../src/tools/check-petition";
 import { executeExplainRule } from "../src/tools/explain-rule";
+import { executeFindResources } from "../src/tools/find-resources";
 
 const RULES = "po-checker://rules";
 
@@ -88,6 +89,32 @@ describe("incident dates use the Indiana calendar", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("oversized map-service responses", () => {
+  it("cancels a body whose Content-Length is over the cap", async () => {
+    let cancelled = false;
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(new Uint8Array([1]));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const response = new Response(body, {
+      headers: { "content-length": String(3 * 1024 * 1024) },
+    });
+    const result = await executeFindResources(
+      {},
+      {
+        mapServiceUrl: "http://map-audit-oversize.example",
+        fetchFn: async () => response,
+      },
+    );
+    expect(result.error).toMatch(/more data than expected/);
+    expect(cancelled).toBe(true);
   });
 });
 
