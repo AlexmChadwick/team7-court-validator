@@ -1,5 +1,6 @@
 import { TRUTH_NOTE } from "../../../src/domain/catalog";
-import { review } from "../../../src/domain/engine";
+import { INDIANA_COUNTIES } from "../../../src/domain/counties";
+import { countyKey, review } from "../../../src/domain/engine";
 import { blankIncident, emptyPetition } from "../../../src/domain/petition";
 import type { Flag, Petition } from "../../../src/domain/types";
 import { emptyExtras, type FormAnswers, type FormExtras } from "../../../src/form/answers";
@@ -230,18 +231,40 @@ export function formatCheckPetitionText(result: CheckPetitionResult): string {
   return lines.join("\n");
 }
 
-const INDIANA_TIME_ZONE = "America/Indiana/Indianapolis";
+const INDIANA_EASTERN_ZONE = "America/Indiana/Indianapolis";
+const INDIANA_CENTRAL_ZONE = "America/Chicago";
 
-/** Calendar noon for the Indiana civil day, so a UTC host does not treat the next UTC date as today. */
-export function indianaCalendarToday(now = new Date()): Date {
+// Central-time counties are the ones 49 CFR 71.5(b) places on the central side of
+// the Indiana-Illinois eastern/central boundary (eCFR current text): Lake, Porter,
+// LaPorte, Newton, Jasper, and Starke in the northwest, and Gibson, Posey,
+// Vanderburgh, Warrick, Spencer, and Perry in the southwest. The other Indiana
+// counties are east of that line. 49 CFR 71.5(h) puts a municipality that sits on
+// the line itself in central time; this check only has the county.
+const CENTRAL_COUNTY_KEYS = new Set(
+  ["Lake", "Porter", "LaPorte", "Newton", "Jasper", "Starke", "Gibson", "Posey", "Vanderburgh", "Warrick", "Spencer", "Perry"].map(
+    countyKey,
+  ),
+);
+
+function calendarNoon(now: Date, timeZone: string): Date {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: INDIANA_TIME_ZONE,
+    timeZone,
     year: "numeric",
     month: "numeric",
     day: "numeric",
   }).formatToParts(now);
   const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
   return new Date(Date.UTC(value("year"), value("month") - 1, value("day"), 12));
+}
+
+/** Noon on the civil day for this county. A missing or unknown county uses the later of the two Indiana days. */
+export function indianaCalendarToday(now = new Date(), county = ""): Date {
+  const key = countyKey(county);
+  if (CENTRAL_COUNTY_KEYS.has(key)) return calendarNoon(now, INDIANA_CENTRAL_ZONE);
+  if (key && INDIANA_COUNTIES.some((name) => countyKey(name) === key)) return calendarNoon(now, INDIANA_EASTERN_ZONE);
+  const eastern = calendarNoon(now, INDIANA_EASTERN_ZONE);
+  const central = calendarNoon(now, INDIANA_CENTRAL_ZONE);
+  return eastern.getTime() >= central.getTime() ? eastern : central;
 }
 
 function withUniqueIncidentIds<T extends { id: string }>(incidents: T[]): T[] {
@@ -303,7 +326,7 @@ async function runCheck(rawInput: unknown): Promise<CheckPetitionResult> {
   const petition = checkedPetition(redacted);
 
   // 4. Run deterministic rule engine (never calls AI clarity reviewer)
-  const flags: Flag[] = review(petition, { today: indianaCalendarToday() });
+  const flags: Flag[] = review(petition, { today: indianaCalendarToday(new Date(), petition.county) });
 
   // 5. Map findings into output structure
   const findings: CheckPetitionOutputItem[] = flags.map((flag) => ({

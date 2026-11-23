@@ -90,6 +90,38 @@ describe("incident dates use the Indiana calendar", () => {
       vi.useRealTimers();
     }
   });
+
+  it("uses Central time for Lake and Eastern time for Marion, and the later day if the county is missing", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-15T04:30:00.000Z"));
+    const future = async (county?: string) => {
+      const result = await executeCheckPetition({
+        detail: "full",
+        petition: {
+          ...(county === undefined ? {} : { county }),
+          incidents: [
+            {
+              date: "2026-07-15",
+              place: "library lobby",
+              description: "He shoved me against the wall and I fell.",
+            },
+          ],
+        },
+      });
+      return result.findings?.some((finding) => finding.ruleId === "future-date") ?? false;
+    };
+    try {
+      // 04:30Z is 23:30 the previous evening in Central and 00:30 the same UTC day in Eastern.
+      expect(await future("Lake")).toBe(true);
+      expect(await future("La Porte")).toBe(true);
+      expect(await future("Marion")).toBe(false);
+      // Missing or unknown: the later of the two calendar days, which is July 15 here.
+      expect(await future(undefined)).toBe(false);
+      expect(await future("Not A County")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("omitted incident ids", () => {
