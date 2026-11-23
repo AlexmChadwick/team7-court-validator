@@ -2,6 +2,8 @@
 
 Branch `mcp48-audit`, cut from `mcp47` (`d0f8f6035131983078c411add976042e3024ce20`). Six bugs were confirmed with a failing test, then fixed. One commit per bug. `src/redact/` was not edited. Rate limits were not changed. The AI clarity reviewer stays off.
 
+`mcp49` starts at `mcp48` (`242a6558ef8d4922f886cc999c3629bebd8858f9`) and cherry-picks those six fixes plus this report. The SHAs in sections 1 through 6 are the `mcp48-audit` commits. On `mcp49` the same changes are `7d4febfbcbad3642e153770e15a6599e532e2fa4`, `02577f022638b087cfb4088d58c21bc3e9760c7d`, `b2f5d90eb1ecd924cde243c003b6cdd53f38e8d4`, `de08f02bbafdf37a6c9f384383225fb72ca9fa47`, `d3ab051f25ceb0f81957fe070a3688ddfbc976fd`, `df35d935efc9b1ec88b10d0287b3f0b8c6d860bb`, and `c3c1ac41ea8f4c3a4dfa4edaeb6da4542c4269a8`.
+
 ## Confirmed
 
 ### 1. explain_rule and the rules resource ignored a later paged citation
@@ -23,8 +25,8 @@ Branch `mcp48-audit`, cut from `mcp47` (`d0f8f6035131983078c411add976042e3024ce2
 ### 3. Incident dates were judged on the host's local day
 
 - Severity: medium
-- Where: `mcp-service/src/tools/check-petition.ts:306` (`indianaCalendarToday` at line 236)
-- What: `review()` was called with no `today`. The service image runs in UTC. At `2026-07-15T03:30:00Z` it is still the evening of July 14 in Indiana, so an incident dated July 15, 2026 was not flagged `future-date`. The check now passes noon on the `America/Indiana/Indianapolis` calendar day. The shared `startOfDayUtc` helper was left as it is, so explicit `today` values in the domain tests still mean what they meant.
+- Where: `mcp-service/src/tools/check-petition.ts:329` (`indianaCalendarToday` at line 261)
+- What: `review()` was called with no `today`. The service image runs in UTC. At `2026-07-15T03:30:00Z` it is still the evening of July 14 in Indiana, so an incident dated July 15, 2026 was not flagged `future-date`. The check now passes noon on an Indiana calendar day. The first fix used `America/Indiana/Indianapolis` for every county. Finding 7 splits that by county. The shared `startOfDayUtc` helper was left as it is, so explicit `today` values in the domain tests still mean what they meant.
 - Test: `flags an incident dated tomorrow in Indiana while it is already that UTC day`
 - Commit: `a8c41e7b1ad56a05487bb83ee1394be3221fdb26`
 
@@ -47,10 +49,20 @@ Branch `mcp48-audit`, cut from `mcp47` (`d0f8f6035131983078c411add976042e3024ce2
 ### 6. Omitted incident ids all became inc-1
 
 - Severity: low
-- Where: `mcp-service/src/tools/check-petition.ts:247`
+- Where: `mcp-service/src/tools/check-petition.ts:270`
 - What: `IncidentSchema` defaults a missing `id` to `inc-1`. Two incidents with no id then produced two `invalid-date` findings with the same id, `invalid-date:inc-1`. A missing or repeated id is now given the next free `inc-N`. An id that is already unique is left alone, so the parity cases keep their finding ids.
 - Test: `keeps invalid-date finding ids unique when several incidents omit an id`
 - Commit: `29056f2e6bb0fb4aec3b449dcea2fd74d7c1f9be`
+
+### 7. Twelve Indiana counties are on Central time
+
+- Severity: medium
+- Where: `mcp-service/src/tools/check-petition.ts:243` (chosen at line 329)
+- What: `indianaCalendarToday` hardcoded `America/Indiana/Indianapolis`. At `2026-07-15T04:30:00Z` that is already July 15 in the Eastern zone (00:30) and still July 14 in the Central zone (23:30). An incident dated 2026-07-15 was not flagged `future-date` for Lake. The zone now comes from `petition.county`, folded with the same `countyKey` as the engine (lower case, the word "county" removed, other non-letters removed), so `LaPorte` and `La Porte` match.
+- Central counties, checked against the current text of 49 CFR 71.5(b) (Boundary line between eastern and central zones, Indiana-Illinois), https://www.ecfr.gov/current/title-49/section-71.5 : Lake, Porter, LaPorte, Newton, Jasper, and Starke on the northwest side of that line, and Gibson, Posey, Vanderburgh, Warrick, Spencer, and Perry on the southwest side. Those use `America/Chicago`. The other 80 Indiana counties are east of the line and use `America/Indiana/Indianapolis`. Pulaski, Marshall, St. Joseph, Pike, Knox, and Dubois are on the eastern side of the same line and are not in the Central set. 49 CFR 71.5(h) puts a municipality that sits on the boundary in central time. This check only has the county, so it does not split one.
+- A missing or unknown county uses the later of the Chicago and Indianapolis calendar days. The Central zone is an hour behind, so when the dates differ the later day is the Eastern day. At `2026-07-15T04:30:00Z` that is July 15, and an incident dated that day is not `future-date`.
+- Test: `uses Central time for Lake and Eastern time for Marion, and the later day if the county is missing`
+- Commit: `0181a9600a833b9fde00cd5716636908d48748e7`
 
 ## Not confirmed
 
