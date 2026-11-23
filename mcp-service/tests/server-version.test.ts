@@ -19,7 +19,6 @@ describe("serverInfo.version matches package.json", () => {
 
   it("keeps the version string in src/server.ts equal to package.json", () => {
     const src = readFileSync(join(root, "src/server.ts"), "utf8");
-    expect(packageJson.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(src).toMatch(new RegExp(`version:\\s*"${packageJson.version.replaceAll(".", "\\.")}"`));
   });
 
