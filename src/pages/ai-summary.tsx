@@ -1,11 +1,13 @@
 import { AI_SOURCE_LINKS, AI_SUMMARY_LIMIT, LEGAL_INFO_NOTE, aiFixLine, aiRuleCitation, plainSentence } from "../clarity/findings";
 import type { ClaritySuggestion } from "../clarity/review";
+import { useRememberedOpen } from "./open-state";
 
 function IssueDetails({ finding, index }: { finding: ClaritySuggestion; index: number }) {
   const citation = aiRuleCitation(finding.category);
   const source = AI_SOURCE_LINKS[finding.source];
+  const remembered = useRememberedOpen(`ai:${finding.incident}:${finding.category}:${index}`);
   return (
-    <details className="review-details mt-2 border-t border-ink/10">
+    <details {...remembered} className="review-details mt-2 border-t border-ink/10">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
         Show details for issue {index + 1}
       </summary>
@@ -59,6 +61,7 @@ export function AiSummary({
 }) {
   const top = suggestions.slice(0, AI_SUMMARY_LIMIT);
   const rest = suggestions.slice(AI_SUMMARY_LIMIT);
+  const remainingOpen = useRememberedOpen("ai:remaining");
   if (suggestions.length === 0) {
     return (
       <div className="grid gap-2">
@@ -85,7 +88,7 @@ export function AiSummary({
         ))}
       </ol>
       {rest.length > 0 ? (
-        <details className="review-details rounded-lg border border-ink/10 bg-white px-4 py-1">
+        <details {...remainingOpen} className="review-details rounded-lg border border-ink/10 bg-white px-4 py-1">
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
             Show the remaining issues
           </summary>

@@ -286,3 +286,38 @@ test("the results heading says Your petition whether or not personal details are
   await expect(heading).toHaveText("Your petition");
   await expect(page.getByText("My petition")).toHaveCount(0);
 });
+
+test("an open Details panel stays open when the AI review arrives", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/review", async (route) => {
+    await gate;
+    return route.fulfill({
+      json: {
+        status: "ok",
+        model: "mock-reviewer",
+        suggestions: [
+          {
+            incident: 1,
+            category: "vague",
+            issue: "The description does not say what happened.",
+            why: "A judge needs specific acts.",
+            questionToAskYourself: "What did the person do?",
+            source: "indiana-code",
+          },
+        ],
+        disclaimer: "These are AI suggestions about clarity from Petition Checker.",
+      },
+    });
+  });
+  await page.goto("/results?sample=riley");
+  await expect(page.getByText("Checking the redacted text.")).toBeVisible({ timeout: 30_000 });
+  const details = page.locator("details.flag-details").first();
+  await details.locator("summary", { hasText: /^Details$/ }).click();
+  await expect(details).toHaveAttribute("open", "");
+  release();
+  await expect(page.getByText("These are AI suggestions about clarity from Petition Checker.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("details.flag-details").first()).toHaveAttribute("open", "");
+});

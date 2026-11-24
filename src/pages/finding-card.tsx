@@ -4,6 +4,7 @@ import { severityLabel } from "../domain/labels";
 import type { Citation, Flag } from "../domain/types";
 import { SourceQuote } from "../components/SourceQuote";
 import { cn } from "../lib/cn";
+import { useRememberedOpen } from "./open-state";
 
 /**
  * The engine ends every "what you can add" with the same truth reminder. The results page shows
@@ -27,14 +28,15 @@ function CitationItem({ citation }: { citation: Citation }) {
   );
 }
 
-function CitationList({ citations }: { citations: Citation[] }) {
+function CitationList({ citations, id }: { citations: Citation[]; id: string }) {
   const [first, ...rest] = citations;
+  const remembered = useRememberedOpen(`${id}:sources`);
   if (!first) return null;
   return (
     <div className="mt-1 grid gap-3 text-sm">
       <CitationItem citation={first} />
       {rest.length > 0 ? (
-        <details className="more-sources rounded border border-ink/10 bg-paper px-3 py-1">
+        <details {...remembered} className="more-sources rounded border border-ink/10 bg-paper px-3 py-1">
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-navy">
             More sources ({rest.length})
           </summary>
@@ -52,9 +54,10 @@ function CitationList({ citations }: { citations: Citation[] }) {
 }
 
 /** A native disclosure, closed by default. The results page opens it for printing. */
-function FindingDetails({ titleId, children }: { titleId: string; children: ReactNode }) {
+function FindingDetails({ id, titleId, children }: { id: string; titleId: string; children: ReactNode }) {
+  const remembered = useRememberedOpen(`${id}:details`);
   return (
-    <details className="flag-details mt-2 border-t border-ink/10">
+    <details {...remembered} className="flag-details mt-2 border-t border-ink/10">
       {/* Every card has a Details toggle, so each one is described by its own card title. */}
       <summary aria-describedby={titleId} className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
         Details
@@ -117,7 +120,7 @@ export function FlagCard({ flag, problem, change, hidden, question }: FlagCardPr
           </a>
         </div>
       ) : null}
-      <FindingDetails titleId={titleId}>
+      <FindingDetails id={flag.id} titleId={titleId}>
         <div>
           <h4 className={label}>What we found</h4>
           <p className="mt-1 text-sm leading-relaxed">{problem}</p>
@@ -132,7 +135,7 @@ export function FlagCard({ flag, problem, change, hidden, question }: FlagCardPr
         </div>
         <div>
           <h4 className={label}>Source</h4>
-          <CitationList citations={flag.citations} />
+          <CitationList citations={flag.citations} id={flag.id} />
         </div>
       </FindingDetails>
     </li>

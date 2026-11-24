@@ -16,6 +16,7 @@ import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiSummary } from "./ai-summary";
 import { FlagCard } from "./finding-card";
+import { OpenStateProvider } from "./open-state";
 import { TRUTH_NOTE } from "../domain/catalog";
 
 const FILTERS: { id: "all" | Severity; label: string }[] = [
@@ -155,6 +156,7 @@ export function ResultsPage() {
   const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
   const aiLoading = clarity.status === "loading";
   return (
+    <OpenStateProvider>
     <div className="grid gap-8">
       <header className="print-header grid gap-4">
         <div>
@@ -365,5 +367,6 @@ export function ResultsPage() {
         </ul>
       </section>
     </div>
+    </OpenStateProvider>
   );
 }
