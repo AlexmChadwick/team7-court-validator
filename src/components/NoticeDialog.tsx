@@ -4,10 +4,10 @@ import { usePetition } from "../state/store";
 import { Button } from "./ui/button";
 
 /**
- * Full-screen notice shown the first time in a browser (see lib/notice-seen). The footer reopens it, and Quick exit clears the flag.
+ * Full-screen notice shown on every full page load. Nothing is stored on the device, so there is no "seen" flag. The footer reopens it.
  * The rest of the page is inert while it is open (see Shell), and Tab stays inside the dialog.
  */
-export function NoticeDialog({ onContinue }: { onContinue: () => void }) {
+export function NoticeDialog({ onContinue, onNavigate = onContinue }: { onContinue: () => void; onNavigate?: () => void }) {
   const { quickExit } = usePetition();
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus(), []);
@@ -69,7 +69,7 @@ export function NoticeDialog({ onContinue }: { onContinue: () => void }) {
           </p>
           <p>
             If you want to talk with a person, help from a person is available.{" "}
-            <Link to="/help" replace className="font-semibold text-pine underline" onClick={onContinue}>
+            <Link to="/help" replace className="font-semibold text-pine underline" onClick={onNavigate}>
               See advocate and legal help
             </Link>
             .

@@ -1,8 +1,7 @@
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { chatIsHidden } from "../chat/flag";
 import { focusForReader } from "../lib/a11y";
-import { readNoticeSeen, writeNoticeSeen } from "../lib/notice-seen";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { usePetition } from "../state/store";
 import { ChatWidget } from "./ChatWidget";
@@ -26,15 +25,25 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
   const { quickExit } = usePetition();
   useQuickExitKeyboard(quickExit);
   const location = useLocation();
-  const [noticeOpen, setNoticeOpen] = useState(() => !readNoticeSeen());
-  function dismissNotice() {
-    writeNoticeSeen();
+  // In memory only: the notice shows on every full page load and nothing is written to the device.
+  const [noticeOpen, setNoticeOpen] = useState(true);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  function reopenNotice() {
+    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setNoticeOpen(true);
+  }
+  function dismissNotice(restore = true) {
+    const target = restore ? returnFocus.current : null;
+    returnFocus.current = null;
     setNoticeOpen(false);
-    window.requestAnimationFrame(() => focusForReader(document.getElementById("main")));
+    // First load, or a link that navigates, focuses main. A footer reopen puts focus back where it was.
+    window.requestAnimationFrame(() =>
+      focusForReader(target?.isConnected ? target : document.getElementById("main")),
+    );
   }
   return (
     <>
-    {noticeOpen ? <NoticeDialog onContinue={dismissNotice} /> : null}
+    {noticeOpen ? <NoticeDialog onContinue={() => dismissNotice()} onNavigate={() => dismissNotice(false)} /> : null}
     <div className="min-h-screen min-h-dvh bg-paper text-ink" inert={noticeOpen}>
       {/* Moves focus without following the anchor: "#main" would add a history entry that Quick exit cannot replace. */}
       <a
@@ -88,7 +97,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
             ))}
           </nav>
           <div>
-            <Button variant="quiet" className="px-0 underline" onClick={() => setNoticeOpen(true)}>
+            <Button variant="quiet" className="px-0 underline" onClick={reopenNotice}>
               Read "Before you start" again
             </Button>
           </div>
