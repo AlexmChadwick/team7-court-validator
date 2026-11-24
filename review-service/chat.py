@@ -149,6 +149,10 @@ def _needs_identity_or_address(text):
     or when a spaced/dotted DOB label is present."""
     if _SPACED_DOB.search(text) or _IM.search(text):
         return True
+    # match_view strips Mn and Me, so an invisible mark (U+034F) can split a word into 1-letter runs
+    # here while the folded view still reads it. Any such mark means the full pass must run.
+    if not text.isascii() and any(unicodedata.category(c) in ("Mn", "Me") for c in text):
+        return True
     for m in _LETTER_RUN.finditer(text):
         if m.group().casefold() not in _DIGIT_WORD_SET:
             return True
