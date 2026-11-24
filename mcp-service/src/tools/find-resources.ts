@@ -261,11 +261,23 @@ const CITY_COUNTY: Record<string, string> = {
   logansport: "cass", lawrenceburg: "dearborn", madison: "jefferson", vincennes: "knox", jasper: "dubois",
 };
 
-/** Lowercases a county name and drops "County", periods and extra spaces: "Monroe County" -> "monroe". */
-export function normalizeCounty(value: string): string {
+/** Lowercases, drops periods, and folds spelling variants: "Saint" to "st", "Ft" to "fort", "De Kalb" to "dekalb". */
+function foldNames(value: string): string {
   return value
     .toLowerCase()
-    .replace(/\./g, "")
+    .replace(/[.]/g, " ")
+    .replace(/\bsaint\b/g, "st")
+    .replace(/\bft\b/g, "fort")
+    .replace(/\bde\s+kalb\b/g, "dekalb")
+    .replace(/\bla\s+porte\b/g, "laporte")
+    .replace(/\bla\s+grange\b/g, "lagrange")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Lowercases a county name and drops "County", periods and extra spaces: "Monroe County" -> "monroe". */
+export function normalizeCounty(value: string): string {
+  return foldNames(value)
     .replace(/\bcounty\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -275,11 +287,38 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * True when the text names the county outright: "X County", "county of X", or "X, Y and Z counties".
+ * A bare "Wayne" in "Fort Wayne" or "Madison" in "Madison Ave" does not count.
+ */
+function namesCounty(text: string, county: string): boolean {
+  const folded = foldNames(text);
+  const word = escapeRegExp(county).replace(/ /g, "\\s+");
+  if (new RegExp(`\\b${word}\\s+county\\b|\\bcounty\\s+of\\s+${word}\\b`).test(folded)) return true;
+  // Bounded, and skipped without the word, so a huge note cannot make the list pattern slow.
+  const listed = folded.includes("counties") ? folded.slice(0, 2000) : "";
+  for (const match of listed.matchAll(/([a-z' -]+(?:\s*,\s*[a-z' -]+)*)\s+counties\b/g)) {
+    const parts = match[1].split(/\s*,\s*|\s+and\s+|\s*&\s*/);
+    const first = parts[0].split(/\b(?:in|of|to|serves?|serving|across|throughout|including)\s+/).pop() ?? "";
+    for (const [i, part] of parts.entries()) {
+      const name = (i === 0 ? first : part).replace(/^and\s+/, "").replace(/\s+/g, " ").trim();
+      if (name === county) return true;
+    }
+  }
+  return false;
+}
+
 function inCounty(p: ResourcePoint, county: string): boolean {
-  if (p.county && normalizeCounty(p.county) === county) return true;
-  if (CITY_COUNTY[normalizeCounty(p.city)] === county) return true;
-  const text = normalizeCounty(`${p.name} ${p.city} ${p.address} ${p.notes}`);
-  return new RegExp(`\\b${escapeRegExp(county).replace(/ /g, "\\s+")}\\b`).test(text);
+  if (!county) return false;
+  // A county field from map-service decides on its own.
+  const own = p.county ? normalizeCounty(p.county) : "";
+  if (own) return own === county;
+  // A city the map knows decides by the map. The name and address are not searched, because
+  // "Fort Wayne", "Madison Ave" and "Washington St" are not counties.
+  const city = normalizeCounty(p.city);
+  if (Object.hasOwn(CITY_COUNTY, city) && CITY_COUNTY[city] === county) return true;
+  if (!Object.hasOwn(CITY_COUNTY, city) && namesCounty(p.name, county)) return true;
+  return namesCounty(p.notes, county);
 }
 
 export async function executeFindResources(
@@ -314,7 +353,8 @@ export async function executeFindResources(
 
   if (parsed.county) {
     const countyTerm = normalizeCounty(parsed.county);
-    if (countyTerm) filtered = filtered.filter((p) => inCounty(p, countyTerm));
+    // A term that normalizes to nothing ("County") matches nothing, rather than skipping the filter.
+    filtered = filtered.filter((p) => inCounty(p, countyTerm));
   }
 
   if (parsed.query) {
