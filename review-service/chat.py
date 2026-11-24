@@ -123,6 +123,11 @@ _DIGIT_WORD_SET = frozenset(_DIGIT_WORDS)
 _LETTER_RUN = re.compile(r"[^\W\d_]{2,}")
 # Spaced or dotted "DOB" ("D O B:", "D.O.B.") has no 2+ letter token.
 _SPACED_DOB = re.compile(r"(?i)\bd\s*(?:\.\s*)?o\s*(?:\.\s*)?b\b")
+# Same case folding as the email patterns (re.I folds U+0130 and U+0131 to i).
+_EMAIL_HINT = re.compile(r"@|at|in", re.I)
+# Same case folding as the old spelled-number regex (long s, dotless i).
+_WORD_AT = re.compile(DIGIT_WORD + r"\b", re.I)
+_IM = re.compile(r"(?i)\bi['\u2019]?m\b")
 _SEP_CHARS = frozenset(" \t\n\r\f\v,.-")
 
 
@@ -136,14 +141,13 @@ def _is_sep(c):
 
 def _may_have_email(text):
     """True when an @-sign or a spoken at/in email connector can appear."""
-    low = text.lower()
-    return "@" in text or "at" in low or "in" in low
+    return bool(_EMAIL_HINT.search(text))
 
 
 def _needs_identity_or_address(text):
     """True when a 2+ letter token is not a spelled digit word (names, streets, prose),
     or when a spaced/dotted DOB label is present."""
-    if _SPACED_DOB.search(text):
+    if _SPACED_DOB.search(text) or _IM.search(text):
         return True
     for m in _LETTER_RUN.finditer(text):
         if m.group().casefold() not in _DIGIT_WORD_SET:
@@ -153,10 +157,9 @@ def _needs_identity_or_address(text):
 
 def _token_at(text, i, n):
     """End index and whether the token is a digit word, or None."""
-    for word in _DIGIT_WORDS:
-        end = i + len(word)
-        if end <= n and text[i:end].lower() == word and (end == n or not _is_word_char(text[end])):
-            return end, True
+    m = _WORD_AT.match(text, i, n)
+    if m:
+        return m.end(), True
     if text[i].isdecimal():
         return i + 1, False
     return None
@@ -1824,6 +1827,8 @@ def _for_word_rules(text):
 def _unsafe(answer):
     if not isinstance(answer, str) or not answer:
         return False
+    if len(answer) > FILTER_MAX_CHARS:
+        return True
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
     body = _for_word_rules(answer)
