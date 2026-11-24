@@ -2,10 +2,24 @@ import { AI_SOURCE_LINKS, AI_SUMMARY_LIMIT, LEGAL_INFO_NOTE, aiFixLine, aiRuleCi
 import type { ClaritySuggestion } from "../clarity/review";
 import { useRememberedOpen } from "./open-state";
 
+/** Small string hash (FNV-1a), enough to tell two different suggestions apart. */
+function textHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/** Includes the suggestion text, so a re-run that puts different text at the same position starts closed. */
+export function aiDetailsKey(finding: ClaritySuggestion, index: number): string {
+  return `ai:${finding.incident}:${finding.category}:${index}:${textHash(JSON.stringify(finding))}`;
+}
+
 function IssueDetails({ finding, index }: { finding: ClaritySuggestion; index: number }) {
   const citation = aiRuleCitation(finding.category);
   const source = AI_SOURCE_LINKS[finding.source];
-  const remembered = useRememberedOpen(`ai:${finding.incident}:${finding.category}:${index}`);
+  const remembered = useRememberedOpen(aiDetailsKey(finding, index));
   return (
     <details {...remembered} className="review-details mt-2 border-t border-ink/10">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
