@@ -142,6 +142,22 @@ describe("court and county", () => {
     expect(ruleIds(review(petition, { today: TODAY }))).not.toContain("court-county");
   });
 
+  it("matches the St. Joseph court name literally against the county line", () => {
+    const base = structuredClone(morganPetition);
+    base.county = "Marion";
+    base.formDetails = { courtName: "St. Joseph County Superior Court" };
+    expect(ruleIds(review(base, { today: TODAY }))).toContain("court-county");
+    const same = structuredClone(morganPetition);
+    same.county = "St. Joseph";
+    same.formDetails = { courtName: "St. Joseph County Superior Court" };
+    expect(ruleIds(review(same, { today: TODAY }))).not.toContain("court-county");
+    // The period is literal, so "Stx Joseph" is not the St. Joseph county.
+    const other = structuredClone(morganPetition);
+    other.county = "Marion";
+    other.formDetails = { courtName: "Stx Joseph Superior Court" };
+    expect(ruleIds(review(other, { today: TODAY }))).not.toContain("court-county");
+  });
+
   it("does not run court checks on the guided path, which has no court line", () => {
     expect(ruleIds(review(structuredClone(morganPetition), { today: TODAY }))).not.toContain("court-county");
   });
