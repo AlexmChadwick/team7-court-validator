@@ -62,6 +62,8 @@ export interface ResourcePoint {
   lat: number;
   lng: number;
   source: string;
+  /** Set only when map-service sends a county for the point. Not part of the tool output. */
+  county?: string;
 }
 
 export interface FindResourcesResult {
@@ -86,6 +88,7 @@ interface GeoJsonFeature {
     phone?: string;
     notes?: string;
     source?: string;
+    county?: string;
     [key: string]: unknown;
   };
 }
@@ -224,7 +227,9 @@ async function fetchMapPointsUncached(
         ? cat
         : "other";
 
+    const county = typeof props.county === "string" ? props.county : "";
     points.push({
+      ...(county ? { county } : {}),
       id: String(feature.id || `${lat},${lng}`),
       name: String(props.name || ""),
       category,
@@ -240,6 +245,41 @@ async function fetchMapPointsUncached(
   }
 
   return points;
+}
+
+/** City to county for the cities in the directory, since map-service points carry no county field. */
+const CITY_COUNTY: Record<string, string> = {
+  indianapolis: "marion", "fort wayne": "allen", bloomington: "monroe", evansville: "vanderburgh",
+  "south bend": "st joseph", mishawaka: "st joseph", gary: "lake", hammond: "lake", hobart: "lake",
+  "crown point": "lake", merrillville: "lake", carmel: "hamilton", fishers: "hamilton", noblesville: "hamilton",
+  lafayette: "tippecanoe", "west lafayette": "tippecanoe", muncie: "delaware", "terre haute": "vigo",
+  kokomo: "howard", anderson: "madison", elkhart: "elkhart", goshen: "elkhart", columbus: "bartholomew",
+  jeffersonville: "clark", "new albany": "floyd", richmond: "wayne", greenwood: "johnson", franklin: "johnson",
+  valparaiso: "porter", portage: "porter", "michigan city": "laporte", plainfield: "hendricks",
+  avon: "hendricks", brownsburg: "hendricks", lebanon: "boone", martinsville: "morgan", bedford: "lawrence",
+  nashville: "brown", spencer: "owen", greencastle: "putnam", warsaw: "kosciusko", marion: "grant",
+  logansport: "cass", lawrenceburg: "dearborn", madison: "jefferson", vincennes: "knox", jasper: "dubois",
+};
+
+/** Lowercases a county name and drops "County", periods and extra spaces: "Monroe County" -> "monroe". */
+export function normalizeCounty(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\./g, "")
+    .replace(/\bcounty\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function inCounty(p: ResourcePoint, county: string): boolean {
+  if (p.county && normalizeCounty(p.county) === county) return true;
+  if (CITY_COUNTY[normalizeCounty(p.city)] === county) return true;
+  const text = normalizeCounty(`${p.name} ${p.city} ${p.address} ${p.notes}`);
+  return new RegExp(`\\b${escapeRegExp(county).replace(/ /g, "\\s+")}\\b`).test(text);
 }
 
 export async function executeFindResources(
@@ -273,11 +313,8 @@ export async function executeFindResources(
   }
 
   if (parsed.county) {
-    const countyTerm = parsed.county.toLowerCase().trim();
-    filtered = filtered.filter((p) => {
-      const haystack = `${p.name} ${p.city} ${p.address} ${p.notes}`.toLowerCase();
-      return haystack.includes(countyTerm);
-    });
+    const countyTerm = normalizeCounty(parsed.county);
+    if (countyTerm) filtered = filtered.filter((p) => inCounty(p, countyTerm));
   }
 
   if (parsed.query) {
@@ -289,7 +326,7 @@ export async function executeFindResources(
   }
 
   return {
-    resources: filtered,
+    resources: filtered.map(({ county: _county, ...rest }) => rest),
     count: filtered.length,
     disclaimer: LEGAL_NOTICE,
   };

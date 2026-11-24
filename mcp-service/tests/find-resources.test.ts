@@ -77,3 +77,44 @@ describe("find_resources talks to map-service only, safely", () => {
     await expect(executeFindResources({ query: "x".repeat(500) }, { fetchFn: async () => json({ features: [] }) })).rejects.toThrow();
   });
 });
+
+describe("find_resources county matching", () => {
+  const directory = {
+    features: [
+      feature({ name: "Middle Way House, administrative office", category: "advocacy", city: "Bloomington", address: "338 S Washington St, Bloomington, IN 47401", notes: "Outreach in Owen, Greene, and Martin counties." }),
+      feature({ name: "Allen County Clerk", category: "court", city: "Fort Wayne", address: "1 W Superior St, Fort Wayne, IN 46802" }),
+      feature({ name: "Vanderburgh Superior Court", category: "court", city: "Evansville", address: "825 Sycamore St, Evansville, IN 47708" }),
+      feature({ name: "Indiana Legal Services", category: "legal_aid", city: "Bloomington", address: "1 Main St, Bloomington, IN" }),
+      feature({ name: "Marion Clerk", category: "court", city: "Indianapolis", address: "200 E Washington St, Indianapolis, IN" }),
+    ],
+  };
+  const run = (input: Record<string, string>) =>
+    executeFindResources(input, { mapServiceUrl: "http://county-test", fetchFn: async () => json(directory) });
+  const names = (r: { resources: { name: string }[] }) => r.resources.map((x) => x.name).sort();
+
+  it("finds Monroe County entries by city even when the text never says Monroe", async () => {
+    for (const county of ["Monroe", "monroe", "Monroe County", " MONROE county "]) {
+      const r = await run({ county });
+      expect(names(r)).toEqual(["Indiana Legal Services", "Middle Way House, administrative office"]);
+    }
+  });
+  it("narrows Monroe by category", async () => {
+    expect(names(await run({ county: "Monroe", category: "advocacy" }))).toEqual(["Middle Way House, administrative office"]);
+    expect(names(await run({ county: "Monroe", category: "court" }))).toEqual([]);
+  });
+  it("still finds counties named in the entry, and counties whose city has another name", async () => {
+    expect(names(await run({ county: "Allen" }))).toEqual(["Allen County Clerk"]);
+    expect(names(await run({ county: "Vanderburgh County" }))).toEqual(["Vanderburgh Superior Court"]);
+    expect(names(await run({ county: "Marion" }))).toEqual(["Marion Clerk"]);
+  });
+  it("matches a county named in the notes and does not leak other counties", async () => {
+    expect(names(await run({ county: "Owen" }))).toEqual(["Middle Way House, administrative office"]);
+    expect(await run({ county: "Lake" })).toMatchObject({ count: 0 });
+  });
+  it("uses a county field from map-service when present", async () => {
+    const fetchFn = async () => json({ features: [feature({ name: "Tagged", city: "Nowhere", county: "Greene County" })] });
+    const r = await executeFindResources({ county: "greene" }, { mapServiceUrl: "http://county-test2", fetchFn });
+    expect(r.count).toBe(1);
+    expect(r.resources[0]).not.toHaveProperty("county");
+  });
+});
