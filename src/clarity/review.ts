@@ -258,6 +258,36 @@ export interface ClarityRequestOptions {
   /** Remember the answer for this exact text. Tests leave this off. */
   cache?: boolean;
   signal?: AbortSignal;
+  /** Wait before the one retry of a dropped connection or a gateway error. Tests set 0. */
+  retryDelayMs?: number;
+}
+
+export const CLARITY_RETRY_DELAY_MS = 1500;
+
+/** A 502, 503 or 504 with no wait time and no named reason looks like a hiccup between us and the service. */
+function isGatewayHiccup(status: number, result: ClarityReviewResult): boolean {
+  return (
+    [502, 503, 504].includes(status) &&
+    result.status === "unavailable" &&
+    result.retryAfterSeconds === null &&
+    (result.reason === "error" || result.reason === "malformed")
+  );
+}
+
+/** Resolves after ms, or rejects with an AbortError as soon as the signal fires. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new DOMException("aborted", "AbortError"));
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 const clarityCache = new Map<string, ClarityReviewResult>();
@@ -303,13 +333,31 @@ export async function requestClarityReview(
   signal?.addEventListener("abort", cancel, { once: true });
   const timer = setTimeout(cancel, timeoutMs);
   try {
-    const response = await fetchImpl("/api/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(clarityRequestBody(redactedText)),
-      signal: controller.signal,
-    });
-    const result = await readClarityResponse(response, now());
+    // One retry, only for a connection that dropped or a gateway hiccup. Rate limits, caps, busy
+    // answers and timeouts are real and are shown as they are. The same redacted text is sent again.
+    let result: ClarityReviewResult | null = null;
+    for (let attempt = 0; result === null; attempt += 1) {
+      const retryable = attempt === 0;
+      let response: Response;
+      try {
+        response = await fetchImpl("/api/review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(clarityRequestBody(redactedText)),
+          signal: controller.signal,
+        });
+      } catch (error) {
+        if (!retryable || isAbortError(error) || controller.signal.aborted) throw error;
+        await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
+        continue;
+      }
+      const read = await readClarityResponse(response, now());
+      if (retryable && isGatewayHiccup(response.status, read)) {
+        await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
+        continue;
+      }
+      result = read;
+    }
     if (options.cache && !signal?.aborted && generation === cacheGeneration) remember(redactedText, result);
     return result;
   } catch (error) {

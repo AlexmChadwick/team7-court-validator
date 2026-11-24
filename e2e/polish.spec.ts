@@ -338,3 +338,28 @@ for (const route of ["/", "/upload"]) {
     expect(await ring()).toContain("rgb(255, 190, 46)");
   });
 }
+
+test("the AI review retries once after a gateway error, and still says unavailable when the failure lasts", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/review", (route) => {
+    calls += 1;
+    if (calls === 1) return route.fulfill({ status: 502, contentType: "text/plain", body: "Bad gateway" });
+    return route.fulfill({
+      json: { status: "ok", model: "mock-reviewer", suggestions: [], disclaimer: "These are AI suggestions about clarity from Petition Checker." },
+    });
+  });
+  await page.goto("/results?sample=riley");
+  await expect(page.getByText("No AI suggestions beyond the rule checks.")).toBeVisible({ timeout: 60_000 });
+  expect(calls).toBe(2);
+  await expect(page.getByText("Clarity review unavailable")).toHaveCount(0);
+
+  let failures = 0;
+  await page.unroute("**/api/review");
+  await page.route("**/api/review", (route) => {
+    failures += 1;
+    return route.fulfill({ status: 502, contentType: "text/plain", body: "Bad gateway" });
+  });
+  await page.goto("/results?sample=casey");
+  await expect(page.getByText("Clarity review unavailable", { exact: false })).toBeVisible({ timeout: 60_000 });
+  expect(failures).toBe(2);
+});

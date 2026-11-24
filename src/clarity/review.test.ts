@@ -403,3 +403,58 @@ describe("clarity review client", () => {
     expect(limited).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("clarity review retry", () => {
+  const ok = () => jsonResponse(200, { status: "ok", model: "m", suggestions: [], disclaimer: "AI clarity suggestions." });
+  const opts = (fetchImpl: typeof fetch) => ({ fetchImpl, retryDelayMs: 0 });
+
+  it("retries once after a dropped connection and returns the second answer", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(ok());
+    const result = await requestClarityReview(REDACTED, opts(fetchImpl));
+    expect(result.status).toBe("ok");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[1][1]?.body).toBe(fetchImpl.mock.calls[0][1]?.body);
+  });
+
+  it("retries once after a bare 502 or 503", async () => {
+    for (const status of [502, 503, 504]) {
+      const fetchImpl = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response("bad gateway", { status }))
+        .mockResolvedValueOnce(ok());
+      expect((await requestClarityReview(REDACTED, opts(fetchImpl))).status).toBe("ok");
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("still reports a persistent failure after the single retry", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"));
+    const result = await requestClarityReview(REDACTED, opts(fetchImpl));
+    expect(result).toMatchObject({ status: "unavailable", reason: "error" });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const gateway = vi.fn<typeof fetch>().mockImplementation(async () => new Response("down", { status: 503 }));
+    expect((await requestClarityReview(REDACTED, opts(gateway))).status).toBe("unavailable");
+    expect(gateway).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry rate limits, named service reasons, bad requests or a user cancel", async () => {
+    const cases: Response[] = [
+      jsonResponse(429, { status: "unavailable", reason: "rate_limited" }, { "Retry-After": "30" }),
+      jsonResponse(503, { status: "unavailable", reason: "busy" }),
+      jsonResponse(503, { status: "unavailable", reason: "daily_cap" }),
+      jsonResponse(503, { status: "unavailable", reason: "error" }, { "Retry-After": "5" }),
+      jsonResponse(400, { error: "bad" }),
+    ];
+    for (const response of cases) {
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response.clone());
+      await requestClarityReview(REDACTED, opts(fetchImpl));
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+    const controller = new AbortController();
+    const aborted = vi.fn<typeof fetch>().mockImplementation(async () => {
+      controller.abort();
+      throw new DOMException("aborted", "AbortError");
+    });
+    await requestClarityReview(REDACTED, { ...opts(aborted), signal: controller.signal });
+    expect(aborted).toHaveBeenCalledTimes(1);
+  });
+});
