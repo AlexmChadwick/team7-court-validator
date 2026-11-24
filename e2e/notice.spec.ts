@@ -40,7 +40,7 @@ test.describe("first-load notice", () => {
     await expect(page).toHaveURL("https://www.weather.gov/");
   });
 
-  test("the button dismisses it, the page works, and nothing is stored", async ({ page, context }) => {
+  test("the button dismisses it, the page works, and only the seen flag is stored", async ({ page, context }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "I understand, continue" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -48,7 +48,7 @@ test.describe("first-load notice", () => {
     await page.getByRole("contentinfo").getByRole("link", { name: "Check a file" }).click();
     await expect(page).toHaveURL(/\/#check-file$/);
     await expect(page.getByLabel("Petition file")).toBeVisible();
-    expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ""]);
+    expect(await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length, document.cookie])).toEqual([["po-checker:notice-seen"], 0, ""]);
     expect(await context.cookies()).toEqual([]);
   });
 
@@ -96,11 +96,32 @@ test.describe("first-load notice", () => {
     ]);
   });
 
-  test("shows again after a reload", async ({ page }) => {
+  test("does not show again after a reload, and the footer reopens it with the keyboard", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "I understand, continue" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.reload();
+    await expect(page.locator("#main h1").first()).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const again = page.getByRole("contentinfo").getByRole("button", { name: /Read .Before you start. again/ });
+    await again.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: dialogName });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "I understand, continue" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("shows again after Quick exit clears storage", async ({ page, context }) => {
+    await context.route("https://www.weather.gov/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "I understand, continue" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
+    await expect(page).toHaveURL("https://www.weather.gov/");
+    await page.goto("/");
     await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible();
   });
 });

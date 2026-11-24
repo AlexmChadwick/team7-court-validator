@@ -4,7 +4,7 @@ import { usePetition } from "../state/store";
 import { Button } from "./ui/button";
 
 /**
- * Full-screen notice shown once per page load. Nothing is stored, so a reload shows it again.
+ * Full-screen notice shown the first time in a browser (see lib/notice-seen). The footer reopens it, and Quick exit clears the flag.
  * The rest of the page is inert while it is open (see Shell), and Tab stays inside the dialog.
  */
 export function NoticeDialog({ onContinue }: { onContinue: () => void }) {

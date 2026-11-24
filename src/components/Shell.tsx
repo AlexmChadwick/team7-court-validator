@@ -1,6 +1,7 @@
 import { Suspense, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { chatIsHidden } from "../chat/flag";
+import { readNoticeSeen, writeNoticeSeen } from "../lib/notice-seen";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { usePetition } from "../state/store";
 import { ChatWidget } from "./ChatWidget";
@@ -24,8 +25,9 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
   const { quickExit } = usePetition();
   useQuickExitKeyboard(quickExit);
   const location = useLocation();
-  const [noticeOpen, setNoticeOpen] = useState(true);
+  const [noticeOpen, setNoticeOpen] = useState(() => !readNoticeSeen());
   function dismissNotice() {
+    writeNoticeSeen();
     setNoticeOpen(false);
     window.requestAnimationFrame(() => document.getElementById("main")?.focus());
   }
@@ -84,6 +86,11 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
               </Link>
             ))}
           </nav>
+          <div>
+            <Button variant="quiet" className="px-0 underline" onClick={() => setNoticeOpen(true)}>
+              Read "Before you start" again
+            </Button>
+          </div>
           <p>This is not legal advice. A judge decides every petition.</p>
           <details>
             <summary className="min-h-11 cursor-pointer py-2 font-semibold text-navy">Sources we quote</summary>
