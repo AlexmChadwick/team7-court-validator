@@ -54,6 +54,24 @@ test.describe("local PO-0100 uploads", () => {
     await expect(page.getByText("Jordan Testcase", { exact: false }).first()).toBeVisible();
   });
 
+  test("the read table header stays visible while its box scrolls", async ({ page }) => {
+    await upload(page, path.join(fixtures, "po0100-filled-fictional.pdf"));
+    await page.getByRole("link", { name: "Fix what we read" }).first().click();
+    const region = page.getByRole("region", { name: "Fields read from the file" });
+    await region.scrollIntoViewIfNeeded();
+    await region.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const header = region.getByRole("columnheader", { name: "Field" });
+    await expect(header).toBeVisible();
+    const covered = await header.evaluate((th) => {
+      const box = th.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + 4, box.top + box.height / 2);
+      return top !== th && !th.contains(top);
+    });
+    expect(covered).toBe(false);
+  });
+
   test("reads the Adobe-authored official form without uploading it", async ({ page }) => {
     await upload(page, path.join(fixtures, "po0100-blank.pdf"));
     await expect(page.getByRole("heading", { name: /could not recognize this as form PO-0100/i })).toBeVisible();

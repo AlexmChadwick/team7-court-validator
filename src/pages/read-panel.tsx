@@ -53,15 +53,15 @@ export function ReadPanel({ report }: { report: ImportReport }) {
           </ul>
         </div>
       ) : null}
-      <div className="mt-3 max-h-80 overflow-auto border border-ink/10" tabIndex={0} role="region" aria-label="Fields read from the file">
+      <div className="relative isolate mt-3 max-h-80 overflow-auto border border-ink/10" tabIndex={0} role="region" aria-label="Fields read from the file">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">Fields read from the file</caption>
-          <thead className="bg-sand">
+          <thead>
             <tr>
-              <th scope="col" className="p-2 font-semibold">Field</th>
-              <th scope="col" className="p-2 font-semibold">Read as</th>
-              <th scope="col" className="p-2 font-semibold">Source</th>
-              <th scope="col" className="p-2 font-semibold">Confidence</th>
+              <th scope="col" className="sticky top-0 z-10 bg-sand p-2 font-semibold">Field</th>
+              <th scope="col" className="sticky top-0 z-10 bg-sand p-2 font-semibold">Read as</th>
+              <th scope="col" className="sticky top-0 z-10 bg-sand p-2 font-semibold">Source</th>
+              <th scope="col" className="sticky top-0 z-10 bg-sand p-2 font-semibold">Confidence</th>
             </tr>
           </thead>
           <tbody>
