@@ -274,3 +274,15 @@ test.describe("chat button stays clear of content", () => {
     }
   }
 });
+
+test("the results heading says Your petition whether or not personal details are hidden", async ({ page }) => {
+  await page.goto("/results");
+  const heading = page.locator("main h1");
+  await expect(heading).toHaveText("Your petition");
+  const hide = page.getByLabel("Hide personal details");
+  await hide.uncheck();
+  await expect(heading).toHaveText("Your petition");
+  await hide.check();
+  await expect(heading).toHaveText("Your petition");
+  await expect(page.getByText("My petition")).toHaveCount(0);
+});
