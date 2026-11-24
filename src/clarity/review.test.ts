@@ -457,4 +457,57 @@ describe("clarity review retry", () => {
     await requestClarityReview(REDACTED, { ...opts(aborted), signal: controller.signal });
     expect(aborted).toHaveBeenCalledTimes(1);
   });
+
+  it("does not retry when building the request body throws", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(ok());
+    const started = Date.now();
+    const result = await requestClarityReview(null as unknown as string, { fetchImpl, retryDelayMs: 3000 });
+    expect(result).toMatchObject({ status: "unavailable", reason: "error" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("gives the retry its own timeout budget", async () => {
+    const attempt = (ms: number, win: () => Response | Error): typeof fetch => (_url, init) =>
+      new Promise((resolve, reject) => {
+        const t = setTimeout(() => {
+          const out = win();
+          if (out instanceof Error) reject(out);
+          else resolve(out);
+        }, ms);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(t);
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      });
+    let calls = 0;
+    const fetchImpl: typeof fetch = (url, init) => {
+      calls += 1;
+      return calls === 1 ? attempt(60, () => new TypeError("Failed to fetch"))(url, init) : attempt(60, ok)(url, init);
+    };
+    // 60 + 30 + 60 ms is more than the 100 ms budget, but each attempt fits in its own.
+    const result = await requestClarityReview(REDACTED, { fetchImpl, retryDelayMs: 30, timeoutMs: 100 });
+    expect(result.status).toBe("ok");
+    expect(calls).toBe(2);
+  });
+
+  it("does not retry a timeout", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+        }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl, retryDelayMs: 0, timeoutMs: 30 });
+    expect(result).toMatchObject({ status: "unavailable", reason: "timeout" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry a 502 that carries retry_after_s", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
+      jsonResponse(502, { status: "unavailable", reason: "error", retry_after_s: 5 }),
+    );
+    await requestClarityReview(REDACTED, opts(fetchImpl));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
 });

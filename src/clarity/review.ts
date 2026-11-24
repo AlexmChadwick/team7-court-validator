@@ -331,28 +331,41 @@ export async function requestClarityReview(
   activeRequests.add(controller);
   const cancel = () => controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });
-  const timer = setTimeout(cancel, timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Each attempt gets the full budget, and the timer is off during the pause between them.
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(cancel, timeoutMs);
+  };
+  const disarm = () => clearTimeout(timer);
   try {
+    // Built once, so a throw while building it is not retried and every attempt sends the same bytes.
+    const body = JSON.stringify(clarityRequestBody(redactedText));
     // One retry, only for a connection that dropped or a gateway hiccup. Rate limits, caps, busy
     // answers and timeouts are real and are shown as they are. The same redacted text is sent again.
+    // Accepted risk: if the connection drops after the server started the model call, the retry is a
+    // second call. The request carries no id, so the server cannot tell the two apart.
     let result: ClarityReviewResult | null = null;
     for (let attempt = 0; result === null; attempt += 1) {
       const retryable = attempt === 0;
       let response: Response;
+      arm();
       try {
         response = await fetchImpl("/api/review", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(clarityRequestBody(redactedText)),
+          body,
           signal: controller.signal,
         });
       } catch (error) {
         if (!retryable || isAbortError(error) || controller.signal.aborted) throw error;
+        disarm();
         await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
         continue;
       }
       const read = await readClarityResponse(response, now());
       if (retryable && isGatewayHiccup(response.status, read)) {
+        disarm();
         await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
         continue;
       }
@@ -366,7 +379,7 @@ export async function requestClarityReview(
     return result;
   } finally {
     activeRequests.delete(controller);
-    clearTimeout(timer);
+    disarm();
     signal?.removeEventListener("abort", cancel);
   }
 }
