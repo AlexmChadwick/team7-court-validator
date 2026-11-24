@@ -454,6 +454,10 @@ class RealClaudeCli(unittest.TestCase):
         self.assertIn("stream-json", text)
         self.assertNotRegex(text, r"(?m)--image\b")
 
+    @unittest.skipUnless(
+        os.environ.get("RUN_REAL_CLAUDE_CLI") == "1",
+        "spawns the real claude binary; set RUN_REAL_CLAUDE_CLI=1 to run it",
+    )
     def test_real_cli_flag_combinations_without_auth(self):
         # Dry run: isolated HOME, no credentials. Flag parse errors show up before a model call.
         exe = _claude_bin()
