@@ -321,3 +321,20 @@ test("an open Details panel stays open when the AI review arrives", async ({ pag
   await expect(page.getByText("These are AI suggestions about clarity from Petition Checker.")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("details.flag-details").first()).toHaveAttribute("open", "");
 });
+
+for (const route of ["/", "/upload"]) {
+  test(`no focus ring on ${route} before any keyboard use, and Tab still shows one`, async ({ page }) => {
+    await page.goto(route);
+    await expect(page.locator("#main h1").first()).toBeVisible();
+    await page.mouse.click(5, 300);
+    const ring = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        return el && el !== document.body ? getComputedStyle(el).boxShadow : "none";
+      });
+    expect(await ring()).toBe("none");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    expect(await ring()).toContain("rgb(255, 190, 46)");
+  });
+}

@@ -52,6 +52,13 @@ test.describe("first-load notice", () => {
     expect(await context.cookies()).toEqual([]);
   });
 
+  test("closing the notice with the mouse leaves no focus ring on the page", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "I understand, continue" }).click();
+    await expect(page.locator("main")).toBeFocused();
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector("main")!).boxShadow)).toBe("none");
+  });
+
   test("waits for the notice before automatically reviewing the guided form", async ({ page }) => {
     const requests: string[] = [];
     await page.route("**/api/review", (route) => {

@@ -1,6 +1,7 @@
 import { Suspense, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { chatIsHidden } from "../chat/flag";
+import { focusForReader } from "../lib/a11y";
 import { readNoticeSeen, writeNoticeSeen } from "../lib/notice-seen";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { usePetition } from "../state/store";
@@ -29,7 +30,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
   function dismissNotice() {
     writeNoticeSeen();
     setNoticeOpen(false);
-    window.requestAnimationFrame(() => document.getElementById("main")?.focus());
+    window.requestAnimationFrame(() => focusForReader(document.getElementById("main")));
   }
   return (
     <>
@@ -40,7 +41,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
         href="#main"
         onClick={(event) => {
           event.preventDefault();
-          document.getElementById("main")?.focus();
+          focusForReader(document.getElementById("main"));
         }}
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-3 focus:py-2"
       >
