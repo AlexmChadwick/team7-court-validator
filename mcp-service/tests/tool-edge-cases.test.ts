@@ -171,8 +171,8 @@ const invalidEnvValues = [undefined, "0", "-1", "", "abc", "1.5", "1e3", "1e308"
 
 describe("find_resources input validation and filtering", () => {
   const features = [
-    point("a", { name: "Monroe Circuit Court", category: "court", city: "Bloomington", address: "301 N College", notes: "" }),
-    point("b", { name: "Marion Legal Aid", category: "legal_aid", city: "Indianapolis", address: "1 Main", notes: "Monroe County outreach" }),
+    point("a", { name: "Monroe Circuit Court", category: "court", city: "Bloomington", address: "301 N College, Bloomington, IN", notes: "" }),
+    point("b", { name: "Marion Legal Aid", category: "legal_aid", city: "Indianapolis", address: "1 Main, Indianapolis, IN", notes: "Monroe County outreach" }),
   ];
 
   it.each([
@@ -209,15 +209,22 @@ describe("find_resources input validation and filtering", () => {
     await expect(executeFindResources(input, directory(features))).rejects.toThrow();
   });
 
-  it("an unknown county gives an empty list with no error", async () => {
+  it("an unknown county gives an empty list with a hint and no error", async () => {
     const result = await executeFindResources({ county: "Atlantis" }, directory(features));
     expect(result.count).toBe(0);
     expect(result.resources).toEqual([]);
     expect(result.error).toBeUndefined();
+    expect(result.hint).toContain("Check the Indiana county spelling");
   });
 
   it("matches county case-insensitively, ignoring surrounding spaces", async () => {
     const result = await executeFindResources({ county: "  MONROE " }, directory(features));
+    expect(result.resources.map((r) => r.id)).toEqual(["a", "b"]);
+  });
+
+  it("includes Monroe County outreach and excludes bare Monroe outreach", async () => {
+    const bare = point("c", { name: "Indianapolis Office", city: "Indianapolis", address: "1 Main, Indianapolis, IN", notes: "Monroe outreach" });
+    const result = await executeFindResources({ county: "Monroe" }, directory([...features, bare]));
     expect(result.resources.map((r) => r.id)).toEqual(["a", "b"]);
   });
 

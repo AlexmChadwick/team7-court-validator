@@ -8,6 +8,11 @@ const feature = (props: Record<string, unknown>) => ({
 });
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+const search = (county: string, ...properties: Record<string, unknown>[]) =>
+  executeFindResources({ county }, {
+    mapServiceUrl: "http://county-test",
+    fetchFn: async () => json({ features: properties.map(feature) }),
+  });
 
 // Shaped like the seed directory: street and city names that look like counties.
 const directory = {
@@ -23,7 +28,7 @@ const directory = {
     feature({ name: "Mishawaka Clinic", city: "Mishawaka", address: "1 Lake St, Mishawaka, IN" }),
     feature({ name: "Michigan City Office", city: "Michigan City", address: "2 Main St, Michigan City, IN" }),
     feature({ name: "Smalltown Office", city: "Smalltown", address: "1 Wayne St, Smalltown, IN", notes: "Serves Wayne County and Fayette County." }),
-    feature({ name: "Elsewhere Office", city: "Elsewhere", address: "9 Main St, Elsewhere, IN", notes: "Serves Clay, Parke and Vermillion counties." }),
+    feature({ name: "Elsewhere Office", city: "Elsewhere", address: "9 Main St, Elsewhere, IN", notes: "Serves Clay, Parke & Vermillion counties." }),
   ],
 };
 const run = (input: Record<string, string>) =>
@@ -46,15 +51,79 @@ describe("find_resources county text fallback", () => {
   it("Monroe keeps the Bloomington entries and drops Monroe St and the city of Monroe", async () => {
     expect(await names({ county: "Monroe" })).toEqual(["Middle Way House", "Monroe County Legal Help"]);
   });
-  it("Lake does not match Lake St, and Grant matches the Marion city entries by the map", async () => {
+  it("Lake does not match Lake St", async () => {
     expect(await names({ county: "Lake" })).toEqual([]);
-    expect(await names({ county: "Grant" })).toEqual(["Marion City Help Desk"]);
   });
   it("reads a list of counties in the notes of an unknown city", async () => {
     expect(await names({ county: "Parke" })).toEqual(["Elsewhere Office"]);
     expect(await names({ county: "Clay" })).toEqual(["Elsewhere Office"]);
+    expect(await names({ county: "Vermillion" })).toEqual(["Elsewhere Office"]);
     expect(await names({ county: "Fayette" })).toEqual(["Smalltown Office"]);
     expect(await names({ county: "Owen" })).toEqual(["Middle Way House"]);
+    expect(await names({ county: "Martin" })).toEqual(["Middle Way House"]);
+  });
+  it.each([
+    ["Marion", "Referrals to Marion County Clerk"],
+    ["Monroe", "Not Monroe County"],
+    ["Monroe", "Does not serve Monroe County"],
+    ["Monroe", "We don't serve Monroe County"],
+    ["Monroe", "Serves Allen and Monroe counties except for Monroe County"],
+    ["Monroe", "Monroe County outreach unavailable outside Allen County"],
+    ["Marion", "Serves Allen County and refers clients to Marion County Clerk"],
+    ["Wayne", "Fort Wayne partner"],
+  ])("requires affirmative coverage of %s in notes: %s", async (county, notes) => {
+    const result = await search(county,
+      { name: "Mapped Office", city: "Fort Wayne", address: "Fort Wayne, IN 46802", notes },
+      { name: "Unmapped Office", city: "Elsewhere", notes },
+    );
+    expect(result.resources).toEqual([]);
+  });
+  it.each(["Not Monroe County", "Referrals to Monroe County Clerk"])("rejects an unmapped referral or negation in a name: %s", async (name) => {
+    expect((await search("Monroe", { name, city: "Elsewhere" })).count).toBe(0);
+  });
+  it("uses the mapped county and affirmative notes, while ignoring a conflicting name", async () => {
+    const entry = {
+      name: "Marion County Referral Desk",
+      city: "Fort Wayne",
+      address: "Fort Wayne, IN 46802",
+      notes: "Does not serve Monroe County. Outreach in St. Joseph County.",
+    };
+    expect((await search("Allen", entry)).count).toBe(1);
+    expect((await search("Saint Joseph", entry)).count).toBe(1);
+    expect((await search("Marion", entry)).count).toBe(0);
+    expect((await search("Monroe", entry)).count).toBe(0);
+  });
+});
+
+describe("find_resources city map", () => {
+  it.each([
+    ["Fort Wayne", "Allen"], ["Bloomington", "Monroe"], ["Indianapolis", "Marion"], ["Evansville", "Vanderburgh"],
+  ])("maps the seed city %s to %s", async (city, county) => {
+    expect((await search(county, { name: "Seed Office", city, address: `1 Main St, ${city}, IN 46802` })).count).toBe(1);
+  });
+  it.each([
+    { city: "Fort Wayne", address: "Fort Wayne, MI 48001" },
+    { city: "Fort Wayne", address: "1 Indiana Ave, Fort Wayne" },
+    { city: "Fort Wayne, IN" },
+    { city: "Fort Wayne", address: "Fort Wayne, IN 46802", state: "OH" },
+  ])("requires Indiana address or state evidence for %j", async (entry) => {
+    expect((await search("Allen", { name: "Generic Office", ...entry })).count).toBe(0);
+  });
+  it.each([
+    { city: "Ft. Wayne, Indiana", state: " Indiana " },
+    { city: "Fort Wayne, IN", address: "Fort Wayne, Indiana 46802-1234" },
+  ])("folds an Indiana city suffix for %j", async (entry) => {
+    const result = await search("Allen", { name: "Generic Office", ...entry });
+    expect(result.count).toBe(1);
+    expect(result.resources[0]).not.toHaveProperty("state");
+  });
+  it.each([
+    ["Fishers", "Hamilton"], ["Franklin", "Johnson"], ["Madison", "Jefferson"], ["Greenwood", "Johnson"],
+    ["Marion", "Grant"], ["Mishawaka", "Saint Joseph"], ["Michigan City", "La Porte"],
+  ])("requires explicit county evidence for %s", async (city, county) => {
+    const entry = { name: "Generic Office", city, state: "IN" };
+    expect((await search(county, entry)).count).toBe(0);
+    expect((await search(county, { ...entry, county })).count).toBe(1);
   });
 });
 
@@ -66,14 +135,11 @@ describe("find_resources county normalization", () => {
     expect(normalizeCounty("La Porte")).toBe("laporte");
     expect(normalizeCounty("La Grange")).toBe("lagrange");
   });
-  it("Saint Joseph and La Porte find their cities", async () => {
-    expect(await names({ county: "Saint Joseph" })).toEqual(["Mishawaka Clinic"]);
-    expect(await names({ county: "La Porte" })).toEqual(["Michigan City Office"]);
-  });
-  it("a city entered as Ft. Wayne maps to Allen", async () => {
-    const fetchFn = async () => json({ features: [feature({ name: "Typed City", city: "Ft. Wayne", address: "1 Main St" })] });
-    const r = await executeFindResources({ county: "Allen" }, { mapServiceUrl: "http://county-test-ft", fetchFn });
-    expect(r.count).toBe(1);
+  it.each([
+    "County of Monroe", "Monroe Co.", "Monroe Co", "Monroe, IN", "Monroe County, IN",
+    "Monroe, Indiana", "\uFF2Donroe", "Monroe\u0301", "Mon\u200Broe", "Mo\u0144roe",
+  ])("finds a normalized Monroe spelling: %s", async (county) => {
+    expect(await names({ county })).toEqual(["Middle Way House", "Monroe County Legal Help"]);
   });
   it('county: "County" matches nothing instead of returning every resource', async () => {
     for (const county of ["County", " county ", "."]) {
@@ -92,5 +158,22 @@ describe("find_resources county normalization", () => {
     const started = Date.now();
     await executeFindResources({ county: "Wayne" }, { mapServiceUrl: "http://county-test-big", fetchFn });
     expect(Date.now() - started).toBeLessThan(2000);
+  });
+  it("processes a 240-character county coverage note in under 25 ms", async () => {
+    const notes = "Contact the office for hours before visiting. Call ahead for curbside pickup. " +
+      "Serves Adams, Allen, Blackford, Clay, Delaware, Grant, Huntington, Jay, Madison, Marion, Knox, " +
+      "Monroe, Owen, Parke, Randolph, Vermillion, Vigo and Wells counties.";
+    expect(notes).toHaveLength(240);
+    const options = {
+      mapServiceUrl: "http://county-test-coverage",
+      fetchFn: async () => json({ features: [feature({ name: "Regional Office", notes })] }),
+    };
+    await executeFindResources({}, options);
+    const started = performance.now();
+    const result = await executeFindResources({ county: "Wells" }, options);
+    const elapsed = performance.now() - started;
+    expect(result.resources.map((resource) => resource.name)).toEqual(["Regional Office"]);
+    expect(elapsed).toBeLessThan(25);
+    console.info(`County coverage timing: ${elapsed.toFixed(2)} ms`);
   });
 });

@@ -147,7 +147,7 @@ describe("unit tests: find_resources", () => {
           name: "Monroe Circuit Court",
           category: "court",
           city: "Bloomington",
-          address: "301 N College Ave",
+          address: "301 N College Ave, Bloomington, IN",
           website: "https://www.co.monroe.in.us",
           phone: "812-349-2615",
           notes: "Monroe County courthouse",

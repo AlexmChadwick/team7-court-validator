@@ -48,6 +48,7 @@ export const FIND_RESOURCES_OUTPUT_SHAPE = {
   count: z.number(),
   disclaimer: z.string(),
   error: z.string().optional(),
+  hint: z.string().optional(),
 };
 
 export interface ResourcePoint {
@@ -62,8 +63,11 @@ export interface ResourcePoint {
   lat: number;
   lng: number;
   source: string;
-  /** Set only when map-service sends a county for the point. Not part of the tool output. */
+}
+
+interface DirectoryPoint extends ResourcePoint {
   county?: string;
+  state?: string;
 }
 
 export interface FindResourcesResult {
@@ -71,6 +75,7 @@ export interface FindResourcesResult {
   count: number;
   disclaimer: string;
   error?: string;
+  hint?: string;
 }
 
 interface GeoJsonFeature {
@@ -89,6 +94,7 @@ interface GeoJsonFeature {
     notes?: string;
     source?: string;
     county?: string;
+    state?: string;
     [key: string]: unknown;
   };
 }
@@ -106,7 +112,7 @@ export const MAP_CACHE_MS = 5 * 60_000;
 
 interface CachedPoints {
   expiresAt: number;
-  promise: Promise<ResourcePoint[]>;
+  promise: Promise<DirectoryPoint[]>;
 }
 
 const pointCache = new Map<string, CachedPoints>();
@@ -163,7 +169,7 @@ export async function fetchMapPoints(
   mapServiceUrl?: string,
   timeoutMs?: number,
   fetchFn: typeof fetch = fetch,
-): Promise<ResourcePoint[]> {
+): Promise<DirectoryPoint[]> {
   const baseUrl = (mapServiceUrl || process.env.MAP_SERVICE_URL || "http://po-map:8080").replace(/\/+$/, "");
   if (!/^https?:\/\//i.test(baseUrl)) throw new MapServiceError("map-service is not configured correctly.");
   const cacheKey = `${baseUrl}|${fetchIdentity(fetchFn)}`;
@@ -181,7 +187,7 @@ async function fetchMapPointsUncached(
   baseUrl: string,
   timeoutMs?: number,
   fetchFn: typeof fetch = fetch,
-): Promise<ResourcePoint[]> {
+): Promise<DirectoryPoint[]> {
   const endpoint = `${baseUrl}/api/map/points.geojson`;
   const timeout = timeoutMs ?? positiveIntegerEnv(process.env.MAP_SERVICE_TIMEOUT_MS, 2500, MAX_TIMER_DELAY_MS);
 
@@ -214,7 +220,7 @@ async function fetchMapPointsUncached(
     throw new MapServiceError("map-service returned an unexpected response.");
   }
 
-  const points: ResourcePoint[] = [];
+  const points: DirectoryPoint[] = [];
   for (const feature of data.features) {
     const props = feature.properties || {};
     const coords = feature.geometry?.coordinates;
@@ -228,8 +234,10 @@ async function fetchMapPointsUncached(
         : "other";
 
     const county = typeof props.county === "string" ? props.county : "";
+    const state = typeof props.state === "string" ? props.state.trim() : "";
     points.push({
       ...(county ? { county } : {}),
+      ...(state ? { state } : {}),
       id: String(feature.id || `${lat},${lng}`),
       name: String(props.name || ""),
       category,
@@ -247,23 +255,22 @@ async function fetchMapPointsUncached(
   return points;
 }
 
-/** City to county for the cities in the directory, since map-service points carry no county field. */
+// Only the four cities in map-service/seed.json. Split or ambiguous names such as
+// Fishers, Franklin, Madison and Greenwood need an explicit county or coverage wording.
 const CITY_COUNTY: Record<string, string> = {
-  indianapolis: "marion", "fort wayne": "allen", bloomington: "monroe", evansville: "vanderburgh",
-  "south bend": "st joseph", mishawaka: "st joseph", gary: "lake", hammond: "lake", hobart: "lake",
-  "crown point": "lake", merrillville: "lake", carmel: "hamilton", fishers: "hamilton", noblesville: "hamilton",
-  lafayette: "tippecanoe", "west lafayette": "tippecanoe", muncie: "delaware", "terre haute": "vigo",
-  kokomo: "howard", anderson: "madison", elkhart: "elkhart", goshen: "elkhart", columbus: "bartholomew",
-  jeffersonville: "clark", "new albany": "floyd", richmond: "wayne", greenwood: "johnson", franklin: "johnson",
-  valparaiso: "porter", portage: "porter", "michigan city": "laporte", plainfield: "hendricks",
-  avon: "hendricks", brownsburg: "hendricks", lebanon: "boone", martinsville: "morgan", bedford: "lawrence",
-  nashville: "brown", spencer: "owen", greencastle: "putnam", warsaw: "kosciusko", marion: "grant",
-  logansport: "cass", lawrenceburg: "dearborn", madison: "jefferson", vincennes: "knox", jasper: "dubois",
+  indianapolis: "marion",
+  "fort wayne": "allen",
+  bloomington: "monroe",
+  evansville: "vanderburgh",
 };
+
+const INDIANA_SUFFIX = /,\s*(?:in|indiana)$/;
 
 /** Lowercases, drops periods, and folds spelling variants: "Saint" to "st", "Ft" to "fort", "De Kalb" to "dekalb". */
 function foldNames(value: string): string {
   return value
+    .normalize("NFKD")
+    .replace(/[\p{M}\u200B-\u200D\u2060\uFEFF]/gu, "")
     .toLowerCase()
     .replace(/[.]/g, " ")
     .replace(/\bsaint\b/g, "st")
@@ -275,16 +282,37 @@ function foldNames(value: string): string {
     .trim();
 }
 
-/** Lowercases a county name and drops "County", periods and extra spaces: "Monroe County" -> "monroe". */
+/** Drops county labels and the optional Indiana suffix. */
 export function normalizeCounty(value: string): string {
   return foldNames(value)
-    .replace(/\bcounty\b/g, " ")
-    .replace(/\s+/g, " ")
+    .replace(INDIANA_SUFFIX, "")
+    .replace(/^county(?: of)?\b */, "")
+    .replace(/\b(?:county|co)$/, "")
     .trim();
 }
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function countyListParts(text: string): string[] {
+  return text.split(/[,&]|\band\b/).map((part) => part.trim());
+}
+
+function namesCountyInList(text: string, county: string, scoped = false): boolean {
+  const marker = "counties";
+  for (let index = text.indexOf(marker); index !== -1; index = text.indexOf(marker, index + marker.length)) {
+    if (text[index - 1] !== " " || /\w/.test(text.charAt(index + marker.length))) continue;
+    const start = Math.max(0, index - 200);
+    let span = text.slice(start, index);
+    if (!scoped) {
+      span = span.split(/\b(?:in|of|to|serves?|serving|across|throughout|including) /).at(-1) ?? "";
+    }
+    const parts = countyListParts(span);
+    if (span.length === index - start && start > 0 && !/[, &]/.test(text[start - 1])) parts.shift();
+    if (parts.includes(county)) return true;
+  }
+  return false;
 }
 
 /**
@@ -293,32 +321,48 @@ function escapeRegExp(text: string): string {
  */
 function namesCounty(text: string, county: string): boolean {
   const folded = foldNames(text);
-  const word = escapeRegExp(county).replace(/ /g, "\\s+");
-  if (new RegExp(`\\b${word}\\s+county\\b|\\bcounty\\s+of\\s+${word}\\b`).test(folded)) return true;
-  // Bounded, and skipped without the word, so a huge note cannot make the list pattern slow.
-  const listed = folded.includes("counties") ? folded.slice(0, 2000) : "";
-  for (const match of listed.matchAll(/([a-z' -]+(?:\s*,\s*[a-z' -]+)*)\s+counties\b/g)) {
-    const parts = match[1].split(/\s*,\s*|\s+and\s+|\s*&\s*/);
-    const first = parts[0].split(/\b(?:in|of|to|serves?|serving|across|throughout|including)\s+/).pop() ?? "";
-    for (const [i, part] of parts.entries()) {
-      const name = (i === 0 ? first : part).replace(/^and\s+/, "").replace(/\s+/g, " ").trim();
-      if (name === county) return true;
+  if (NEGATED_COVERAGE.test(folded) || /\breferrals? to\b/.test(folded)) return false;
+  const word = escapeRegExp(county);
+  if (new RegExp(`\\b(?:${word} county|county of ${word})\\b`).test(folded)) return true;
+  return namesCountyInList(folded, county);
+}
+
+const NEGATED_COVERAGE = /\b(?:not|no|never|except|excluding|without|outside)\b|n['\u2019]t\b/;
+
+function notesServeCounty(notes: string, county: string): boolean {
+  const word = escapeRegExp(county);
+  const single = `(?:${word} county|county of ${word})`;
+  const namedOutreach = new RegExp(`^${single} outreach\\b`);
+  const servedCounty = new RegExp(`^${single}(?:$| (?:residents?|clients?|families|only)\\b)`);
+  // Skip clauses with negation, including clauses that mix coverage and exceptions.
+  const clauses = notes.split(/(?<!\bst|\bco)\.|[;!?\n]/i);
+  for (const clause of clauses) {
+    const folded = foldNames(clause);
+    if (NEGATED_COVERAGE.test(folded)) continue;
+    if (namedOutreach.test(folded)) return true;
+    const areas = folded.split(/\b(?:serves?|serving|outreach(?: offices?)? in) /).slice(1);
+    for (const area of areas) {
+      if (namesCountyInList(area, county, true) || countyListParts(area).some((part) => servedCounty.test(part))) return true;
     }
   }
   return false;
 }
 
-function inCounty(p: ResourcePoint, county: string): boolean {
+function isIndiana(p: DirectoryPoint): boolean {
+  if (p.state) return /^(?:in|indiana)$/.test(foldNames(p.state));
+  return /,\s*(?:in|indiana)(?: \d{5}(?:-\d{4})?)?(?:,\s*(?:us|usa))?$/.test(foldNames(p.address));
+}
+
+function inCounty(p: DirectoryPoint, county: string): boolean {
   if (!county) return false;
   // A county field from map-service decides on its own.
   const own = p.county ? normalizeCounty(p.county) : "";
   if (own) return own === county;
-  // A city the map knows decides by the map. The name and address are not searched, because
-  // "Fort Wayne", "Madison Ave" and "Washington St" are not counties.
-  const city = normalizeCounty(p.city);
-  if (Object.hasOwn(CITY_COUNTY, city) && CITY_COUNTY[city] === county) return true;
-  if (!Object.hasOwn(CITY_COUNTY, city) && namesCounty(p.name, county)) return true;
-  return namesCounty(p.notes, county);
+  const city = foldNames(p.city).replace(INDIANA_SUFFIX, "").trim();
+  const mapped = isIndiana(p) && Object.hasOwn(CITY_COUNTY, city);
+  if (mapped && CITY_COUNTY[city] === county) return true;
+  if (!mapped && namesCounty(p.name, county)) return true;
+  return notesServeCounty(p.notes, county);
 }
 
 export async function executeFindResources(
@@ -331,7 +375,7 @@ export async function executeFindResources(
 ): Promise<FindResourcesResult> {
   const parsed = rawInput ? FindResourcesInputSchema.parse(rawInput) : {};
 
-  let points: ResourcePoint[];
+  let points: DirectoryPoint[];
   try {
     points = await fetchMapPoints(options?.mapServiceUrl, options?.timeoutMs, options?.fetchFn);
   } catch (err) {
@@ -366,8 +410,11 @@ export async function executeFindResources(
   }
 
   return {
-    resources: filtered.map(({ county: _county, ...rest }) => rest),
+    resources: filtered.map(({ county: _county, state: _state, ...rest }) => rest),
     count: filtered.length,
     disclaimer: LEGAL_NOTICE,
+    ...(parsed.county && !filtered.length
+      ? { hint: "Check the Indiana county spelling or broaden the search. The directory may have no matching entries." }
+      : {}),
   };
 }
