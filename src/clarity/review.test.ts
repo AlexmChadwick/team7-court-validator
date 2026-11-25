@@ -328,7 +328,7 @@ describe("clarity review client", () => {
     const reasons: string[] = [];
     for (const response of cases) {
       const { fetchImpl } = mockFetch(response);
-      const result = await requestClarityReview(REDACTED, { fetchImpl });
+      const result = await requestClarityReview(REDACTED, { fetchImpl, retryDelayMs: 0 });
       expect(result.status).toBe("unavailable");
       if (result.status === "unavailable") reasons.push(result.reason);
     }
