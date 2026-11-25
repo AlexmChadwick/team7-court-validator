@@ -426,6 +426,17 @@ describe("clarity review retry", () => {
     }
   });
 
+  it("does not retry a 503 that names redaction_failed, with or without a wait time", async () => {
+    for (const headers of [undefined, { "Retry-After": "5" }]) {
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
+        jsonResponse(503, { status: "unavailable", reason: "redaction_failed" }, headers),
+      );
+      const result = await requestClarityReview(REDACTED, opts(fetchImpl));
+      expect(result.status).toBe("unavailable");
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("still reports a persistent failure after the single retry", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"));
     const result = await requestClarityReview(REDACTED, opts(fetchImpl));

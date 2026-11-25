@@ -232,6 +232,12 @@ async function readJson(response: Response): Promise<JsonRecord | null> {
   }
 }
 
+/** A JSON body that names a reason is the service refusing on purpose, so it is never retried. */
+async function hasNamedReason(response: Response): Promise<boolean> {
+  const body = await readJson(response);
+  return typeof body?.reason === "string" && body.reason !== "";
+}
+
 async function readClarityResponse(response: Response, nowMs: number): Promise<ClarityReviewResult> {
   const body = await readJson(response);
   const retryAfterSeconds = readRetryAfter(response, body, nowMs);
@@ -264,7 +270,7 @@ export interface ClarityRequestOptions {
 
 export const CLARITY_RETRY_DELAY_MS = 1500;
 
-/** A 502, 503 or 504 with no wait time and no named reason looks like a hiccup between us and the service. */
+/** A 502, 503 or 504 with no wait time and no named reason (checked by the caller) looks like a hiccup between us and the service. */
 function isGatewayHiccup(status: number, result: ClarityReviewResult): boolean {
   return (
     [502, 503, 504].includes(status) &&
@@ -363,8 +369,9 @@ export async function requestClarityReview(
         await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
         continue;
       }
+      const carriesReason = await hasNamedReason(response.clone());
       const read = await readClarityResponse(response, now());
-      if (retryable && isGatewayHiccup(response.status, read)) {
+      if (retryable && !carriesReason && isGatewayHiccup(response.status, read)) {
         disarm();
         await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
         continue;
