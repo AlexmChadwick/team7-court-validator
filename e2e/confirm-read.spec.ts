@@ -5,6 +5,10 @@ import path from "node:path";
 const fixtures = path.resolve("test/fixtures/po0100");
 const hardToRead = path.resolve("e2e/fixtures/hard-to-read-page.png");
 
+// The handwriting reader is off in the default build, so these specs use the server that turns it on.
+const hwBase = `http://127.0.0.1:${Number(process.env.E2E_PORT ?? "4179") + 1}`;
+test.use({ baseURL: hwBase });
+
 test.describe("confirm what we read", () => {
   test("lists flagged fields first, links a page box to its field, and Enter moves to the next field to check", async ({
     page,

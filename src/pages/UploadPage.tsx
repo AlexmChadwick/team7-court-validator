@@ -26,6 +26,7 @@ import {
   readingsFromAi,
   requestHandwritingRead,
 } from "../import/handwriting";
+import { HANDWRITING_READER_ON } from "../import/handwritingFlag";
 import { attachBoxes } from "../import/boxes";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/cn";
@@ -195,7 +196,7 @@ export function UploadPage({
         setBusy(false);
         return;
       }
-      if (result.looksHandwritten) {
+      if (HANDWRITING_READER_ON && result.looksHandwritten) {
         const pages = await pagesFor(result);
         setConfirm(null);
         setPreparedPages(pages);
@@ -307,7 +308,7 @@ export function UploadPage({
     );
   }
 
-  if (prompt) {
+  if (HANDWRITING_READER_ON && prompt) {
     return (
       <article className="grid max-w-3xl gap-6">
         <header>
@@ -351,10 +352,9 @@ export function UploadPage({
           Your file is read on this device
         </H>
         <p className="mt-2 text-sm leading-relaxed">
-          The file is read on this device, unless you later choose the handwriting option. If you do, the picture of
-          your page, including any names and addresses on it, is sent to an AI model run by Anthropic. Anthropic may
-          keep it for a limited time under its standard terms. After we read your file, you can check what we read,
-          then run the check. A scan or photo can be read wrong, and you can fix what we read.
+          {HANDWRITING_READER_ON
+            ? "The file is read on this device, unless you later choose the handwriting option. If you do, the picture of your page, including any names and addresses on it, is sent to an AI model run by Anthropic. Anthropic may keep it for a limited time under its standard terms. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."
+            : "The file is read on this device. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
       </section>
