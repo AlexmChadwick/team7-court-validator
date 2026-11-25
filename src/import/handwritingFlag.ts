@@ -6,4 +6,5 @@ export function handwritingReaderOn(flag: string | undefined = import.meta.env.V
   return flag === "1";
 }
 
-export const HANDWRITING_READER_ON = handwritingReaderOn();
+// A literal comparison so the build can drop the reader code when the flag is off.
+export const HANDWRITING_READER_ON: boolean = import.meta.env.VITE_HANDWRITING_READER === "1";

@@ -224,7 +224,7 @@ export function UploadPage({
   }
 
   async function acceptHandwriting() {
-    if (!prompt) return;
+    if (!HANDWRITING_READER_ON || !prompt) return;
     cancelToOcr.current = false;
     const controller = new AbortController();
     abortRef.current = controller;
