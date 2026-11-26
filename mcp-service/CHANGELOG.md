@@ -1,5 +1,10 @@
 # MCP service changelog
 
+## 1.1.6
+
+- Match county names in resource names such as "No Cost Legal Aid of Monroe County".
+- Recognize directory notes that describe county coverage with "all of", "clients in", or help for county residents. Keep coverage when an exception names a locality within the county.
+
 ## 1.1.5
 
 - Scan county lists in directory text with bounded lookback and linear work.
