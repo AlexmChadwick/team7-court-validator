@@ -299,6 +299,12 @@ function countyListParts(text: string): string[] {
   return text.split(/[,&]|\band\b/).map((part) => part.trim());
 }
 
+const NEGATED_COVERAGE = /\b(?:not|no|never|except|excluding|without|outside)\b|n['\u2019]t\b/;
+const NEGATED_NAME_PREFIX = `(?:${NEGATED_COVERAGE.source}) (?:serves? |serving )?(?:for |in |of |to )?`;
+const NAME_LIST_LEAD_IN = new RegExp(
+  `(?<!${NEGATED_NAME_PREFIX})\\b(?:in|of|to|serves?|serving|across|throughout|including) `,
+);
+
 function namesCountyInList(text: string, county: string, scoped = false): boolean {
   const marker = "counties";
   for (let index = text.indexOf(marker); index !== -1; index = text.indexOf(marker, index + marker.length)) {
@@ -306,7 +312,8 @@ function namesCountyInList(text: string, county: string, scoped = false): boolea
     const start = Math.max(0, index - 200);
     let span = text.slice(start, index);
     if (!scoped) {
-      span = span.split(/\b(?:in|of|to|serves?|serving|across|throughout|including) /).at(-1) ?? "";
+      span = span.split(NAME_LIST_LEAD_IN).at(-1) ?? "";
+      if (NEGATED_COVERAGE.test(span)) continue;
     }
     const parts = countyListParts(span);
     if (span.length === index - start && start > 0 && !/[, &]/.test(text[start - 1])) parts.shift();
@@ -315,33 +322,45 @@ function namesCountyInList(text: string, county: string, scoped = false): boolea
   return false;
 }
 
+function countyPhrase(county: string): string {
+  const word = escapeRegExp(county);
+  return `(?:${word} county|county of ${word})\\b`;
+}
+
 /**
  * True when the text names the county outright: "X County", "county of X", or "X, Y and Z counties".
  * A bare "Wayne" in "Fort Wayne" or "Madison" in "Madison Ave" does not count.
  */
 function namesCounty(text: string, county: string): boolean {
   const folded = foldNames(text);
-  if (NEGATED_COVERAGE.test(folded) || /\breferrals? to\b/.test(folded)) return false;
-  const word = escapeRegExp(county);
-  if (new RegExp(`\\b(?:${word} county|county of ${word})\\b`).test(folded)) return true;
+  if (/\breferrals? to\b/.test(folded)) return false;
+  if (new RegExp(`(?<!${NEGATED_NAME_PREFIX})\\b${countyPhrase(county)}`).test(folded)) return true;
   return namesCountyInList(folded, county);
 }
 
-const NEGATED_COVERAGE = /\b(?:not|no|never|except|excluding|without|outside)\b|n['\u2019]t\b/;
-
 function notesServeCounty(notes: string, county: string): boolean {
-  const word = escapeRegExp(county);
-  const single = `(?:${word} county|county of ${word})`;
+  const single = countyPhrase(county);
+  const groups = "(?:residents?|clients?|families)";
   const namedOutreach = new RegExp(`^${single} outreach\\b`);
-  const servedCounty = new RegExp(`^${single}(?:$| (?:residents?|clients?|families|only)\\b)`);
-  // Skip clauses with negation, including clauses that mix coverage and exceptions.
+  const freeHelp = new RegExp(`^free help for ${single} ${groups}\\b`);
+  const servedCounty = new RegExp(`^${single}(?:$| (?:${groups}|only)\\b)`);
+  const excludedCounty = new RegExp(`^${single}`);
+  const areaLeadIn = new RegExp(`^(?:all of |${groups} in )`);
   const clauses = notes.split(/(?<!\bst|\bco)\.|[;!?\n]/i);
   for (const clause of clauses) {
-    const folded = foldNames(clause);
-    if (NEGATED_COVERAGE.test(folded)) continue;
-    if (namedOutreach.test(folded)) return true;
-    const areas = folded.split(/\b(?:serves?|serving|outreach(?: offices?)? in) /).slice(1);
-    for (const area of areas) {
+    const [coverage, ...exceptions] = foldNames(clause).split(/\b(?:except|excluding)\b/);
+    // An exception limits coverage only when it names the requested county.
+    const excludesCounty = exceptions.some((exception) => {
+      const area = exception.trimStart().replace(/^for /, "").replace(areaLeadIn, "");
+      return namesCountyInList(area, county, true) || countyListParts(area).some((part) => excludedCounty.test(part));
+    });
+    if (excludesCounty) continue;
+    const included = coverage.trimEnd();
+    if (NEGATED_COVERAGE.test(included)) continue;
+    if (namedOutreach.test(included) || freeHelp.test(included)) return true;
+    const areas = included.split(/\b(?:serves?|serving|outreach(?: offices?)? in) /).slice(1);
+    for (const candidate of areas) {
+      const area = candidate.replace(areaLeadIn, "");
       if (namesCountyInList(area, county, true) || countyListParts(area).some((part) => servedCounty.test(part))) return true;
     }
   }

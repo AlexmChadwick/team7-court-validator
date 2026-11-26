@@ -81,6 +81,21 @@ describe("find_resources county text fallback", () => {
   it.each(["Not Monroe County", "Referrals to Monroe County Clerk"])("rejects an unmapped referral or negation in a name: %s", async (name) => {
     expect((await search("Monroe", { name, city: "Elsewhere" })).count).toBe(0);
   });
+  it("matches No Cost Legal Aid of Monroe County in an unmapped city", async () => {
+    const name = "No Cost Legal Aid of Monroe County";
+    const result = await search("Monroe", { name, city: "Elsewhere", state: "IN" });
+    expect(result.resources.map((resource) => resource.name)).toEqual([name]);
+  });
+  it.each([
+    "Serves all of Monroe County",
+    "Serving clients in Monroe County",
+    "Free help for Monroe County residents",
+    "Serves all of Monroe County except Ellettsville",
+  ])("matches Monroe coverage in notes: %s", async (notes) => {
+    const name = "Local Legal Aid";
+    const result = await search("Monroe", { name, city: "Elsewhere", state: "IN", notes });
+    expect(result.resources.map((resource) => resource.name)).toEqual([name]);
+  });
   it("uses the mapped county and affirmative notes, while ignoring a conflicting name", async () => {
     const entry = {
       name: "Marion County Referral Desk",
