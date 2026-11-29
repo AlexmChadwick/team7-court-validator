@@ -1,5 +1,14 @@
 # MCP service changelog
 
+## 1.1.7
+
+- Resource names: a negator now negates the county when only coverage words (available, located, serving, services, legal aid, for, in, of and similar) or "-" or ":" sit between them. "Not available in Monroe County" and "Not: Monroe County" no longer match. "No Cost Legal Aid of Monroe County" still matches.
+- County lists in names: a negation covers its own list part and the parts after it. "No Cost Legal Aid for Monroe, Owen counties" now matches, and "Not Serving Monroe, Owen counties" does not.
+- Directory notes: clause tails such as ", not X", ", no exceptions", "without exception" and ", can't help X" are treated like "except X". They no longer cancel the whole clause unless they name the requested county.
+- Directory notes: "all of", "clients in" and "residents of" lead-ins are recognized on every list part, "free help for" is recognized anywhere in a clause, and "all of Monroe except X" matches without the word County. An exception that names Monroe County Jail, Clerk or Courthouse no longer cancels Monroe County coverage.
+- "Cannot" and "unable to" now negate coverage in names and notes.
+- Notes clauses without a coverage word are skipped before the full text fold. This lowers the time for notes made of many empty clauses. The 2 MB response cap is unchanged.
+
 ## 1.1.6
 
 - Match county names in resource names such as "No Cost Legal Aid of Monroe County".
