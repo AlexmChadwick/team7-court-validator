@@ -96,6 +96,84 @@ describe("find_resources county text fallback", () => {
     const result = await search("Monroe", { name, city: "Elsewhere", state: "IN", notes });
     expect(result.resources.map((resource) => resource.name)).toEqual([name]);
   });
+  const nameCount = async (name: string, county = "Monroe") =>
+    (await search(county, { name, city: "Elsewhere", state: "IN" })).count;
+  const notesCount = async (notes: string, county = "Monroe") =>
+    (await search(county, { name: "Local Legal Aid", city: "Elsewhere", state: "IN", notes })).count;
+  it.each([
+    "Not available in Monroe County",
+    "Not serving all of Monroe County",
+    "Does not serve clients in Monroe County",
+    "No services for residents of Monroe County",
+    "Not located in Monroe County",
+    "No legal aid in Monroe County",
+    "Not-Monroe County",
+    "Not: Monroe County",
+    "Not Serving: Monroe County",
+    "No Monroe County",
+    "Excluding Monroe County",
+    "Legal aid not in Monroe County",
+    "Cannot serve Monroe County",
+  ])("rejects a name that negates the county after filler words: %s", async (name) => {
+    expect(await nameCount(name)).toBe(0);
+  });
+  it.each([
+    "No Cost Legal Aid of Monroe County",
+    "No Fee Help in Monroe County",
+    "Notable Aid of Monroe County",
+  ])("keeps a name whose No is not a negation: %s", async (name) => {
+    expect(await nameCount(name)).toBe(1);
+  });
+  it.each([
+    "No Cost Legal Aid, Monroe and Owen counties",
+    "No Cost Legal Aid for Monroe, Owen and Greene counties",
+    "No Cost Legal Aid in Monroe, Owen counties",
+  ])("matches a county list after a No Cost name: %s", async (name) => {
+    expect(await nameCount(name)).toBe(1);
+  });
+  it.each([
+    "Not Serving Monroe, Owen counties",
+    "Not Monroe, Owen counties",
+    "Free Legal Aid, Not for Monroe, Owen counties",
+  ])("rejects a negated county list in a name, for every county in it: %s", async (name) => {
+    expect(await nameCount(name)).toBe(0);
+    expect(await nameCount(name, "Owen")).toBe(0);
+  });
+  it("keeps list counties that come before the negation", async () => {
+    expect(await nameCount("Monroe, Owen, not Greene counties")).toBe(1);
+    expect(await nameCount("Monroe, Owen, not Greene counties", "Greene")).toBe(0);
+  });
+  it.each([
+    "Serves Monroe County, not Ellettsville",
+    "Serves all of Monroe County, no exceptions",
+    "Serves all of Monroe County without exception",
+    "Serves all of Monroe County, can't help Greene",
+    "Serves Owen County and all of Monroe County",
+    "Serves clients in all of Monroe County",
+    "Serves all residents in Monroe County",
+    "Free help for all of Monroe County",
+    "Free help for residents of Monroe County",
+    "Serves all of Monroe except Ellettsville",
+    "Serves Monroe County except for Monroe County Jail",
+  ])("matches Monroe coverage in notes: %s", async (notes) => {
+    expect(await notesCount(notes)).toBe(1);
+  });
+  it.each([
+    "Serves all of Monroe County except Monroe County",
+    "Serves Greene County except Monroe County",
+    "Serves Monroe County, Owen County except Monroe County",
+    "Serves all of Owen County except Monroe County",
+    "Serves Owen County, not Monroe County",
+    "Cannot serve Monroe County",
+    "Unable to serve Monroe County",
+    "Serves all of Monroe",
+  ])("rejects Monroe coverage in notes: %s", async (notes) => {
+    expect(await notesCount(notes)).toBe(0);
+  });
+  it("looks back 200 characters for the start of a county list", async () => {
+    expect(await nameCount(`monroe, ${"x".repeat(190)} counties`)).toBe(1);
+    expect(await nameCount(`monroe, ${"x".repeat(260)} counties`)).toBe(0);
+  });
   it("uses the mapped county and affirmative notes, while ignoring a conflicting name", async () => {
     const entry = {
       name: "Marion County Referral Desk",

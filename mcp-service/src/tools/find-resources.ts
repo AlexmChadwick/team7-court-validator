@@ -267,11 +267,13 @@ const CITY_COUNTY: Record<string, string> = {
 const INDIANA_SUFFIX = /,\s*(?:in|indiana)$/;
 
 /** Lowercases, drops periods, and folds spelling variants: "Saint" to "st", "Ft" to "fort", "De Kalb" to "dekalb". */
+/** Unicode folding only, so sentence punctuation survives for clause splitting. */
+function foldUnicode(value: string): string {
+  return value.normalize("NFKD").replace(/[\p{M}\u200B-\u200D\u2060\uFEFF]/gu, "").toLowerCase();
+}
+
 function foldNames(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[\p{M}\u200B-\u200D\u2060\uFEFF]/gu, "")
-    .toLowerCase()
+  return foldUnicode(value)
     .replace(/[.]/g, " ")
     .replace(/\bsaint\b/g, "st")
     .replace(/\bft\b/g, "fort")
@@ -299,11 +301,18 @@ function countyListParts(text: string): string[] {
   return text.split(/[,&]|\band\b/).map((part) => part.trim());
 }
 
-const NEGATED_COVERAGE = /\b(?:not|no|never|except|excluding|without|outside)\b|n['\u2019]t\b/;
-const NEGATED_NAME_PREFIX = `(?:${NEGATED_COVERAGE.source}) (?:serves? |serving )?(?:for |in |of |to )?`;
+const NEGATED_COVERAGE =
+  /\b(?:not|no|never|except|excluding|without|outside|cannot|unable to)\b|n['\u2019]t\b/;
+// Words that may sit between a negator and the county it negates ("not available in", "no legal aid for residents of").
+const NEGATION_FILLER =
+  "(?:available|located|offered|provided|serves?|serving|services?|legal|aid|help|coverage|clients?|residents?|all|any|for|in|of|to|at|within)";
+// Negator, optional "-" or ":", then up to five coverage words. "No Cost Legal Aid of" is not matched: "cost" is not a filler.
+const NEGATED_NAME_PREFIX = `(?:${NEGATED_COVERAGE.source})(?: ?[-:] ?| )(?:${NEGATION_FILLER}[-:]? ){0,5}`;
 const NAME_LIST_LEAD_IN = new RegExp(
-  `(?<!${NEGATED_NAME_PREFIX})\\b(?:in|of|to|serves?|serving|across|throughout|including) `,
+  `(?<!${NEGATED_NAME_PREFIX})\\b(?:in|of|to|for|serves?|serving|across|throughout|including) `,
 );
+// A list part that starts a negation ("not serving monroe"): at most two words follow, and not a price word.
+const NEGATED_LIST_PART = new RegExp(`${NEGATED_NAME_PREFIX}(?!(?:cost|fees?|charges?)\\b)\\S+(?: \\S+)?$`);
 
 function namesCountyInList(text: string, county: string, scoped = false): boolean {
   const marker = "counties";
@@ -311,13 +320,13 @@ function namesCountyInList(text: string, county: string, scoped = false): boolea
     if (text[index - 1] !== " " || /\w/.test(text.charAt(index + marker.length))) continue;
     const start = Math.max(0, index - 200);
     let span = text.slice(start, index);
-    if (!scoped) {
-      span = span.split(NAME_LIST_LEAD_IN).at(-1) ?? "";
-      if (NEGATED_COVERAGE.test(span)) continue;
-    }
+    if (!scoped) span = span.split(NAME_LIST_LEAD_IN).at(-1) ?? "";
     const parts = countyListParts(span);
     if (span.length === index - start && start > 0 && !/[, &]/.test(text[start - 1])) parts.shift();
-    if (parts.includes(county)) return true;
+    // A negation covers its own part and every later part of the list, but not parts before it.
+    const negatedFrom = scoped ? -1 : parts.findIndex((part) => NEGATED_LIST_PART.test(part));
+    const end = negatedFrom === -1 ? parts.length : negatedFrom;
+    if (parts.slice(0, end).includes(county)) return true;
   }
   return false;
 }
@@ -338,30 +347,47 @@ function namesCounty(text: string, county: string): boolean {
   return namesCountyInList(folded, county);
 }
 
+// Where a coverage clause turns into an exception or a negated tail: "except X", "without X", ", not X", ", no exceptions".
+const CLAUSE_TAIL = new RegExp(
+  "\\b(?:except|excluding|without)\\b|(?:,\\s*|\\bbut\\s+)(?:but\\s+)?(?:(?:does|do|is|are|will|can) )?" +
+    "(?:not|no|never|cannot|unable to|[a-z]+n['\\u2019]t)\\b",
+);
+// Every notes match needs one of these words, so clauses without them are skipped before the full fold.
+const COVERAGE_WORDS = /serv|outreach|free[\s.]+help/;
+
 function notesServeCounty(notes: string, county: string): boolean {
   const single = countyPhrase(county);
   const groups = "(?:residents?|clients?|families)";
   const namedOutreach = new RegExp(`^${single} outreach\\b`);
-  const freeHelp = new RegExp(`^free help for ${single} ${groups}\\b`);
   const servedCounty = new RegExp(`^${single}(?:$| (?:${groups}|only)\\b)`);
-  const excludedCounty = new RegExp(`^${single}`);
-  const areaLeadIn = new RegExp(`^(?:all of |${groups} in )`);
-  const clauses = notes.split(/(?<!\bst|\bco)\.|[;!?\n]/i);
+  // "Monroe County Jail" or "Monroe County Clerk" is a place in the county, not the county.
+  const excludedCounty = new RegExp(`^${single}(?!\\s+(?:jail|clerk|courthouse)\\b)`);
+  const allOfBare = new RegExp(`^all of ${escapeRegExp(county)}$`);
+  const areaLeadIn = new RegExp(`^(?:(?:all of|all|${groups}(?: in| of| for)?) )+`);
+  const stripLeadIn = (part: string) => part.replace(areaLeadIn, "");
+  const clauses = foldUnicode(notes).split(/(?<!\bst|\bco)\.|[;!?\n]/);
   for (const clause of clauses) {
-    const [coverage, ...exceptions] = foldNames(clause).split(/\b(?:except|excluding)\b/);
+    if (!COVERAGE_WORDS.test(clause)) continue;
+    const [coverage, ...exceptions] = foldNames(clause).split(CLAUSE_TAIL);
     // An exception limits coverage only when it names the requested county.
     const excludesCounty = exceptions.some((exception) => {
-      const area = exception.trimStart().replace(/^for /, "").replace(areaLeadIn, "");
-      return namesCountyInList(area, county, true) || countyListParts(area).some((part) => excludedCounty.test(part));
+      const area = exception.trimStart().replace(/^(?:for|serves?|serving|help) /, "");
+      return (
+        namesCountyInList(stripLeadIn(area), county, true) ||
+        countyListParts(area).some((part) => excludedCounty.test(stripLeadIn(part)))
+      );
     });
     if (excludesCounty) continue;
     const included = coverage.trimEnd();
     if (NEGATED_COVERAGE.test(included)) continue;
-    if (namedOutreach.test(included) || freeHelp.test(included)) return true;
-    const areas = included.split(/\b(?:serves?|serving|outreach(?: offices?)? in) /).slice(1);
-    for (const candidate of areas) {
-      const area = candidate.replace(areaLeadIn, "");
-      if (namesCountyInList(area, county, true) || countyListParts(area).some((part) => servedCounty.test(part))) return true;
+    if (namedOutreach.test(included)) return true;
+    const areas = included.split(/\b(?:serves?|serving|outreach(?: offices?)? in|free help for) /).slice(1);
+    for (const area of areas) {
+      if (namesCountyInList(stripLeadIn(area), county, true)) return true;
+      const parts = countyListParts(area);
+      if (parts.some((part) => servedCounty.test(stripLeadIn(part)))) return true;
+      // "all of Monroe except Ellettsville" names the county without the word County.
+      if (exceptions.length > 0 && parts.some((part) => allOfBare.test(part))) return true;
     }
   }
   return false;
