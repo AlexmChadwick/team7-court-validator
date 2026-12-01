@@ -125,8 +125,8 @@ Strict rules:
    - "incident": the incident number the finding is about, or 0 if it is about the whole draft.
    - "category": one of when, where, what, witness, vague, inconsistency, boxes-mismatch.
    - "issue": a short title.
-   - "why": one or two sentences that point to the words in the draft and what the instructions ask for.
-   - "question_to_ask_yourself": one neutral question the writer can answer only from their own memory, for example "About what date did this happen?" or "Who else, if anyone, was there?".
+   - "why": one sentence of 160 characters or fewer that points to the draft and what the instructions ask for.
+   - "question_to_ask_yourself": one short, neutral question the writer can answer only from their own memory, for example "About what date did this happen?" or "Who else, if anyone, was there?".
    - "source": "PO-0102", "e-filing tutorial", or "clarity" when it is general writing clarity.
 
 Output only JSON matching the provided schema."""
