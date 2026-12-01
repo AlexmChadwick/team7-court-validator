@@ -27,9 +27,11 @@ describe("UploadPage wording", () => {
     expect(html).toContain("fix what we read");
   });
 
-  it("says who it is for in a plain line near the top, and the lead has no privacy sentences", () => {
-    expect(html).toContain("For people filing for a protective order in Indiana.");
-    expect(html).toContain("Check your petition</h1>");
+  it("has one heading, no duplicate title, and no lead-in about who it is for", () => {
+    expect(html).toContain("Upload a finished petition</h1>");
+    expect(html).not.toContain("Check your petition");
+    expect(html).not.toContain("For people filing");
+    expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).not.toContain("It is not uploaded and it is not saved");
     expect(html).not.toContain("Your file is not uploaded or saved.");
     expect(html).not.toContain("not kept");
@@ -37,8 +39,10 @@ describe("UploadPage wording", () => {
     expect(html).not.toContain("Court Document Validator");
   });
 
-  it("keeps the Answer the questions instead link to the blank form", () => {
-    expect(html).toMatch(/<a[^>]*href="\/check"[^>]*>Answer the questions instead<\/a>/);
+  it("drops the No file handy link and puts the privacy card under the drop box", () => {
+    expect(html).not.toContain("No file handy");
+    expect(html).not.toContain("Answer the questions instead");
+    expect(html.indexOf("Your file is read on this device")).toBeGreaterThan(html.indexOf("Choose a file"));
   });
 });
 

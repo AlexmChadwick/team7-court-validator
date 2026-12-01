@@ -4,6 +4,7 @@ import { RULE_CATALOG } from "../domain/catalog";
 import { severityLabel } from "../domain/labels";
 import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
+import { SeverityLegend } from "./severity-legend";
 
 export function AboutPage({ embedded = false }: { embedded?: boolean }) {
   usePageTitle("About", !embedded);
@@ -25,13 +26,9 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
 
       <section>
         <H levelOffset={1} className="text-2xl font-semibold text-navy">What a flag means</H>
-        <p className="mt-2 leading-relaxed">
-          A red “listed denial reason” matches a gap the instruction booklet names, or a definition
-          that booklet quotes, such as stalking’s two-incident course of conduct. “Worth checking”
-          means the court may ask. “Good to know” is a procedure note, such as a hearing within 30
-          days. None of these is a prediction. Where the sources are thin, the words stay at “the
-          court may ask.”
-        </p>
+        <div className="mt-3">
+          <SeverityLegend offset={2} />
+        </div>
         <p className="mt-3 text-sm text-[#3d4551]">
           The people and facts in the example are fictional.{" "}
           <Link
@@ -82,7 +79,7 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
       <section>
         <H levelOffset={1} className="text-2xl font-semibold text-navy">Checking a finished petition</H>
         <p className="mt-2 leading-relaxed">
-          The main path is “Check your petition.” The file stays on this device. Limits are
+          The main path is “Upload a finished petition.” The file stays on this device. Limits are
           15 MB and 20 pages. PDF, JPG, and PNG are accepted. HEIC photos are not decoded.
         </p>
         <p className="mt-2 leading-relaxed">

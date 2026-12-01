@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentType, type KeyboardEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FieldFindingsProvider } from "../components/fields";
 import { Button } from "../components/ui/button";
 import { focusForReader, useFocusHeading, usePageTitle } from "../lib/a11y";
@@ -194,10 +194,17 @@ export function FormPage() {
           {current.title}
         </h1>
         {index === 0 ? (
-          <p className="text-sm leading-relaxed text-[#3d4551]">
-            Answer one topic at a time. Your answers stay in this tab and clear when you use Quick exit
-            or press Esc. When you reach Review, only a redacted copy is sent for AI review.
-          </p>
+          <>
+            <p className="text-sm">
+              <Link to="/" replace className="inline-flex min-h-[44px] items-center font-semibold text-pine underline">
+                Choose a different way
+              </Link>
+            </p>
+            <p className="text-sm leading-relaxed text-[#3d4551]">
+              Answer one topic at a time. Your answers stay in this tab and clear when you use Quick exit
+              or press Esc. When you reach Review, only a redacted copy goes to an outside AI service.
+            </p>
+          </>
         ) : null}
         {index === 0 && petition.formRecognized === false ? (
           <div className="border-l-4 border-clay bg-white p-4" role="status">
@@ -240,7 +247,7 @@ export function FormPage() {
             onGoToQuestion={goToQuestion}
           />
         ) : null}
-        {current.id !== "check" && current.id !== "download" ? <StepFindings flags={stepFlags} /> : null}
+        {current.id !== "check" && current.id !== "download" ? <StepFindings flags={stepFlags} idle={!attempted.has(current.id)} /> : null}
 
         <div className="no-print flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
           <Button variant="secondary" onClick={() => go(index - 1)} disabled={index === 0}>

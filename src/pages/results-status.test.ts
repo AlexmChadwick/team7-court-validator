@@ -19,8 +19,8 @@ describe("shownCount", () => {
     expect(shownCount([...severities], 2, "all")).toBe(6);
   });
 
-  it("adds AI suggestions only under Worth checking", () => {
-    expect(shownCount([...severities], 2, "worth-checking")).toBe(4);
+  it("adds AI suggestions under All only", () => {
+    expect(shownCount([...severities], 2, "worth-checking")).toBe(2);
     expect(shownCount([...severities], 2, "likely-denial")).toBe(1);
     expect(shownCount([...severities], 2, "info")).toBe(1);
   });

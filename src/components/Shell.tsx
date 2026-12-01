@@ -13,12 +13,13 @@ import { Button } from "./ui/button";
 const frame = "pad-x mx-auto w-full max-w-[88rem]";
 
 export const FOOTER_LINKS = [
-  { to: "/#check-file", label: "Check a file" },
+  { to: "/upload", label: "Upload a finished petition" },
   { to: "/check", label: "Fill out your petition" },
   { to: "/#get-help", label: "Get help" },
-  { to: "/#resource-map", label: "Resource map" },
-  { to: "/#word-list", label: "Word list" },
-  { to: "/#about", label: "About" },
+  { to: "/map", label: "Resource map" },
+  { to: "/words", label: "Word list" },
+  { to: "/about", label: "About" },
+  { to: "/about#mcp", label: "For advocates and developers" },
 ];
 
 export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
