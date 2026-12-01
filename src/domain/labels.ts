@@ -221,4 +221,4 @@ export function severityMeaning(severity: "likely-denial" | "worth-checking" | "
 
 export const AI_SUGGESTION_LABEL = "AI suggestion";
 export const AI_SUGGESTION_MEANING =
-  "worth reading, not a rule check. One marked Likely gap may point to something the instructions ask for.";
+  "worth reading, not a rule check.";
