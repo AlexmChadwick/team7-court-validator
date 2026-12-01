@@ -72,7 +72,7 @@ describe("ReadFromFilePanel", () => {
 
   it("keeps a secondary Fix what we read link to the question form for a fillable PDF", () => {
     const html = render(<ReadFromFilePanel report={report()} corrected={false} onFix={noop} />);
-    expect(html).toMatch(/<a class="[^"]*underline[^"]*" href="\/check"[^>]*>Fix what we read<\/a>/);
+    expect(html).toMatch(/<a class="[^"]*underline[^"]*" href="\/check"[^>]*>Fix what we read in the questions<\/a>/);
   });
 
   it("says when the check uses the person's corrections", () => {
@@ -96,9 +96,9 @@ describe("MisreadNote", () => {
     expect(html).not.toContain("changes your file");
     expect(html).toContain("This file was read as a picture, from a scan or a photo.");
     expect(html).toContain("Check what we read before you change your PDF.");
-    expect(html).toMatch(/<a class="[^"]*min-h-11[^"]*bg-pine[^"]*" href="\/check"[^>]*>Fix what we read<\/a>/);
-    expect(html).toContain(">Fix what we read</a>");
-    expect(html).not.toContain("Answer the questions instead");
+    expect(html).toMatch(/<a class="[^"]*min-h-11[^"]*bg-pine[^"]*" href="\/check"[^>]*>Fix what we read in the questions<\/a>/);
+    expect(html).toContain(">Fix what we read in the questions</a>");
+    expect(html).not.toContain("Fill out your petition instead");
   });
 
   it("says part of the file was read from an image when the method is mixed", () => {
@@ -112,7 +112,7 @@ describe("MisreadNote", () => {
       <MisreadNote report={report({ recognized: false })} onFix={noop} onStartFresh={noop} />,
     );
     expect(html).toContain("We could not recognize this as form PO-0100");
-    expect(html).toContain(">Fix what we read</a>");
-    expect(html).toContain("Answer the questions instead");
+    expect(html).toContain(">Fix what we read in the questions</a>");
+    expect(html).toContain("Fill out your petition instead");
   });
 });

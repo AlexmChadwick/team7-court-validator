@@ -12,6 +12,8 @@ import type { FillResult } from "../form/po0100-fill";
 import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { AiSummary } from "./ai-summary";
 import { FlagCard } from "./finding-card";
+import { SeverityLegend } from "./severity-legend";
+import { severityLabel } from "../domain/labels";
 
 export function mustFix(flags: readonly Flag[]): Flag[] {
   return flags.filter((flag) => flag.severity === "likely-denial");
@@ -47,13 +49,15 @@ export function FindingList({
 }
 
 /** Findings for the step the person is on. Updates as they type. */
-export function StepFindings({ flags }: { flags: readonly Flag[] }) {
+export function StepFindings({ flags, idle = false }: { flags: readonly Flag[]; idle?: boolean }) {
   return (
     <section className="grid gap-3" aria-labelledby="step-checks-heading">
       <h2 id="step-checks-heading" className="text-xl font-semibold text-navy">
         Checks for this step
       </h2>
-      {flags.length === 0 ? (
+      {idle ? (
+        <p className="text-sm">Checks for this step show up after you answer a question or press Continue.</p>
+      ) : flags.length === 0 ? (
         <p className="text-sm">Nothing to look at on this step right now.</p>
       ) : (
         <>
@@ -74,12 +78,13 @@ function Counts({ flags }: { flags: readonly Flag[] }) {
   return (
     <dl className="grid grid-cols-3 gap-3 text-center">
       <div className="flex flex-col rounded bg-[#fdf1f1] px-2 py-3">
-        <dt className="text-xs font-semibold text-clay sm:text-sm">Must fix</dt>
+        <dt className="text-xs font-semibold text-clay sm:text-sm">{severityLabel("likely-denial")}s</dt>
         <dd className="order-first text-2xl font-semibold text-clay">{likely}</dd>
       </div>
       <div className="flex flex-col rounded bg-[#fdf6e7] px-2 py-3">
-        <dt className="text-xs font-semibold text-[#6b4a12] sm:text-sm">Worth a look</dt>
+        <dt className="text-xs font-semibold text-[#6b4a12] sm:text-sm">{severityLabel("worth-checking")}</dt>
         <dd className="order-first text-2xl font-semibold text-[#6b4a12]">{check}</dd>
+        <dd className="text-xs text-[#6b4a12]">Not errors</dd>
       </div>
       <div className="flex flex-col rounded bg-[#e8f1fa] px-2 py-3">
         <dt className="text-xs font-semibold text-pine sm:text-sm">Good to know</dt>
@@ -120,6 +125,7 @@ export function CheckStep({
         </p>
         <Counts flags={flags} />
       </section>
+      <SeverityLegend />
       <p className="rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">{TRUTH_NOTE}</p>
       <p className="text-sm">
         Want a copy of this list to print or share with an advocate?{" "}
@@ -275,6 +281,7 @@ export function DownloadStep({
         </h2>
         <SourcedList items={PUBLIC_REMINDER} />
       </section>
+      <SeverityLegend />
 
       {blocking.length > 0 ? (
         <section className="grid gap-3" aria-labelledby="must-fix-heading">

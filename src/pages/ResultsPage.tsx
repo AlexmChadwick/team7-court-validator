@@ -16,13 +16,14 @@ import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiSummary } from "./ai-summary";
 import { FlagCard } from "./finding-card";
+import { SeverityLegend } from "./severity-legend";
 import { OpenStateProvider } from "./open-state";
 import { TRUTH_NOTE } from "../domain/catalog";
 
 const FILTERS: { id: "all" | Severity; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "likely-denial", label: "Listed denial reasons" },
-  { id: "worth-checking", label: "Worth checking" },
+  { id: "likely-denial", label: "Likely problems" },
+  { id: "worth-checking", label: "Worth a look" },
   { id: "info", label: "Good to know" },
 ];
 
@@ -173,20 +174,20 @@ export function ResultsPage() {
           </h2>
           <p className="max-w-3xl text-lg leading-relaxed" aria-live="polite">
             {likely === 0
-              ? "No listed denial reason was flagged. That is not a promise that a judge will sign an order."
-              : `${likely} ${likely === 1 ? "item matches" : "items match"} a reason the instructions list, or a definition those instructions quote. A judge decides the real petition.`}
+              ? "No likely problems were found. Yellow items are spots the court may ask about, not errors in your form. A judge decides the real petition, and this is not a promise that a judge will sign an order."
+              : `${likely} likely ${likely === 1 ? "problem" : "problems"} to fix before you file. Yellow items are not errors, they are spots the court may ask about. A judge decides the real petition.`}
           </p>
           <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
             <div className="flex flex-col rounded bg-[#fdf1f1] px-2 py-3">
-              <dt className="text-xs font-semibold text-clay sm:text-sm">Listed denial reasons</dt>
+              <dt className="text-xs font-semibold text-clay sm:text-sm">Likely problems</dt>
               <dd className="order-first text-2xl font-semibold text-clay">{likely}</dd>
             </div>
             <div className="flex flex-col rounded bg-[#fdf6e7] px-2 py-3">
-              <dt className="text-xs font-semibold text-[#6b4a12] sm:text-sm">worth a closer look</dt>
+              <dt className="text-xs font-semibold text-[#6b4a12] sm:text-sm">Worth a look (not errors)</dt>
               <dd className="order-first text-2xl font-semibold text-[#6b4a12]">{check}</dd>
             </div>
             <div className="flex flex-col rounded bg-[#e8f1fa] px-2 py-3">
-              <dt className="text-xs font-semibold text-pine sm:text-sm">{info === 1 ? "note" : "notes"}</dt>
+              <dt className="text-xs font-semibold text-pine sm:text-sm">Good to know</dt>
               <dd className="order-first text-2xl font-semibold text-pine">{info}</dd>
             </div>
           </dl>
@@ -194,6 +195,7 @@ export function ResultsPage() {
             {flags.length} total
           </p>
         </section>
+        <SeverityLegend />
         {hidden?.mode === "validators" ? (
           <p className="text-sm" role="status">
             {PATTERNS_ONLY}
@@ -207,10 +209,10 @@ export function ResultsPage() {
             <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
             <p className="mt-2 leading-relaxed">
               Too little of the July 2026 form was readable, so nothing here is scored as a listed
-              denial reason. Answer the questions instead, or upload a clearer copy.
+              denial reason. Fill out your petition instead, or upload a clearer copy.
             </p>
             <Button type="button" className="mt-3" onClick={startFresh}>
-              Answer the questions instead
+              Fill out your petition instead
             </Button>
           </div>
         ) : null}

@@ -191,9 +191,9 @@ export function yesNoLabel(value: YesNoUnsure): string {
 export function severityLabel(severity: "likely-denial" | "worth-checking" | "info"): string {
   switch (severity) {
     case "likely-denial":
-      return "Listed denial reason";
+      return "Likely problem";
     case "worth-checking":
-      return "Worth checking";
+      return "Worth a look";
     case "info":
       return "Good to know";
     default: {
@@ -201,4 +201,27 @@ export function severityLabel(severity: "likely-denial" | "worth-checking" | "in
       return neverSeverity;
     }
   }
+}
+
+/** One line on what each color means. The legend, the tiles and the cards all read this, so they cannot drift. */
+export function severityMeaning(severity: "likely-denial" | "worth-checking" | "info"): string {
+  switch (severity) {
+    case "likely-denial":
+      return "This matches a reason the court’s instructions list for denying a petition. Fix these before you file.";
+    case "worth-checking":
+      return "Not a problem with your form as written. This is a spot the court may ask about. Read it. If it already fits your petition, change nothing.";
+    case "info":
+      return "A reminder about the process. Nothing to fix.";
+    default: {
+      const neverSeverity: never = severity;
+      return neverSeverity;
+    }
+  }
+}
+
+/** The shorter wording used in the visible legend. */
+export function severityLegendLine(severity: "likely-denial" | "worth-checking" | "info"): string {
+  return severity === "worth-checking"
+    ? "Not a problem with your form as written. A spot the court may ask about. If it already fits, change nothing."
+    : severityMeaning(severity);
 }

@@ -4,7 +4,7 @@ import type { ImportReport } from "../import/report";
 import { cn } from "../lib/cn";
 import { Button } from "../components/ui/button";
 
-export const FIX_READ_LABEL = "Fix what we read";
+export const FIX_READ_LABEL = "Fix what we read in the questions";
 
 /** A scan, a photo, or a file we could not match to PO-0100 is where a misread letter can cause a false finding. */
 export function readMayBeWrong(report: ImportReport): boolean {
@@ -61,7 +61,7 @@ export function MisreadNote({ report, onFix, onStartFresh }: NoteProps) {
         <FixReadLink onFix={onFix} primary />
         {report.recognized ? null : (
           <Button type="button" variant="secondary" onClick={onStartFresh}>
-            Answer the questions instead
+            Fill out your petition instead
           </Button>
         )}
       </div>

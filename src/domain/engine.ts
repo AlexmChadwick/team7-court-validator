@@ -338,7 +338,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "paragraph1-unchecked",
         "Some acts are checked later on the form, and paragraph 1 is still blank. The court may ask which ground you are using.",
-        "Read the four lines in paragraph 1 and check the ones that match the facts.",
+        "Do any of the four lines in paragraph 1 match the facts? If so, check them.",
       ),
     );
   }
@@ -381,7 +381,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "relationship-skipped",
           "Domestic or family violence is checked, and the relationship lines are blank. The court may ask whether the respondent is a family or household member.",
-          "Check the one line that best matches. The instructions say to be specific.",
+          "Which line best matches? The instructions say to be specific.",
         ),
       );
     } else if (!familyMarked && otherQualifying) {
@@ -404,7 +404,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "relationship-detail",
         "You said you are related by blood, adoption, or marriage, and the “the respondent is my ___” blank is empty. The court may ask how you are related.",
-        "Write the relationship in ordinary words, such as “brother” or “former step-parent,” if that is true.",
+        "Is there a plain-words way to write the relationship, such as “brother” or “former step-parent”? If it is true, add it.",
       ),
     );
   }
@@ -440,7 +440,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "harassment-not-repeated",
         "Harassment is checked, and fewer than two incidents are described. The form says “repeated acts.” The deskbook says “repeated” means more than once. The court may ask whether the contact happened again.",
-        "List each separate time it happened. If it happened once, say that plainly and talk with an advocate before you pick a box.",
+        "Did it happen more than once? If so, list each separate time. If it happened once, say that plainly and talk with an advocate before you pick a box.",
       ),
     );
   }
@@ -476,7 +476,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "family-acts-nonfamily",
         `These acts are checked, and the respondent is not a family or household member: ${actNames(familyOnlyActs)}. The instructions define those acts as domestic or family violence by a family or household member. The domestic-violence ground does not have to be checked for the court to ask about that. Stalking, a sex offense, and harassment do not require that relationship.`,
-        "If a family or household line is true, check it and the domestic-violence ground. If none of those lines is true, talk with an advocate about which ground fits. Uncheck an act that did not happen.",
+        "If a family or household line is true, check it and the domestic-violence ground. If none of those lines is true, talk with an advocate about which ground fits. Is any checked act one that did not happen? If so, uncheck it.",
       ),
     );
   }
@@ -507,7 +507,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "dv-acts-unclear",
         "Domestic or family violence is checked, and the descriptions do not mention physical harm, a threat, fear of physical harm, a forced sexual act, or harm to an animal. The court may ask which of those acts happened.",
-        "Describe the act in ordinary words. You do not have to use legal terms. If the conduct was unwanted contact without those acts, an advocate can help you look at the stalking and harassment lines.",
+        "Can you describe the act in ordinary words? You do not have to use legal terms. If the conduct was unwanted contact without those acts, an advocate can help you look at the stalking and harassment lines.",
       ),
     );
   }
@@ -564,7 +564,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "partial-date",
           `${label} has a date that may be too general (“${incident.date.trim()}”). The court may ask for the full date.`,
-          "Add the month, day, and year if you know them. If you do not know part of it, say what you do know.",
+          "Do you know the month, day, and year? If so, add them. If you do not know part of it, say what you do know.",
           incident.id,
         ),
       );
@@ -598,7 +598,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "thin-place",
           `${label} says the place was “${incident.place.trim()}.” The court may ask for a city, street, or landmark. This tool spots general places with its own word list.`,
-          "Add enough detail to show where it happened without putting a confidential home address on the public form.",
+          "Is the place clear enough without putting a confidential home address on the public form? If not, add enough detail to show where it happened.",
           incident.id,
         ),
       );
@@ -627,7 +627,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
           incident.presence === "i-was-there"
             ? `${label} says you were there, and the line for people present is blank. The form says to include your own name if you were present.`
             : `${label} has a blank line for people present. The court’s instructions ask who was present for each incident, and the e-filing tutorial asks for at least one witness per incident, including yourself if you were there.`,
-          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Write the full name of each person.",
+          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Who was there? If you know their names, the full name of each person goes here.",
           incident.id,
         ),
       );
@@ -643,7 +643,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "self-not-listed",
           `${label} says you were there, and the line for people present does not include your name. The form says you must include your own name if you were present.`,
-          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Write the full name of each person.",
+          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Who was there? If you know their names, the full name of each person goes here.",
           incident.id,
         ),
       );
@@ -655,7 +655,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "thin-acts",
         `${thinLabels.join(", ")} ${thinLabels.length === 1 ? "describes" : "describe"} what happened without a concrete act. The court may ask what was done or said. This is one note for the whole petition.`,
-        "Name the act in ordinary words: what the person did, what was said, and what happened next.",
+        "Can you name the act in ordinary words: what the person did, what was said, and what happened next?",
       ),
     );
   }
@@ -669,7 +669,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "acts-not-described",
           `These act boxes are checked, and no incident describes them: ${actNames(undescribed)}. The court may ask what happened that matches each box.`,
-          "Either describe that act in an incident, with a date and a place, or uncheck the box if it did not happen.",
+          "Did that act happen? If so, it can be described in an incident, with a date and a place. If it did not happen, uncheck the box.",
         ),
       );
     }
@@ -680,7 +680,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "protected-activity",
         "The story mentions a lawsuit, a court filing, a police report, a property dispute, or filming in public. The harassment definition quoted in the instructions says harassment does not include statutorily or constitutionally protected activity. The court may ask whether that part of the story is protected activity. This tool does not decide that.",
-        "Write what the person did to you, separate from a case, a report, or a dispute about property. If you are unsure, show the story to an advocate before you file.",
+        "What did the person do to you, apart from a case, a report, or a dispute about property? If that is already clear, change nothing. If you are unsure, show the story to an advocate before you file.",
       ),
     );
   }
@@ -722,7 +722,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "duplicate-incident",
           `${labels.join(" and ")} use the same date and the same description. The court may ask whether this was one incident listed twice.`,
-          "If they were different events, change the date or write how the second one was different. If you pasted the same story twice, delete the extra copy.",
+          "Were they different events? If so, change the date or write how the second one was different. If you pasted the same story twice, you can delete the extra copy.",
         ),
       );
       break;
@@ -802,7 +802,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "venue-unsure",
         "You are not sure why the case would be filed in this county. The court may ask whether you live there, the respondent lives there, or an act happened there.",
-        "Pick the county that matches at least one of those three facts. There is no minimum time you must have lived there.",
+        "Which county matches at least one of those three facts? There is no minimum time you must have lived there.",
       ),
     );
   }
@@ -812,7 +812,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "name-the-county",
         "A reason for the county is marked, and the county name is blank. The court may ask where you plan to file.",
-        "Choose the Indiana county that matches paragraph 5.",
+        "Which Indiana county matches paragraph 5?",
       ),
     );
   }
@@ -852,7 +852,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "respondent-name-missing",
         "The respondent’s name is blank. The instructions say you need the person’s correct name to file. Use the respondent’s correct legal name.",
-        "Type the respondent’s correct legal name here.",
+        "What is the respondent’s correct legal name? It goes here.",
       ),
     );
   }
@@ -865,7 +865,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "petitioner-name-missing",
         "Your name at the top of the petition is blank. The instructions say to fill in your name and the respondent’s full name. The Petitioner line is for your own name.",
-        "Type your own legal name here.",
+        "What is your own legal name? It goes here.",
       ),
     );
   }
@@ -878,7 +878,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "party-names-same",
         "The petitioner name and the respondent name are written the same way. The Petitioner line is for the person asking for protection, and the Respondent line is for the person to be restrained. The court may ask whether a name is on the wrong line. This tool compares the two names with its own check.",
-        "Check that your name is on the Petitioner line and the other person’s name is on the Respondent line.",
+        "Is your name on the Petitioner line and the other person’s name on the Respondent line?",
       ),
     );
   }
@@ -900,7 +900,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         read
           ? "Paragraph 6, the public mailing address, looks blank. The e-filing tutorial says that without an attorney you must enter a public mailing address, and that it will not be kept secret."
           : "The question about a public mailing address is blank. The petition is a public document, and a copy may be sent to the respondent.",
-        "Decide on a mailing address you can live with other people seeing. Put home address, date of birth, and Social Security number on the confidential form, not here.",
+        "Is there a mailing address you can live with other people seeing? Home address, date of birth, and Social Security number go on the confidential form, not here.",
       ),
     );
   } else if (
@@ -922,7 +922,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "age-missing",
         "The respondent’s age is blank. The form asks for it. The court may ask, especially if the respondent might be under 18.",
-        "Write the age in years on the form if you know it. You do not need a date of birth on the public petition.",
+        "Do you know the age in years? If so, it can go on the form. You do not need a date of birth on the public petition.",
       ),
     );
   } else if (!AGE_IN_YEARS.test(ageText)) {
@@ -962,7 +962,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "related-case-missing",
         "You said there is another court case, and the details are blank. The court may ask for the case name, number, and county. If another court already has a related case, the deskbook says the petition must be filed there.",
-        "Write what you know. If you do not know the case number, say the kind of case and the county, and bring any papers you have.",
+        "Do you know of a related case? If so, write what you know. If you do not know the case number, say the kind of case and the county, and bring any papers you have.",
       ),
     );
   } else if (petition.otherCase === "yes") {
@@ -995,7 +995,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "future-date",
         `${future.map((item) => incidentLabel(item.index)).join(", ")} ${future.length === 1 ? "has a date" : "have dates"} after today. The court may ask whether the date is a typo.`,
-        "The court’s instructions ask for the date each incident happened. Check that each date is written the way you meant it.",
+        "The court’s instructions ask for the date each incident happened. Is each date written the way you meant it?",
       ),
     );
   }
@@ -1090,7 +1090,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "relief-children-mismatch",
         "Parenting time or child support is checked, and the respondent is marked as not a family or household member. Those lines on the form refer to “our minor child(ren).” The court may ask how they fit together.",
-        "Check that the relationship line in paragraph 2 and the child-related requests in paragraph 9 both say what you meant.",
+        "Do the relationship line in paragraph 2 and the child-related requests in paragraph 9 both say what you meant?",
       ),
     );
   }
@@ -1120,7 +1120,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         makeFlag(
           "name-mismatch",
           "The printed name in the signature block is not written the same way as the petitioner name at the top of the form. The court may ask whether they are the same person.",
-          "The court’s instructions ask for your name at the top. Check that both places show your name the same way.",
+          "The court’s instructions ask for your name at the top. Do both places show your name the same way?",
         ),
       );
     }

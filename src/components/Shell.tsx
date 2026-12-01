@@ -13,7 +13,7 @@ import { Button } from "./ui/button";
 const frame = "pad-x mx-auto w-full max-w-[88rem]";
 
 export const FOOTER_LINKS = [
-  { to: "/#check-file", label: "Check a file" },
+  { to: "/#check-file", label: "Upload a finished petition" },
   { to: "/check", label: "Fill out your petition" },
   { to: "/#get-help", label: "Get help" },
   { to: "/#resource-map", label: "Resource map" },

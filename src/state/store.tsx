@@ -29,6 +29,8 @@ interface StoreValue {
   removeIncident: (id: string) => void;
   openSample: (id: string, dest: "check" | "results") => void;
   startFresh: () => void;
+  /** Clears every answer and read file in memory without navigating, so the person can pick a different way to start. */
+  clearAnswers: () => void;
   acceptUpload: (petition: Petition, report: ImportReport) => void;
   quickExit: () => void;
   importReport: ImportReport | null;
@@ -129,6 +131,13 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         releaseReader();
         setStepState(0);
         navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
+      },
+      clearAnswers: () => {
+        clearClarityCache();
+        setPetition(emptyPetition());
+        setExtras(emptyExtras());
+        releaseReader();
+        setStepState(0);
       },
       acceptUpload: (next, report) => {
         abortHandwritingReads();

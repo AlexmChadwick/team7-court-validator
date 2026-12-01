@@ -26,11 +26,7 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
       <section>
         <H levelOffset={1} className="text-2xl font-semibold text-navy">What a flag means</H>
         <p className="mt-2 leading-relaxed">
-          A red “listed denial reason” matches a gap the instruction booklet names, or a definition
-          that booklet quotes, such as stalking’s two-incident course of conduct. “Worth checking”
-          means the court may ask. “Good to know” is a procedure note, such as a hearing within 30
-          days. None of these is a prediction. Where the sources are thin, the words stay at “the
-          court may ask.”
+          Red, likely problem: matches a gap the instruction booklet names, or a definition that booklet quotes, such as stalking’s two-incident course of conduct. Yellow, worth a look: not a problem with your form as written. The court may ask about it. Blue, good to know: a procedure note, such as a hearing within 30 days. None of these is a prediction.
         </p>
         <p className="mt-3 text-sm text-[#3d4551]">
           The people and facts in the example are fictional.{" "}
@@ -80,18 +76,18 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
       </section>
 
       <section>
-        <H levelOffset={1} className="text-2xl font-semibold text-navy">Checking a finished petition</H>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Uploading a finished petition</H>
         <p className="mt-2 leading-relaxed">
-          The main path is “Check your petition.” The file stays on this device. Limits are
+          There are two ways to start: upload a finished petition, or fill out your petition step by step. An uploaded file stays on this device. Limits are
           15 MB and 20 pages. PDF, JPG, and PNG are accepted. HEIC photos are not decoded.
         </p>
         <p className="mt-2 leading-relaxed">
           The PO-0100 PDF published on in.gov is not a fillable AcroForm, so a printed official form
           is read from its text layer. A PDF that has form fields using this tool’s names is read
           field by field. A scan or photo is read with English OCR in this browser, and the page
-          warns that OCR can misread words. You then go straight to the results, which show a “What we
+          warns that OCR can misread words. You then check what we read, run the check, and see the results, which show a “What we
           read from your file” panel with a source and a confidence for each line. If something was
-          read wrong, use the “Fix what we read” link to correct it and check again. A file fills at most
+          read wrong, use the “Fix what we read in the questions” link to correct it and check again. A file fills at most
           three incidents. The question path still holds eight.
         </p>
       </section>
@@ -170,7 +166,7 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
           <li>The vague-act check uses a short word list. That list is a rough guide, not a rule. The legal citation is the instructions’ sentence about vague time, place, or acts.</li>
           <li>PO-0102 lists “employment requirements” as a denial reason. Indiana Code § 34-26-5-4, as the deskbook states it, names three places and no job test. This tool checks those three places and does not invent an employment rule.</li>
           <li>PO-0102 cites Ind. Code § 34-6-2-51.5 for harassment. The deskbook cites Indiana Code § 35-45-10-2. Both quotes are shown. The tool does not pick a winner.</li>
-          <li>A missing calendar date is treated as the listed “time” gap. A missing clock time, when a date is present, is only “worth checking,” because the form blank says “Date of Incident.”</li>
+          <li>A missing calendar date is treated as the listed “time” gap. A missing clock time, when a date is present, is only “worth a look,” because the form blank says “Date of Incident.”</li>
           <li>
             A parent or guardian filing for a child uses a different form, PO-0101, not PO-0100.
             This tool does not build PO-0101. The form is listed on the{" "}

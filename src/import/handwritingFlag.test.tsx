@@ -45,6 +45,6 @@ describe("VITE_HANDWRITING_READER", () => {
     vi.stubEnv("VITE_HANDWRITING_READER", "1");
     const html = await uploadHtml();
     expect(html).toContain("unless you later choose the handwriting option");
-    expect(html).toContain("sent to an AI model run by Anthropic");
+    expect(html).toContain("sent to an outside AI service");
   });
 });

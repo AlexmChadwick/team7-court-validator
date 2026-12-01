@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from "react";
-import { Link } from "react-router-dom";
 import { CLARITY_NOTICE } from "../clarity/review";
 import { H } from "../components/heading-level";
 import { usePageTitle } from "../lib/a11y";
@@ -43,7 +42,7 @@ export function UploadPage({
   onStageChange?: (stage: UploadStage) => void;
   onAlertChange?: (visible: boolean) => void;
 }) {
-  usePageTitle("Check your petition", !embedded);
+  usePageTitle("Upload a finished petition", !embedded);
   const inputId = useId();
   const { acceptUpload } = usePetition();
   const [status, setStatus] = useState("");
@@ -340,24 +339,10 @@ export function UploadPage({
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <H className="text-3xl font-semibold text-navy sm:text-4xl">Check your petition</H>
-        {embedded ? null : (
-          <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
-            For people filing for a protective order in Indiana.
-          </p>
-        )}
-      </header>
-      <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
-        <H levelOffset={1} id="privacy-file" className="text-lg font-semibold text-navy">
-          Your file is read on this device
+        <H id="upload-path-heading" tabIndex={-1} className="text-3xl font-semibold text-navy focus:outline-none sm:text-4xl">
+          Upload a finished petition
         </H>
-        <p className="mt-2 text-sm leading-relaxed">
-          {HANDWRITING_READER_ON
-            ? "The file is read on this device, unless you later choose the handwriting option. If you do, the picture of your page, including any names and addresses on it, is sent to an AI model run by Anthropic. Anthropic may keep it for a limited time under its standard terms. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."
-            : "The file is read on this device. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."}
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
-      </section>
+      </header>
       <div>
         <label htmlFor={inputId} className="block font-semibold text-navy">
           Petition file
@@ -424,12 +409,17 @@ export function UploadPage({
           ) : null}
         </div>
       </div>
-      <p className="text-sm">
-        No file handy?{" "}
-        <Link className="font-semibold text-pine underline" to="/check" replace>
-          Answer the questions instead
-        </Link>
-      </p>
+      <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
+        <H levelOffset={1} id="privacy-file" className="text-lg font-semibold text-navy">
+          Your file is read on this device
+        </H>
+        <p className="mt-2 text-sm leading-relaxed">
+          {HANDWRITING_READER_ON
+            ? "The file is read on this device, unless you later choose the handwriting option. If you do, the picture of your page, including any names and addresses on it, is sent to an outside AI service. The service may keep it for a limited time under its standard terms. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."
+            : "The file is read on this device. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
+      </section>
     </article>
   );
 }

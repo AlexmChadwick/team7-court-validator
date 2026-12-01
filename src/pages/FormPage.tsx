@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ComponentType, type KeyboardEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState, type ComponentType, type KeyboardEvent, type MouseEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FieldFindingsProvider } from "../components/fields";
 import { Button } from "../components/ui/button";
 import { focusForReader, useFocusHeading, usePageTitle } from "../lib/a11y";
@@ -8,6 +8,8 @@ import { checkAnswers } from "../form/po0100-check";
 import { FORM_STEPS, fieldForFinding, stepsForFinding, type FormStepId } from "../form/steps";
 import { noteStepPush, stepOfEntry } from "../lib/step-history";
 import type { Flag } from "../domain/types";
+import { emptyPetition } from "../domain/petition";
+import { emptyExtras } from "../form/answers";
 import { usePetition } from "../state/store";
 import { CheckStep, DownloadStep, StepFindings, loadBlankPo0100 } from "./form-finish";
 import {
@@ -92,7 +94,7 @@ export function FormPage() {
   const store = usePetition();
   const navigate = useNavigate();
   const location = useLocation();
-  const { petition, extras, step, setStep, update, updateExtras, startFresh, importReport } = store;
+  const { petition, extras, step, setStep, update, updateExtras, startFresh, clearAnswers, importReport } = store;
   const entryStep = stepOfEntry({ usr: location.state });
   const index = Math.min(Math.max(entryStep ?? step, 0), FORM_STEPS.length - 1);
   usePageTitle(stepDocumentTitle(index));
@@ -157,6 +159,21 @@ export function FormPage() {
     () => fieldFindingMap(attempted.has(current.id) ? stepFlags : []),
     [attempted, current.id, stepFlags],
   );
+  function hasAnswers(): boolean {
+    const plain = (value: typeof petition) => JSON.stringify({ ...value, incidents: value.incidents.map((i) => ({ ...i, id: "" })) });
+    return (
+      importReport !== null ||
+      plain(petition) !== plain(emptyPetition()) ||
+      JSON.stringify({ ...extras, cases: [] }) !== JSON.stringify({ ...emptyExtras(), cases: [] })
+    );
+  }
+  function chooseDifferentWay(event: MouseEvent<HTMLAnchorElement>) {
+    if (hasAnswers() && !window.confirm("Go back and choose a different way? Your answers here will be cleared.")) {
+      event.preventDefault();
+      return;
+    }
+    clearAnswers();
+  }
   const props: StepProps = { petition, extras, update, updateExtras };
   const Body = current.id in STEP_BODY ? STEP_BODY[current.id as keyof typeof STEP_BODY] : null;
 
@@ -194,10 +211,23 @@ export function FormPage() {
           {current.title}
         </h1>
         {index === 0 ? (
-          <p className="text-sm leading-relaxed text-[#3d4551]">
-            Answer one topic at a time. Your answers stay in this tab and clear when you use Quick exit
-            or press Esc. When you reach Review, only a redacted copy is sent for AI review.
-          </p>
+          <>
+            <p className="text-sm">
+              <Link
+                to="/"
+                replace
+                aria-label="Go back and choose upload instead. Your answers here will be cleared."
+                className="inline-flex min-h-[44px] items-center font-semibold text-pine underline"
+                onClick={chooseDifferentWay}
+              >
+                Choose a different way
+              </Link>
+            </p>
+            <p className="text-sm leading-relaxed text-[#3d4551]">
+              Answer one topic at a time. Your answers stay in this tab and clear when you use Quick exit
+              or press Esc. When you reach Review, only a redacted copy goes to an outside AI service.
+            </p>
+          </>
         ) : null}
         {index === 0 && petition.formRecognized === false ? (
           <div className="border-l-4 border-clay bg-white p-4" role="status">
@@ -206,7 +236,7 @@ export function FormPage() {
               Too little of the July 2026 form was readable. Answer the questions here, or start over with a blank form.
             </p>
             <Button type="button" className="mt-3" onClick={startFresh}>
-              Answer the questions instead
+              Fill out your petition instead
             </Button>
           </div>
         ) : null}
@@ -240,7 +270,7 @@ export function FormPage() {
             onGoToQuestion={goToQuestion}
           />
         ) : null}
-        {current.id !== "check" && current.id !== "download" ? <StepFindings flags={stepFlags} /> : null}
+        {current.id !== "check" && current.id !== "download" ? <StepFindings flags={stepFlags} idle={!attempted.has(current.id)} /> : null}
 
         <div className="no-print flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
           <Button variant="secondary" onClick={() => go(index - 1)} disabled={index === 0}>
