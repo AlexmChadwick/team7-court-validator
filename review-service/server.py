@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """po-review: isolated, rate-limited clarity-review API wrapping Claude Code (headless).
-Stdlib only. Logs counts and status codes only, never request or response content.
+Stdlib only. Logs counts, status codes, and fixed failure reasons, never request or response content.
 
 Configuration is by environment variable. See .env.example and README.md in this folder."""
 import base64, json, os, re, shutil, tempfile, subprocess, threading, time, datetime, sys, unicodedata
@@ -78,17 +78,18 @@ CHAT_PER_IP_PER_HOUR = positive_int("CHAT_PER_IP_PER_HOUR", 30)
 CHAT_DAILY_CAP = positive_int("CHAT_DAILY_CAP", 400)
 CHAT_TIMEOUT_S = positive_float("CHAT_TIMEOUT_S", 60)
 CHAT_MAX_BODY = 8 * 1024
-# Handwriting reader (POST /api/read-handwriting). Own counters. Live sets 100000 like the others.
-READ_MODEL = os.environ.get("READ_MODEL", MODEL)
-READ_PER_IP_PER_HOUR = int(os.environ.get("READ_PER_IP_PER_HOUR", "10"))
-READ_DAILY_CAP = int(os.environ.get("READ_DAILY_CAP", "200"))
-READ_TIMEOUT_S = int(os.environ.get("READ_TIMEOUT_S", "90"))
+# Unrouted handwriting reader code retained for isolated tests.
+READ_MODEL = MODEL
+READ_PER_IP_PER_HOUR = 10
+READ_DAILY_CAP = 200
+READ_TIMEOUT_S = 90
 MAX_READ_IMAGE = 8 * 1024 * 1024
 MAX_READ_BODY = 12 * 1024 * 1024
 MAX_READ_SIDE = 6000
 MAX_READ_PIXELS = 40_000_000
 READ_MEDIA = {"image/png": ".png", "image/jpeg": ".jpg", "image/jpg": ".jpg"}
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", "/usr/local/bin/claude")
+CLI_PATH = "/usr/local/bin:/usr/bin:/bin"
 TZ = ZoneInfo("America/New_York")
 
 SYSTEM_PROMPT = """You are a careful reviewer inside Petition Checker (Team 7, Northeastern "AI for Impact"). You are not a lawyer and you are not the court.
@@ -656,11 +657,11 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes
     stream-json output, and -p with stream-json output requires --verbose. The temp HOME/config
     folder is always deleted in the finally block. The image is never written to a file.
     """
-    # Zero retention: every call gets a fresh private config/home dir on tmpfs, deleted right after.
+    # Use a fresh private config and home directory for every call, then delete them.
     work = tempfile.mkdtemp(prefix="r-", dir="/tmp")
     home, cfg = os.path.join(work, "home"), os.path.join(work, "cfg")
     os.makedirs(home); os.makedirs(cfg)
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": home, "CLAUDE_CONFIG_DIR": cfg, "TMPDIR": work,
+    env = {"PATH": CLI_PATH, "HOME": home, "CLAUDE_CONFIG_DIR": cfg, "TMPDIR": work,
            "DISABLE_TELEMETRY": "1", "DISABLE_AUTOUPDATER": "1", "DISABLE_ERROR_REPORTING": "1",
            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_BUG_COMMAND": "1",
            "DISABLE_COST_WARNINGS": "1", "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
@@ -678,10 +679,23 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes
             stdin = stream_json_image_message(prompt, image_bytes, suffix)
             stream_json = True
         p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, env=env, cwd=work)
-        out = p.stdout
+    except subprocess.TimeoutExpired:
+        print("cli_exit_code=none reason=timeout", flush=True)
+        raise
+    except OSError:
+        print("cli_exit_code=none reason=nonzero", flush=True)
+        raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return parse_claude_stdout(out, stream_json=stream_json)
+    obj = parse_claude_stdout(p.stdout, stream_json=stream_json) if p.returncode == 0 else None
+    if obj is None:
+        output = (p.stderr + "\n" + p.stdout).lower()
+        auth_failure = any(marker in output for marker in (
+            "authentication_error", "not logged in", "invalid api key", "oauth token has expired",
+        ))
+        reason = "auth" if auth_failure else ("nonzero" if p.returncode else "parse")
+        print(f"cli_exit_code={p.returncode} reason={reason}", flush=True)
+    return obj
 
 def call_model(system_prompt, schema, prompt, token, model, timeout):
     """The only way either route reaches the model. Refuses (chat.RedactionError) when the prompt still
@@ -970,21 +984,19 @@ class H(BaseHTTPRequestHandler):
         return str(peer)
 
     def do_GET(self):
-        if self.path.rstrip("/") in ("/api/review/health", "/api/review/status"):
-            return self.send(200, {"status": "ok", "configured": bool(read_token()), "model": MODEL, "provider": PROVIDER,
+        path = self.path.split("?", 1)[0].rstrip("/")
+        if path == "/api/review/ready":
+            ready = os.path.isfile(CRED_FILE) and shutil.which(CLAUDE_BIN, path=CLI_PATH) is not None
+            return self.send(200 if ready else 503, {"status": "ok" if ready else "unavailable"})
+        if path in ("/api/review/health", "/api/review/status"):
+            return self.send(200, {"status": "ok", "configured": bool(read_token()),
                                    "daily_remaining": review_limits.remaining(), "limits": {"per_ip_per_hour": PER_IP_PER_HOUR,
                                    "daily_cap": DAILY_CAP, "max_chars": MAX_CHARS, "timeout_s": TIMEOUT_S}})
-        if self.path.rstrip("/") in ("/api/chat/health", "/api/chat/status"):
-            return self.send(200, {"status": "ok", "configured": bool(read_token()), "model": CHAT_MODEL,
+        if path in ("/api/chat/health", "/api/chat/status"):
+            return self.send(200, {"status": "ok", "configured": bool(read_token()),
                                    "daily_remaining": chat_limits.remaining(), "limits": {"per_ip_per_hour": CHAT_PER_IP_PER_HOUR,
                                    "daily_cap": CHAT_DAILY_CAP, "max_messages": chat.MAX_MESSAGES,
                                    "max_message_chars": chat.MAX_MSG_CHARS, "timeout_s": CHAT_TIMEOUT_S}})
-        if self.path.rstrip("/") in ("/api/read-handwriting/health", "/api/read-handwriting/status"):
-            return self.send(200, {"status": "ok", "configured": bool(read_token()), "model": READ_MODEL,
-                                   "daily_remaining": read_limits.remaining(), "limits": {"per_ip_per_hour": READ_PER_IP_PER_HOUR,
-                                   "daily_cap": READ_DAILY_CAP, "max_image_bytes": MAX_READ_IMAGE,
-                                   "max_image_side": MAX_READ_SIDE, "max_pixels": MAX_READ_PIXELS,
-                                   "timeout_s": READ_TIMEOUT_S}})
         self.send(404, {"status": "error", "reason": "not_found"})
 
     do_HEAD = do_GET
@@ -1019,8 +1031,6 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0].rstrip("/")
         if path == "/api/chat":
             return self.post_chat()
-        if path == "/api/read-handwriting":
-            return self.post_read()
         if path != "/api/review":
             return self.send(404, {"status": "error", "reason": "not_found"})
         data, ok = self.read_json(MAX_BODY)
@@ -1066,7 +1076,7 @@ class H(BaseHTTPRequestHandler):
         if err:
             return self.unavailable(503, "error", 60)
         stats["ok"] += 1; log("status=200")
-        self.send(200, {"status": "ok", "model": MODEL, "suggestions": sugg, "disclaimer": DISCLAIMER})
+        self.send(200, {"status": "ok", "suggestions": sugg, "disclaimer": DISCLAIMER})
 
 
     def read_unavailable(self, code, reason, retry=None):
@@ -1119,7 +1129,7 @@ class H(BaseHTTPRequestHandler):
         if fields is None:
             return self.read_unavailable(503, "error", 30)
         stats["ok"] += 1; log("status=200 route=read")
-        self.send(200, {"status": "ok", "model": READ_MODEL, "fields": fields})
+        self.send(200, {"status": "ok", "fields": fields})
 
     def chat_unavailable(self, code, reason, retry=None, *, urgency):
         stats[reason] = stats.get(reason, 0) + 1
@@ -1175,7 +1185,7 @@ class H(BaseHTTPRequestHandler):
         if result is None:
             return failure(503, "error", 30)
         stats["ok"] += 1; log("status=200 chat")
-        self.send(200, {"status": "ok", "model": CHAT_MODEL, **result,
+        self.send(200, {"status": "ok", **result,
                         "notice": "General information from an AI assistant. Not legal advice."})
 
 if __name__ == "__main__":

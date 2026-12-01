@@ -53,4 +53,6 @@ if args.output_format == "stream-json":
         "result": "{}",
     }))
 else:
-    print(json.dumps({"structured_output": {"fields": []}}))
+    properties = json.loads(args.json_schema or "{}").get("properties", {})
+    output = {"suggestions": []} if "suggestions" in properties else {"fields": []}
+    print(json.dumps({"structured_output": output}))

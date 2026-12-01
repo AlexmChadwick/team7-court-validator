@@ -1,0 +1,118 @@
+"""Local API and subprocess checks with fictional input and a strict CLI stub."""
+import contextlib
+import http.client
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from unittest.mock import patch
+
+os.environ.setdefault("ALLOWED_ORIGIN", "https://site.example")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import server
+
+
+class PublicRoutes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        cls.worker = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.worker.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        cls.worker.join()
+
+    def request(self, method, path, body=None):
+        conn = http.client.HTTPConnection(*self.httpd.server_address, timeout=5)
+        self.addCleanup(conn.close)
+        conn.request(method, path, body, {"Content-Type": "application/json"})
+        reply = conn.getresponse()
+        return reply.status, json.loads(reply.read())
+
+    def test_public_health_and_status_omit_backend_identity(self):
+        with patch.object(server, "read_token", return_value="synthetic"):
+            for route in ("review", "chat"):
+                for endpoint in ("health", "status"):
+                    with self.subTest(route=route, endpoint=endpoint):
+                        status, body = self.request("GET", f"/api/{route}/{endpoint}")
+                        self.assertEqual(status, 200)
+                        self.assertTrue(body["configured"])
+                        self.assertNotIn("model", body)
+                        self.assertNotIn("provider", body)
+
+    def test_handwriting_is_unrouted_even_when_review_is_configured(self):
+        with patch.object(server, "read_token", return_value="synthetic"), \
+                patch.object(server, "run_claude") as run:
+            for method, suffix in (("POST", ""), ("GET", ""), ("GET", "/health"), ("GET", "/status")):
+                with self.subTest(method=method, suffix=suffix):
+                    self.assertEqual(
+                        self.request(method, "/api/read-handwriting" + suffix, "{}"),
+                        (404, {"status": "error", "reason": "not_found"}),
+                    )
+            run.assert_not_called()
+
+    def test_ready_checks_only_file_and_cli_availability(self):
+        with tempfile.TemporaryDirectory() as temp:
+            credential = Path(temp) / "synthetic-credential"
+            cli = Path(temp) / "test-cli"
+            with patch.object(server, "CRED_FILE", str(credential)), \
+                    patch.object(server, "CLAUDE_BIN", str(cli)), \
+                    patch.object(server, "read_token") as read, \
+                    patch.object(server.subprocess, "run") as run:
+                self.assertEqual(self.request("GET", "/api/review/ready"), (503, {"status": "unavailable"}))
+                cli.touch(mode=0o700)
+                self.assertEqual(self.request("GET", "/api/review/ready"), (503, {"status": "unavailable"}))
+                credential.touch()
+                self.assertEqual(self.request("GET", "/api/review/ready"), (200, {"status": "ok"}))
+                cli.chmod(0o600)
+                self.assertEqual(self.request("GET", "/api/review/ready"), (503, {"status": "unavailable"}))
+                read.assert_not_called()
+                run.assert_not_called()
+
+    def test_review_with_strict_cli_stub_and_production_text_flags(self):
+        stub = Path(__file__).with_name("strict_claude_stub.py")
+        with patch.object(server, "read_token", return_value="synthetic"), \
+                patch.object(server, "CLAUDE_BIN", str(stub)), \
+                patch.object(server, "review_limits", server.Limiter(10, 200)):
+            status, body = self.request("POST", "/api/review", json.dumps({
+                "text": "Incident 1: Someone was yelling outside the store one afternoon.",
+            }))
+        self.assertEqual(status, 200)
+        self.assertEqual(body["suggestions"], [])
+        self.assertNotIn("model", body)
+        self.assertNotIn("provider", body)
+        self.assertIn("not legal advice", body["disclaimer"])
+
+
+class CliFailureLogs(unittest.TestCase):
+    def test_failures_log_only_exit_code_and_fixed_reason(self):
+        private = "SYNTHETIC-PRIVATE-TEXT"
+        cases = (
+            (7, private, private, "nonzero"),
+            (1, "", f"Authentication_error: {private}", "auth"),
+            (0, private, private, "parse"),
+        )
+        for code, stdout, stderr, reason in cases:
+            with self.subTest(reason=reason), contextlib.redirect_stdout(io.StringIO()) as output, \
+                    patch.object(server.subprocess, "run",
+                                 return_value=subprocess.CompletedProcess([], code, stdout, stderr)):
+                self.assertIsNone(server.run_claude("system", {}, private, "synthetic", "stub", 1))
+            self.assertEqual(output.getvalue(), f"cli_exit_code={code} reason={reason}\n")
+
+    def test_timeout_has_no_exit_code_or_subprocess_output(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output, \
+                patch.object(server.subprocess, "run",
+                             side_effect=subprocess.TimeoutExpired("stub", 1, stderr="SYNTHETIC-PRIVATE-TEXT")):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                server.run_claude("system", {}, "fictional narrative", "synthetic", "stub", 1)
+        self.assertEqual(output.getvalue(), "cli_exit_code=none reason=timeout\n")
