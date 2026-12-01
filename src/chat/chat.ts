@@ -1,5 +1,6 @@
-import { faqAnswer, isCrisis, isSelfHarm, SAFETY_ANSWER, type ChatLink } from "./faq";
 import { containsPersonalDetails, scrubPersonalDetails } from "../redact/personal-details";
+import { faqAnswer, isCrisis, isSelfHarm, SAFETY_ANSWER, type ChatLink } from "./faq";
+import { chatIsHidden } from "./flag";
 import { hasIdentityDetails, redactIdentityAll } from "./identity";
 
 export type ChatRole = "user" | "assistant";
@@ -125,6 +126,10 @@ export interface RequestOptions {
  */
 export async function askAssistant(history: ChatTurn[], options: RequestOptions = {}): Promise<ChatReply> {
   const last = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
+  // A hidden build never reaches the network. Tests pass their own fetchImpl and still exercise the parser.
+  if (chatIsHidden() && options.fetchImpl === undefined) {
+    return saved(last, "The AI assistant is not available right now, so here is a saved answer.");
+  }
   const doFetch = options.fetchImpl ?? fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? CHAT_TIMEOUT_MS);

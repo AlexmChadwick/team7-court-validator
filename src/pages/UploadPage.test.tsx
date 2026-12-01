@@ -21,9 +21,9 @@ describe("UploadPage wording", () => {
     expect(html).toContain("can be read wrong");
   });
 
-  it("says the check runs right after the read, not after the questions", () => {
+  it("says you can check what we read, then run the check, not answer the questions first", () => {
     expect(html).not.toContain("correct every answer before the check runs");
-    expect(html).toContain("The check starts as soon as your file is read.");
+    expect(html).toContain("you can check what we read, then run the check");
     expect(html).toContain("fix what we read");
   });
 
@@ -31,8 +31,8 @@ describe("UploadPage wording", () => {
     expect(html).toContain("For people filing for a protective order in Indiana.");
     expect(html).toContain("Check your petition</h1>");
     expect(html).not.toContain("It is not uploaded and it is not saved");
-    expect(html.match(/uploaded or saved/g)).toHaveLength(1);
-    expect(html).toContain("Your file is not uploaded or saved.");
+    expect(html).not.toContain("Your file is not uploaded or saved.");
+    expect(html).not.toContain("not kept");
     expect(html).not.toContain("Nothing is uploaded");
     expect(html).not.toContain("Court Document Validator");
   });
@@ -59,7 +59,9 @@ describe("upload drop zone", () => {
 
   it("states the file types and limits once, with the new privacy wording", () => {
     expect(html.match(/15 MB/g)).toHaveLength(1);
-    expect(html).toContain("Your file stays on this device");
+    expect(html).toContain("Your file is read on this device");
+    expect(html).not.toContain("sent to an AI model run by Anthropic");
+    expect(html).not.toContain("Your file stays on this device");
     expect(html).not.toContain("never leaves");
     expect(html).not.toContain("Main way");
     expect(html.match(/goes to the AI reviewer/g)).toHaveLength(1);

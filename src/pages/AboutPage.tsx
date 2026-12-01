@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
+import { H } from "../components/heading-level";
 import { RULE_CATALOG } from "../domain/catalog";
 import { severityLabel } from "../domain/labels";
 import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
 
-export function AboutPage() {
-  usePageTitle("About");
+export function AboutPage({ embedded = false }: { embedded?: boolean }) {
+  usePageTitle("About", !embedded);
   const { openSample } = usePetition();
   return (
     <article className="grid max-w-3xl gap-8">
@@ -13,17 +14,17 @@ export function AboutPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-pine">
           Northeastern University · AI for Impact · Team 7
         </p>
-        <h1 className="mt-2 text-3xl font-semibold text-navy">About this prototype</h1>
+        <H className="mt-2 text-3xl font-semibold text-navy">About Petition Checker</H>
         <p className="mt-3 leading-relaxed">
-          Petition Checker is a class prototype for the Indiana Supreme Court Office of Judicial
-          Administration. It helps you, if you are filing on your own, look for gaps in a finished
-          Petition for an Order for Protection (form PO-0100) before you e-file. It is not the
-          court, not a lawyer, and not a filing system.
+          Petition Checker was built by Northeastern University students for the Indiana Supreme Court Office of Judicial
+          Administration. If you are filing on your own, it can help you fill out a Petition for an Order
+          for Protection (form PO-0100) or check a finished one. It is not an official court site.
+          You file the petition separately.
         </p>
       </header>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">What a flag means</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">What a flag means</H>
         <p className="mt-2 leading-relaxed">
           A red “listed denial reason” matches a gap the instruction booklet names, or a definition
           that booklet quotes, such as stalking’s two-incident course of conduct. “Worth checking”
@@ -32,7 +33,7 @@ export function AboutPage() {
           court may ask.”
         </p>
         <p className="mt-3 text-sm text-[#3d4551]">
-          The people and facts in the example are made up for class.{" "}
+          The people and facts in the example are fictional.{" "}
           <Link
             className="font-semibold text-pine underline"
             to="/results?sample=dana"
@@ -43,41 +44,43 @@ export function AboutPage() {
               openSample("dana", "results");
             }}
           >
-            Try a made-up example
+            Try a fictional example
           </Link>
         </p>
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Why the flags wait until the end</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Why the checks never pop up</H>
         <p className="mt-2 leading-relaxed">
-          Bargas-Avila and Oberholzer, in “Online Form Validation: Don’t Show Errors Right Away”
-          (INTERACT 2003), found that showing every problem after a person finishes a form worked
-          better than interrupting them while they typed. Pop-up errors during typing performed
-          worse. This prototype follows that pattern: you complete the practice petition, then you
-          see the whole list. Definitions open in place, on the page, instead of in a popup. A
+          Pop-up modal errors and unexpected alerts interrupt thinking and increase stress. The
+          checks here never pop up or block your typing. Each step of the form lists its checks
+          below the questions, updating quietly as you type, and the full list appears for review
+          before you download. Definitions open in place on the page instead of in a popup. A
           Quick exit button, a privacy notice, and a way to reach an advocate are part of every
           step, for safety.
         </p>
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Privacy</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Privacy</H>
         <p className="mt-2 leading-relaxed">
           Answers and an uploaded file live in memory in this browser tab. The app does not use
           local storage, cookies, or analytics. Quick exit and Start over clear that memory and, on
-          Quick exit, replace the page. Do not type real identifying details. The built-in practice
-          stories can be reopened from a link. Your edits are not saved.
+          Quick exit, replace the page. The filled PO-0100 is made in this browser from a copy of the
+          official form that comes with the site. It is not uploaded. The built-in sample stories
+          can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">
-          Before the results appear, a redacted copy of the narrative is sent to this same website
-          at /api/review for clarity suggestions. The unredacted wording is not sent. That review is
-          not legal advice. If the service is down, busy, or capped, the rule checks still stand.
+          The review runs automatically. Only a redacted copy of the answers is sent to the AI
+          service Anthropic through this same website at /api/review. The unredacted wording is
+          never sent. That review is not legal advice. If the service is down, busy, or capped, the
+          rule checks still stand. Today Anthropic’s standard data retention applies to the redacted
+          text. The production site will use zero data retention.
         </p>
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Checking a finished petition</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Checking a finished petition</H>
         <p className="mt-2 leading-relaxed">
           The main path is “Check your petition.” The file stays on this device. Limits are
           15 MB and 20 pages. PDF, JPG, and PNG are accepted. HEIC photos are not decoded.
@@ -94,7 +97,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Hiding personal details</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Hiding personal details</H>
         <p className="mt-2 leading-relaxed">
           Results can hide names, addresses, phone numbers, dates of birth, IDs, and case numbers
           before you print or show the page to an advocate. That step uses Rampart Edge (CC0) from
@@ -106,7 +109,7 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Sources</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Sources</H>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
           <li>PO-0100, Petition for an Order for Protection, revised by the Office of Judicial Administration 07/2026.</li>
           <li>PO-0102, Instructions for Petitions for Orders of Protection, revised by the Indiana Office of Court Services 05/25. The denial list is on pages 7 and 8.</li>
@@ -115,13 +118,13 @@ export function AboutPage() {
           <li>Indiana Code § 34-26-5-9(b), which says a court may not issue an ex parte order on harassment alone.</li>
         </ul>
         <p className="mt-3 text-sm leading-relaxed">
-          The class upload folder was not in this workspace. Every rule quotes the official
-          publications those files describe. Quotes are short excerpts, not the full documents.
+          Every rule quotes the official publications listed here. Quotes are short excerpts, not
+          the full documents.
         </p>
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Rules in this check</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Rules in this check</H>
         <div className="rule-table-wrap mt-3 border border-ink/15">
           <table role="table" className="rule-table w-full border-collapse text-left text-sm">
             <caption className="sr-only">Rule catalog with severity and citation</caption>
@@ -152,7 +155,15 @@ export function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-semibold text-navy">Limits</h2>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates, court staff, and developers</H>
+        <p className="mt-2 leading-relaxed">
+          If you are filing a petition, stay on this page. Do not paste your story into ChatGPT, Claude.ai, or any other
+          outside AI tool.
+        </p>
+      </section>
+
+      <section>
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">Limits</H>
         <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed">
           <li>A real official PO-0100 that was filled in Word or Acrobat may not match the sample field names. Text and OCR cover what the labels still match. Empty or scrambled scans need you to correct the read-out.</li>
           <li>Clarity suggestions come from /api/review. They are about wording, not about whether a judge will sign an order. If that call fails, the message is that the review is unavailable and the rule checks are complete.</li>

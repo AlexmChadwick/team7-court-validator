@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import type { FormExtras } from "../form/answers";
+import type { Petition } from "../domain/types";
+import { CLARITY_UNAVAILABLE, clarityRetryNote, requestClarityReview, type ClaritySuggestion } from "../clarity/review";
+import { aiReviewText } from "../clarity/findings";
+import { maskKnownNames, scrubLeftovers } from "../redact/narrative";
+import { MODEL_NOT_LOADED } from "./results-status";
+
+type ClarityState =
+  | { status: "loading" }
+  | { status: "ready"; suggestions: ClaritySuggestion[]; disclaimer: string }
+  | { status: "unavailable"; retryAfterSeconds: number | null }
+  | { status: "skipped"; message: string };
+
+const NOT_ENOUGH_TEXT = "Clarity review was not sent. There is not enough incident text to review.";
+
+/** Every name the form collected. They are masked on the device before the model sees the text. */
+export function knownNames(petition: Petition, extras: FormExtras): string[] {
+  return [
+    petition.petitionerName,
+    petition.respondentName,
+    ...petition.incidents.map(({ peoplePresent }) => peoplePresent),
+    extras.familyNames,
+    ...extras.cases.map(({ name }) => name),
+    ...extras.protectAnimals.map(({ name }) => name),
+    ...extras.exclusiveAnimals.map(({ name }) => name),
+    ...extras.phones.map(({ accountHolder }) => accountHolder),
+  ];
+}
+
+async function reviewIncidents(petition: Petition, extras: FormExtras, signal: AbortSignal): Promise<ClarityState> {
+  const incidentText = petition.incidents.map(({ description }) => description.trim()).filter(Boolean).join(" ");
+  if (incidentText.length < 20 || incidentText === "Uploaded petition") {
+    return { status: "skipped", message: NOT_ENOUGH_TEXT };
+  }
+
+  const { redactText } = await import("../redact/client");
+  if (signal.aborted) throw new DOMException("Review cancelled", "AbortError");
+
+  // Review needs the story and whether witnesses were listed. The structured identities, labels,
+  // case notes and witness names can stay in the browser even if the model would redact them.
+  const narrative = petition.incidents.map((incident, index) => [
+    `Incident ${index + 1}`,
+    `Date: ${incident.date}`,
+    `Time: ${incident.timeOfDay}`,
+    `Place: ${incident.place}`,
+    `Description: ${incident.description}`,
+    `People present: ${incident.peoplePresent.trim() ? "listed" : "blank"}`,
+  ].join("\n")).join("\n\n");
+  const names = knownNames(petition, extras);
+  const redacted = await redactText(maskKnownNames(narrative, names));
+  if (signal.aborted) throw new DOMException("Review cancelled", "AbortError");
+  if (redacted.mode !== "model") return { status: "skipped", message: MODEL_NOT_LOADED };
+  const safeNarrative = scrubLeftovers(maskKnownNames(redacted.text, names));
+
+  const result = await requestClarityReview(aiReviewText(petition, safeNarrative), { cache: true, signal });
+  return result.status === "ok"
+    ? { status: "ready", suggestions: result.suggestions, disclaimer: result.disclaimer }
+    : { status: "unavailable", retryAfterSeconds: result.retryAfterSeconds };
+}
+
+export function useClarityReview(petition: Petition, extras: FormExtras): ClarityState {
+  const noticeOpen = useOutletContext<boolean | null>();
+  const [state, setState] = useState<ClarityState>({ status: "loading" });
+  useEffect(() => {
+    if (noticeOpen) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setState({ status: "loading" });
+    void reviewIncidents(petition, extras, signal).then(
+      (result) => { if (!signal.aborted) setState(result); },
+      () => { if (!signal.aborted) setState({ status: "unavailable", retryAfterSeconds: null }); },
+    );
+    return () => controller.abort();
+  }, [noticeOpen, petition, extras]);
+  return state;
+}
+
+export function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
+  const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm">{CLARITY_UNAVAILABLE}</p>
+      {retry ? <p className="text-sm">{retry}</p> : null}
+    </div>
+  );
+}

@@ -292,11 +292,6 @@ export function ChatWidget() {
       className={cn(
         "chat-launch no-print fixed bottom-3 right-3 z-40 sm:bottom-4 sm:right-4 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2",
         pathname === "/map" && "map-chat-launch",
-        // Below 1168px there is no page margin wide enough to hold the button. Closed, it sits in
-        // flow under the footer so it never covers content. Open, it floats as before.
-        !open &&
-          pathname !== "/map" &&
-          "max-[1167px]:static max-[1167px]:z-auto max-[1167px]:mx-auto max-[1167px]:w-full max-[1167px]:max-w-5xl max-[1167px]:px-4 max-[1167px]:pb-4 max-[1167px]:pt-3",
       )}
     >
       {open ? (

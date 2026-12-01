@@ -4,6 +4,7 @@ import { severityLabel } from "../domain/labels";
 import type { Citation, Flag } from "../domain/types";
 import { SourceQuote } from "../components/SourceQuote";
 import { cn } from "../lib/cn";
+import { useRememberedOpen } from "./open-state";
 
 /**
  * The engine ends every "what you can add" with the same truth reminder. The results page shows
@@ -27,14 +28,15 @@ function CitationItem({ citation }: { citation: Citation }) {
   );
 }
 
-function CitationList({ citations }: { citations: Citation[] }) {
+function CitationList({ citations, id }: { citations: Citation[]; id: string }) {
   const [first, ...rest] = citations;
+  const remembered = useRememberedOpen(`${id}:sources`);
   if (!first) return null;
   return (
     <div className="mt-1 grid gap-3 text-sm">
       <CitationItem citation={first} />
       {rest.length > 0 ? (
-        <details className="more-sources rounded border border-ink/10 bg-paper px-3 py-1">
+        <details {...remembered} className="more-sources rounded border border-ink/10 bg-paper px-3 py-1">
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-navy">
             More sources ({rest.length})
           </summary>
@@ -52,9 +54,10 @@ function CitationList({ citations }: { citations: Citation[] }) {
 }
 
 /** A native disclosure, closed by default. The results page opens it for printing. */
-function FindingDetails({ titleId, children }: { titleId: string; children: ReactNode }) {
+function FindingDetails({ id, titleId, children }: { id: string; titleId: string; children: ReactNode }) {
+  const remembered = useRememberedOpen(`${id}:details`);
   return (
-    <details className="flag-details mt-2 border-t border-ink/10">
+    <details {...remembered} className="flag-details mt-2 border-t border-ink/10">
       {/* Every card has a Details toggle, so each one is described by its own card title. */}
       <summary aria-describedby={titleId} className="flex min-h-11 cursor-pointer items-center font-semibold text-pine">
         Details
@@ -77,13 +80,16 @@ interface FlagCardProps {
   /** What to change, possibly with personal details hidden. */
   change: string;
   hidden: boolean;
+  /** Where the question for this finding is. When set, a "Go to this question" link is shown. */
+  question?: { href: string; go: () => void };
 }
 
-export function FlagCard({ flag, problem, change, hidden }: FlagCardProps) {
+export function FlagCard({ flag, problem, change, hidden, question }: FlagCardProps) {
   const style = severityStyles[flag.severity];
   const titleId = useId();
   return (
     <li
+      id={`flag-${flag.id}`}
       className={cn(
         "flag-card rounded-lg border-l-4 bg-white px-4 py-3 shadow-card sm:p-5",
         style.edge,
@@ -93,77 +99,46 @@ export function FlagCard({ flag, problem, change, hidden }: FlagCardProps) {
       <p className={cn("text-xs font-bold uppercase tracking-wide", style.text)}>
         {severityLabel(flag.severity)} · {flag.formSection}
       </p>
-      <h2 id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
+      <h3 id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
         {flag.title}
-      </h2>
+      </h3>
       <p className="mt-2 leading-relaxed">
         <strong className="font-semibold text-navy">What to change: </strong>
         {withoutTruthNote(change)}
       </p>
-      <FindingDetails titleId={titleId}>
+      {question ? (
+        <div className="mt-3">
+          <a
+            href={question.href}
+            onClick={(event) => {
+              event.preventDefault();
+              question.go();
+            }}
+            className="inline-flex min-h-11 items-center font-semibold text-pine underline"
+          >
+            Go to this question
+          </a>
+        </div>
+      ) : null}
+      <FindingDetails id={flag.id} titleId={titleId}>
         <div>
-          <h3 className={label}>What we found</h3>
+          <h4 className={label}>What we found</h4>
           <p className="mt-1 text-sm leading-relaxed">{problem}</p>
         </div>
         <div>
-          <h3 className={label}>The Indiana rule in plain words</h3>
+          <h4 className={label}>The Indiana rule in plain words</h4>
           <p className="mt-1 text-sm leading-relaxed">{flag.indianaRule}</p>
         </div>
         <div>
-          <h3 className={label}>A question to ask yourself</h3>
+          <h4 className={label}>A question to ask yourself</h4>
           <p className="mt-1 text-sm leading-relaxed">{flag.question}</p>
         </div>
         <div>
-          <h3 className={label}>Source</h3>
-          <CitationList citations={flag.citations} />
+          <h4 className={label}>Source</h4>
+          <CitationList citations={flag.citations} id={flag.id} />
         </div>
       </FindingDetails>
     </li>
   );
 }
 
-interface AiCardProps {
-  eyebrow: string;
-  issue: string;
-  why: string;
-  question: string;
-  source: { label: string; url: string } | null;
-  hidden: boolean;
-}
-
-export function AiCard({ eyebrow, issue, why, question, source, hidden }: AiCardProps) {
-  const titleId = useId();
-  return (
-    <li
-      className={cn(
-        "flag-card rounded-lg border border-dashed border-ink/30 border-l-4 border-l-navy bg-white p-5",
-        hidden && "screen-filter-hidden",
-      )}
-    >
-      <p className="text-xs font-bold uppercase tracking-wide text-navy">{eyebrow}</p>
-      <h2 id={titleId} className="mt-1 text-xl font-semibold text-navy">
-        {issue}
-      </h2>
-      <p className="mt-2 leading-relaxed">{why}</p>
-      <p className="mt-3 text-sm text-[#3d4551]">
-        {source ? (
-          <>
-            Based on:{" "}
-            <a className="underline" href={source.url} target="_blank" rel="noopener noreferrer">
-              {source.label}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-            .{" "}
-          </>
-        ) : null}
-        An AI wrote this from the redacted text. It can be wrong, and it is not legal advice.
-      </p>
-      <FindingDetails titleId={titleId}>
-        <div>
-          <h3 className={label}>A question to ask yourself</h3>
-          <p className="mt-1 text-sm leading-relaxed">{question}</p>
-        </div>
-      </FindingDetails>
-    </li>
-  );
-}

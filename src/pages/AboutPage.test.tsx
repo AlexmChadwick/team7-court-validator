@@ -19,14 +19,26 @@ describe("AboutPage wording", () => {
     expect(html).not.toContain("wrap the flow");
   });
 
+  it("says a redacted copy goes to Anthropic, standard retention today, zero retention in production", () => {
+    expect(html).toContain("Only a redacted copy of the answers is sent to the AI");
+    expect(html).toContain("service Anthropic");
+    expect(html).toMatch(/standard data retention applies/);
+    expect(html).toMatch(/production site will use zero data retention/);
+  });
+
   it("replaces preponderance of the evidence with plain words", () => {
     expect(html).not.toContain("preponderance");
     expect(html).toContain("how strong the evidence is");
   });
 
-  it("offers the built-in practice data through one quiet made-up example link", () => {
+  it("offers the built-in sample data through one quiet sample example link", () => {
     const links = html.match(/<a[^>]*href="\/results\?sample=[^"]*"[^>]*>[^<]*<\/a>/g) ?? [];
     expect(links).toHaveLength(1);
-    expect(links[0]).toContain("Try a made-up example");
+    expect(links[0]).toContain("Try a fictional example");
+  });
+
+  it("explains why checks update as you type without modal pop-ups", () => {
+    expect(html).toContain("updating quietly as you type");
+    expect(html).not.toContain("Online Form Validation: Don’t Show Errors Right Away");
   });
 });

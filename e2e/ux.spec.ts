@@ -1,8 +1,4 @@
-import { expect, test } from "@playwright/test";
-
-test.beforeEach(async ({ context }) => {
-  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
-});
+import { expect, test } from "./test";
 
 test("results filter hides other flags on screen and print shows them all", async ({ page }) => {
   await page.goto("/results?sample=riley");
@@ -18,7 +14,7 @@ test("results filter hides other flags on screen and print shows them all", asyn
   const printed = await cards.evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== "none").length);
   expect(printed).toBe(total);
   await expect(page.getByRole("button", { name: "Quick exit" })).toBeHidden();
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Filter flags" })).toBeHidden();
 });
 
@@ -69,7 +65,6 @@ test("with the floating desktop chat open, Escape is still Quick exit", async ({
   await context.route("https://www.weather.gov/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
   );
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await page.getByRole("button", { name: "Ask a question" }).click();
@@ -102,9 +97,10 @@ test.describe("upload errors", () => {
       buffer: Buffer.from("%PDF-1.7\n%%EOF\n"),
     });
     const alert = page.getByRole("alert");
+    await expect(alert).toHaveCount(1);
     await expect(alert).toContainText(/check your connection/i);
     await expect(alert).not.toContainText(/damaged/i);
-    await expect(page.getByRole("button", { name: "Quick exit" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
   });
 
   test("turns away a file over 15 MB without reading it into memory", async ({ page }) => {
@@ -130,8 +126,15 @@ test.describe("upload errors", () => {
 
 test("an AI suggestion's source link says it opens a new tab", async ({ page, context }) => {
   await context.unrouteAll({ behavior: "ignoreErrors" });
-  await context.route("**/api/review", (route) =>
-    route.fulfill({
+  const reviewRequests: { method: string; url: string; body: Record<string, unknown> }[] = [];
+  await context.route("**/api/review", (route) => {
+    const request = route.request();
+    reviewRequests.push({
+      method: request.method(),
+      url: request.url(),
+      body: request.postDataJSON() as Record<string, unknown>,
+    });
+    return route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
@@ -150,11 +153,22 @@ test("an AI suggestion's source link says it opens a new tab", async ({ page, co
         ],
         disclaimer: "Mocked AI output. This is not legal advice.",
       }),
-    }),
-  );
+    });
+  });
   await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
   await page.goto("/results?sample=morgan");
-  await expect(page.getByText("Say where the second incident happened")).toBeVisible({ timeout: 90_000 });
+  const review = page.getByRole("region", { name: "AI review" });
+  await expect(review.getByText("Say where the second incident happened").first()).toBeVisible({ timeout: 90_000 });
+  await review.getByText("Show details").first().click();
+  expect(reviewRequests).toHaveLength(1);
+  const [reviewRequest] = reviewRequests;
+  expect(reviewRequest.method).toBe("POST");
+  expect(new URL(reviewRequest.url).origin).toBe(new URL(page.url()).origin);
+  expect(new URL(reviewRequest.url).pathname).toBe("/api/review");
+  expect(Object.keys(reviewRequest.body)).toEqual(["text"]);
+  const text = String(reviewRequest.body.text);
+  expect(text).toContain("[REDACTED]");
+  expect(text).not.toMatch(/Morgan Ellis|Sam Patel|Oak Street/i);
   await expect(page.getByRole("link", { name: /PO-0102, Indiana instructions for the petition \(opens in a new tab\)/ })).toBeVisible();
 });
 
@@ -182,15 +196,13 @@ test.describe("chat sheet on a touch phone", () => {
 
     const main = page.locator("main#main");
     const header = page.locator("header.exit-bar");
-    const nav = page.locator("nav[aria-label='Main']");
     const footer = page.locator("footer");
 
     await expect(main).toHaveAttribute("inert");
     await expect(main).toHaveAttribute("aria-hidden", "true");
     await expect(header).toHaveAttribute("inert");
     await expect(header).toHaveAttribute("aria-hidden", "true");
-    await expect(nav).toHaveAttribute("inert");
-    await expect(nav).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("nav[aria-label='Main']")).toHaveCount(0);
     await expect(footer).toHaveAttribute("inert");
     await expect(footer).toHaveAttribute("aria-hidden", "true");
   });
@@ -261,15 +273,13 @@ test.describe("chat sheet on a touch phone", () => {
 
     const main = page.locator("main#main");
     const header = page.locator("header.exit-bar");
-    const nav = page.locator("nav[aria-label='Main']");
     const footer = page.locator("footer");
 
     await expect(main).not.toHaveAttribute("inert");
     await expect(main).not.toHaveAttribute("aria-hidden");
     await expect(header).not.toHaveAttribute("inert");
     await expect(header).not.toHaveAttribute("aria-hidden");
-    await expect(nav).not.toHaveAttribute("inert");
-    await expect(nav).not.toHaveAttribute("aria-hidden");
+    await expect(page.locator("nav[aria-label='Main']")).toHaveCount(0);
     await expect(footer).not.toHaveAttribute("inert");
     await expect(footer).not.toHaveAttribute("aria-hidden");
     await expect(toggle).toBeFocused();
@@ -286,12 +296,12 @@ test.describe("chat sheet on a touch phone", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
 
-    await expect(page).toHaveURL(/\/help$/);
+    await expect(page).toHaveURL(/\/#get-help$/);
     await expect(page.getByRole("dialog", { name: "Virtual assistant" })).toBeHidden();
     await expect(page.locator("main#main")).not.toHaveAttribute("inert");
     await expect(page.locator("main#main")).not.toHaveAttribute("aria-hidden");
     await expect(page.locator("header.exit-bar")).not.toHaveAttribute("inert");
-    await expect(page.locator("nav[aria-label='Main']")).not.toHaveAttribute("inert");
+    await expect(page.locator("nav[aria-label='Main']")).toHaveCount(0);
     await expect(page.locator("footer")).not.toHaveAttribute("inert");
   });
 });

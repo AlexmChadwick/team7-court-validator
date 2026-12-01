@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { review } from "../domain/engine";
+import { checkAnswers } from "../form/po0100-check";
 import type { Flag, Severity } from "../domain/types";
 import { Button } from "../components/ui/button";
 import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
-import {
-  CLARITY_UNAVAILABLE,
-  clarityRetryNote,
-  requestClarityReview,
-  type ClaritySuggestion,
-} from "../clarity/review";
-import { AI_SOURCE_LINKS, aiReviewText, mergeAiFindings } from "../clarity/findings";
-import { maskKnownNames, petitionNarrative, scrubLeftovers } from "../redact/narrative";
+import { mergeAiFindings } from "../clarity/findings";
+import { maskKnownNames } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
-import { MODEL_NOT_LOADED, PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
+import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
+import { FORM_STEPS } from "../form/steps";
+import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
-import { AiCard, FlagCard } from "./finding-card";
+import { AiSummary } from "./ai-summary";
+import { FlagCard } from "./finding-card";
+import { OpenStateProvider } from "./open-state";
 import { TRUTH_NOTE } from "../domain/catalog";
 
 const FILTERS: { id: "all" | Severity; label: string }[] = [
@@ -33,49 +32,28 @@ interface HiddenCopy {
   mode: RedactionMode;
 }
 
-type ClarityState =
-  | { status: "loading" }
-  | { status: "ready"; suggestions: ClaritySuggestion[]; disclaimer: string }
-  | { status: "unavailable"; retryAfterSeconds: number | null }
-  | { status: "skipped"; message: string };
 
 const quietLink = "inline-flex min-h-11 items-center px-2 font-semibold text-pine underline underline-offset-4 hover:text-navy";
 
-const AI_CATEGORY_LABELS: Record<ClaritySuggestion["category"], string> = {
-  when: "When",
-  where: "Where",
-  what: "What happened",
-  witness: "Who was there",
-  vague: "Clarity",
-  inconsistency: "Inconsistent detail",
-  "boxes-mismatch": "Boxes and description",
-};
-
-function UnavailableReview({ retryAfterSeconds }: { retryAfterSeconds: number | null }) {
-  const retry = retryAfterSeconds === null ? null : clarityRetryNote(retryAfterSeconds);
-  return (
-    <div className="grid gap-2">
-      <p className="text-sm">{CLARITY_UNAVAILABLE}</p>
-      {retry ? <p className="text-sm">{retry}</p> : null}
-    </div>
-  );
-}
-
 export function ResultsPage() {
   usePageTitle("Results");
-  const { petition, setStep, startFresh, importReport } = usePetition();
+  const { petition, extras, setStep, startFresh, importReport } = usePetition();
+  const guidedResults = useLocation().state?.guidedResults === true;
   const corrected = readWasCorrected(petition);
   const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
   const fixRead = () => setStep(0);
   const headingRef = useFocusHeading(petition.practiceLabel, true);
-  const flags = useMemo(() => review(petition), [petition]);
+  const flags = useMemo(
+    () => guidedResults ? checkAnswers({ petition, extras }) : review(petition),
+    [guidedResults, petition, extras],
+  );
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   // Only speak after the user picks a filter. The AI panel already announces its own results.
   const [filterPicked, setFilterPicked] = useState(false);
   const [hideDetails, setHideDetails] = useState(true);
   const [hidden, setHidden] = useState<HiddenCopy | null>(null);
   const [hideFailed, setHideFailed] = useState(false);
-  const [clarity, setClarity] = useState<ClarityState>({ status: "loading" });
+  const clarity = useClarityReview(petition, extras);
   const likely = flags.filter((flag) => flag.severity === "likely-denial").length;
   const check = flags.filter((flag) => flag.severity === "worth-checking").length;
   const info = flags.filter((flag) => flag.severity === "info").length;
@@ -86,7 +64,7 @@ export function ResultsPage() {
     let opened: HTMLDetailsElement[] = [];
     const before = () => {
       opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(
-          "details.flag-details:not([open]), details.more-sources:not([open])",
+          "details.flag-details:not([open]), details.more-sources:not([open]), details.review-details:not([open])",
         ));
       for (const d of opened) d.open = true;
     };
@@ -113,24 +91,18 @@ export function ResultsPage() {
     let cancelled = false;
     setHidden(null);
     setHideFailed(false);
-    setClarity({ status: "loading" });
-    const snapshot = review(petition);
+    const snapshot = flags;
     void (async () => {
       try {
-        const { redactMany, redactText } = await import("../redact/client");
+        const { redactMany } = await import("../redact/client");
+        if (cancelled) return;
         const names = [petition.petitionerName, petition.respondentName];
-        const narrative = await redactText(petitionNarrative(petition));
         const pieces = [
           petition.practiceLabel,
           ...snapshot.flatMap((flag) => [flag.plainLanguage, flag.whatYouCanAdd]),
         ];
         const many = await redactMany(pieces);
         if (cancelled) return;
-        const incidentText = petition.incidents
-          .map((incident) => incident.description.trim())
-          .filter((description) => description.length > 0)
-          .join(" ");
-        const safeNarrative = scrubLeftovers(maskKnownNames(narrative.text, names));
         const byId: HiddenCopy["byId"] = {};
         snapshot.forEach((flag, index) => {
           const plainLanguage = many.texts[1 + index * 2];
@@ -139,7 +111,7 @@ export function ResultsPage() {
           byId[flag.id] = { plainLanguage, whatYouCanAdd };
         });
         setHidden({
-          label: maskKnownNames(many.texts[0] ?? "Practice petition", names),
+          label: maskKnownNames(many.texts[0] ?? "Your petition", names),
           byId: Object.fromEntries(
             Object.entries(byId).map(([id, copy]) => [
               id,
@@ -151,48 +123,20 @@ export function ResultsPage() {
           ),
           mode: many.mode,
         });
-        if (incidentText.length < 20 || incidentText === "Uploaded petition") {
-          setClarity({
-            status: "skipped",
-            message: "Clarity review was not sent. There is not enough incident text to review.",
-          });
-          return;
-        }
-        if (narrative.mode !== "model") {
-          setClarity({
-            status: "skipped",
-            message: MODEL_NOT_LOADED,
-          });
-          return;
-        }
-        const clarityReview = await requestClarityReview(aiReviewText(petition, safeNarrative), {
-          cache: true,
-        });
-        if (cancelled) return;
-        setClarity(
-          clarityReview.status === "ok"
-            ? {
-                status: "ready",
-                suggestions: clarityReview.suggestions,
-                disclaimer: clarityReview.disclaimer,
-              }
-            : { status: "unavailable", retryAfterSeconds: clarityReview.retryAfterSeconds },
-        );
       } catch {
         if (cancelled) return;
         setHideFailed(true);
-        setClarity({ status: "unavailable", retryAfterSeconds: null });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [petition]);
+  }, [flags, petition]);
 
   function shownLabel(): string {
     if (!hideDetails) return petition.practiceLabel;
     if (hidden) return hidden.label;
-    return "Practice petition";
+    return "Your petition";
   }
 
   function shownFlag(flag: Flag, field: "plainLanguage" | "whatYouCanAdd"): string {
@@ -212,11 +156,12 @@ export function ResultsPage() {
   const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
   const aiLoading = clarity.status === "loading";
   return (
+    <OpenStateProvider>
     <div className="grid gap-8">
       <header className="print-header grid gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-clay">
-            Practice checklist · Not a court order
+            Your checklist · Not a court order
           </p>
           <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold text-navy outline-none sm:text-4xl">
             {isUpload ? "Your petition check" : shownLabel()}
@@ -289,7 +234,7 @@ export function ResultsPage() {
             Make a private copy for an advocate
           </Button>
           <div className="flex flex-wrap gap-x-2">
-            <Link to="/check" replace className={quietLink} onClick={() => setStep(0)}>
+            <Link to="/check" replace className={quietLink} onClick={() => setStep(guidedResults ? FORM_STEPS.findIndex(({ id }) => id === "check") : 0)}>
               Edit answers
             </Link>
             <Link to="/help" replace className={quietLink}>
@@ -321,7 +266,7 @@ export function ResultsPage() {
         </div>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section className="grid gap-4" aria-labelledby="findings-heading">
           <div className="grid gap-3">
             <h2 id="findings-heading" className="text-2xl font-semibold text-navy">
@@ -349,7 +294,7 @@ export function ResultsPage() {
           </div>
           <p role="status" className="sr-only">
             {filterPicked
-              ? shownCountText(shownCount(flags.map((flag) => flag.severity), ai.shown.length, filter))
+              ? shownCountText(shownCount(flags.map((flag) => flag.severity), 0, filter))
               : ""}
           </p>
           <p className="truth-note rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">
@@ -365,33 +310,19 @@ export function ResultsPage() {
                 hidden={filter !== "all" && flag.severity !== filter}
               />
             ))}
-            {ai.shown.map((finding, index) => (
-              <AiCard
-                key={`ai-${finding.incident}-${finding.category}-${index}`}
-                eyebrow={`AI suggestion · ${finding.severity === "likely-issue" ? "Missing detail" : "Worth checking"} · ${
-                  finding.incident > 0 ? `Incident ${finding.incident}` : "Whole petition"
-                } · ${AI_CATEGORY_LABELS[finding.category]}`}
-                issue={finding.issue}
-                why={finding.why}
-                question={finding.questionToAskYourself}
-                source={AI_SOURCE_LINKS[finding.source]}
-                hidden={filter !== "all" && filter !== "worth-checking"}
-              />
-            ))}
           </ol>
         </section>
 
         <section
-          className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-4"
+          className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-24"
           aria-labelledby="clarity-heading"
           aria-busy={aiLoading}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review
           </h2>
-          <p className="mt-2 text-sm font-semibold">AI suggestions, not legal advice</p>
           <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">
-            Only a redacted copy of your answers goes to the AI reviewer. It looks for missing
+            Only a redacted copy of your answers goes to the AI reviewer automatically. It looks for missing
             details and unclear wording.
           </p>
           <div className="mt-4 text-sm" role="status" aria-live="polite">
@@ -417,19 +348,9 @@ export function ResultsPage() {
             ) : null}
             {clarity.status === "skipped" ? <p>{clarity.message}</p> : null}
             {clarity.status === "ready" ? (
-              <p>
-                {ai.shown.length === 0
-                  ? "No AI suggestions beyond the rule checks."
-                  : `${ai.shown.length} AI ${ai.shown.length === 1 ? "suggestion is" : "suggestions are"} listed with the checklist, labeled AI suggestion.`}
-                {ai.duplicates > 0
-                  ? ` ${ai.duplicates} ${ai.duplicates === 1 ? "repeat was" : "repeats were"} left out because a rule check already covers ${ai.duplicates === 1 ? "it" : "them"}.`
-                  : ""}
-              </p>
+              <AiSummary suggestions={ai.shown} duplicates={ai.duplicates} disclaimer={clarity.disclaimer} />
             ) : null}
           </div>
-          {clarity.status === "ready" ? (
-            <p className="mt-3 text-sm leading-relaxed text-[#3d4551]">{clarity.disclaimer}</p>
-          ) : null}
         </section>
       </div>
 
@@ -446,5 +367,6 @@ export function ResultsPage() {
         </ul>
       </section>
     </div>
+    </OpenStateProvider>
   );
 }

@@ -1,0 +1,12 @@
+
+> court-document-validator@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /workspace/cs4535/wt-pop33
+
+
+ Test Files  37 passed (37)
+      Tests  654 passed (654)
+   Start at  12:55:14
+   Duration  63.09s (transform 3.10s, setup 0ms, import 7.57s, tests 122.71s, environment 4ms)

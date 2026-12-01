@@ -269,6 +269,12 @@ describe("crisis wording", () => {
     for (const t of calm) expect(isCrisis(t), t).toBe(false);
   });
 
+  it("checker FAQ mentions both filling out and checking a finished petition", () => {
+    const a = faqAnswer("what does this checker do");
+    expect(a.answer).toContain("fill out Indiana form PO-0100 step by step");
+    expect(a.answer).toContain("checks a finished PO-0100");
+  });
+
   it("adds 988 to an AI answer for self-harm and marks it urgent", async () => {
     const fetchImpl = (() => Promise.resolve(res(200, OK_BODY))) as unknown as typeof fetch;
     const r = await askAssistant([{ role: "user", content: "I want to die" }], { fetchImpl });
@@ -302,7 +308,7 @@ describe("saved answers stay accurate to the sources", () => {
 
   it("states no unsourced county facts or outcome promises", () => {
     expect(text).not.toMatch(/Marion County|same day|no cost/i);
-    expect(text).not.toMatch(/—/);
+    expect(text).not.toMatch(/\u2014/);
     expect(text).not.toMatch(/you (will|would|'ll) (win|qualify|get)|likely (to be )?granted|strong case|guarantee/i);
   });
 
@@ -327,7 +333,7 @@ describe("identity details typed in lowercase", () => {
     ["respondent name: JOHN SMITH", ["JOHN", "SMITH"]],
     ["my dob is jan 2 1990", ["jan 2", "1990"]],
     ["I was born on 2 January 1990", ["2 January", "1990"]],
-    ["Respondent — john smith hit me", ["john", "smith"]],
+    ["Respondent \u2014 john smith hit me", ["john", "smith"]],
     ["Respondent\njohn smith hit me", ["john", "smith"]],
     ["witness #2: jane doe saw it", ["jane", "doe"]],
     ["Petitioner (name): ana lopez", ["ana", "lopez"]],

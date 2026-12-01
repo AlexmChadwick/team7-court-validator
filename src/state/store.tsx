@@ -10,13 +10,19 @@ import type { Incident, Petition } from "../domain/types";
 import { blankIncident, emptyPetition } from "../domain/petition";
 import { getSample } from "../domain/samples";
 import type { ImportReport } from "../import/report";
-import { IN_APP_NAVIGATE_OPTIONS, executeQuickExit } from "../lib/safety";
+import { IN_APP_NAVIGATE_OPTIONS, clearOwnedStorage, executeQuickExit } from "../lib/safety";
+import { backPastSteps } from "../lib/step-history";
 import { clearClarityCache } from "../clarity/review";
+import { abortHandwritingReads } from "../import/handwriting";
+import { emptyExtras, type FormExtras } from "../form/answers";
 
 interface StoreValue {
   petition: Petition;
+  /** Parts of the paper form the checks do not read on their own. Kept in memory only, like the petition. */
+  extras: FormExtras;
   step: number;
   update: (patch: Partial<Petition>) => void;
+  updateExtras: (patch: Partial<FormExtras>) => void;
   setStep: (step: number) => void;
   updateIncident: (id: string, patch: Partial<Incident>) => void;
   addIncident: () => void;
@@ -46,8 +52,7 @@ function readInitial(): { petition: Petition; step: number } {
   const sample = params.get("sample");
   const petition = (sample && getSample(sample)) || emptyPetition();
   const requested = Number(params.get("step"));
-  const onResults = window.location.pathname.startsWith("/results");
-  const step = Number.isFinite(requested) && params.has("step") ? requested : onResults ? 7 : 0;
+  const step = Number.isInteger(requested) && params.has("step") ? requested : 0;
   return { petition, step };
 }
 
@@ -55,20 +60,24 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const initial = useMemo(readInitial, []);
   const [petition, setPetition] = useState<Petition>(initial.petition);
+  const [extras, setExtras] = useState<FormExtras>(emptyExtras);
   const [step, setStepState] = useState(initial.step);
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
 
   function releaseReader() {
     setImportReport(null);
+    abortHandwritingReads();
     void import("../redact/client").then((mod) => mod.releaseRedactor()).catch(() => undefined);
   }
 
   const value = useMemo<StoreValue>(
     () => ({
       petition,
+      extras,
       step,
       importReport,
       update: (patch) => setPetition((current) => dropReadState({ ...current, ...patch })),
+      updateExtras: (patch) => setExtras((current) => ({ ...current, ...patch })),
       setStep: (next) => setStepState(next),
       updateIncident: (id, patch) =>
         setPetition((current) =>
@@ -100,9 +109,11 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
       openSample: (id, dest) => {
         const sample = getSample(id);
         if (!sample) return;
+        clearClarityCache();
         setPetition(sample);
+        setExtras(emptyExtras());
         setImportReport(null);
-        setStepState(dest === "results" ? 7 : 0);
+        setStepState(0);
         navigate(
           {
             pathname: dest === "results" ? "/results" : "/check",
@@ -112,37 +123,49 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         );
       },
       startFresh: () => {
+        clearClarityCache();
         setPetition(emptyPetition());
+        setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
         navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       acceptUpload: (next, report) => {
+        abortHandwritingReads();
+        clearClarityCache();
         setPetition(next);
+        setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "" });
         setImportReport(report);
         // The person will fix the PDF itself, so the check runs on the read answers right away.
         // The results page links back to the question form to fix a misread.
-        setStepState(7);
+        setStepState(0);
         navigate({ pathname: "/results", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
+        clearClarityCache();
         setPetition(emptyPetition());
+        setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
-        executeQuickExit({
-          forgetState: clearClarityCache,
-          scrubHistory: () => window.history.replaceState(null, "", "/"),
-          clearBody: () => document.body.replaceChildren(),
-          showLeavingNote: () => {
-            const note = document.createElement("p");
-            note.textContent = "Leaving this page.";
-            document.body.append(note);
-          },
-          replaceLocation: (url) => window.location.replace(url),
-        });
+        // Step entries in history would let Back return to an app page, so go back past them first.
+        backPastSteps(() =>
+          void executeQuickExit({
+            clearStorage: () =>
+              clearOwnedStorage(window.localStorage, window.sessionStorage, window.indexedDB, window.caches),
+            // Replace the entry the app is on, after backPastSteps has walked off the step entries it pushed.
+            scrubHistory: () => window.history.replaceState(null, "", "/"),
+            clearBody: () => document.body.replaceChildren(),
+            showLeavingNote: () => {
+              const note = document.createElement("p");
+              note.textContent = "Leaving this page.";
+              document.body.append(note);
+            },
+            replaceLocation: (url) => window.location.replace(url),
+          }),
+        );
       },
     }),
-    [navigate, petition, step, importReport],
+    [navigate, petition, extras, step, importReport],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./test";
+import type { Page } from "@playwright/test";
 
 // The chat service is never reached in these tests: every /api call is answered or blocked here.
 async function chatService(page: Page, reply: ((body: { messages: { content: string }[] }) => object) | null) {

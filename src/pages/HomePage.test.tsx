@@ -13,25 +13,29 @@ describe("HomePage wording", () => {
     </MemoryRouter>,
   );
 
-  it("says who it is for in a plain line near the top", () => {
+  it("says who it is for, and that this is not an official court site", () => {
     const line = "For people filing for a protective order in Indiana.";
     expect(html).toContain(line);
-    expect(html.indexOf(line)).toBeLessThan(html.indexOf("Pick a way to start"));
+    expect(html.indexOf(line)).toBeLessThan(html.indexOf('id="check-file"'));
+    expect(html).toContain("Not an official court site.");
   });
 
-  it("uses plain button words and the new name", () => {
-    expect(html).toContain(">Check your petition</a>");
-    expect(html).not.toContain("Check my finished petition");
-    expect(html).not.toContain("Court Document Validator");
+  it("has one h1 and the file check beside step 1", () => {
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain("Check your petition before you file it.");
+    expect(html).toContain("Where will you file?");
+    expect(html).toContain(">Continue</button>");
+    expect(html).toContain("xl:grid-cols-2");
   });
 
-  it("keeps the six checks inside a closed Details", () => {
-    expect(html).toMatch(/<details class="mt-2"><summary[^>]*>See the six things<\/summary>/);
-    expect(html).not.toContain("<details class=\"mt-2\" open");
-  });
-
-  it("says legal advice once and the judge line once", () => {
-    expect(html.match(/legal advice/g)).toHaveLength(1);
-    expect(html.match(/judge/g)).toHaveLength(1);
+  it("puts the sections in order", () => {
+    const ids = ["check-file", "word-list", "about", "get-help", "resource-map"];
+    let at = -1;
+    for (const id of ids) {
+      const next = html.indexOf(`id="${id}"`);
+      expect(next, id).toBeGreaterThan(at);
+      at = next;
+    }
+    expect(html.indexOf("Where will you file?")).toBeLessThan(html.indexOf('id="word-list"'));
   });
 });

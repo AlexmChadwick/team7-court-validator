@@ -1,26 +1,98 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { CLARITY_NOTICE } from "../clarity/review";
+import { H } from "../components/heading-level";
 import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
 import { isOlderBrowser } from "../lib/compat";
 import { limitMessage, READER_NOT_LOADED_MESSAGE } from "../import/limits";
+import {
+  keyFieldCount,
+  missingCoreLabels,
+  recordFromReadings,
+  type ReadField,
+} from "../import/fields";
+import type { ImportResult, ImportSuccess } from "../import/ingest";
+import {
+  HANDWRITING_ACCEPT,
+  HANDWRITING_CANCEL,
+  HANDWRITING_DECLINE,
+  HANDWRITING_DOWN,
+  HANDWRITING_PROMPT_BODY,
+  HANDWRITING_PROMPT_TITLE,
+  HANDWRITING_READING,
+  abortHandwritingReads,
+  mergeAiPages,
+  readingsFromAi,
+  requestHandwritingRead,
+} from "../import/handwriting";
+import { HANDWRITING_READER_ON } from "../import/handwritingFlag";
+import { attachBoxes } from "../import/boxes";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/cn";
+import { ConfirmRead, petitionFromConfirm, type ConfirmPage } from "./ConfirmRead";
 
-export function UploadPage() {
-  usePageTitle("Check your petition");
+export type UploadStage = "idle" | "prompt" | "confirm";
+
+export function UploadPage({
+  embedded = false,
+  onStageChange,
+  onAlertChange,
+}: {
+  embedded?: boolean;
+  onStageChange?: (stage: UploadStage) => void;
+  onAlertChange?: (visible: boolean) => void;
+}) {
+  usePageTitle("Check your petition", !embedded);
   const inputId = useId();
   const { acceptUpload } = usePetition();
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [prompt, setPrompt] = useState<ImportSuccess | null>(null);
+  const [confirm, setConfirm] = useState<{ result: ImportSuccess; pages: ConfirmPage[]; notice?: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // dragenter and dragleave fire for every child, so count them to know when the file has left the zone.
   const dragDepth = useRef(0);
+  const pageUrls = useRef<string[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  const cancelToOcr = useRef(false);
+  const [preparedPages, setPreparedPages] = useState<ConfirmPage[] | null>(null);
 
-  // A file dropped next to the zone would make the browser open it in this tab, away from Quick exit.
+  function revokePages() {
+    for (const url of pageUrls.current) URL.revokeObjectURL(url);
+    pageUrls.current = [];
+  }
+
+  function resetReader() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    abortHandwritingReads();
+    revokePages();
+    setPreparedPages(null);
+    setPrompt(null);
+    setConfirm(null);
+  }
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      abortHandwritingReads();
+      revokePages();
+    };
+  }, []);
+
+  useEffect(() => {
+    onStageChange?.(confirm ? "confirm" : prompt ? "prompt" : "idle");
+  }, [confirm, prompt, onStageChange]);
+
+  useEffect(() => {
+    onAlertChange?.(Boolean(error));
+    return () => onAlertChange?.(false);
+  }, [error, onAlertChange]);
+
+  useEffect(() => () => onStageChange?.("idle"), [onStageChange]);
+
   useEffect(() => {
     const stop = (event: globalThis.DragEvent) => {
       if (event.dataTransfer && Array.from(event.dataTransfer.types).includes("Files")) event.preventDefault();
@@ -36,7 +108,7 @@ export function UploadPage() {
   function onDrag(event: DragEvent<HTMLDivElement>, kind: "enter" | "over" | "leave") {
     if (!Array.from(event.dataTransfer.types).includes("Files")) return;
     event.preventDefault();
-    if (busy) return;
+    if (busy || prompt || confirm) return;
     if (kind === "over") event.dataTransfer.dropEffect = "copy";
     if (kind === "enter") dragDepth.current += 1;
     if (kind === "leave") dragDepth.current = Math.max(0, dragDepth.current - 1);
@@ -47,19 +119,62 @@ export function UploadPage() {
     event.preventDefault();
     dragDepth.current = 0;
     setDragging(false);
-    if (busy) return;
+    if (busy || prompt || confirm) return;
     void onFile(event.dataTransfer.files[0]);
+  }
+
+  async function pagesFor(result: ImportSuccess): Promise<ConfirmPage[]> {
+    let importPages = result.pages;
+    if (result.needPageImages && result.pdfBytes && typeof document !== "undefined") {
+      setStatus("Preparing a picture of each page so you can check what we read.");
+      const { rasterizePdf } = await import("../import/pdf-read");
+      const blobs = await rasterizePdf(result.pdfBytes, (page, total) => {
+        setStatus(`Preparing page ${page} of ${total} so you can check what we read.`);
+      });
+      importPages = blobs.map((blob) => ({ blob, words: [], fieldBoxes: result.fieldBoxes }));
+    }
+    revokePages();
+    const urls = importPages.map((page) => {
+      const url = URL.createObjectURL(page.blob);
+      pageUrls.current.push(url);
+      return { url };
+    });
+    return urls;
+  }
+
+  async function showConfirm(result: ImportSuccess, notice?: string, readings?: ReadField[], readyPages?: ConfirmPage[]) {
+    const pages = readyPages ?? preparedPages ?? (await pagesFor(result));
+    const next: ImportSuccess = readings
+      ? {
+          ...result,
+          report: {
+            ...result.report,
+            readings,
+            missing: missingCoreLabels(recordFromReadings(readings)),
+            readCount: keyFieldCount(recordFromReadings(readings)),
+            method: readings.some((field) => field.source === "ai")
+              ? readings.some((field) => field.source === "ocr" || field.source === "form-field" || field.source === "text")
+                ? "mixed"
+                : "ai"
+              : result.report.method,
+          },
+        }
+      : result;
+    setPrompt(null);
+    setConfirm({ result: next, pages, notice });
+    setBusy(false);
+    setStatus("");
   }
 
   async function onFile(file: File | undefined) {
     setError("");
     if (!file) return;
-    // Check the size before reading, so a large video picked by mistake does not fill a phone's memory.
     const tooBig = limitMessage(file.size);
     if (tooBig) {
       setError(tooBig);
       return;
     }
+    resetReader();
     setBusy(true);
     setStatus("Reading the file on this device.");
     try {
@@ -69,19 +184,29 @@ export function UploadPage() {
       } catch {
         setError(READER_NOT_LOADED_MESSAGE);
         setStatus("");
+        setBusy(false);
         return;
       }
       const { ingestBytes } = ingest;
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const result = await ingestBytes(file.name, bytes, { onStatus: setStatus });
+      const result: ImportResult = await ingestBytes(file.name, bytes, { onStatus: setStatus });
       if (!result.ok) {
         setError(result.message);
         setStatus("");
+        setBusy(false);
         return;
       }
-      acceptUpload(result.petition, result.report);
+      if (HANDWRITING_READER_ON && result.looksHandwritten) {
+        const pages = await pagesFor(result);
+        setConfirm(null);
+        setPreparedPages(pages);
+        setPrompt(result);
+        setBusy(false);
+        setStatus("");
+        return;
+      }
+      await showConfirm(result);
     } catch (caught) {
-      // Local debugging only. Nothing is sent anywhere.
       console.error("[po-checker] file read failed", caught);
       setError(
         isOlderBrowser()
@@ -89,27 +214,147 @@ export function UploadPage() {
           : "This file could not be read. It may be damaged.",
       );
       setStatus("");
-    } finally {
       setBusy(false);
     }
+  }
+
+  async function fallbackToOnDevice(result: ImportSuccess, notice?: string) {
+    const boxed = attachBoxes(result.report.readings, result.pages.flatMap((page) => page.words), result.fieldBoxes);
+    await showConfirm(result, notice, boxed, preparedPages ?? undefined);
+  }
+
+  async function acceptHandwriting() {
+    if (!HANDWRITING_READER_ON || !prompt) return;
+    cancelToOcr.current = false;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setStatus(HANDWRITING_READING);
+    const pageBlobs = prompt.pages.length > 0 ? prompt.pages : [];
+    const aiPages = [];
+    let failed = false;
+    for (const page of pageBlobs) {
+      if (controller.signal.aborted) {
+        if (cancelToOcr.current) await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
+        return;
+      }
+      const result = await requestHandwritingRead(page.blob, { signal: controller.signal });
+      if (result.ok) aiPages.push(readingsFromAi(result.fields, aiPages.length));
+      else if (result.reason === "aborted") {
+        if (cancelToOcr.current) await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
+        return;
+      } else {
+        failed = true;
+        break;
+      }
+    }
+    if (controller.signal.aborted) {
+      if (cancelToOcr.current) await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
+      return;
+    }
+    if (failed || aiPages.length === 0) {
+      await fallbackToOnDevice(prompt, HANDWRITING_DOWN);
+      return;
+    }
+    const merged = attachBoxes(
+      mergeAiPages(aiPages).length > 0
+        ? mergeAiPages([mergeAiPages(aiPages), prompt.report.readings])
+        : prompt.report.readings,
+      prompt.pages.flatMap((page) => page.words),
+      prompt.fieldBoxes,
+    );
+    await showConfirm(prompt, undefined, merged, preparedPages ?? undefined);
+  }
+
+  function cancelHandwritingToOcr() {
+    cancelToOcr.current = true;
+    abortRef.current?.abort();
+    abortHandwritingReads();
+  }
+
+  async function declineHandwriting() {
+    if (!prompt) return;
+    await fallbackToOnDevice(prompt);
+  }
+
+  function runCheck(readings: ReadField[]) {
+    if (!confirm) return;
+    const petition = petitionFromConfirm(readings);
+    const record = recordFromReadings(readings);
+    acceptUpload(petition, {
+      ...confirm.result.report,
+      readings,
+      missing: missingCoreLabels(record),
+      readCount: keyFieldCount(record),
+    });
+  }
+
+  if (confirm) {
+    return (
+      <article className="grid gap-4">
+        <ConfirmRead
+          fileName={confirm.result.report.fileName}
+          pages={confirm.pages}
+          readings={confirm.result.report.readings}
+          notice={confirm.notice}
+          onRun={runCheck}
+        />
+        <p className="text-sm">
+          <button type="button" className="font-semibold text-pine underline" onClick={() => resetReader()}>
+            Choose another file
+          </button>
+        </p>
+      </article>
+    );
+  }
+
+  if (HANDWRITING_READER_ON && prompt) {
+    return (
+      <article className="grid max-w-3xl gap-6">
+        <header>
+          <H className="text-3xl font-semibold text-navy sm:text-4xl">{HANDWRITING_PROMPT_TITLE}</H>
+          <p className="mt-3 leading-relaxed">{HANDWRITING_PROMPT_BODY}</p>
+        </header>
+        {busy ? (
+          <div className="grid gap-3">
+            <p role="status" aria-live="polite" className="font-semibold text-navy">
+              {status || HANDWRITING_READING}
+            </p>
+            <Button type="button" variant="secondary" onClick={cancelHandwritingToOcr}>
+              {HANDWRITING_CANCEL}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button onClick={() => void acceptHandwriting()}>{HANDWRITING_ACCEPT}</Button>
+            <Button variant="secondary" onClick={() => void declineHandwriting()}>
+              {HANDWRITING_DECLINE}
+            </Button>
+          </div>
+        )}
+      </article>
+    );
   }
 
   const progress = /(\d+) of (\d+)/.exec(status);
   return (
     <article className="grid max-w-3xl gap-6">
       <header>
-        <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Check your petition</h1>
-        <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
-          For people filing for a protective order in Indiana.
-        </p>
+        <H className="text-3xl font-semibold text-navy sm:text-4xl">Check your petition</H>
+        {embedded ? null : (
+          <p className="mt-3 text-lg font-semibold leading-relaxed text-pine">
+            For people filing for a protective order in Indiana.
+          </p>
+        )}
       </header>
       <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="privacy-file">
-        <h2 id="privacy-file" className="text-lg font-semibold text-navy">
-          Your file stays on this device
-        </h2>
+        <H levelOffset={1} id="privacy-file" className="text-lg font-semibold text-navy">
+          Your file is read on this device
+        </H>
         <p className="mt-2 text-sm leading-relaxed">
-          Your file is not uploaded or saved. The check starts as soon as your file is read. A scan or
-          photo can be read wrong, and you can fix what we read.
+          {HANDWRITING_READER_ON
+            ? "The file is read on this device, unless you later choose the handwriting option. If you do, the picture of your page, including any names and addresses on it, is sent to an AI model run by Anthropic. Anthropic may keep it for a limited time under its standard terms. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."
+            : "The file is read on this device. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
       </section>
@@ -138,7 +383,6 @@ export function UploadPage() {
             {busy ? "Reading your file" : "Drop your PO-0100 here, or choose a file"}
           </p>
           <p className="mt-1 text-sm text-[#3d4551]">PDF, JPG, or PNG · up to 15 MB and 20 pages</p>
-          {/* The native input is the real control. It is hidden from sight, not from screen readers or Playwright. */}
           <input
             ref={inputRef}
             id={inputId}
