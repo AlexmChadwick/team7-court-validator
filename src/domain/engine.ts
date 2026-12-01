@@ -249,7 +249,7 @@ function comparableName(value: string): string {
     .join(" ");
 }
 
-function countyKey(value: string): string {
+export function countyKey(value: string): string {
   return value.toLowerCase().replace(/\bcounty\b/g, "").replace(/[^a-z]/g, "");
 }
 

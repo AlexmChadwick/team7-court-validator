@@ -1,0 +1,113 @@
+SHA 38c73ad
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile:
+#1 transferring dockerfile: 1.51kB 0.1s done
+#1 DONE 0.2s
+
+#2 [internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#2 DONE 1.4s
+
+#3 [internal] load build context
+#3 DONE 0.0s
+
+#4 [build 1/7] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#4 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#4 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.3s done
+#4 DONE 0.3s
+
+#3 [internal] load build context
+#3 transferring context: 397.22kB 0.1s
+#3 transferring context: 1.37MB 0.2s done
+#3 DONE 0.2s
+
+#5 [stage-1 3/6] WORKDIR /app
+#5 CACHED
+
+#6 [stage-1 4/6] COPY mcp-service/package.json mcp-service/package-lock.json ./
+#6 CACHED
+
+#7 [stage-1 2/6] RUN adduser -u 10003 -D -s /sbin/nologin pomcp
+#7 CACHED
+
+#8 [stage-1 5/6] RUN npm ci --omit=dev && npm cache clean --force
+#8 CACHED
+
+#9 [build 2/7] WORKDIR /app
+#9 CACHED
+
+#10 [build 4/7] RUN npm ci
+#10 CACHED
+
+#11 [build 3/7] COPY mcp-service/package.json mcp-service/package-lock.json ./
+#11 CACHED
+
+#12 [build 5/7] COPY src /src
+#12 CACHED
+
+#13 [build 6/7] COPY mcp-service /app
+#13 DONE 4.0s
+
+#14 [build 7/7] RUN npm test && npm run build
+#14 3.205 
+#14 3.205 > po-mcp@1.0.0 test
+#14 3.205 > vitest run
+#14 3.205 
+#14 5.902 
+#14 5.902 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/app[39m
+#14 5.902 
+#14 15.41  [32m✓[39m tests/http-hardening.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 2195[2mms[22m[39m
+#14 15.41      [33m[2m✓[22m[39m a tool failure reaches the caller as fixed text with no input in it [33m 395[2mms[22m[39m
+#14 15.42      [33m[2m✓[22m[39m refuses new sessions beyond the maximum, and frees room once one is swept [33m 388[2mms[22m[39m
+#14 21.80  [32m✓[39m tests/redaction.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 2883[2mms[22m[39m
+#14 21.80      [33m[2m✓[22m[39m redacts every string leaf of petition and extras, including fields nobody listed [33m 1295[2mms[22m[39m
+#14 21.80      [33m[2m✓[22m[39m redacts hostile values nested in arrays and records through the whole tool [33m 322[2mms[22m[39m
+#14 21.80      [33m[2m✓[22m[39m redacts the worst allowed field in well under a second [33m 507[2mms[22m[39m
+#14 27.53  [32m✓[39m tests/integration.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2301[2mms[22m[39m
+#14 27.60      [33m[2m✓[22m[39m calls check_petition tool over HTTP with fictional answers and gets findings [33m 1186[2mms[22m[39m
+#14 30.61  [32m✓[39m tests/unit.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1592[2mms[22m[39m
+#14 30.61      [33m[2m✓[22m[39m runs checks on fictional answers and outputs findings with severity, message, and citations [33m 1190[2mms[22m[39m
+#14 38.83  [32m✓[39m tests/parity.test.ts [2m([22m[2m98 tests[22m[2m)[22m[33m 6116[2mms[22m[39m
+#14 38.90      [33m[2m✓[22m[39m same findings as checkAnswers on the redacted answers: fictionalAnswers [33m 895[2mms[22m[39m
+#14 38.90      [33m[2m✓[22m[39m is byte for byte the app's output where redaction changes nothing [33m 1707[2mms[22m[39m
+#14 41.10  [32m✓[39m tests/find-resources.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 809[2mms[22m[39m
+#14 41.10      [33m[2m✓[22m[39m does not follow redirects [33m 413[2mms[22m[39m
+#14 43.30  [32m✓[39m tests/boundaries.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1084[2mms[22m[39m
+#14 44.70  [32m✓[39m tests/descriptions.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 79[2mms[22m[39m
+#14 44.72 
+#14 44.72 [2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+#14 44.72 [2m      Tests [22m [1m[32m200 passed[39m[22m[90m (200)[39m
+#14 44.72 [2m   Start at [22m 15:41:50
+#14 44.72 [2m   Duration [22m 38.80s[2m (transform 4.19s, setup 0ms, import 12.86s, tests 17.06s, environment 2ms)[22m
+#14 44.72 
+#14 47.30 
+#14 47.30 > po-mcp@1.0.0 build
+#14 47.30 > node build.js
+#14 47.30 
+#14 48.00 
+#14 48.00   dist/server.js      205.0kb
+#14 48.00   dist/server.js.map  355.6kb
+#14 48.00 
+#14 48.00 ⚡ Done in 201ms
+#14 DONE 48.3s
+
+#15 [stage-1 6/6] COPY --from=build /app/dist ./dist
+#15 DONE 1.1s
+
+#16 exporting to image
+#16 exporting layers
+#16 exporting layers 16.4s done
+#16 exporting manifest sha256:ba4af17193049efc1455564349f94f19f2a60b5171a5505f654fd7862cb29423 0.1s done
+#16 exporting config sha256:6586147b5ac712d860f2077b713d52701b323c1e57a5169779293e26043a536d
+#16 exporting config sha256:6586147b5ac712d860f2077b713d52701b323c1e57a5169779293e26043a536d 0.2s done
+#16 exporting attestation manifest sha256:08c88e46965c2fac037a9f19c343f9f860c6e3bbfac655af067c1c28f0147606
+#16 exporting attestation manifest sha256:08c88e46965c2fac037a9f19c343f9f860c6e3bbfac655af067c1c28f0147606 0.2s done
+#16 exporting manifest list sha256:4cb28bda20cac10081b78e563f6f075fdead283bb2f44cb0c64533b8f3e782e4
+#16 exporting manifest list sha256:4cb28bda20cac10081b78e563f6f075fdead283bb2f44cb0c64533b8f3e782e4 0.1s done
+#16 naming to docker.io/library/po-mcp:mcp35-test
+#16 naming to docker.io/library/po-mcp:mcp35-test 0.1s done
+#16 unpacking to docker.io/library/po-mcp:mcp35-test
+#16 unpacking to docker.io/library/po-mcp:mcp35-test 5.4s done
+#16 DONE 23.0s
+EXIT 0
