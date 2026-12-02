@@ -13,7 +13,7 @@ test("the default build never offers the AI handwriting reader for a handwritten
     await route.fulfill({ status: 503, body: "{}" });
   });
   await page.goto("/upload");
-  await expect(page.getByText("sent to an AI model run by Anthropic")).toHaveCount(0);
+  await expect(page.getByText("sent to an outside AI service to read the handwriting")).toHaveCount(0);
   await page.getByLabel("Petition file").setInputFiles(hardToRead);
   await expect(page.getByRole("button", { name: "Run the check" })).toBeVisible({ timeout: 150_000 });
   await expect(page.getByText("Read it with AI")).toHaveCount(0);

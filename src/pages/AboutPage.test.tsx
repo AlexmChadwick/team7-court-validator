@@ -19,11 +19,10 @@ describe("AboutPage wording", () => {
     expect(html).not.toContain("wrap the flow");
   });
 
-  it("says a redacted copy goes to Anthropic, standard retention today, zero retention in production", () => {
-    expect(html).toContain("Only a redacted copy of the answers is sent to the AI");
-    expect(html).toContain("service Anthropic");
-    expect(html).toMatch(/standard data retention applies/);
-    expect(html).toMatch(/production site will use zero data retention/);
+  it("says a redacted copy goes to an outside AI service that may keep it, with no vendor and no retention promise", () => {
+    expect(html).toContain("Only a redacted copy of the answers is sent to an outside");
+    expect(html).toContain("An outside AI service may keep the redacted text under its standard");
+    expect(html).not.toMatch(/Anthropic|zero data retention|limited time/);
   });
 
   it("replaces preponderance of the evidence with plain words", () => {

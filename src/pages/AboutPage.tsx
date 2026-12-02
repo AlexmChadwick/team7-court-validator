@@ -68,11 +68,11 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
           can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">
-          The review runs automatically. Only a redacted copy of the answers is sent to the AI
-          service Anthropic through this same website at /api/review. The unredacted wording is
-          never sent. That review is not legal advice. If the service is down, busy, or capped, the
-          rule checks still stand. Today Anthropic’s standard data retention applies to the redacted
-          text. The production site will use zero data retention.
+          The review runs automatically. Only a redacted copy of the answers is sent to an outside
+          AI service through this same website at /api/review. The unredacted wording is never
+          sent. That review is not legal advice. If the service is down, busy, or capped, the rule
+          checks still stand. An outside AI service may keep the redacted text under its standard
+          terms.
         </p>
       </section>
 
@@ -154,8 +154,7 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
       <section>
         <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates, court staff, and developers</H>
         <p className="mt-2 leading-relaxed">
-          If you are filing a petition, stay on this page. Do not paste your story into ChatGPT, Claude.ai, or any other
-          outside AI tool.
+          If you are filing a petition, stay on this page. Do not paste your story into an outside AI tool.
         </p>
       </section>
 
