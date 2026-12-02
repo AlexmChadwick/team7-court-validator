@@ -1,14 +1,26 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { H } from "../components/heading-level";
 import { RULE_CATALOG } from "../domain/catalog";
 import { severityLabel } from "../domain/labels";
 import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
+import { CopyButton } from "../components/CopyButton";
 import { SeverityLegend } from "./severity-legend";
+
+const MCP_URL = "https://po-checker.chadwicklabs.com/mcp";
+const CURSOR_SNIPPET = JSON.stringify({ mcpServers: { "po-checker": { url: MCP_URL } } }, null, 2);
+const VSCODE_SNIPPET = JSON.stringify({ servers: { "po-checker": { type: "http", url: MCP_URL } } }, null, 2);
 
 export function AboutPage({ embedded = false }: { embedded?: boolean }) {
   usePageTitle("About", !embedded);
   const { openSample } = usePetition();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (embedded || hash !== "#mcp") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("mcp")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [hash, embedded]);
   return (
     <article className="grid max-w-3xl gap-8">
       <header>
@@ -151,11 +163,62 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
         </div>
       </section>
 
-      <section>
-        <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates, court staff, and developers</H>
+      <section id="mcp" className="scroll-mt-32">
+        <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates and developers</H>
         <p className="mt-2 leading-relaxed">
           If you are filing a petition, stay on this page. Do not paste your story into an outside AI tool.
         </p>
+        <p className="mt-2 leading-relaxed">
+          Advocates and developers can connect this checker to an AI app that supports MCP connectors. The app then checks
+          petition answers with the same rules and citations as this site. It gives legal information, not legal advice.
+          Send only petition answers, never names or contact details. Not needed to use this site.
+        </p>
+        <div className="mt-3 rounded-lg bg-white p-4 shadow-card">
+          <p className="text-sm font-semibold text-navy">The /mcp address</p>
+          <p className="mt-1 break-all font-mono text-sm" data-testid="mcp-address">{MCP_URL}</p>
+          <div className="mt-2">
+            <CopyButton text={MCP_URL} label="Copy address" />
+          </div>
+        </div>
+        <div className="mt-4 grid gap-4">
+          <div className="rounded-lg bg-white p-4 shadow-card">
+            <H levelOffset={2} className="text-lg font-semibold text-navy">Claude Desktop</H>
+            <p className="mt-2 leading-relaxed">
+              Open Customize, then Connectors, then Add, then Add custom connector, and paste the address. Team and
+              Enterprise users go to Organization settings, then Connectors. Only some roles can add a connector.
+            </p>
+          </div>
+          <div className="rounded-lg bg-white p-4 shadow-card">
+            <H levelOffset={2} className="text-lg font-semibold text-navy">ChatGPT</H>
+            <p className="mt-2 leading-relaxed">
+              On the web, open Plugins, then the plus button, then Add custom MCP server, and paste the address. No login is
+              needed. Full support is listed for Business and Enterprise or Edu. Free and Plus are not listed for custom
+              MCP servers. Pro users can connect with read and fetch permissions.
+            </p>
+          </div>
+          <div className="rounded-lg bg-white p-4 shadow-card">
+            <H levelOffset={2} className="text-lg font-semibold text-navy">Cursor</H>
+            <p className="mt-2 leading-relaxed">
+              Add this to <code>~/.cursor/mcp.json</code> or the project <code>.cursor/mcp.json</code>:
+            </p>
+            <pre className="mt-2 overflow-x-auto rounded bg-[#f2f4f7] p-3 text-sm"><code>{CURSOR_SNIPPET}</code></pre>
+            <div className="mt-2">
+              <CopyButton text={CURSOR_SNIPPET} label="Copy Cursor snippet" />
+            </div>
+          </div>
+          <div className="rounded-lg bg-white p-4 shadow-card">
+            <H levelOffset={2} className="text-lg font-semibold text-navy">VS Code</H>
+            <p className="mt-2 leading-relaxed">
+              Add this to <code>.vscode/mcp.json</code> or your user MCP settings:
+            </p>
+            <pre className="mt-2 overflow-x-auto rounded bg-[#f2f4f7] p-3 text-sm"><code>{VSCODE_SNIPPET}</code></pre>
+            <div className="mt-2">
+              <CopyButton text={VSCODE_SNIPPET} label="Copy VS Code snippet" />
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 leading-relaxed">Some apps only allow custom connectors on certain paid or work plans.</p>
+        <p className="mt-2 leading-relaxed">The AI app has its own privacy terms. This site does not control them.</p>
       </section>
 
       <section>

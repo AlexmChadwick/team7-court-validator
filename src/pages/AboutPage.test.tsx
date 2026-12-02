@@ -25,6 +25,16 @@ describe("AboutPage wording", () => {
     expect(html).not.toMatch(/Anthropic|zero data retention|limited time/);
   });
 
+  it("has one MCP setup section with the four named apps, the address, and no desktop config file name", () => {
+    expect(html.match(/id="mcp"/g)).toHaveLength(1);
+    expect(html).toContain("For advocates and developers");
+    for (const name of ["Claude Desktop", "ChatGPT", "Cursor", "VS Code"]) expect(html).toContain(`>${name}</h3>`);
+    expect(html).toContain("https://po-checker.chadwicklabs.com/mcp");
+    expect(html).toContain("Some apps only allow custom connectors on certain paid or work plans.");
+    expect(html).toContain("The AI app has its own privacy terms. This site does not control them.");
+    expect(html).not.toContain("claude_desktop_config");
+  });
+
   it("replaces preponderance of the evidence with plain words", () => {
     expect(html).not.toContain("preponderance");
     expect(html).toContain("how strong the evidence is");
