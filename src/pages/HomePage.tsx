@@ -67,8 +67,8 @@ export function HomePage() {
 
   function continueForm() {
     const formStart = noteStepPush();
-    setStep(1);
-    navigate("/check", { state: { formStep: 1, formStart } });
+    setStep(0);
+    navigate("/check", { state: { formStep: 0, formStart } });
   }
 
   function openUpload() {

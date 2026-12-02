@@ -63,7 +63,7 @@ test("results, map via a chat link, Quick exit, Back: the petition does not come
   await chat.getByLabel("Your question").fill("Where can I find a local office?");
   await chat.getByRole("button", { name: "Send" }).click();
   await chat.getByRole("link", { name: "Resource map for this site" }).click();
-  await expect(page).toHaveURL(/\/#resource-map$/);
+  await expect(page).toHaveURL(/\/map$/);
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
   await expectBackIsSafe(page);
 });
@@ -73,7 +73,7 @@ test("results, home via the site title, Quick exit, Back: the petition does not 
   await chatWithMapLink(page);
   await openResults(page);
   await page.getByRole("link", { name: "Petition Checker" }).click();
-  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+  await expect(page).toHaveURL(new RegExp(`${new URL(page.url()).host.replace(/[.:]/g, "\\$&")}/$`));
   await page.keyboard.press("Escape");
   await expectBackIsSafe(page);
 });
@@ -88,7 +88,7 @@ test("on a phone, a chat link out of the sheet replaces history too", async ({ p
   await sheet.getByLabel("Your question").fill("Where can I find a local office?");
   await sheet.getByRole("button", { name: "Send" }).click();
   await sheet.getByRole("link", { name: "Resource map for this site" }).click();
-  await expect(page).toHaveURL(/\/#resource-map$/);
+  await expect(page).toHaveURL(/\/map$/);
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
   await expectBackIsSafe(page);
 });
@@ -105,12 +105,12 @@ for (const path of ["/", "/upload", "/check", "/results?sample=morgan", "/help",
 }
 
 for (const [label, path] of [
-  ["Check a file", "/#check-file"],
+  ["Upload a finished petition", "/#check-file"],
   ["Fill out your petition", "/check"],
   ["Get help", "/#get-help"],
-  ["Resource map", "/#resource-map"],
-  ["Word list", "/#word-list"],
-  ["About", "/#about"],
+  ["Resource map", "/map"],
+  ["Word list", "/words"],
+  ["About", "/about"],
 ] as const) {
   test(`footer link from results to ${path} cannot bury petition state in history`, async ({ page, context }) => {
     await offline(context);
@@ -147,7 +147,7 @@ test("Escape on results, after in-page links, leaves no app page in history", as
   // in-page links on results and the pages they lead to all replace the entry
   await page.locator("main").getByRole("link", { name: "Talk with an advocate" }).click();
   await expect(page).toHaveURL(/\/#get-help$/);
-  await page.getByRole("contentinfo").getByRole("link", { name: "Check a file", exact: true }).click();
+  await page.getByRole("contentinfo").getByRole("link", { name: "Upload a finished petition", exact: true }).click();
   await expect(page).toHaveURL(/\/#check-file$/);
   expect(await page.evaluate(() => history.length)).toBe(before);
   await page.keyboard.press("Escape");
@@ -157,7 +157,7 @@ test("Escape on results, after in-page links, leaves no app page in history", as
 test("typed practice answers, Quick exit, Back: no app page and nothing typed comes back", async ({ page, context }) => {
   await offline(context);
   await page.goto(PREVIOUS);
-  await page.goto("/");
+  await page.goto("/check");
   const before = await page.evaluate(() => history.length);
   const field = page.getByLabel("Name of the court");
   await field.fill("Zorvath Practice");

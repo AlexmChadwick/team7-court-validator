@@ -142,8 +142,7 @@ test("the confirm audit uses the full page width, sits side by side on a wide sc
   await expect(columns).toBeVisible({ timeout: 150_000 });
   await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible();
   // Still on the home page, under the one page heading, with step 1 further down.
-  await expect(page.getByRole("heading", { level: 1, name: "Check your petition before you file it." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Where will you file?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Check or fill out your Indiana petition for an order for protection." })).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 900 });
   const wideMain = (await page.locator("main").boundingBox())!;

@@ -2,49 +2,42 @@ import { expect, test } from "./test";
 
 const PREVIOUS = "https://previous.example/";
 
-test("the home page is one scroll with the file check, step 1, then the sections", async ({ page }) => {
+test("the home page is a short page: chooser first, then Get help", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  await expect(page.getByLabel("Petition file")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Where will you file?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Pick one way to start" })).toBeVisible();
   await expect(page.getByText("Not an official court site.").first()).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
-
+  // The word list, About and the map live on their own routes now.
+  for (const id of ["word-list", "about", "resource-map"]) {
+    await expect(page.locator(`#${id}`)).toHaveCount(0);
+  }
   const tops = await page.evaluate(() => {
-    const ids = ["check-file", "file-where", "word-list", "about", "get-help", "resource-map"];
-    return ids.map((id) => {
-      const el = document.getElementById(id);
-      if (!el) return -1;
-      return el.getBoundingClientRect().top + window.scrollY;
-    });
+    const choose = document.getElementById("choose-heading")!.getBoundingClientRect().top;
+    const help = document.getElementById("get-help")!.getBoundingClientRect().top;
+    return { choose, help };
   });
-  expect(tops.every((top) => top >= 0)).toBe(true);
-  const [fileTop, stepTop, wordTop, aboutTop, helpTop, mapTop] = tops;
-  // The file check and step 1 sit together at the top. On a wide screen they are side by side.
-  expect(Math.max(fileTop, stepTop)).toBeLessThan(wordTop);
-  expect(wordTop).toBeLessThan(aboutTop);
-  expect(aboutTop).toBeLessThan(helpTop);
-  expect(helpTop).toBeLessThan(mapTop);
+  expect(tops.choose).toBeLessThan(tops.help);
 });
 
-test("section anchors and old routes land on the right section", async ({ page }) => {
-  await page.goto("/#about");
-  await expect(page.locator("#about")).toBeInViewport();
-  await expect(page.getByRole("heading", { name: "About Petition Checker" })).toBeVisible();
-
-  for (const [route, hash, heading, exact] of [
-    ["/words", "#word-list", "Words on the form", true],
-    ["/about", "#about", "About Petition Checker", true],
-    ["/help", "#get-help", "Get help from a person", true],
-    ["/map", "#resource-map", "Resource map", true],
-    ["/upload", "#check-file", "Check your petition", true],
+test("section anchors and routes land on the right page", async ({ page }) => {
+  for (const [route, heading] of [
+    ["/words", "Words on the form"],
+    ["/about", "About Petition Checker"],
+    ["/map", "Resource map"],
   ] as const) {
     await page.goto(route);
-    await expect(page).toHaveURL(new RegExp(`${hash.replace("#", "\\#")}$`));
-    await expect(page.locator(hash)).toBeInViewport();
-    await expect(page.getByRole("heading", { name: heading, exact })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${route}$`));
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
   }
+  await page.goto("/help");
+  await expect(page).toHaveURL(/#get-help$/);
+  await expect(page.locator("#get-help")).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Get help from a person", exact: true })).toBeVisible();
+  await page.goto("/upload");
+  await expect(page).toHaveURL(/#check-file$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Upload a finished petition" })).toBeVisible();
 });
 
 test("Quick exit on the home page cannot be undone with Back", async ({ page, context }) => {
@@ -60,10 +53,9 @@ test("Quick exit on the home page cannot be undone with Back", async ({ page, co
     localStorage.setItem("po-checker:draft", "Zorvath secret");
     sessionStorage.setItem("po-checker:step", "2");
   });
-  await page.getByLabel("Name of the court").fill("Zorvath Circuit");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("link", { name: /Fill out your petition/ }).first().click();
   await expect(page).toHaveURL(/\/check$/);
-  await page.getByLabel("Your full name").fill("Zorvath Practice");
+  await page.getByLabel("Name of the court").fill("Zorvath Practice");
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
   await expect(page).toHaveURL("https://www.weather.gov/");
   await page.goBack();
@@ -124,7 +116,7 @@ test("an unknown path is replaced with the home page URL", async ({ page }) => {
   await page.goto("/no-such-page");
   await expect(page).toHaveURL(/\/$/);
   await expect(page).not.toHaveURL(/no-such-page/);
-  await expect(page.getByRole("heading", { level: 1, name: "Check your petition before you file it." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Check or fill out your Indiana petition for an order for protection." })).toBeVisible();
 });
 
 test("Escape on the home page is Quick exit", async ({ page, context }) => {
@@ -132,7 +124,6 @@ test("Escape on the home page is Quick exit", async ({ page, context }) => {
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title>Weather" }),
   );
   await page.goto("/");
-  await page.getByLabel("Name of the court").fill("Zorvath Circuit");
   await page.locator("h1").click();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("https://www.weather.gov/");
