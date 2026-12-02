@@ -174,7 +174,7 @@ test.describe("focus ring", () => {
     await page.goto("/results?sample=riley");
     const heading = page.getByRole("heading", { level: 1 });
     // The title changes once names are hidden. Focus after that, or the new heading drops focus.
-    await expect(heading).toContainText("sample petition");
+    await expect(heading).toContainText(/sample petition/i);
     await heading.focus();
     await expect(heading).toBeFocused();
     const ring = await heading.evaluate((el) => {

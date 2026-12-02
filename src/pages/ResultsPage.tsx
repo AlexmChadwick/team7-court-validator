@@ -37,6 +37,12 @@ interface HiddenCopy {
 
 const quietLink = "inline-flex min-h-11 items-center px-2 font-semibold text-pine underline underline-offset-4 hover:text-navy";
 
+/** A hidden name never shows as "[REDACTED]'s sample petition". Samples are fictional, so say Sample petition. */
+function safeLabel(masked: string, original: string): string {
+  if (!masked.includes("[REDACTED]")) return masked;
+  return /sample petition$/i.test(original) ? "Sample petition" : "Your petition";
+}
+
 export function ResultsPage() {
   usePageTitle("Results");
   const { petition, extras, setStep, startFresh, importReport } = usePetition();
@@ -113,7 +119,7 @@ export function ResultsPage() {
           byId[flag.id] = { plainLanguage, whatYouCanAdd };
         });
         setHidden({
-          label: maskKnownNames(many.texts[0] ?? "Your petition", names),
+          label: safeLabel(maskKnownNames(many.texts[0] ?? "Your petition", names), petition.practiceLabel),
           byId: Object.fromEntries(
             Object.entries(byId).map(([id, copy]) => [
               id,
