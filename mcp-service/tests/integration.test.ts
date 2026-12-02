@@ -236,6 +236,15 @@ describe("integration tests: Streamable HTTP MCP server", () => {
     }
   });
 
+  it.each([{ zip: "46204" }, { city: "Gary" }])("rejects unsupported directory fields %j", async (args) => {
+    const response = await client.callTool({ name: "find_resources", arguments: args });
+    expect(response.isError).toBe(true);
+    expect(response.content).toEqual([{
+      type: "text",
+      text: "Unsupported search field. Use only county, category, and query. For a city name, use query.",
+    }]);
+  });
+
   it("enforces 64 KB body size limit and responds with 413", async () => {
     // Generate a payload larger than 64 KB (65,536 bytes)
     const largePadding = "x".repeat(70 * 1024);

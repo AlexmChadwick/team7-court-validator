@@ -84,6 +84,7 @@ The exact wording a connected assistant sees is in `src/tools/*.ts` and is cover
 
 ### 4. `find_resources`
 - Input: optional `county`, `category` (`court`, `legal_aid`, `advocacy`, `other`), and `query`, each at most 100 characters. They are used for local filtering only and are never sent anywhere.
+- Other fields, including `city` and `zip`, return a tool error. To search by city name, pass it as `query`, for example `{"query":"Gary"}`.
 - The county filter uses the directory's county field when supplied. Otherwise, it uses the four seed cities with an Indiana address or state, explicit county names in unmapped resource names, and affirmative coverage phrases in notes. Free-text coverage can be incomplete when a resource omits its service area, uses different wording, or mixes coverage and exclusions in a single clause.
 - The only outbound network call in the service: a GET to `map-service` (`/api/map/points.geojson`) with a short timeout (default 2.5 s), no redirects, and a 2 MB response cap. Errors say what failed, with no address or URL.
 

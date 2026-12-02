@@ -109,7 +109,18 @@ describe("find_resources county matching", () => {
   });
   it("matches a county named in the notes and does not leak other counties", async () => {
     expect(names(await run({ county: "Owen" }))).toEqual(["Middle Way House, administrative office"]);
-    expect(await run({ county: "Lake" })).toMatchObject({ count: 0 });
+    expect(await run({ county: "Lake" })).toMatchObject({
+      resources: [],
+      count: 0,
+      hint: expect.stringContaining("may have no matching entries"),
+    });
+  });
+  it("uses a city name as a search term", async () => {
+    expect(await run({ query: "Gary" })).toMatchObject({ resources: [], count: 0 });
+    expect(names(await run({ query: "Bloomington" }))).toEqual([
+      "Indiana Legal Services",
+      "Middle Way House, administrative office",
+    ]);
   });
   it("uses a county field from map-service when present", async () => {
     const fetchFn = async () => json({ features: [feature({ name: "Tagged", city: "Nowhere", county: "Greene County" })] });

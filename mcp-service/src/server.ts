@@ -46,7 +46,7 @@ import {
 } from "./tools/explain-rule";
 import {
   FIND_RESOURCES_DESCRIPTION,
-  FIND_RESOURCES_INPUT_SHAPE,
+  FIND_RESOURCES_MCP_INPUT,
   FIND_RESOURCES_OUTPUT_SHAPE,
   FIND_RESOURCES_TOOL_NAME,
   executeFindResources,
@@ -180,7 +180,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
     {
       title: "Find local legal resources",
       description: FIND_RESOURCES_DESCRIPTION,
-      inputSchema: FIND_RESOURCES_INPUT_SHAPE,
+      inputSchema: FIND_RESOURCES_MCP_INPUT,
       outputSchema: FIND_RESOURCES_OUTPUT_SHAPE,
       annotations: FIND_RESOURCES_ANNOTATIONS,
     },
