@@ -66,7 +66,7 @@ describe("brief text and status", () => {
   it("puts the exact total in the status line", async () => {
     const result = await executeCheckPetition({});
     expect(result.status).toBe(
-      "Needs attention: 3 likely-denial, 7 worth-checking, 1 info (11 total).",
+      "Needs attention: 3 listed denial reasons, 7 worth checking, 1 good to know (11 total).",
     );
     expect(result.status).toContain("(11 total)");
     expect(result.status).not.toContain("(10 total)");
@@ -76,7 +76,7 @@ describe("brief text and status", () => {
   it("includes the Source line and the N more issues line on an empty petition", async () => {
     const result = await executeCheckPetition({});
     const text = formatCheckPetitionText(result);
-    expect(text).toContain("Status: Needs attention: 3 likely-denial, 7 worth-checking, 1 info (11 total).");
+    expect(text).toContain("Status: Needs attention: 3 listed denial reasons, 7 worth checking, 1 good to know (11 total).");
     expect(text).toContain("Source:");
     for (const issue of result.issues) {
       expect(text).toContain(`Source: ${issue.citation}`);
@@ -88,7 +88,7 @@ describe("brief text and status", () => {
 
   it("uses the singular form when exactly one issue is omitted", () => {
     const result: CheckPetitionResult = {
-      status: "Needs attention: 1 likely-denial, 3 worth-checking (4 total).",
+      status: "Needs attention: 1 listed denial reasons, 3 worth checking, 0 good to know (4 total).",
       issues: [
         {
           ruleId: "no-ground",
@@ -112,7 +112,10 @@ describe("brief text and status", () => {
     expect(text).not.toContain("1 more issues not shown");
   });
 
-  it("states once that no rule fired and that this does not mean a court will grant an order", () => {
+  it("uses the zero-count wording and retains the legal notice when no rule fires", () => {
+    expect(ZERO_ISSUE_STATUS).toBe(
+      "No listed denial reasons found. 0 worth checking (spots the court may ask about) and 0 good to know (0 total).",
+    );
     expect(statusLine([])).toBe(ZERO_ISSUE_STATUS);
     const text = formatCheckPetitionText({
       status: ZERO_ISSUE_STATUS,
@@ -126,7 +129,14 @@ describe("brief text and status", () => {
     expect(text).toBe(`Status: ${ZERO_ISSUE_STATUS}\n\n${LEGAL_NOTICE}`);
     expect(text).not.toContain("No issues found.");
     expect(text).not.toContain("No issues to show.");
-    expect((text.match(/does not mean a court will grant an order/g) ?? []).length).toBe(1);
+    expect(text).toContain("cannot say what a court will do");
+  });
+
+  it("describes non-denial findings without asking for attention", () => {
+    expect(statusLine([
+      fakeFinding("worth-rule", "worth-checking"),
+      fakeFinding("info-rule", "info"),
+    ])).toBe("No listed denial reasons found. 1 worth checking (spots the court may ask about) and 1 good to know (2 total).");
   });
 });
 

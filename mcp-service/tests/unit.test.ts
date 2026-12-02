@@ -34,7 +34,9 @@ describe("unit tests: check_petition", () => {
     expect(result.shown).toBe(3);
     expect(result.more).toBe(result.count - 3);
     expect(result.findings).toBeUndefined();
-    expect(result.status).toMatch(/Needs attention:/);
+    expect(result.status).toBe(
+      "No listed denial reasons found. 2 worth checking (spots the court may ask about) and 6 good to know (8 total).",
+    );
     expect(result.disclaimer).toContain("not legal advice");
     for (const issue of result.issues) {
       expect(issue.issue.length).toBeGreaterThan(0);
@@ -49,7 +51,7 @@ describe("unit tests: check_petition", () => {
     expect(result.shown).toBe(3);
     expect(result.more).toBe(8);
     expect(result.status).toBe(
-      "Needs attention: 3 likely-denial, 7 worth-checking, 1 info (11 total).",
+      "Needs attention: 3 listed denial reasons, 7 worth checking, 1 good to know (11 total).",
     );
     expect(result.issues.map((issue) => issue.ruleId)).toEqual([
       "no-ground",

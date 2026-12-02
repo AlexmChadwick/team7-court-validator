@@ -139,11 +139,13 @@ export function statusLine(findings: CheckPetitionOutputItem[]): string {
   if (findings.length === 0) return ZERO_ISSUE_STATUS;
   const counts = { "likely-denial": 0, "worth-checking": 0, info: 0 };
   for (const finding of findings) counts[finding.severity] += 1;
-  const parts: string[] = [];
-  if (counts["likely-denial"]) parts.push(`${counts["likely-denial"]} likely-denial`);
-  if (counts["worth-checking"]) parts.push(`${counts["worth-checking"]} worth-checking`);
-  if (counts.info) parts.push(`${counts.info} info`);
-  return `Needs attention: ${parts.join(", ")} (${findings.length} total).`;
+  const listed = counts["likely-denial"];
+  const worthChecking = counts["worth-checking"];
+  const goodToKnow = counts.info;
+  if (!listed) {
+    return `No listed denial reasons found. ${worthChecking} worth checking (spots the court may ask about) and ${goodToKnow} good to know (${findings.length} total).`;
+  }
+  return `Needs attention: ${listed} listed denial reasons, ${worthChecking} worth checking, ${goodToKnow} good to know (${findings.length} total).`;
 }
 
 export const PAGED_LOCATION = /\bpp?\.\s*[1-9]\d*\b/;

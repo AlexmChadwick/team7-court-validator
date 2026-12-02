@@ -115,7 +115,7 @@ export function createMcpServer(config: ServerConfig = {}): McpServer {
   const server = new McpServer(
     {
       name: "po-checker-mcp",
-      version: "1.1.7",
+      version: "1.1.8",
     },
     { instructions: SERVER_INSTRUCTIONS },
   );
