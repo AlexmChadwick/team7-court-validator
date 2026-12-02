@@ -5,7 +5,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 // Nothing leaves the machine: the "previous site", the exit page, and every /api call are answered here.
 const PREVIOUS = "https://previous.example/";
 // Names are hidden on the results page by default, so also match what the page derives from the petition.
-const SENSITIVE = /sample petition|worth a closer look|Morgan|Sam Patel|Oak Street|Bloomington/;
+const SENSITIVE = /[Ss]ample petition|worth a closer look|Morgan|Sam Patel|Oak Street|Bloomington/;
 
 async function offline(context: BrowserContext) {
   await context.route(PREVIOUS, (route) =>
