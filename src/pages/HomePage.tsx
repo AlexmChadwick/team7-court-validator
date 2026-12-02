@@ -85,7 +85,7 @@ export function HomePage() {
   }
 
   return (
-    <div className="grid gap-10 sm:gap-14">
+    <div className="grid gap-14">
       <header className="max-w-3xl">
         <h1 className="text-2xl font-semibold leading-tight text-navy sm:text-4xl">
           Check or fill out your Indiana petition for an order for protection.

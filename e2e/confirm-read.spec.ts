@@ -62,9 +62,9 @@ test.describe("confirm what we read", () => {
     await expect(page.getByRole("heading", { name: "This looks handwritten. Read it with AI?" })).toBeVisible({
       timeout: 150_000,
     });
-    await expect(page.getByText("sent to an AI model run by Anthropic")).toBeVisible();
+    await expect(page.getByText("sent to an outside AI service")).toBeVisible();
     await expect(page.getByText("names and addresses")).toBeVisible();
-    await expect(page.getByText("Anthropic may keep it for a limited time under its standard terms")).toBeVisible();
+    await expect(page.getByText("The service may keep it under its standard terms")).toBeVisible();
     await page.getByRole("button", { name: "Read it with AI" }).click();
     await expect(page.getByRole("button", { name: "Run the check" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("AI reader").first()).toBeVisible();
