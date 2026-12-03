@@ -145,7 +145,7 @@ export function CourtStep({ petition, extras, update, updateExtras }: StepProps)
           checked={petition.venueUnsure}
           onChange={(venueUnsure) => update({ venueUnsure })}
           label="I am not sure"
-          hint="This one is not on the form. It only helps the check."
+          hint="Not printed on the form."
         />
       </Group>
       <Note>
@@ -615,7 +615,7 @@ export function SafetyStep({ petition, extras, update, updateExtras }: StepProps
         <TextField
           id="protected-count"
           label="How many people besides you do you want the order to protect?"
-          hint="This number is not on the form. It helps the check. The instructions say one order can protect up to 9 household members."
+          hint="Not printed on the form. The instructions say one order can protect up to 9 household members."
           value={petition.protectedPeopleCount}
           onChange={(protectedPeopleCount) => update({ protectedPeopleCount })}
           inputMode="numeric"

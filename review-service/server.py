@@ -108,7 +108,13 @@ Your job is to point out, for each incident, where a reader could not tell:
 - WHAT: what was actually said or done. Flag conclusions with no description of the act ("he harassed me", "she was abusive", "he threatened me" with no words or actions described).
 - WITNESS: who was present, including the writer if they were there, or whether the account is secondhand.
 Also point out:
-- VAGUE: other conclusory or unclear wording, an unclear order of events, or unclear who did what.
+- VAGUE: other conclusory or unclear wording, an unclear order of events, or unclear who did what. This includes:
+  - labels in place of facts ("he is toxic", "she is a narcissist", "gaslighting", "emotional abuse") with no act or words described;
+  - summaries in place of one example ("all the time", "constantly", "on multiple occasions") with no single dated time described;
+  - filler or stock phrases that add words and no facts ("it is important to note", "needless to say", "furthermore");
+  - template blanks left in ("[insert date]", "XX/XX/XXXX", "TBD");
+  - the same sentence repeated in more than one place, or a long passage that never says what was done or said.
+  Words inside quotation marks are what someone said. Never flag a quote as vague wording. Name the exact phrase in "why", and ask in "question_to_ask_yourself" what was done or said that the phrase stands for.
 - INCONSISTENCY: the same detail told two different ways in different places (dates, names written differently, relationship, who was present).
 - BOXES-MISMATCH: a checked box that no incident text describes, or an incident that describes something different from what is checked. Only compare what is written to what is checked. Never say which box is correct.
 

@@ -245,6 +245,26 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     citations: [C.vagueDenial, C.beSpecific],
   },
   {
+    ruleId: "generic-wording",
+    title: "Some wording is general, not a fact",
+    severity: "worth-checking",
+    when: "A description uses a label such as “he is toxic,” a summary such as “all the time,” filler such as “it is important to note,” or a template blank, or it runs 40 words or more without naming an act. Quoted words are skipped.",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions say to be specific and list a vague description of the acts as a common reason an ex parte order is denied. The phrase list is this tool's own guide, not a rule in the law.",
+    citations: [C.beSpecific, C.vagueDenial, C.tutorialIncident],
+  },
+  {
+    ruleId: "repeated-text",
+    title: "A sentence is repeated",
+    severity: "worth-checking",
+    when: "A sentence of 6 or more words appears more than once in the incident descriptions.",
+    formSection: "Incidents",
+    indianaRule:
+      "The e-filing tutorial asks you to list each incident separately with what happened, when, and where. The court may ask whether a repeated sentence is one event or several.",
+    citations: [C.tutorialIncident, C.describeIncidents],
+  },
+  {
     ruleId: "acts-not-described",
     title: "A checked act is not in the story",
     severity: "worth-checking",

@@ -251,6 +251,37 @@ export const EVAL_CASES: EvalCase[] = [
     excludes: ["vague-acts"],
   },
   {
+    id: "generic-wording",
+    note: "A clear incident that also leans on a label and stock filler",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: `${incident.description} It is important to note that he is so toxic.` }
+        : incident,
+    ),
+    includes: ["generic-wording"],
+    excludes: ["vague-acts", "thin-acts", "repeated-text"],
+  },
+  {
+    id: "generic-wording-quoted",
+    note: "A label inside the respondent's quoted words is a fact, not a label",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: `${incident.description} He shouted “my wife is crazy and dangerous” at the neighbors.` }
+        : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "repeated-text",
+    note: "The same sentence pasted into two incidents with different dates",
+    petition: mapIncidents(morganPetition, (incident) => ({
+      ...incident,
+      description: `${incident.description} I did not sleep at home for a week after that.`,
+    })),
+    includes: ["repeated-text"],
+    excludes: ["duplicate-incident", "generic-wording"],
+  },
+  {
     id: "secondhand-with-affidavit",
     note: "A secondhand incident with an affidavit is not the denial flag",
     petition: mapIncidents(morganPetition, (incident, index) =>

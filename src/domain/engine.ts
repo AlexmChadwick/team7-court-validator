@@ -18,12 +18,14 @@ import {
   hasHarmWords,
   hasProtectedActivity,
   hasSecondhandCue,
+  hasSpecificAct,
   hasTimeOfDay,
   incidentCounts,
   normalize,
   parseIncidentDate,
 } from "./text";
 import { questionFor } from "./questions";
+import { describeRepeats, describeSlop, findSlop, repeatedSentences } from "./slop";
 import { INDIANA_COUNTIES } from "./counties";
 
 const HARM_ACTS: readonly ActType[] = [
@@ -597,7 +599,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       flags.push(
         makeFlag(
           "thin-place",
-          `${label} says the place was “${incident.place.trim()}.” The court may ask for a city, street, or landmark. This tool spots general places with its own word list.`,
+          `${label} says the place was “${incident.place.trim()}.” The court may ask for a city, street, or landmark.`,
           "Add enough detail to show where it happened without putting a confidential home address on the public form.",
           incident.id,
         ),
@@ -615,6 +617,22 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       );
     } else if (actQuality === "thin") {
       thinLabels.push(label);
+    }
+
+    // A vague-acts card already asks for the act, so only a template blank is added to it.
+    const slop = findSlop(incident.description, {
+      hasAct: hasSpecificAct(incident.description),
+      dated: dateQuality === "specific",
+    }).filter((hit) => hit.kind === "template" || (actQuality !== "missing" && actQuality !== "vague"));
+    if (slop.length > 0) {
+      flags.push(
+        makeFlag(
+          "generic-wording",
+          describeSlop(label, slop),
+          "Keep your own words. Replace each phrase with what happened: when, where, what was done, and the words that were said.",
+          incident.id,
+        ),
+      );
     }
 
     if (
@@ -727,6 +745,31 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       );
       break;
     }
+  }
+
+  const parsedKey = (incident: { date: string }) => {
+    const parsed = parseIncidentDate(incident.date);
+    return parsed ? parsed.toISOString().slice(0, 10) : normalize(incident.date);
+  };
+  const descriptions = petition.incidents.map((incident) => incident.description);
+  // Two whole incidents with the same date and story are already the duplicate-incident card.
+  const repeats = repeatedSentences(descriptions, (a, b) => {
+    const first = petition.incidents[a];
+    const second = petition.incidents[b];
+    return (
+      normalize(first.description) === normalize(second.description) &&
+      parsedKey(first) !== "" &&
+      parsedKey(first) === parsedKey(second)
+    );
+  });
+  if (repeats.length > 0) {
+    flags.push(
+      makeFlag(
+        "repeated-text",
+        describeRepeats(repeats, incidentLabel),
+        "Say each thing once. If each time was different, write what was different about it: the date, the place, and what was done or said.",
+      ),
+    );
   }
 
   const solelySecondhand =

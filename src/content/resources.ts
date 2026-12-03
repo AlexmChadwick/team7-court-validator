@@ -22,20 +22,14 @@ export const RESOURCES: Resource[] = [
   {
     name: "Find a local program",
     detail:
-      "The same court page links to the Indiana Coalition Against Domestic Violence and its list of domestic-violence programs.",
+      "Domestic-violence programs near you, listed by the Indiana Coalition Against Domestic Violence.",
     href: "http://icadvinc.org/domestic-violence-programs/",
-    source: "Link published on the Indiana Judicial Branch protection-order page.",
-  },
-  {
-    name: "Coalition home page",
-    detail: "Indiana Coalition Against Domestic Violence.",
-    href: "http://www.icadvinc.org/",
     source: "Link published on the Indiana Judicial Branch protection-order page.",
   },
   {
     name: "Court self-help: getting a protection order",
     detail:
-      "How working with an advocate works, and a list of advocate programs by county.",
+      "How working with an advocate works, and advocate programs by county.",
     href: "https://www.in.gov/courts/selfservice/protection-orders/",
     source: "Indiana Judicial Branch.",
   },
@@ -55,7 +49,7 @@ export const RESOURCES: Resource[] = [
   },
   {
     name: "Indiana Legal Help",
-    detail: "Indiana legal information for the public. It lets you email a lawyer a question for free.",
+    detail: "Free Indiana legal information. You can email a lawyer a question for free.",
     href: "https://indianalegalhelp.org/",
     source: "Linked from the Indiana Judicial Branch “Getting legal help” page.",
   },
@@ -68,7 +62,7 @@ export const RESOURCES: Resource[] = [
   {
     name: "Turn in a petition online (e-filing)",
     detail:
-      "Indiana’s Protection Order E-Filing Service Provider. The deskbook says the clerk should offer this option.",
+      "Indiana’s Protection Order E-Filing Service Provider.",
     href: "https://public.courts.in.gov/porefsp#/",
     source: "Protection Order Deskbook, page 30.",
   },

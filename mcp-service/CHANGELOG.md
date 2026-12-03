@@ -1,5 +1,9 @@
 # MCP service changelog
 
+## 1.1.9
+
+- check_petition and list_rules include two new worth-checking rules from the site: generic-wording (labels such as "he is toxic", summaries such as "all the time", filler such as "it is important to note", template blanks, or 40 or more words with no act) and repeated-text (a sentence of 6 or more words written more than once). Quoted words are skipped. Neither blocks a petition.
+
 ## 1.1.7
 
 - Resource names: a negator now negates the county when only coverage words (available, located, serving, services, legal aid, for, in, of and similar) or "-" or ":" sit between them. "Not available in Monroe County" and "Not: Monroe County" no longer match. "No Cost Legal Aid of Monroe County" still matches.

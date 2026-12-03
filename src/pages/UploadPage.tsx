@@ -422,8 +422,8 @@ export function UploadPage({
         </H>
         <p className="mt-2 text-sm leading-relaxed">
           {HANDWRITING_READER_ON
-            ? "The file is read on this device, unless you later choose the handwriting option. If you do, the picture of your page, including any names and addresses on it, is sent to an outside AI service. The service may keep it under its standard terms. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."
-            : "The file is read on this device. After we read your file, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."}
+            ? "The file is read on this device, unless you later choose the handwriting option. If you do, the picture of your page, including any names and addresses on it, is sent to an outside AI service. The service may keep it under its standard terms. After we read it, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."
+            : "After we read it, you can check what we read, then run the check. A scan or photo can be read wrong, and you can fix what we read."}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-[#3d4551]">{CLARITY_NOTICE}</p>
       </section>

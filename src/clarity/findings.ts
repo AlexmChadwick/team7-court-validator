@@ -45,8 +45,8 @@ export function aiReviewText(petition: Petition, redactedNarrative: string): str
 export const CATEGORY_RULES: Record<AiCategory, readonly string[]> = {
   when: ["vague-time", "partial-date", "invalid-date", "clock-time", "future-date"],
   where: ["vague-place", "thin-place"],
-  what: ["vague-acts", "thin-acts", "no-incident-facts", "acts-not-described"],
-  vague: ["vague-acts", "thin-acts"],
+  what: ["vague-acts", "thin-acts", "no-incident-facts", "acts-not-described", "generic-wording"],
+  vague: ["vague-acts", "thin-acts", "generic-wording", "repeated-text"],
   witness: ["witnesses-blank", "self-not-listed", "secondhand-no-affidavit", "secondhand-unsure"],
   inconsistency: ["name-mismatch", "party-names-same", "relief-children-mismatch", "duplicate-incident", "same-day-incidents"],
   "boxes-mismatch": [

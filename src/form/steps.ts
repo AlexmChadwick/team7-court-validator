@@ -66,7 +66,7 @@ export const RULE_STEPS: Partial<Record<string, readonly FormStepId[]>> = {
   "unprinted-characters-sign": ["sign"],
 };
 
-const INCIDENT_WHAT = new Set(["vague-acts", "thin-acts", "acts-not-described", "secondhand-no-affidavit", "secondhand-unsure", "duplicate-incident"]);
+const INCIDENT_WHAT = new Set(["vague-acts", "thin-acts", "generic-wording", "acts-not-described", "secondhand-no-affidavit", "secondhand-unsure", "duplicate-incident"]);
 const INCIDENT_DATE = new Set(["vague-time", "partial-date", "invalid-date", "same-day-incidents", "old-incidents", "future-date", "incident-date-overflow"]);
 const INCIDENT_PLACE = new Set(["vague-place", "thin-place"]);
 const INCIDENT_PEOPLE = new Set(["witness-must-attend", "witnesses-blank"]);

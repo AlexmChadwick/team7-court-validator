@@ -27,6 +27,8 @@ export const RULE_QUESTIONS: Record<string, string> = {
   "thin-place": "Would a reader know which place this is?",
   "vague-acts": "Does this incident say what the person did or said?",
   "thin-acts": "Would a reader know what the person did, from the words on the page?",
+  "generic-wording": "What did the person do or say that made you use these words?",
+  "repeated-text": "Is each sentence about a different time, or the same time told twice?",
   "acts-not-described": "Does an incident describe each act you checked?",
   "secondhand-no-affidavit": "Who saw these events firsthand, and is a sworn statement from them attached?",
   "secondhand-unsure": "For each incident, does the form say whether you saw it yourself?",

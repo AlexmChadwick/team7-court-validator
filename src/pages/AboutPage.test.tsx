@@ -46,8 +46,18 @@ describe("AboutPage wording", () => {
     expect(links[0]).toContain("Try a fictional example");
   });
 
-  it("explains why checks update as you type without modal pop-ups", () => {
-    expect(html).toContain("updating quietly as you type");
+  it("keeps class, build, and developer notes off the page a petitioner reads", () => {
+    for (const cut of ["AI for Impact", "Team 7", "Why the checks never pop up", "AcroForm", "/api/review", "sample field names", "word list"]) {
+      expect(html).not.toContain(cut);
+    }
     expect(html).not.toContain("Online Form Validation: Don’t Show Errors Right Away");
+  });
+
+  it("keeps the safety, privacy, source, and limits sections", () => {
+    for (const heading of ["What a flag means", "Privacy", "Hiding personal details", "Sources", "Rules in this check", "Limits"]) {
+      expect(html).toContain(`>${heading}</h2>`);
+    }
+    expect(html).toContain("PO-0101");
+    expect(html).toContain("It is not an official court site.");
   });
 });
