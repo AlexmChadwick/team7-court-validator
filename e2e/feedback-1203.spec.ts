@@ -83,14 +83,16 @@ test("a results card opens the form at its question", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "What happened?" })).toBeVisible();
 });
 
-test("the form asks about people and what happened before the court and county", async ({ page }) => {
+test("the guided form still starts with court, and court and county can be left blank", async ({ page }) => {
   await page.goto("/check");
-  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Which county's court will get it?" })).toBeVisible();
   const steps = page.getByRole("navigation", { name: "Form steps" }).locator("ol").last().getByRole("button");
   const names = (await steps.allTextContents()).map((name) => name.trim());
-  expect(names[0]).toBe("1. Names");
-  expect(names[6]).toBe("7. What happened");
-  expect(names[7]).toBe("8. Court");
+  expect(names[0]).toBe("1. Court");
+  expect(names[1]).toBe("2. Names");
+  expect(names[7]).toBe("8. What happened");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
 });
 
 test("a file that is not PO-0100 is called out on the confirm view", async ({ page }) => {

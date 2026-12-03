@@ -111,7 +111,7 @@ test.describe("confirm what we read", () => {
     await expect(page.getByRole("heading", { name: "What we read from your file" })).toBeVisible();
     await page.getByRole("link", { name: "Fix what we read" }).first().click();
     await expect(page).toHaveURL(/\/check$/);
-    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^1\. Names$/ }).click();
+    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ }).click();
     await expect(page.getByLabel("Your full name")).toHaveValue("Jordan Handwritten");
   });
 

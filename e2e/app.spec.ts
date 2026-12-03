@@ -130,10 +130,10 @@ test.describe("bundled sample uploads go straight to the check", () => {
       .getByRole("link", { name: "Fix what we read" })
       .click();
     await expect(page).toHaveURL(/\/check$/);
-    await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Which county's court will get it?" })).toBeFocused();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
     await expect(page.getByText("File: dana-scan.pdf", { exact: false })).toBeVisible();
-    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^1\. Names$/ }).click();
+    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ }).click();
     const petitioner = page.getByLabel("Your full name");
     await expect(petitioner).toHaveValue(/Dana/);
     await petitioner.fill("Dana Q. Morales");
@@ -148,7 +148,7 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await page.getByRole("button", { name: "Choose a different way" }).click();
     await page.getByRole("link", { name: /Fill out your petition/ }).first().click();
     await expect(page).toHaveURL(/\/check$/);
-    await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Which county's court will get it?" })).toBeVisible();
     await expect(page.getByText("Step 1 of 14")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toHaveCount(0);
     await openResults(page);
@@ -262,7 +262,7 @@ test("the home page keeps Quick exit and the file check when the network drops",
   await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
   await page.getByRole("link", { name: /Fill out your petition/ }).first().click();
   await expect(page).toHaveURL(/\/check$/);
-  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Which county's court will get it?" })).toBeVisible();
 });
 
 test("about and map routes render with all network traffic mocked", async ({ page }) => {

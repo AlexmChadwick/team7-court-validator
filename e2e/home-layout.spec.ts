@@ -55,7 +55,7 @@ test("Quick exit on the home page cannot be undone with Back", async ({ page, co
   });
   await page.getByRole("link", { name: /Fill out your petition/ }).first().click();
   await expect(page).toHaveURL(/\/check$/);
-  await page.getByLabel("Your full name").fill("Zorvath Practice");
+  await page.getByLabel("Name of the court").fill("Zorvath Practice");
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
   await expect(page).toHaveURL("https://www.weather.gov/");
   await page.goBack();

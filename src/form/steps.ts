@@ -1,5 +1,6 @@
-/** The guided form, one topic per step. People and what happened come first; court and county come after (Indiana reviewer feedback, Dec 3, 2026). */
+/** The guided form, one topic per step, in the order of the paper form where it can be. */
 export const FORM_STEPS = [
+  { id: "court", short: "Court", title: "Which county's court will get it?", sections: ["County"] },
   { id: "people", short: "Names", title: "You and the respondent", sections: ["People"] },
   { id: "grounds", short: "Why", title: "Why are you asking for protection?", sections: [] },
   { id: "relationship", short: "Relationship", title: "How do you know the respondent?", sections: ["Relationship"] },
@@ -7,7 +8,6 @@ export const FORM_STEPS = [
   { id: "address", short: "Address", title: "Your public mailing address", sections: [] },
   { id: "acts", short: "What they did", title: "What has the respondent done?", sections: ["Grounds"] },
   { id: "incidents", short: "What happened", title: "What happened?", sections: ["Incidents"] },
-  { id: "court", short: "Court", title: "Which county's court will get it?", sections: ["County"] },
   { id: "safety", short: "Safety orders", title: "Orders to keep you safe", sections: ["Relief"] },
   { id: "home", short: "Home and things", title: "Your home, things, and animals", sections: [] },
   { id: "hearing", short: "After a hearing", title: "Children, money, weapons, and phones", sections: [] },
