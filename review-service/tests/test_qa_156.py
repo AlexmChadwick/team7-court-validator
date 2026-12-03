@@ -35,6 +35,17 @@ class ScrubGateTests(unittest.TestCase):
             self.assertEqual(server.scrub(raw), "[EMAIL]", raw)
             self.assertEqual(chat.scrub(raw), "[EMAIL]", raw)
 
+    def test_spoken_email_without_at_is_redacted_in_both_scrubs(self):
+        for scrub in (server.scrub, chat.scrub):
+            with self.subTest(scrub=scrub.__module__):
+                self.assertEqual(scrub("devon.sample in example.com"), "[EMAIL]")
+
+    def test_spaced_and_dotted_dob_trigger_both_scrubs(self):
+        for label in ("D O B:", "D.O.B.:"):
+            for scrub in (server.scrub, chat.scrub):
+                with self.subTest(label=label, scrub=scrub.__module__):
+                    self.assertEqual(scrub(f"{label} 1990-01-02"), f"{label} [DOB]")
+
     def test_spelled_number_unicode_folds_redact_in_both_scrubs(self):
         for raw in NUMBER_CASES[:5]:
             for fn in (server.scrub, chat.scrub):

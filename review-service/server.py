@@ -1,18 +1,64 @@
 #!/usr/bin/env python3
 """po-review: isolated, rate-limited clarity-review API wrapping Claude Code (headless).
-Stdlib only. Logs counts and status codes only, never request or response content.
+Stdlib only. Logs counts, status codes, and fixed failure reasons, never request or response content.
 
 Configuration is by environment variable. See .env.example and README.md in this folder."""
 import base64, json, os, re, shutil, tempfile, subprocess, threading, time, datetime, sys, unicodedata
 import chat
+import ipaddress
+import math
+from collections import OrderedDict
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
+def positive_int(name, default, maximum=2**53 - 1):
+    raw = os.environ.get(name, "").strip()
+    if not re.fullmatch(r"[0-9]+", raw):
+        return default
+    digits = raw.lstrip("0")
+    if not digits or len(digits) > len(str(maximum)):
+        return default
+    value = int(digits)
+    return value if value <= maximum else default
+
+
+def positive_float(name, default):
+    raw = os.environ.get(name, "").strip()
+    if not re.fullmatch(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", raw):
+        return default
+    value = float(raw)
+    return value if math.isfinite(value) and value >= 0.001 else default
+
+
+def trusted_proxy_networks(raw):
+    networks = []
+    for value in raw.split(","):
+        value = value.strip()
+        if not value:
+            continue
+        try:
+            network = ipaddress.ip_network(value)
+        except ValueError:
+            raise SystemExit(f"Invalid TRUSTED_PROXY_NETWORKS entry {value!r}: expected an IP address or CIDR") from None
+        if network.prefixlen == 0:
+            raise SystemExit(f"Invalid TRUSTED_PROXY_NETWORKS entry {value!r}: /0 networks are not allowed")
+        networks.append(network)
+    return tuple(networks)
+
+
+def normalized_ip(value):
+    address = ipaddress.ip_address(value)
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    return address
+
+
 MODEL = os.environ.get("REVIEW_MODEL", "claude-opus-5-5")
-PER_IP_PER_HOUR = int(os.environ.get("PER_IP_PER_HOUR", "10"))
-DAILY_CAP = int(os.environ.get("DAILY_CAP", "200"))
-CONCURRENCY = int(os.environ.get("CONCURRENCY", "2"))
-TIMEOUT_S = int(os.environ.get("TIMEOUT_S", "90"))
+PER_IP_PER_HOUR = positive_int("PER_IP_PER_HOUR", 10)
+DAILY_CAP = positive_int("DAILY_CAP", 200)
+CONCURRENCY = positive_int("CONCURRENCY", 2)
+TIMEOUT_S = positive_float("TIMEOUT_S", 90)
 MAX_CHARS = 8000
 MAX_BODY = 32 * 1024
 # Provider backend (swappable by env):
@@ -24,24 +70,26 @@ CRED_FILE = os.environ.get("CRED_FILE", "/run/po-review/credential")
 # Production sets this to the public site, for example https://your-domain.example
 ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in os.environ.get(
     "ALLOWED_ORIGIN", "http://127.0.0.1:4179,http://localhost:4179").split(",") if o.strip()}
-PORT = int(os.environ.get("PORT", "8080"))
+TRUSTED_PROXY_NETWORKS = trusted_proxy_networks(os.environ.get("TRUSTED_PROXY_NETWORKS", ""))
+PORT = positive_int("PORT", 8080, maximum=65535)
 # Chat assistant (POST /api/chat). Separate counters from the clarity review.
 CHAT_MODEL = os.environ.get("CHAT_MODEL", MODEL)
-CHAT_PER_IP_PER_HOUR = int(os.environ.get("CHAT_PER_IP_PER_HOUR", "30"))
-CHAT_DAILY_CAP = int(os.environ.get("CHAT_DAILY_CAP", "400"))
-CHAT_TIMEOUT_S = int(os.environ.get("CHAT_TIMEOUT_S", "60"))
+CHAT_PER_IP_PER_HOUR = positive_int("CHAT_PER_IP_PER_HOUR", 30)
+CHAT_DAILY_CAP = positive_int("CHAT_DAILY_CAP", 400)
+CHAT_TIMEOUT_S = positive_float("CHAT_TIMEOUT_S", 60)
 CHAT_MAX_BODY = 8 * 1024
-# Handwriting reader (POST /api/read-handwriting). Own counters. Live sets 100000 like the others.
-READ_MODEL = os.environ.get("READ_MODEL", MODEL)
-READ_PER_IP_PER_HOUR = int(os.environ.get("READ_PER_IP_PER_HOUR", "10"))
-READ_DAILY_CAP = int(os.environ.get("READ_DAILY_CAP", "200"))
-READ_TIMEOUT_S = int(os.environ.get("READ_TIMEOUT_S", "90"))
+# Unrouted handwriting reader code retained for isolated tests.
+READ_MODEL = MODEL
+READ_PER_IP_PER_HOUR = 10
+READ_DAILY_CAP = 200
+READ_TIMEOUT_S = 90
 MAX_READ_IMAGE = 8 * 1024 * 1024
 MAX_READ_BODY = 12 * 1024 * 1024
 MAX_READ_SIDE = 6000
 MAX_READ_PIXELS = 40_000_000
 READ_MEDIA = {"image/png": ".png", "image/jpeg": ".jpg", "image/jpg": ".jpg"}
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", "/usr/local/bin/claude")
+CLI_PATH = "/usr/local/bin:/usr/bin:/bin"
 TZ = ZoneInfo("America/New_York")
 
 SYSTEM_PROMPT = """You are a careful reviewer inside Petition Checker (Team 7, Northeastern "AI for Impact"). You are not a lawyer and you are not the court.
@@ -77,8 +125,8 @@ Strict rules:
    - "incident": the incident number the finding is about, or 0 if it is about the whole draft.
    - "category": one of when, where, what, witness, vague, inconsistency, boxes-mismatch.
    - "issue": a short title.
-   - "why": one or two sentences that point to the words in the draft and what the instructions ask for.
-   - "question_to_ask_yourself": one neutral question the writer can answer only from their own memory, for example "About what date did this happen?" or "Who else, if anyone, was there?".
+   - "why": one sentence of 160 characters or fewer that points to the draft and what the instructions ask for.
+   - "question_to_ask_yourself": one short, neutral question the writer can answer only from their own memory, for example "About what date did this happen?" or "Who else, if anyone, was there?".
    - "source": "PO-0102", "e-filing tutorial", or "clarity" when it is general writing clarity.
 
 Output only JSON matching the provided schema."""
@@ -131,7 +179,8 @@ PII_PATTERNS = [
     (re.compile(r"\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:" + chat.NOT_A_STREET_WORD + r"(?:[A-Z][A-Za-z'-]*|\d+(?:st|nd|rd|th))\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|STREET|ST|AVENUE|AVE|ROAD|RD|DRIVE|DR|LANE|LN|BLVD|COURT|CT|WAY|PLACE|PL)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\b\d{2,6}\s+(?:[nsew]\.?\s+)?(?:" + chat.NARRATIVE_WORD + r"[a-z][a-z'-]*\s+){1,2}(?:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|parkway|pkwy)\b\.?"), "[ADDRESS]"),
     (re.compile(r"\bp\.?\s?o\.?\s+box\s+\d+\b", re.I), "[ADDRESS]"),
-    (re.compile(r"\b\d{5}(?:-\d{4})\b"), "[ZIP]"),
+    # Standalone ZIPs and ZIP+4, with boundaries for identifiers and formatted numbers.
+    (re.compile(r"(?<![\w$])(?<!\d[-.,])(?<!(?i:PO-))[0-9]{5}(?:-[0-9]{4})?(?![\w-]|[.,]\d)"), "[ZIP]"),
     # 11 or more digits in a row, same as chat: "180079972331", "918007997233"
     (re.compile(r"\b(?:\d[ -]?){11,19}\b"), "[NUMBER]"),
     (chat.SPELLED_NUMBER, "[NUMBER]"),
@@ -330,52 +379,85 @@ def unsafe_text(v, draft_text=""):
     return excused_dequoted != v_excused and banned(excused_dequoted)
 
 # ---------- limits ----------
-lock = threading.Lock()
 stats = {"ok": 0, "rate_limited": 0, "daily_cap": 0, "busy": 0, "timeout": 0, "error": 0, "bad_request": 0}
 sem = threading.BoundedSemaphore(CONCURRENCY)
 
-def today():
-    return datetime.datetime.now(TZ).date().isoformat()
-
 class Limiter:
-    """Per-IP hourly limit plus a daily cap. Reserves a slot when check() says ok."""
+    """Reserve requests against a sliding hour per IPv4 address or IPv6 /64."""
+    MAX_TRACKED_KEYS = 16384
+
     def __init__(self, per_ip_per_hour, daily_cap):
         self.per_ip, self.cap = per_ip_per_hour, daily_cap
-        self.hits, self.day = {}, {"day": None, "count": 0}
+        self.hits = OrderedDict()
+        self.day = {"day": None, "count": 0}
+        self.lock = threading.Lock()
 
-    def _roll(self):
-        if self.day["day"] != today():
-            self.day["day"], self.day["count"] = today(), 0
+    def _roll(self, date):
+        if self.day["day"] != date:
+            self.day.update(day=date, count=0)
 
     def remaining(self):
-        with lock:
-            self._roll()
+        with self.lock:
+            self._roll(datetime.datetime.now(TZ).date())
             return max(0, self.cap - self.day["count"])
 
     def check(self, ip):
-        """Returns (ok, reason, retry_after_s)."""
-        now = time.time()
-        with lock:
-            self._roll()
-            if self.day["count"] >= self.cap:
-                tmr = datetime.datetime.combine(datetime.datetime.now(TZ).date() + datetime.timedelta(days=1), datetime.time(), TZ)
-                return False, "daily_cap", int(tmr.timestamp() - now) + 1
-            hits = [t for t in self.hits.get(ip, []) if now - t < 3600]
-            if len(hits) >= self.per_ip:
-                self.hits[ip] = hits
-                return False, "rate_limited", int(3600 - (now - hits[0])) + 1
-            hits.append(now); self.hits[ip] = hits
-            self.day["count"] += 1
-            if len(self.hits) > 5000:  # bound memory
-                for k in [k for k, v in self.hits.items() if not v or now - v[-1] > 3600]:
-                    self.hits.pop(k, None)
-            return True, None, 0
+        """Return (reservation, reason, retry_after_s), with no reservation on denial."""
+        if ":" in ip:
+            address = normalized_ip(ip)
+            ip = str(ipaddress.IPv6Network((int(address), 64), strict=False)
+                     if address.version == 6 else address)
+        with self.lock:
+            wall = datetime.datetime.now(TZ)
+            date = wall.date()
+            self._roll(date)
+            now = time.monotonic()
+            cutoff = now - 3600
 
-    def release(self, ip):
-        """Refund a reserved slot when the model never ran (busy / not configured)."""
-        with lock:
-            if self.hits.get(ip): self.hits[ip].pop()
-            self.day["count"] = max(0, self.day["count"] - 1)
+            # IPs are ordered by their latest reservation time. Drop idle IPs
+            # from the front without rescanning the active part of the map.
+            while self.hits:
+                oldest_ip, (last_seen, _) = next(iter(self.hits.items()))
+                if last_seen > cutoff:
+                    break
+                self.hits.pop(oldest_ip)
+
+            if self.day["count"] >= self.cap:
+                midnight = datetime.datetime.combine(date + datetime.timedelta(days=1), datetime.time(), TZ)
+                return None, "daily_cap", int(midnight.timestamp() - wall.timestamp()) + 1
+
+            entry = self.hits.get(ip)
+            hits = entry[1] if entry else OrderedDict()
+            while hits:
+                oldest, stamp = next(iter(hits.items()))
+                if stamp > cutoff:
+                    break
+                hits.pop(oldest)
+            if len(hits) >= self.per_ip:
+                return None, "rate_limited", int(3600 - (now - stamp)) + 1
+
+            ticket = object()
+            hits[ticket] = now
+            if entry is None and len(self.hits) >= self.MAX_TRACKED_KEYS:
+                self.hits.popitem(last=False)
+            self.hits[ip] = (now, hits)
+            self.hits.move_to_end(ip)
+            self.day["count"] += 1
+            return (ip, date, ticket), None, 0
+
+    def release(self, reservation):
+        """Refund the specific reservation when the model never ran."""
+        ip, date, ticket = reservation
+        with self.lock:
+            entry = self.hits.get(ip)
+            if entry:
+                hits = entry[1]
+                hits.pop(ticket, None)
+                if not hits:
+                    del self.hits[ip]
+            self._roll(datetime.datetime.now(TZ).date())
+            if self.day["day"] == date:
+                self.day["count"] -= 1
 
 review_limits = Limiter(PER_IP_PER_HOUR, DAILY_CAP)
 chat_limits = Limiter(CHAT_PER_IP_PER_HOUR, CHAT_DAILY_CAP)
@@ -575,11 +657,11 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes
     stream-json output, and -p with stream-json output requires --verbose. The temp HOME/config
     folder is always deleted in the finally block. The image is never written to a file.
     """
-    # Zero retention: every call gets a fresh private config/home dir on tmpfs, deleted right after.
+    # Use a fresh private config and home directory for every call, then delete them.
     work = tempfile.mkdtemp(prefix="r-", dir="/tmp")
     home, cfg = os.path.join(work, "home"), os.path.join(work, "cfg")
     os.makedirs(home); os.makedirs(cfg)
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": home, "CLAUDE_CONFIG_DIR": cfg, "TMPDIR": work,
+    env = {"PATH": CLI_PATH, "HOME": home, "CLAUDE_CONFIG_DIR": cfg, "TMPDIR": work,
            "DISABLE_TELEMETRY": "1", "DISABLE_AUTOUPDATER": "1", "DISABLE_ERROR_REPORTING": "1",
            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_BUG_COMMAND": "1",
            "DISABLE_COST_WARNINGS": "1", "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
@@ -597,10 +679,23 @@ def run_claude(system_prompt, schema, prompt, token, model, timeout, image_bytes
             stdin = stream_json_image_message(prompt, image_bytes, suffix)
             stream_json = True
         p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, env=env, cwd=work)
-        out = p.stdout
+    except subprocess.TimeoutExpired:
+        print("cli_exit_code=none reason=timeout", flush=True)
+        raise
+    except OSError:
+        print("cli_exit_code=none reason=nonzero", flush=True)
+        raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return parse_claude_stdout(out, stream_json=stream_json)
+    obj = parse_claude_stdout(p.stdout, stream_json=stream_json) if p.returncode == 0 else None
+    if obj is None:
+        output = (p.stderr + "\n" + p.stdout).lower()
+        auth_failure = any(marker in output for marker in (
+            "authentication_error", "not logged in", "invalid api key", "oauth token has expired",
+        ))
+        reason = "auth" if auth_failure else ("nonzero" if p.returncode else "parse")
+        print(f"cli_exit_code={p.returncode} reason={reason}", flush=True)
+    return obj
 
 def call_model(system_prompt, schema, prompt, token, model, timeout):
     """The only way either route reaches the model. Refuses (chat.RedactionError) when the prompt still
@@ -863,7 +958,9 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
         self.send_header("Referrer-Policy", "no-referrer")
         if retry: self.send_header("Retry-After", str(retry))
-        self.end_headers(); self.wfile.write(b)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(b)
 
     def unavailable(self, code, reason, retry=None, key=None):
         stats[key or reason] = stats.get(key or reason, 0) + 1
@@ -873,32 +970,41 @@ class H(BaseHTTPRequestHandler):
         self.send(code, body, retry)
 
     def client_ip(self):
-        xff = self.headers.get("X-Forwarded-For", "")
-        parts = [p.strip() for p in xff.split(",") if p.strip()]
-        return parts[-1] if parts else self.client_address[0]  # Traefik appends the real peer last
+        peer = normalized_ip(self.client_address[0])
+        if any(peer in network for network in TRUSTED_PROXY_NETWORKS):
+            forwarded = self.headers.get_all("X-Forwarded-For") or []
+            if forwarded:
+                # Traefik appends its immediate client to the chain.
+                value = forwarded[-1].rsplit(",", 1)[-1].strip()
+                if "%" not in value:
+                    try:
+                        return str(normalized_ip(value))
+                    except ValueError:
+                        pass
+        return str(peer)
 
     def do_GET(self):
-        if self.path.rstrip("/") in ("/api/review/health", "/api/review/status"):
-            return self.send(200, {"status": "ok", "configured": bool(read_token()), "model": MODEL, "provider": PROVIDER,
+        path = self.path.split("?", 1)[0].rstrip("/")
+        if path == "/api/review/ready":
+            ready = os.path.isfile(CRED_FILE) and shutil.which(CLAUDE_BIN, path=CLI_PATH) is not None
+            return self.send(200 if ready else 503, {"status": "ok" if ready else "unavailable"})
+        if path in ("/api/review/health", "/api/review/status"):
+            return self.send(200, {"status": "ok", "configured": bool(read_token()),
                                    "daily_remaining": review_limits.remaining(), "limits": {"per_ip_per_hour": PER_IP_PER_HOUR,
                                    "daily_cap": DAILY_CAP, "max_chars": MAX_CHARS, "timeout_s": TIMEOUT_S}})
-        if self.path.rstrip("/") in ("/api/chat/health", "/api/chat/status"):
-            return self.send(200, {"status": "ok", "configured": bool(read_token()), "model": CHAT_MODEL,
+        if path in ("/api/chat/health", "/api/chat/status"):
+            return self.send(200, {"status": "ok", "configured": bool(read_token()),
                                    "daily_remaining": chat_limits.remaining(), "limits": {"per_ip_per_hour": CHAT_PER_IP_PER_HOUR,
                                    "daily_cap": CHAT_DAILY_CAP, "max_messages": chat.MAX_MESSAGES,
                                    "max_message_chars": chat.MAX_MSG_CHARS, "timeout_s": CHAT_TIMEOUT_S}})
-        if self.path.rstrip("/") in ("/api/read-handwriting/health", "/api/read-handwriting/status"):
-            return self.send(200, {"status": "ok", "configured": bool(read_token()), "model": READ_MODEL,
-                                   "daily_remaining": read_limits.remaining(), "limits": {"per_ip_per_hour": READ_PER_IP_PER_HOUR,
-                                   "daily_cap": READ_DAILY_CAP, "max_image_bytes": MAX_READ_IMAGE,
-                                   "max_image_side": MAX_READ_SIDE, "max_pixels": MAX_READ_PIXELS,
-                                   "timeout_s": READ_TIMEOUT_S}})
         self.send(404, {"status": "error", "reason": "not_found"})
+
+    do_HEAD = do_GET
 
     def do_OPTIONS(self):
         self.send(405, {"status": "error", "reason": "method_not_allowed"})
 
-    def read_json(self, max_body, max_reason="too_large"):
+    def read_json(self, max_body, max_reason="too_large", *, empty_reason="missing_text"):
         """Shared request checks. Returns (data, True) or (None, False) after sending the error."""
         origin = self.headers.get("Origin")
         if origin and origin.rstrip("/") not in ALLOWED_ORIGINS:
@@ -911,7 +1017,7 @@ class H(BaseHTTPRequestHandler):
         except ValueError: n = -1
         if n == 0:
             stats["bad_request"] += 1; log("status=400")
-            self.send(400, {"status": "error", "reason": "missing_text"}); return None, False
+            self.send(400, {"status": "error", "reason": empty_reason}); return None, False
         if n < 0 or n > max_body:
             stats["bad_request"] += 1; log("status=413")
             self.send(413, {"status": "error", "reason": max_reason}); return None, False
@@ -925,8 +1031,6 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0].rstrip("/")
         if path == "/api/chat":
             return self.post_chat()
-        if path == "/api/read-handwriting":
-            return self.post_read()
         if path != "/api/review":
             return self.send(404, {"status": "error", "reason": "not_found"})
         data, ok = self.read_json(MAX_BODY)
@@ -952,16 +1056,16 @@ class H(BaseHTTPRequestHandler):
         if not token:
             return self.unavailable(503, "not_configured", key="error")
         ip = self.client_ip()
-        ok, reason, retry = review_limits.check(ip)
-        if not ok:
+        reservation, reason, retry = review_limits.check(ip)
+        if reservation is None:
             return self.unavailable(429 if reason == "rate_limited" else 503, reason, retry)
         if not sem.acquire(timeout=5):
-            review_limits.release(ip)
+            review_limits.release(reservation)
             return self.unavailable(503, "busy", 30)
         try:
             sugg, err = run_model(redacted, token, context_text=text, request_data=data)
         except chat.RedactionError:
-            review_limits.release(ip)
+            review_limits.release(reservation)
             return self.unavailable(503, "redaction_failed", key="error")
         except subprocess.TimeoutExpired:
             return self.unavailable(503, "timeout", 60)
@@ -972,7 +1076,7 @@ class H(BaseHTTPRequestHandler):
         if err:
             return self.unavailable(503, "error", 60)
         stats["ok"] += 1; log("status=200")
-        self.send(200, {"status": "ok", "model": MODEL, "suggestions": sugg, "disclaimer": DISCLAIMER})
+        self.send(200, {"status": "ok", "suggestions": sugg, "disclaimer": DISCLAIMER})
 
 
     def read_unavailable(self, code, reason, retry=None):
@@ -1025,53 +1129,63 @@ class H(BaseHTTPRequestHandler):
         if fields is None:
             return self.read_unavailable(503, "error", 30)
         stats["ok"] += 1; log("status=200 route=read")
-        self.send(200, {"status": "ok", "model": READ_MODEL, "fields": fields})
+        self.send(200, {"status": "ok", "fields": fields})
 
-    def chat_unavailable(self, code, reason, retry=None):
+    def chat_unavailable(self, code, reason, retry=None, *, urgency):
         stats[reason] = stats.get(reason, 0) + 1
         log(f"status={code} reason=chat_{reason}")
         body = {"status": "unavailable", "reason": reason, "fallback": "faq"}
+        urgent, self_harm = urgency
+        if urgent:
+            body["urgent"] = True
+            body["urgent_note"] = chat.URGENT_NOTE + (" " + chat.LIFELINE_NOTE if self_harm else "")
         if retry: body["retry_after_s"] = retry
         self.send(code, body, retry)
 
     def post_chat(self):
-        data, ok = self.read_json(CHAT_MAX_BODY)
+        data, ok = self.read_json(CHAT_MAX_BODY, empty_reason="missing_messages")
         if not ok: return
         messages, err = chat.parse_messages(data)
-        if err == "redaction_failed":
-            return self.chat_unavailable(503, "redaction_failed")
-        if err:
+        if err and err != "redaction_failed":
             stats["bad_request"] += 1; log(f"status={413 if err == 'too_large' else 400} reason=chat_{err}")
             return self.send(413 if err == "too_large" else 400, {"status": "error", "reason": err,
                              "max_message_chars": chat.MAX_MSG_CHARS})
+        # Structural validation has already run, including on a redaction failure.
+        # Check the latest user turn before redaction can change crisis wording.
+        recent = data["messages"][-chat.MAX_MESSAGES:]
+        last_user = next((m["content"] for m in reversed(recent) if m["role"] == "user"), "")
+        last_user = " ".join(clean_input(last_user).split())
+        failure = partial(self.chat_unavailable, urgency=chat.urgency(last_user))
+        if err:
+            return failure(503, err)
         token = read_token()
         if not token:
-            return self.chat_unavailable(503, "not_configured")
+            return failure(503, "not_configured")
         ip = self.client_ip()
-        ok, reason, retry = chat_limits.check(ip)
-        if not ok:
-            return self.chat_unavailable(429 if reason == "rate_limited" else 503, reason, retry)
+        reservation, reason, retry = chat_limits.check(ip)
+        if reservation is None:
+            return failure(429 if reason == "rate_limited" else 503, reason, retry)
         if not sem.acquire(timeout=5):
-            chat_limits.release(ip)
-            return self.chat_unavailable(503, "busy", 15)
+            chat_limits.release(reservation)
+            return failure(503, "busy", 15)
         try:
             obj = call_model(chat.SYSTEM_PROMPT, chat.SCHEMA, chat.build_prompt(messages), token, CHAT_MODEL, CHAT_TIMEOUT_S)
         except chat.RedactionError:
-            chat_limits.release(ip)
-            return self.chat_unavailable(503, "redaction_failed")
+            chat_limits.release(reservation)
+            return failure(503, "redaction_failed")
         except subprocess.TimeoutExpired:
-            return self.chat_unavailable(503, "timeout", 30)
+            return failure(503, "timeout", 30)
         except Exception:
-            return self.chat_unavailable(503, "error", 30)
+            return failure(503, "error", 30)
         finally:
             sem.release()
-        user_texts = " ".join(m["content"] for m in messages if m.get("role") == "user")
+        user_texts = "\n".join(m["content"] for m in messages if m.get("role") == "user")
         names = chat.extract_names(user_texts, request_data=data)
-        result = chat.validate_output(obj, last_user=messages[-1]["content"], context_text=user_texts, known_names=names)
+        result = chat.validate_output(obj, last_user=last_user, context_text=user_texts, known_names=names)
         if result is None:
-            return self.chat_unavailable(503, "error", 30)
+            return failure(503, "error", 30)
         stats["ok"] += 1; log("status=200 chat")
-        self.send(200, {"status": "ok", "model": CHAT_MODEL, **result,
+        self.send(200, {"status": "ok", **result,
                         "notice": "General information from an AI assistant. Not legal advice."})
 
 if __name__ == "__main__":

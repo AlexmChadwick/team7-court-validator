@@ -3,7 +3,8 @@
 #   PO_DOMAIN       public host name of the site, for example po-checker.example.org
 #   CRED_PATH       file on the server that holds the credential (one line), owned by uid 10001, mode 600
 #   TRAEFIK_NETWORK Docker network Traefik shares with the site container
-# Run with: PO_DOMAIN=... CRED_PATH=... TRAEFIK_NETWORK=... docker compose -f compose.prod.example.yml up -d --build
+#   TRAEFIK_PROXY_IPS Comma-separated Traefik source addresses or CIDRs on that network
+# Set these variables before running docker compose -f compose.prod.example.yml up -d --build
 services:
   po-review:
     build: .
@@ -16,8 +17,10 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs:
       - /tmp:size=256m,mode=1777,uid=10001,gid=10001
-    mem_limit: 1280m
-    memswap_limit: 1280m
+    # Allow headroom for eight Claude CLI processes, Python, and the tmpfs.
+    # Measure memory on the target host before selecting a lower cap.
+    mem_limit: 2560m
+    memswap_limit: 2560m
     cpus: 1.0
     pids_limit: 128
     environment:
@@ -30,9 +33,7 @@ services:
       CHAT_PER_IP_PER_HOUR: "100000"
       CHAT_DAILY_CAP: "100000"
       CHAT_TIMEOUT_S: "60"
-      READ_PER_IP_PER_HOUR: "100000"
-      READ_DAILY_CAP: "100000"
-      READ_TIMEOUT_S: "90"
+      TRUSTED_PROXY_NETWORKS: "${TRAEFIK_PROXY_IPS:?set TRAEFIK_PROXY_IPS}"
       ALLOWED_ORIGIN: "https://${PO_DOMAIN:?set PO_DOMAIN}"
     volumes:
       - ${CRED_PATH:?set CRED_PATH}:/run/po-review/credential:ro
@@ -60,17 +61,6 @@ services:
       - "traefik.http.middlewares.po-chat-rl.ratelimit.period=1m"
       - "traefik.http.middlewares.po-chat-rl.ratelimit.burst=100000"
       - "traefik.http.middlewares.po-chat-body.buffering.maxRequestBodyBytes=8192"
-      # Handwriting reader: same container, larger body cap for one page image (12 MB).
-      - "traefik.http.routers.po-read.rule=Host(`${PO_DOMAIN}`) && PathPrefix(`/api/read-handwriting`)"
-      - "traefik.http.routers.po-read.priority=1000"
-      - "traefik.http.routers.po-read.entrypoints=websecure"
-      - "traefik.http.routers.po-read.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.po-read.middlewares=po-read-rl,po-read-body"
-      - "traefik.http.routers.po-read.service=po-review"
-      - "traefik.http.middlewares.po-read-rl.ratelimit.average=100000"
-      - "traefik.http.middlewares.po-read-rl.ratelimit.period=1m"
-      - "traefik.http.middlewares.po-read-rl.ratelimit.burst=100000"
-      - "traefik.http.middlewares.po-read-body.buffering.maxRequestBodyBytes=12582912"
       - "traefik.http.services.po-review.loadbalancer.server.port=8080"
 networks:
   web:

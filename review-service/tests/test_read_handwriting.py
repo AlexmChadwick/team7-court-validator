@@ -106,13 +106,21 @@ class DecodeImage(unittest.TestCase):
         self.assertEqual(err, "too_large")
 
 
+class IsolatedReadHandler(server.H):
+    """Exercise the dormant handler without adding a route to the public API."""
+    def do_POST(self):
+        if self.path == "/api/read-handwriting":
+            return self.post_read()
+        return super().do_POST()
+
+
 class ReadRoute(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.orig = (server.run_claude, server.read_token)
         server.run_claude = fake_run_claude
         server.read_token = lambda: "test-token"
-        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), IsolatedReadHandler)
         cls.port = cls.srv.server_address[1]
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
 
@@ -148,7 +156,7 @@ class ReadRoute(unittest.TestCase):
         self.assertEqual(s, 200)
         self.assertEqual(d["status"], "ok")
         self.assertEqual(d["fields"][0]["name"], "PetitionerName")
-        self.assertEqual(d["model"], server.READ_MODEL)
+        self.assertNotIn("model", d)
         self.assertIs(CALLS[0]["system"], server.READ_SYSTEM_PROMPT)
         self.assertIs(CALLS[0]["schema"], server.READ_SCHEMA)
         self.assertEqual(CALLS[0]["image_len"], len(PNG))
@@ -214,9 +222,8 @@ class ReadRoute(unittest.TestCase):
         c = http.client.HTTPConnection("127.0.0.1", self.port)
         c.request("GET", "/api/read-handwriting/health")
         r = c.getresponse(); d = json.loads(r.read())
-        self.assertEqual(r.status, 200)
-        self.assertTrue(d["configured"])
-        self.assertEqual(d["limits"]["max_image_bytes"], server.MAX_READ_IMAGE)
+        self.assertEqual(r.status, 404)
+        self.assertEqual(d, {"status": "error", "reason": "not_found"})
 
 
 class TempCleanup(unittest.TestCase):
@@ -230,6 +237,7 @@ class TempCleanup(unittest.TestCase):
             seen["files"] = [f.name for f in pathlib.Path(cwd).glob("page.*")] if cwd else []
             seen["cwd"] = cwd
             class R:
+                returncode = 0
                 stdout = json.dumps({
                     "type": "result", "subtype": "success", "is_error": False,
                     "structured_output": {"fields": []},
@@ -400,7 +408,7 @@ class RouteLimiterCountsBadRequests(unittest.TestCase):
         cls.orig = server.run_claude, server.read_token
         server.run_claude = fake_run_claude
         server.read_token = lambda: "test-token"
-        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.H)
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), IsolatedReadHandler)
         cls.port = cls.srv.server_address[1]
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
 
