@@ -45,7 +45,7 @@ export function TestPage() {
           <li>Choose Upload a finished petition and upload the practice PDF you were given.</li>
           <li>Read the results. Pick one yellow item and say what you think it means.</li>
           <li>Use Fix what we read to change one answer, then run the check again.</li>
-          <li>Start over and choose Fill out your petition. Answer with made-up details until you reach Review.</li>
+          <li>Go to the home page and choose Fill out your petition. If old answers show, press Start over. Answer with made-up details until you reach Review.</li>
           <li>Find where to get help from a person, and find Quick exit.</li>
           <li>Tell us what was confusing and what you would change.</li>
         </ol>

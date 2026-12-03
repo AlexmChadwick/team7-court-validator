@@ -2,11 +2,13 @@
 
 Built by Northeastern University’s AI for Impact Team 7 for the Indiana Supreme Court Office of Judicial Administration.
 
-Check or fill out your Indiana petition for an order for protection. Petition Checker looks over form **PO-0100** before you file and lists answers that are missing or unclear, or walks you through filling it out step by step at `/check`, then gives you the official PO-0100 filled in, made in the browser with pdf-lib. You can also upload a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. A deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
+Check or fill out your Indiana petition for an order for protection. Petition Checker looks over form **PO-0100** before the court sees it and lists missing or unclear answers, or walks you through filling it out step by step at `/check`, then gives you the official PO-0100 filled in, made in the browser with pdf-lib. You can also upload a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. A deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
 
 It is meant for real use: the form takes your real details and makes the actual PO-0100 you can file. It is not an official court site. It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
-Two more parts sit beside the checker: a **virtual assistant** and a **public resource map**. The assistant is a chat window. It is hidden unless the build sets `VITE_HIDE_CHAT=false`. When it is on, it sits at the bottom right, answers general questions in plain language, and points to official sources. The map is on the home page and at `/map`, where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
+Two more parts sit beside the checker: a **virtual assistant** and a **public resource map**. The assistant is a chat window. It is hidden unless the build sets `VITE_HIDE_CHAT=false`. When it is on, it sits at the bottom right, answers general questions in plain language, and points to official sources. The map is at `/map`, where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
+
+For user testing sessions, `/test` (footer link `For testers`) is a short card with the site address, the upload-or-answer choice, a reminder to use made-up names, and seven things to try.
 
 ## System design
 

@@ -65,7 +65,7 @@ export function NoticeDialog({ onContinue, onNavigate = onContinue }: { onContin
           </p>
           <p>
             It helps you check a finished PO-0100 for gaps, or fill one out step by step. You turn it
-            in to the court yourself. When the review runs, only a redacted copy goes to an
+            in yourself to your county clerk. When the review runs, only a redacted copy goes to an
             outside AI service.
           </p>
           <p>

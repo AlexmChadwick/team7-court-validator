@@ -127,7 +127,7 @@ for (const [label, viewport] of [
 
       await expect(page.getByText("Your filled PO-0100 is downloaded", { exact: false })).toBeVisible();
       await expect(page.getByRole("heading", { name: "What to do next" })).toBeVisible();
-      await expect(page.getByText("file online through Indiana's Protection Order E-Filing Service", { exact: false })).toBeVisible();
+      await expect(page.getByText("turn it in online through Indiana's Protection Order E-Filing Service", { exact: false })).toBeVisible();
       await noSideScroll(page);
 
       await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
