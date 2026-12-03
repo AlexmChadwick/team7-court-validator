@@ -53,9 +53,9 @@ for (const [label, viewport] of [
       const court = page.getByLabel("Name of the court");
       await court.fill("Monroe Circuit");
       await court.press("Enter");
-      await expect(h1(page, "Where will you file?")).toBeVisible();
-      await page.getByLabel("County where you will file").press("Enter");
-      await expect(h1(page, "Where will you file?")).toBeVisible();
+      await expect(h1(page, "Which court will get it?")).toBeVisible();
+      await page.getByLabel("Which county's court will get your petition?").press("Enter");
+      await expect(h1(page, "Which court will get it?")).toBeVisible();
       await expect(court).toHaveValue("Monroe Circuit");
       await next(page);
       await expect(h1(page, "You and the respondent")).toBeVisible();
@@ -87,7 +87,7 @@ for (const [label, viewport] of [
       await expect(h1(page, "You and the respondent")).toBeVisible();
       await expect(page.getByLabel("Your full name")).toHaveValue("Rowan Example");
       await page.goBack();
-      await expect(h1(page, "Where will you file?")).toBeVisible();
+      await expect(h1(page, "Which court will get it?")).toBeVisible();
       await expect(page.getByLabel("Name of the court")).toHaveValue("Zorvath Circuit");
       await page.goForward();
       await expect(h1(page, "You and the respondent")).toBeVisible();
@@ -99,7 +99,7 @@ for (const [label, viewport] of [
       await expect(h1(page, "You and the respondent")).toBeVisible();
       await page.goBack();
       // WebKit reports a same-document Back before the router has drawn, so wait for each step.
-      await expect(h1(page, "Where will you file?")).toBeVisible();
+      await expect(h1(page, "Which court will get it?")).toBeVisible();
       await page.goBack();
       await expect(page).toHaveURL(PREVIOUS);
     });
@@ -107,11 +107,11 @@ for (const [label, viewport] of [
     test("the tab title names the step", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
-      await expect(page).toHaveTitle("Where will you file? (step 1 of 14) · Fill out your petition · Petition Checker");
+      await expect(page).toHaveTitle("Which court will get it? (step 1 of 14) · Fill out your petition · Petition Checker");
       await next(page);
       await expect(page).toHaveTitle("You and the respondent (step 2 of 14) · Fill out your petition · Petition Checker");
       await page.goBack();
-      await expect(page).toHaveTitle(/^Where will you file\? \(step 1 of 14\)/);
+      await expect(page).toHaveTitle(/^Which court will get it\? \(step 1 of 14\)/);
       await goToStep(page, /^13\. Review$/);
       await expect(h1(page, "Review your answers")).toBeVisible();
       await expect(page).toHaveTitle(/^Review your answers \(step 13 of 14\)/);
@@ -166,7 +166,7 @@ for (const [label, viewport] of [
       await goToStep(page, /^14\. Download$/);
       await expect(page.getByRole("heading", { name: /things to fix first/ })).toBeVisible();
       await page.locator("#flag-court-name-overflow").getByRole("link", { name: "Go to this question" }).click();
-      await expect(h1(page, "Where will you file?")).toBeVisible();
+      await expect(h1(page, "Which court will get it?")).toBeVisible();
       await expect(page.getByLabel("Name of the court")).toBeFocused();
       await expect(page.getByLabel("Name of the court")).toHaveValue(LONG_COURT);
 

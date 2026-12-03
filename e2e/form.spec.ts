@@ -27,9 +27,9 @@ const stepChecks = (page: Page) => page.getByRole("region", { name: "Checks for 
 
 async function fillPetition(page: Page) {
   await page.goto("/check");
-  await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Which court will get it?" })).toBeVisible();
   await expect(page.getByText("Fill out your petition · Step 1 of 14")).toBeVisible();
-  await page.getByLabel("County where you will file").selectOption("Monroe");
+  await page.getByLabel("Which county's court will get your petition?").selectOption("Monroe");
   await page.getByLabel("Name of the court").fill("Monroe Circuit");
   // A live check on the step goes away once the answer is there.
   await expect(stepChecks(page).getByRole("heading", { name: "None of the three county reasons is marked" })).toBeVisible();

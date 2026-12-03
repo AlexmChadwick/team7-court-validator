@@ -80,21 +80,21 @@ const ENTRIES: FaqEntry[] = [
     id: "privacy",
     keywords: /\b(privacy|private|safe to use|store|stored|saved?|upload(ed)?|data|track|tracked|confidential)\b/i,
     answer:
-      "The checker reads your file on your own device. The file is not uploaded, and this site stores nothing. If you choose the optional writing review, a redacted copy of your narrative goes to an AI service. This chat also sends what you type to an AI service, so please do not type your name, address, phone number, or case number.",
+      "The checker reads your file on your own device. The file is not uploaded, and this site stores nothing. When the review runs, a redacted copy of your answers goes to an AI service. This chat also sends what you type to an AI service, so please do not type your name, address, phone number, or case number.",
     links: [LINKS.checker],
   },
   {
     id: "checker",
     keywords: /\b(checker|this (tool|site|website)|what (does|do) (this|it)|validator|petition check|po-?0100 check)\b/i,
     answer:
-      "This tool helps you fill out Indiana form PO-0100 step by step or checks a finished PO-0100 petition for gaps that match published reasons petitions are denied, and it shows where each point comes from. It does not file anything, does not predict what a judge will do, and is not legal advice.",
+      "This tool helps you fill out Indiana form PO-0100 step by step or checks a finished PO-0100 petition for gaps that match published reasons petitions are denied, and it shows where each point comes from. It does not send anything to the court, does not predict what a judge will do, and is not legal advice.",
     links: [LINKS.checker, LINKS.help],
   },
   {
     id: "cost",
     keywords: /\b(cost|costs|fee|fees|pay|price|charge|money|expensive|free to (file|apply)|is (it|filing) free)\b/i,
     answer:
-      "There is no filing fee for this kind of case. The PO-0102 instructions say: \"There are no fees associated with this kind of case. You should not be asked to pay a filing fee, a service of process fee, a witness fee, or a subpoena fee.\" A county clerk can confirm local practice. If you need a lawyer, Indiana Legal Services gives free civil legal help to eligible low-income Indiana residents.",
+      "There is no fee for this kind of case. The PO-0102 instructions say: \"There are no fees associated with this kind of case. You should not be asked to pay a filing fee, a service of process fee, a witness fee, or a subpoena fee.\" A county clerk can confirm local practice. If you need a lawyer, Indiana Legal Services gives free civil legal help to eligible low-income Indiana residents.",
     links: [LINKS.forms, LINKS.ils],
   },
   {
@@ -143,9 +143,9 @@ const ENTRIES: FaqEntry[] = [
   },
   {
     id: "efile",
-    keywords: /\b(process|steps?|file|filing|e-?fil(e|ing)|apply|submit|start)\b/i,
+    keywords: /\b(process|steps?|file|filing|e-?fil(e|ing)|apply|submit|start|turn (it )?in)\b/i,
     answer:
-      "In Indiana, a protection order petition can be filed online. An advocate can interview you, prepare the petition electronically, and let you review and edit it before it is filed. A judge then decides. The Indiana Courts self-help page explains the steps.",
+      "In Indiana, a protection order petition can be turned in online. An advocate can interview you, prepare the petition electronically, and let you review and edit it before it goes to the court. A judge then decides. The Indiana Courts self-help page explains the steps.",
     links: [LINKS.selfService, LINKS.efile],
   },
   {
@@ -200,7 +200,7 @@ export function faqAnswer(question: string): FaqAnswer {
 
 export const STARTER_QUESTIONS = [
   "What is a protection order?",
-  "How does filing a PO-0100 work?",
+  "How do I turn in a PO-0100?",
   "What does this checker do?",
   "Where can I get free legal help?",
   "Is my information private here?",

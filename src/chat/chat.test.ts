@@ -169,14 +169,14 @@ function topic(q: string): string {
     ["confidential", /Confidential Form \(PO-0104\)/],
     ["privacy", /reads your file on your own device/],
     ["checker", /checks a finished PO-0100/],
-    ["cost", /no filing fee/],
+    ["cost", /There is no fee for this kind of case/],
     ["clerk", /Deskbook says the clerk/],
     ["in211", /Indiana 211/],
     ["legal", /I cannot give it either/],
     ["advocate", /advocate can help you find safe/],
     ["hearing", /ex parte/],
     ["who", /petitioner must have been a victim/],
-    ["efile", /can be filed online/],
+    ["efile", /can be turned in online/],
     ["forms", /publish the official protection order forms/],
     ["what", /A protection order is a court order/],
     ["default", /I am not sure about that one/],
@@ -187,7 +187,7 @@ function topic(q: string): string {
 describe("saved answers route each question to the right topic", () => {
   it.each([
     ["What is a protection order?", "what"],
-    ["How does filing a PO-0100 work?", "efile"],
+    ["How do I turn in a PO-0100?", "efile"],
     ["What does this checker do?", "checker"],
     ["Where can I get free legal help?", "legal"],
     ["What is Indiana 211?", "in211"],
@@ -249,7 +249,7 @@ describe("crisis wording", () => {
   it("sends questions about a free filing to the fee answer, and free legal help to the legal answer", () => {
     for (const q of ["Is it free to file?", "Is filing free?", "Is it free?", "How much does it cost?", "Are there filing fees?"]) {
       const a = faqAnswer(q);
-      expect(a.answer, q).toContain("no filing fee");
+      expect(a.answer, q).toContain("There is no fee for this kind of case");
       expect(a.answer, q).toContain("PO-0102");
       expect(a.answer, q).toContain("county clerk");
       expect(a.links).toContain(LINKS.forms);

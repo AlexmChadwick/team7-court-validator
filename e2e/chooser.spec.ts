@@ -48,7 +48,7 @@ test("Card 2 opens /check and step 1 shows no red card until a field is touched"
   await page.goto("/");
   await page.getByRole("link", { name: /Fill out your petition/ }).first().click();
   await expect(page).toHaveURL(/\/check$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Which court will get it?" })).toBeVisible();
   await expect(page.locator(".flag-card")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Choose a different way" })).toBeVisible();
 });

@@ -51,7 +51,7 @@ export function nextSteps(petition: Petition): NextStep[] {
     },
     {
       id: "confidential",
-      text: "Fill out the Confidential Form, PO-0104, and the Notice of Exclusion. They are separate forms that this tool does not make. They are filed with the petition.",
+      text: "Fill out the Confidential Form, PO-0104, and the Notice of Exclusion. They are separate forms that this tool does not make. They go to the court with the petition.",
       sources: [C.confidentialWithPetition, C.noticeOfExclusion, C.formsSite],
     },
   ];
@@ -65,12 +65,12 @@ export function nextSteps(petition: Petition): NextStep[] {
   steps.push(
     {
       id: "file",
-      text: "File it with the clerk in your county. You can also file online through Indiana's Protection Order E-Filing Service at public.courts.in.gov/porefsp. When you e-file, you sign by typing /s/ and your name.",
+      text: "Give it to the clerk in your county. You can also turn it in online through Indiana's Protection Order E-Filing Service at public.courts.in.gov/porefsp. When you turn it in online, you sign by typing /s/ and your name.",
       sources: [C.efiling, C.tutorialSignature],
     },
     {
       id: "fees",
-      text: "The instructions say there is no fee to file this kind of case.",
+      text: "The instructions say there is no fee for this kind of case.",
       sources: [C.noFees],
     },
     {

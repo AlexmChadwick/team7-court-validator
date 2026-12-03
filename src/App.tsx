@@ -5,6 +5,7 @@ import { ResultsPage } from "./pages/ResultsPage";
 import { FormPage } from "./pages/FormPage";
 import { AboutPage } from "./pages/AboutPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
+import { TestPage } from "./pages/TestPage";
 import { LazyPage } from "./components/LazyPage";
 import { PetitionProvider } from "./state/store";
 
@@ -28,6 +29,7 @@ export function App() {
             <Route path="map" element={<LazyPage load={loadMap} />} />
             <Route path="words" element={<GlossaryPage />} />
             <Route path="about" element={<AboutPage />} />
+            <Route path="test" element={<TestPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

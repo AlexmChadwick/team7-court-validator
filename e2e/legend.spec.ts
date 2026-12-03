@@ -25,7 +25,7 @@ test("the legend shows once on results, with the exact AI row", async ({ page })
   const legend = page.getByTestId("severity-legend");
   await expect(legend).toHaveCount(1);
   await expect(legend.getByRole("heading", { name: "How to read the colors" })).toBeVisible();
-  await expect(legend).toContainText("Listed denial reason: matches a reason the court's instructions list for denying a petition. Fix these before you file.");
+  await expect(legend).toContainText("Listed denial reason: matches a reason the court's instructions list for denying a petition. Fix these before you give it to the court.");
   await expect(legend).toContainText("Worth checking: a spot the court may ask about. It does not mean your form is wrong as written.");
   await expect(legend).toContainText("Good to know: a note about the process. Nothing to fix.");
   await expect(legend).toContainText("AI suggestion: worth reading, not a rule check.");

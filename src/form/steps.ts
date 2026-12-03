@@ -1,6 +1,6 @@
 /** The guided form, one topic per step, in the order of the paper form where it can be. */
 export const FORM_STEPS = [
-  { id: "court", short: "Court", title: "Where will you file?", sections: ["County"] },
+  { id: "court", short: "Court", title: "Which court will get it?", sections: ["County"] },
   { id: "people", short: "Names", title: "You and the respondent", sections: ["People"] },
   { id: "grounds", short: "Why", title: "Why are you asking for protection?", sections: [] },
   { id: "relationship", short: "Relationship", title: "How do you know the respondent?", sections: ["Relationship"] },

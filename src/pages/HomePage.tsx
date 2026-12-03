@@ -91,11 +91,11 @@ export function HomePage() {
           Check or fill out your Indiana petition for an order for protection.
         </h1>
         <p className="mt-2 leading-snug sm:mt-4 sm:text-lg sm:leading-relaxed">
-          Petition Checker looks over form PO-0100 before you file and lists answers that are missing or unclear.
+          Petition Checker looks over form PO-0100 before the court sees it and lists missing or unclear answers.
         </p>
         <p className="mt-2 font-semibold leading-snug sm:mt-3 sm:leading-relaxed">
           Not an official court site. Legal information, not legal advice. We cannot say if a judge will sign an
-          order. We file nothing.
+          order. You turn it in yourself.
         </p>
         <p className="mt-2 text-sm leading-snug sm:mt-3 sm:text-base sm:leading-relaxed">
           <Link className="font-semibold text-pine underline" to="/#get-help" replace>
@@ -158,6 +158,16 @@ export function HomePage() {
           </div>
         </section>
       )}
+
+      <section aria-label="Privacy and safety" data-testid="privacy-safety" className="-mt-8 max-w-3xl text-sm leading-snug text-[#3d4551] sm:-mt-10">
+        <p>
+          <strong className="text-navy">Private:</strong> no account. This site does not save your answers.
+        </p>
+        <p className="mt-1">
+          <strong className="text-navy">Safety:</strong> use a device the other person cannot check. Quick exit leaves
+          fast.
+        </p>
+      </section>
 
       <section id="get-help" className="scroll-mt-32 max-w-3xl rounded-lg bg-[#e8eef5] p-6 sm:p-8">
         <HeadingScope level={2}>

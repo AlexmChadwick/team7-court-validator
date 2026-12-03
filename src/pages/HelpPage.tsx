@@ -13,7 +13,7 @@ export function HelpPage({ embedded = false }: { embedded?: boolean }) {
       <header>
         <H className="text-3xl font-semibold text-navy">Get help from a person</H>
         <p className="mt-3 leading-relaxed">
-          This website cannot tell you what to file, and it cannot keep you safe. If you are not
+          This website cannot tell you what to write or turn in, and it cannot keep you safe. If you are not
           sure, talk with an advocate. The deskbook says that is the better practice, and that
           those conversations are confidential. The clerk, the court, and court staff cannot give
           legal advice.

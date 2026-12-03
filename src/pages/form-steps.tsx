@@ -100,7 +100,7 @@ export function CourtStep({ petition, extras, update, updateExtras }: StepProps)
       </Note>
       <div>
         <label htmlFor="county" className="block font-semibold">
-          County where you will file
+          Which county's court will get your petition?
         </label>
         <select
           id="county"
@@ -125,7 +125,7 @@ export function CourtStep({ petition, extras, update, updateExtras }: StepProps)
         value={extras.courtName}
         onChange={(courtName) => updateExtras({ courtName })}
       />
-      <Group legend="Paragraph 5. I am filing in this county because:" hint="Check every one that is true.">
+      <Group legend="Paragraph 5. This county is the right one because:" hint="Check every one that is true.">
         <CheckChoice
           checked={petition.venueRespondentLives}
           onChange={(venueRespondentLives) => update({ venueRespondentLives })}
@@ -150,7 +150,7 @@ export function CourtStep({ petition, extras, update, updateExtras }: StepProps)
       </Group>
       <Note>
         There is no minimum number of days you must have lived in the county. If your job is why you
-        are picking a county, ask the clerk which county can take the filing. The clerk cannot give
+        are picking a county, ask the clerk which county can take your petition. The clerk cannot give
         legal advice.
       </Note>
     </div>
@@ -179,7 +179,7 @@ export function PeopleStep({ petition, update }: StepProps) {
         checked={petition.willUseCorrectLegalName}
         onChange={(willUseCorrectLegalName) => update({ willUseCorrectLegalName })}
         label="This is the respondent's correct legal name."
-        hint="The instructions say you need it in order to file."
+        hint="The instructions say the court needs it before it will take your petition."
       />
       <TextField
         id="respondent-age"
@@ -190,7 +190,7 @@ export function PeopleStep({ petition, update }: StepProps) {
         inputMode="numeric"
       />
       <Note>
-        A parent or guardian filing for a child uses a different form, PO-0101. This tool fills in
+        A parent or guardian asking for protection for a child uses a different form, PO-0101. This tool fills in
         only PO-0100. Both forms are on the{" "}
         <a className="font-semibold text-pine underline" href="https://www.in.gov/courts/iocs/publications/po-forms/">
           Indiana Courts protection order forms page
@@ -204,7 +204,7 @@ export function PeopleStep({ petition, update }: StepProps) {
 export function GroundsStep({ petition, update }: StepProps) {
   return (
     <div className="grid gap-5">
-      <Group id="grounds-group" legend="Paragraph 1. I am filing this petition for myself because I am or have been a victim of:" hint="Check every one that applies.">
+      <Group id="grounds-group" legend="Paragraph 1. I am asking for protection for myself because I am or have been a victim of:" hint="Check every one that applies.">
         {GROUND_OPTIONS.map((option) => (
           <CheckChoice
             key={option.id}

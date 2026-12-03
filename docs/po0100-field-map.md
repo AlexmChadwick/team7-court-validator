@@ -16,18 +16,18 @@ the filler wraps one answer across the group.
 
 | Field name | Kind | Page | On the paper form | Filled by (step: question) |
 | --- | --- | --- | --- | --- |
-| `CourtName` | text | 1 | Caption: IN THE ____ COURT | 1. Where will you file?: Name of the court |
+| `CourtName` | text | 1 | Caption: IN THE ____ COURT | 1. Which court will get it?: Name of the court |
 | `CourtNumber` | text | 1 | Caption: the short blank after COURT | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
 | `CourtDivision` | text | 1 | Caption: (____ DIVISION | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
 | `CourtRoom` | text | 1 | Caption: ROOM ____) | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
-| `County` | text | 1 | Caption: COUNTY OF ____ | 1. Where will you file?: County where you will file |
+| `County` | text | 1 | Caption: COUNTY OF ____ | 1. Which court will get it?: Which county's court will get your petition? |
 | `CaseNumber` | text | 1 | Caption: CASE NO. ____ | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
 | `PetitionerName` | text | 1 | Caption: ____, Petitioner (Your Name) | 2. You and the respondent: Your full name |
 | `RespondentName` | text | 1 | Caption: ____, Respondent (Person to be Restrained) | 2. You and the respondent: The respondent's full legal name |
-| `GroundDomestic` | check line | 1 | Paragraph 1.a: I am or have been a victim of domestic or family violence | 3. Why are you asking for protection?: I am filing for myself because (check all that apply) |
-| `GroundSexOffense` | check line | 1 | Paragraph 1.b: I am or have been a victim of a sex offense | 3. Why are you asking for protection?: I am filing for myself because (check all that apply) |
-| `GroundStalking` | check line | 1 | Paragraph 1.c: I am or have been a victim of stalking | 3. Why are you asking for protection?: I am filing for myself because (check all that apply) |
-| `GroundHarassment` | check line | 1 | Paragraph 1.d: I am or have been a victim of repeated acts of harassment | 3. Why are you asking for protection?: I am filing for myself because (check all that apply) |
+| `GroundDomestic` | check line | 1 | Paragraph 1.a: I am or have been a victim of domestic or family violence | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
+| `GroundSexOffense` | check line | 1 | Paragraph 1.b: I am or have been a victim of a sex offense | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
+| `GroundStalking` | check line | 1 | Paragraph 1.c: I am or have been a victim of stalking | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
+| `GroundHarassment` | check line | 1 | Paragraph 1.d: I am or have been a victim of repeated acts of harassment | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
 | `RelSpouse` | check line | 1 | Paragraph 2.a: the Respondent is my spouse | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
 | `RelFormerSpouse` | check line | 1 | Paragraph 2.a: the Respondent used to be my spouse | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
 | `RelResided` | check line | 1 | Paragraph 2.a: the Respondent and I resided together in an intimate relationship | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
@@ -70,9 +70,9 @@ the filler wraps one answer across the group.
 | `Case5CountyState` | text | 2 | Paragraph 4, case row 5: County & State | 5. Other court cases and school: Case 5: County and state |
 | `CasesAttachment4a` | check line | 2 | Paragraph 4: ____ Continued on Attachment 4a | 5. Other court cases and school: Checked for you when you list more than 5 cases; the extra cases go on an attached page |
 | `SchoolName` | text | 2 | Paragraph 4: the school and school corporation, if you attend the same school | 5. Other court cases and school: School and school corporation |
-| `VenueRespondent` | check line | 2 | Paragraph 5.a: the Respondent lives in this county | 1. Where will you file?: This case is filed in this county because (check all that apply) |
-| `VenueAct` | check line | 2 | Paragraph 5.b: the incident(s) happened in this county | 1. Where will you file?: This case is filed in this county because (check all that apply) |
-| `VenuePetitioner` | check line | 2 | Paragraph 5.c: I live in this county | 1. Where will you file?: This case is filed in this county because (check all that apply) |
+| `VenueRespondent` | check line | 2 | Paragraph 5.a: the Respondent lives in this county | 1. Which court will get it?: This county is the right one because (check all that apply) |
+| `VenueAct` | check line | 2 | Paragraph 5.b: the incident(s) happened in this county | 1. Which court will get it?: This county is the right one because (check all that apply) |
+| `VenuePetitioner` | check line | 2 | Paragraph 5.c: I live in this county | 1. Which court will get it?: This county is the right one because (check all that apply) |
 | `PublicAddress` | text | 3 | Paragraph 6: public mailing address, line 1 | 6. Your public mailing address: Mailing address, line 1 |
 | `PublicAddressLine2` | text | 3 | Paragraph 6: public mailing address, line 2 | 6. Your public mailing address: Mailing address, line 2 |
 | `ActAttemptedHarm` | check line | 3 | Paragraph 7: the Respondent attempted to cause physical harm to me | 7. What has the respondent done?: The respondent has (check all that apply) |

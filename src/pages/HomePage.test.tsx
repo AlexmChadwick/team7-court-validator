@@ -15,9 +15,9 @@ describe("HomePage wording", () => {
 
   it("says what the tool is and that this is not an official court site", () => {
     expect(html).toContain("Check or fill out your Indiana petition for an order for protection.");
-    expect(html).toContain("looks over form PO-0100 before you file and lists answers that are missing or unclear.");
+    expect(html).toContain("looks over form PO-0100 before the court sees it and lists missing or unclear answers.");
     expect(html).toContain("Not an official court site. Legal information, not legal advice.");
-    expect(html).toContain("We cannot say if a judge will sign an order. We file nothing.");
+    expect(html).toContain("We cannot say if a judge will sign an order. You turn it in yourself.");
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
@@ -29,7 +29,7 @@ describe("HomePage wording", () => {
     expect(html).toMatch(/<a[^>]*href="\/check"/);
     expect(html).toContain("Fill out your petition");
     expect(html).not.toContain("<input");
-    expect(html).not.toContain("Where will you file?");
+    expect(html).not.toContain("Which court will get it?");
   });
 
   it("no longer embeds the word list, about or the map", () => {

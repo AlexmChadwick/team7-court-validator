@@ -39,7 +39,7 @@ describe("names", () => {
   it("the document title names the current step", () => {
     const titles = FORM_STEPS.map((_, index) => stepDocumentTitle(index));
     expect(new Set(titles).size).toBe(FORM_STEPS.length);
-    expect(titles[0]).toBe("Where will you file? (step 1 of 14) · Fill out your petition");
+    expect(titles[0]).toBe("Which court will get it? (step 1 of 14) · Fill out your petition");
     expect(titles[12]).toContain("Review your answers");
   });
 });

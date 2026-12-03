@@ -10,5 +10,5 @@ test("Fix what we read focuses the form heading", async ({ page }) => {
     .click();
 
   await expect(page).toHaveURL(/\/check$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Which court will get it?" })).toBeFocused();
 });

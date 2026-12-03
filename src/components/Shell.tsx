@@ -20,6 +20,7 @@ export const FOOTER_LINKS = [
   { to: "/words", label: "Word list" },
   { to: "/about", label: "About" },
   { to: "/about#mcp", label: "For advocates and developers" },
+  { to: "/test", label: "For testers" },
 ];
 
 export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {

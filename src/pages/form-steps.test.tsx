@@ -112,7 +112,7 @@ describe("FormPage", () => {
       </MemoryRouter>,
     );
     expect(html).toContain(`${FORM_TITLE} · Step 1 of 14`);
-    expect(html).toContain("Where will you file?");
+    expect(html).toContain("Which court will get it?");
     expect(html).toContain("Checks for this step");
   });
 });

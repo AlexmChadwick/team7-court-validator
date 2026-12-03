@@ -30,9 +30,9 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
         <H className="mt-2 text-3xl font-semibold text-navy">About Petition Checker</H>
         <p className="mt-3 leading-relaxed">
           Petition Checker was built by Northeastern University students for the Indiana Supreme Court Office of Judicial
-          Administration. If you are filing on your own, it can help you fill out a Petition for an Order
+          Administration. If you are asking for a protection order on your own, it can help you fill out a Petition for an Order
           for Protection (form PO-0100) or check a finished one. It is not an official court site.
-          You file the petition separately.
+          You turn the petition in to the court yourself.
         </p>
       </header>
 
@@ -166,7 +166,7 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
       <section id="mcp" className="scroll-mt-32">
         <H levelOffset={1} className="text-2xl font-semibold text-navy">For advocates and developers</H>
         <p className="mt-2 leading-relaxed">
-          If you are filing a petition, stay on this page. Do not paste your story into an outside AI tool.
+          If you are working on your own petition, stay on this page. Do not paste your story into an outside AI tool.
         </p>
         <p className="mt-2 leading-relaxed">
           Advocates and developers can connect this checker to an AI app that supports MCP connectors. The app then checks
@@ -231,7 +231,7 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
           <li>PO-0102 cites Ind. Code § 34-6-2-51.5 for harassment. The deskbook cites Indiana Code § 35-45-10-2. Both quotes are shown. The tool does not pick a winner.</li>
           <li>A missing calendar date is treated as the listed “time” gap. A missing clock time, when a date is present, is only “worth checking,” because the form blank says “Date of Incident.”</li>
           <li>
-            A parent or guardian filing for a child uses a different form, PO-0101, not PO-0100.
+            A parent or guardian asking for protection for a child uses a different form, PO-0101, not PO-0100.
             This tool does not build PO-0101. The form is listed on the{" "}
             <a
               className="font-semibold text-pine underline"

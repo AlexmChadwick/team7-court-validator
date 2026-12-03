@@ -364,15 +364,15 @@ export function ResultsPage() {
       </div>
 
       <section className="rounded-lg bg-[#e8eef5] p-5">
-        <h2 className="text-xl font-semibold text-navy">Before you file</h2>
+        <h2 className="text-xl font-semibold text-navy">Before you give it to the court</h2>
         <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
           <li>
             Sign and date PO-0100. The reminder above about telling the truth applies when you sign.
           </li>
           <li>Fill out the confidential form, PO-0104, and the notice of exclusion. Do not put a secret address on the petition.</li>
-          <li>The PO-0102 instructions say there is no filing fee for this kind of case. Your county clerk can confirm.</li>
+          <li>The PO-0102 instructions say there is no fee for this kind of case. Your county clerk can confirm.</li>
           <li>If a hearing is set, go. The court may dismiss the case if you do not appear.</li>
-          <li>Not sure what to write? Talk with an advocate before you file.</li>
+          <li>Not sure what to write? Talk with an advocate before you turn it in.</li>
         </ul>
       </section>
     </div>

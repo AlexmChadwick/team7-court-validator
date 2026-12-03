@@ -35,7 +35,7 @@ export const RESOURCES: Resource[] = [
   {
     name: "Court self-help: getting a protection order",
     detail:
-      "How filing with an advocate works, and a list of advocate programs by county.",
+      "How working with an advocate works, and a list of advocate programs by county.",
     href: "https://www.in.gov/courts/selfservice/protection-orders/",
     source: "Indiana Judicial Branch.",
   },
@@ -53,7 +53,7 @@ export const RESOURCES: Resource[] = [
     source: "Printed in PO-0102, page 4.",
   },
   {
-    name: "E-file a protection order",
+    name: "Turn in a petition online (e-filing)",
     detail:
       "Indiana’s Protection Order E-Filing Service Provider. The deskbook says the clerk should offer this option.",
     href: "https://public.courts.in.gov/porefsp#/",

@@ -207,7 +207,7 @@ export function severityLabel(severity: "likely-denial" | "worth-checking" | "in
 export function severityMeaning(severity: "likely-denial" | "worth-checking" | "info"): string {
   switch (severity) {
     case "likely-denial":
-      return "matches a reason the court's instructions list for denying a petition. Fix these before you file.";
+      return "matches a reason the court's instructions list for denying a petition. Fix these before you give it to the court.";
     case "worth-checking":
       return "a spot the court may ask about. It does not mean your form is wrong as written.";
     case "info":

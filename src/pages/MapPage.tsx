@@ -499,7 +499,7 @@ export function MapPage({ embedded = false }: { embedded?: boolean }) {
                 autoComplete="off"
               />
             </Field>
-            <Field id="m-web" label="Website (optional)" hint="Starts with https://" error={err("website")}>
+            <Field id="m-web" label="Website (optional: you can leave it blank)" hint="Starts with https://" error={err("website")}>
               <input
                 id="m-web"
                 className={inputClass}
@@ -512,7 +512,7 @@ export function MapPage({ embedded = false }: { embedded?: boolean }) {
                 autoComplete="off"
               />
             </Field>
-            <Field id="m-phone" label="Office phone (optional)" error={err("phone")}>
+            <Field id="m-phone" label="Office phone (optional: you can leave it blank)" error={err("phone")}>
               <input
                 id="m-phone"
                 className={inputClass}
@@ -526,7 +526,7 @@ export function MapPage({ embedded = false }: { embedded?: boolean }) {
               />
             </Field>
           </div>
-          <Field id="m-notes" label="What do they help with? (optional)" hint="Up to 240 characters. No links or emails." error={err("notes")}>
+          <Field id="m-notes" label="What do they help with? (optional: you can leave it blank)" hint="Up to 240 characters. No links or emails." error={err("notes")}>
             <textarea
               id="m-notes"
               className={inputClass}

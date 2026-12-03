@@ -64,8 +64,8 @@ export function NoticeDialog({ onContinue, onNavigate = onContinue }: { onContin
             not give legal advice.
           </p>
           <p>
-            It helps you check a finished PO-0100 for gaps, or fill one out step by step. You file it
-            yourself with your county clerk. When the review runs, only a redacted copy goes to an
+            It helps you check a finished PO-0100 for gaps, or fill one out step by step. You turn it
+            in to the court yourself. When the review runs, only a redacted copy goes to an
             outside AI service.
           </p>
           <p>
