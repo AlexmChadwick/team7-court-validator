@@ -97,6 +97,15 @@ describe("clarity review client", () => {
     expect(body).toContain("he hit me.");
   });
 
+  it("parses a success body that has no model field", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(200, { status: "ok", suggestions: [], disclaimer: DISCLAIMER }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") expect(result.model).toBe("");
+  });
+
   it("reads a successful review and keeps suggestion text as text", async () => {
     const { fetchImpl, calls } = mockFetch(
       jsonResponse(200, {

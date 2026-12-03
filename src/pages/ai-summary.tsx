@@ -1,6 +1,16 @@
 import { AI_SOURCE_LINKS, AI_SUMMARY_LIMIT, LEGAL_INFO_NOTE, aiFixLine, aiRuleCitation, plainSentence } from "../clarity/findings";
 import type { ClaritySuggestion } from "../clarity/review";
+import { AI_SUGGESTION_LABEL } from "../domain/labels";
 import { useRememberedOpen } from "./open-state";
+
+/** Marks an AI item as its own kind. Never carries the rule-check tags ("Not an error", the yellow lead). */
+function AiTags() {
+  return (
+    <p className="mb-1 flex flex-wrap gap-2 text-xs font-bold text-navy">
+      <span className="rounded border border-navy px-1.5 py-0.5">{AI_SUGGESTION_LABEL}</span>
+    </p>
+  );
+}
 
 /** Small string hash (FNV-1a), enough to tell two different suggestions apart. */
 function textHash(text: string): string {
@@ -51,6 +61,7 @@ function IssueSummary({ finding, index }: { finding: ClaritySuggestion; index: n
   const where = finding.incident > 0 ? `Incident ${finding.incident}. ` : "";
   return (
     <li className="rounded-lg border border-ink/10 bg-white px-4 py-3">
+      <AiTags />
       <p className="leading-relaxed">
         {where}
         {plainSentence(finding.issue)}
@@ -110,6 +121,7 @@ export function AiSummary({
             <ol className="grid gap-4">
               {rest.map((finding, index) => (
                 <li key={`rest-${finding.incident}-${finding.category}-${index}`} className="text-sm leading-relaxed">
+                  <AiTags />
                   <p className="font-semibold text-navy">
                     {finding.incident > 0 ? `Incident ${finding.incident}. ` : ""}
                     {finding.issue}

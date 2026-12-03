@@ -82,9 +82,7 @@ test.describe("sample PDFs are test fixtures only", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Sample petitions" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "See the flags" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Check your petition", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Where will you file?" })).toBeVisible();
-    await expect(page.getByLabel("Petition file")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick one way to start", exact: true })).toBeVisible();
 
     await page.goto("/about");
     await page.getByRole("link", { name: "Try a fictional example" }).click();
@@ -176,7 +174,7 @@ test.describe("focus ring", () => {
     await page.goto("/results?sample=riley");
     const heading = page.getByRole("heading", { level: 1 });
     // The title changes once names are hidden. Focus after that, or the new heading drops focus.
-    await expect(heading).toContainText("sample petition");
+    await expect(heading).toContainText(/sample petition/i);
     await heading.focus();
     await expect(heading).toBeFocused();
     const ring = await heading.evaluate((el) => {

@@ -16,11 +16,11 @@ describe("handwriting opt-in and merge", () => {
     expect(looksHandwritten([{ confidence: 35, text: "a".repeat(80) }])).toBe(true);
   });
 
-  it("says the picture, including names and addresses, is sent to an Anthropic model", () => {
+  it("says the picture, including names and addresses, is sent to an outside AI service", () => {
     expect(HANDWRITING_PROMPT_TITLE).toBe("This looks handwritten. Read it with AI?");
-    expect(HANDWRITING_PROMPT_BODY).toContain("sent to an AI model run by Anthropic");
+    expect(HANDWRITING_PROMPT_BODY).toContain("sent to an outside AI service");
     expect(HANDWRITING_PROMPT_BODY).toContain("names and addresses");
-    expect(HANDWRITING_PROMPT_BODY).toContain("Anthropic may keep it for a limited time under its standard terms");
+    expect(HANDWRITING_PROMPT_BODY).toContain("The service may keep it under its standard terms");
     expect(HANDWRITING_PROMPT_BODY).not.toContain("not kept");
   });
 

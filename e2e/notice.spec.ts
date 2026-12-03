@@ -45,7 +45,7 @@ test.describe("first-load notice", () => {
     await page.getByRole("button", { name: "I understand, continue" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("div[inert]")).toHaveCount(0);
-    await page.getByRole("contentinfo").getByRole("link", { name: "Check a file" }).click();
+    await page.getByRole("contentinfo").getByRole("link", { name: "Upload a finished petition" }).click();
     await expect(page).toHaveURL(/\/#check-file$/);
     await expect(page.getByLabel("Petition file")).toBeVisible();
     expect(await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length, document.cookie])).toEqual([[], 0, ""]);
@@ -74,7 +74,7 @@ test.describe("first-load notice", () => {
     });
     await page.goto("/check?sample=morgan&step=12");
     const dialog = page.getByRole("dialog", { name: dialogName });
-    await expect(dialog).toContainText("only a redacted copy goes to the AI service");
+    await expect(dialog).toContainText("only a redacted copy goes to an outside AI service");
     await expect(page.locator("main h1")).toHaveText("Review your answers");
     expect(requests).toHaveLength(0);
 

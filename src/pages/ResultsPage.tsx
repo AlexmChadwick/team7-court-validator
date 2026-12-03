@@ -18,6 +18,8 @@ import { AiSummary } from "./ai-summary";
 import { FlagCard } from "./finding-card";
 import { OpenStateProvider } from "./open-state";
 import { TRUTH_NOTE } from "../domain/catalog";
+import { severityLabel } from "../domain/labels";
+import { SeverityLegend } from "./severity-legend";
 
 const FILTERS: { id: "all" | Severity; label: string }[] = [
   { id: "all", label: "All" },
@@ -34,6 +36,12 @@ interface HiddenCopy {
 
 
 const quietLink = "inline-flex min-h-11 items-center px-2 font-semibold text-pine underline underline-offset-4 hover:text-navy";
+
+/** A hidden name never shows as "[REDACTED]'s sample petition". Samples are fictional, so say Sample petition. */
+function safeLabel(masked: string, original: string): string {
+  if (!masked.includes("[REDACTED]")) return masked;
+  return /sample petition$/i.test(original) ? "Sample petition" : "Your petition";
+}
 
 export function ResultsPage() {
   usePageTitle("Results");
@@ -111,7 +119,7 @@ export function ResultsPage() {
           byId[flag.id] = { plainLanguage, whatYouCanAdd };
         });
         setHidden({
-          label: maskKnownNames(many.texts[0] ?? "Your petition", names),
+          label: safeLabel(maskKnownNames(many.texts[0] ?? "Your petition", names), petition.practiceLabel),
           byId: Object.fromEntries(
             Object.entries(byId).map(([id, copy]) => [
               id,
@@ -178,15 +186,15 @@ export function ResultsPage() {
           </p>
           <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
             <div className="flex flex-col rounded bg-[#fdf1f1] px-2 py-3">
-              <dt className="text-xs font-semibold text-clay sm:text-sm">Listed denial reasons</dt>
+              <dt className="text-xs font-semibold text-clay sm:text-sm">{severityLabel("likely-denial")}s</dt>
               <dd className="order-first text-2xl font-semibold text-clay">{likely}</dd>
             </div>
             <div className="flex flex-col rounded bg-[#fdf6e7] px-2 py-3">
-              <dt className="text-xs font-semibold text-[#6b4a12] sm:text-sm">worth a closer look</dt>
+              <dt className="text-xs font-semibold text-[#6b4a12] sm:text-sm">{severityLabel("worth-checking")}</dt>
               <dd className="order-first text-2xl font-semibold text-[#6b4a12]">{check}</dd>
             </div>
             <div className="flex flex-col rounded bg-[#e8f1fa] px-2 py-3">
-              <dt className="text-xs font-semibold text-pine sm:text-sm">{info === 1 ? "note" : "notes"}</dt>
+              <dt className="text-xs font-semibold text-pine sm:text-sm">{severityLabel("info")}</dt>
               <dd className="order-first text-2xl font-semibold text-pine">{info}</dd>
             </div>
           </dl>
@@ -194,6 +202,7 @@ export function ResultsPage() {
             {flags.length} total
           </p>
         </section>
+        <SeverityLegend />
         {hidden?.mode === "validators" ? (
           <p className="text-sm" role="status">
             {PATTERNS_ONLY}

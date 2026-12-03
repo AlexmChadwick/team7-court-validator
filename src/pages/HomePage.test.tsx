@@ -13,29 +13,27 @@ describe("HomePage wording", () => {
     </MemoryRouter>,
   );
 
-  it("says who it is for, and that this is not an official court site", () => {
-    const line = "For people filing for a protective order in Indiana.";
-    expect(html).toContain(line);
-    expect(html.indexOf(line)).toBeLessThan(html.indexOf('id="check-file"'));
-    expect(html).toContain("Not an official court site.");
-  });
-
-  it("has one h1 and the file check beside step 1", () => {
+  it("says what the tool is and that this is not an official court site", () => {
+    expect(html).toContain("Check or fill out your Indiana petition for an order for protection.");
+    expect(html).toContain("looks over form PO-0100 before you file and lists answers that are missing or unclear.");
+    expect(html).toContain("Not an official court site. Legal information, not legal advice.");
+    expect(html).toContain("We cannot say if a judge will sign an order. We file nothing.");
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain("Check your petition before you file it.");
-    expect(html).toContain("Where will you file?");
-    expect(html).toContain(">Continue</button>");
-    expect(html).toContain("xl:grid-cols-2");
   });
 
-  it("puts the sections in order", () => {
-    const ids = ["check-file", "word-list", "about", "get-help", "resource-map"];
-    let at = -1;
-    for (const id of ids) {
-      const next = html.indexOf(`id="${id}"`);
-      expect(next, id).toBeGreaterThan(at);
-      at = next;
-    }
-    expect(html.indexOf("Where will you file?")).toBeLessThan(html.indexOf('id="word-list"'));
+  it("offers an either/or choice and no form field before one is made", () => {
+    expect(html).toContain("Pick one way to start");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-controls="path-upload"');
+    expect(html).toContain("Upload a finished petition");
+    expect(html).toMatch(/<a[^>]*href="\/check"/);
+    expect(html).toContain("Fill out your petition");
+    expect(html).not.toContain("<input");
+    expect(html).not.toContain("Where will you file?");
+  });
+
+  it("no longer embeds the word list, about or the map", () => {
+    for (const id of ["word-list", "about", "resource-map", "check-file"]) expect(html).not.toContain(`id="${id}"`);
+    expect(html).toContain('id="get-help"');
   });
 });

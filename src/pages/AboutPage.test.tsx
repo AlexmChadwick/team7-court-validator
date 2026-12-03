@@ -19,11 +19,20 @@ describe("AboutPage wording", () => {
     expect(html).not.toContain("wrap the flow");
   });
 
-  it("says a redacted copy goes to Anthropic, standard retention today, zero retention in production", () => {
-    expect(html).toContain("Only a redacted copy of the answers is sent to the AI");
-    expect(html).toContain("service Anthropic");
-    expect(html).toMatch(/standard data retention applies/);
-    expect(html).toMatch(/production site will use zero data retention/);
+  it("says a redacted copy goes to an outside AI service that may keep it, with no vendor and no retention promise", () => {
+    expect(html).toContain("Only a redacted copy of the answers is sent to an outside");
+    expect(html).toContain("An outside AI service may keep the redacted text under its standard");
+    expect(html).not.toMatch(/Anthropic|zero data retention|limited time/);
+  });
+
+  it("has one MCP setup section with the four named apps, the address, and no desktop config file name", () => {
+    expect(html.match(/id="mcp"/g)).toHaveLength(1);
+    expect(html).toContain("For advocates and developers");
+    for (const name of ["Claude Desktop", "ChatGPT", "Cursor", "VS Code"]) expect(html).toContain(`>${name}</h3>`);
+    expect(html).toContain("https://po-checker.chadwicklabs.com/mcp");
+    expect(html).toContain("Some apps only allow custom connectors on certain paid or work plans.");
+    expect(html).toContain("The AI app has its own privacy terms. This site does not control them.");
+    expect(html).not.toContain("claude_desktop_config");
   });
 
   it("replaces preponderance of the evidence with plain words", () => {

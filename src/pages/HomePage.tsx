@@ -1,56 +1,11 @@
-import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { HeadingScope } from "../components/heading-level";
-import { Button } from "../components/ui/button";
-import { checkAnswers } from "../form/po0100-check";
-import { stepsForFinding } from "../form/steps";
 import { usePageTitle } from "../lib/a11y";
 import { noteStepPush } from "../lib/step-history";
 import { usePetition } from "../state/store";
-import { AboutPage } from "./AboutPage";
-import { CourtStep } from "./form-steps";
-import { StepFindings } from "./form-finish";
-import { GlossaryPage } from "./GlossaryPage";
 import { HelpPage } from "./HelpPage";
 import { UploadPage, type UploadStage } from "./UploadPage";
-
-function MapSection({ hideFallback = false }: { hideFallback?: boolean }) {
-  const [attempt, setAttempt] = useState(0);
-  const [MapView, setMapView] = useState<ComponentType<{ embedded?: boolean }> | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const onOnline = () => setAttempt((n) => n + 1);
-    window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
-  }, []);
-  useEffect(() => {
-    let live = true;
-    setFailed(false);
-    // Leaflet stays in its own chunk so the node unit renderer and the first paint do not load the map.
-    void import("./MapPage")
-      .then((mod) => {
-        if (live) setMapView(() => mod.MapPage);
-      })
-      .catch(() => {
-        if (live) setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [attempt]);
-  if (failed) {
-    // Hide this fallback when the page already shows its own alert (for example the
-    // upload reader error), so a screen reader hears one message, not two.
-    if (hideFallback) return null;
-    return <p role="alert">This section did not load. It will try again when you reconnect.</p>;
-  }
-  if (!MapView) return <p role="status">Loading the map...</p>;
-  return (
-    <HeadingScope level={2}>
-      <MapView embedded />
-    </HeadingScope>
-  );
-}
 
 function scrollToHash(hash: string) {
   const id = decodeURIComponent(hash.replace(/^#/, ""));
@@ -61,102 +16,153 @@ function scrollToHash(hash: string) {
   target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
+const cardClass =
+  "flex min-h-[44px] w-full flex-col items-start rounded-lg border-2 border-[#c9d3df] bg-white p-4 text-left shadow-card transition-colors hover:border-pine focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-pine sm:p-6";
+
+function CardText({ title, text }: { title: string; text: string }) {
+  return (
+    <>
+      <span className="text-lg font-semibold leading-tight text-navy sm:text-xl">{title}</span>
+      <span className="mt-1 text-sm leading-snug text-[#3d4551] sm:mt-2 sm:leading-relaxed">{text}</span>
+    </>
+  );
+}
+
 export function HomePage() {
-  usePageTitle("Start");
+  usePageTitle("Check or fill out form PO-0100");
   const { hash } = useLocation();
   const navigate = useNavigate();
-  const { petition, extras, update, updateExtras, setStep } = usePetition();
-  const [uploadStage, setUploadStage] = useState<UploadStage>("idle");
-  const [uploadAlert, setUploadAlert] = useState(false);
-  // The confirm audit and the handwriting prompt need the full page width, so step 1
-  // moves under them until the person is back to choosing a file.
-  const uploadExpanded = uploadStage !== "idle";
-  const answers = useMemo(() => ({ petition, extras }), [petition, extras]);
-  const stepFlags = useMemo(
-    () => checkAnswers(answers).filter((flag) => stepsForFinding(flag.ruleId, flag.formSection).includes("court")),
-    [answers],
-  );
+  const { setStep } = usePetition();
+  const [uploadOpen, setUploadOpen] = useState(() => hash === "#check-file");
+  const [, setUploadStage] = useState<UploadStage>("idle");
+  const focusTarget = useRef<"panel" | "card" | null>(null);
+  const uploadCard = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (hash === "#check-file") {
+      setUploadOpen(true);
+      return;
+    }
+    if (hash === "#file-where") {
+      navigate("/check", { replace: true });
+      return;
+    }
+    if (hash === "#word-list" || hash === "#about" || hash === "#resource-map") {
+      const route = hash === "#word-list" ? "/words" : hash === "#about" ? "/about" : "/map";
+      navigate(route, { replace: true });
+      return;
+    }
     if (!hash) return;
     scrollToHash(hash);
-  }, [hash]);
+  }, [hash, navigate]);
+
+  useEffect(() => {
+    if (focusTarget.current === "panel" && uploadOpen) {
+      document.getElementById("upload-path-heading")?.focus();
+    } else if (focusTarget.current === "card" && !uploadOpen) {
+      uploadCard.current?.focus();
+    }
+    focusTarget.current = null;
+  }, [uploadOpen]);
 
   function continueForm() {
     const formStart = noteStepPush();
-    setStep(1);
-    navigate("/check", { state: { formStep: 1, formStart } });
+    setStep(0);
+    navigate("/check", { state: { formStep: 0, formStart } });
+  }
+
+  function openUpload() {
+    focusTarget.current = "panel";
+    setUploadOpen(true);
+  }
+
+  function chooseDifferentWay() {
+    // Unmounting the panel drops a file that has not been accepted yet.
+    focusTarget.current = "card";
+    setUploadStage("idle");
+    setUploadOpen(false);
+    if (hash === "#check-file") navigate("/", { replace: true });
   }
 
   return (
-    <div className="grid gap-16 sm:gap-20">
+    <div className="grid gap-14">
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-semibold leading-tight text-navy sm:text-4xl">
-          Check your petition before you file it.
+        <h1 className="text-2xl font-semibold leading-tight text-navy sm:text-4xl">
+          Check or fill out your Indiana petition for an order for protection.
         </h1>
-        <p className="mt-4 text-lg font-semibold leading-relaxed text-pine">
-          For people filing for a protective order in Indiana.
+        <p className="mt-2 leading-snug sm:mt-4 sm:text-lg sm:leading-relaxed">
+          Petition Checker looks over form PO-0100 before you file and lists answers that are missing or unclear.
         </p>
-        <p className="mt-3 font-semibold leading-relaxed">Not an official court site.</p>
-        <p className="mt-3 max-w-3xl leading-relaxed">
-          We point out gaps the court’s instructions list. We cannot tell you if a judge will sign an order.
-          We do not file anything.
+        <p className="mt-2 font-semibold leading-snug sm:mt-3 sm:leading-relaxed">
+          Not an official court site. Legal information, not legal advice. We cannot say if a judge will sign an
+          order. We file nothing.
         </p>
-        <p className="mt-4 leading-relaxed">
+        <p className="mt-2 text-sm leading-snug sm:mt-3 sm:text-base sm:leading-relaxed">
           <Link className="font-semibold text-pine underline" to="/#get-help" replace>
             Get help
           </Link>{" "}
-          lists advocate and hotline numbers. Quick exit stays at the top of this page.
+          lists advocate and hotline numbers.
         </p>
       </header>
 
-      <div className={uploadExpanded ? "grid items-start gap-10" : "grid items-start gap-10 xl:grid-cols-2 xl:gap-12"}>
-        <section id="check-file" className="scroll-mt-32 min-w-0">
+      {uploadOpen ? (
+        <section id="path-upload" className="scroll-mt-32 min-w-0">
+          <p className="mb-4">
+            <button type="button" className="min-h-[44px] font-semibold text-pine underline" onClick={chooseDifferentWay}>
+              Choose a different way
+            </button>
+          </p>
           <HeadingScope level={2}>
-            <UploadPage embedded onStageChange={setUploadStage} onAlertChange={setUploadAlert} />
+            <div id="check-file">
+              <UploadPage embedded onStageChange={setUploadStage} />
+            </div>
           </HeadingScope>
         </section>
-        <section id="file-where" aria-labelledby="file-where-heading" className="scroll-mt-32 min-w-0 rounded-lg bg-white p-5 shadow-card sm:p-6">
-          <p className="text-sm font-semibold text-pine">Fill out your petition · Step 1 of 14</p>
-          <h2 id="file-where-heading" className="mt-2 text-2xl font-semibold leading-tight text-navy">
-            Where will you file?
+      ) : (
+        <section aria-labelledby="choose-heading" className="-mt-4 min-w-0 sm:-mt-6">
+          <h2 id="choose-heading" className="text-xl font-semibold text-navy sm:text-2xl">
+            Pick one way to start
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#3d4551]">
-            Do not type a Social Security number, birth date, or private home address here. Your answers stay in
-            this tab and clear when you use Quick exit.
-          </p>
-          <div className="mt-5">
-            <CourtStep petition={petition} extras={extras} update={update} updateExtras={updateExtras} />
-          </div>
-          <StepFindings flags={stepFlags} />
-          <div className="mt-5">
-            <Button size="lg" onClick={continueForm}>
-              Continue
-            </Button>
+          <div className="mt-3 grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr] md:gap-4">
+            <button
+              ref={uploadCard}
+              type="button"
+              aria-expanded="false"
+              aria-controls="path-upload"
+              onClick={openUpload}
+              className={cardClass}
+            >
+              <CardText
+                title="Upload a finished petition"
+                text="Have a filled PO-0100? Upload a PDF, JPG, or PNG. It is read on this device."
+              />
+            </button>
+            <p aria-hidden="true" className="flex items-center justify-center text-sm font-semibold text-[#3d4551]">
+              or
+            </p>
+            <Link
+              to="/check"
+              replace
+              className={`${cardClass} no-underline`}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                continueForm();
+              }}
+            >
+              <CardText
+                title="Fill out your petition"
+                text="Answer one question at a time and get a filled PO-0100 to print."
+              />
+            </Link>
           </div>
         </section>
-      </div>
-
-      <section id="word-list" className="scroll-mt-32 max-w-3xl">
-        <HeadingScope level={2}>
-          <GlossaryPage embedded />
-        </HeadingScope>
-      </section>
-
-      <section id="about" className="scroll-mt-32 max-w-3xl">
-        <HeadingScope level={2}>
-          <AboutPage embedded />
-        </HeadingScope>
-      </section>
+      )}
 
       <section id="get-help" className="scroll-mt-32 max-w-3xl rounded-lg bg-[#e8eef5] p-6 sm:p-8">
         <HeadingScope level={2}>
           <HelpPage embedded />
         </HeadingScope>
-      </section>
-
-      <section id="resource-map" className="scroll-mt-32">
-        <MapSection hideFallback={uploadAlert} />
       </section>
     </div>
   );

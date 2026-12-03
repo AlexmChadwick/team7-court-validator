@@ -5,11 +5,11 @@ type Filter = "all" | Severity;
 /**
  * How many cards the results list shows for a filter. Matches what the list hides with
  * .screen-filter-hidden: rule flags show when their severity matches, and AI suggestions
- * show under All and Worth checking.
+ * show under All only, so the Worth checking count never includes them.
  */
 export function shownCount(severities: Severity[], aiCount: number, filter: Filter): number {
   const rules = filter === "all" ? severities.length : severities.filter((s) => s === filter).length;
-  const ai = filter === "all" || filter === "worth-checking" ? aiCount : 0;
+  const ai = filter === "all" ? aiCount : 0;
   return rules + ai;
 }
 

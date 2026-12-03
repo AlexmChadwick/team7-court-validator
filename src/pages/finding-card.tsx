@@ -73,6 +73,12 @@ const severityStyles = {
   info: { edge: "border-l-pine", text: "text-pine" },
 } as const;
 
+const LEADS = {
+  "likely-denial": "What to change:",
+  "worth-checking": "What to look at:",
+  info: "",
+} as const;
+
 interface FlagCardProps {
   flag: Flag;
   /** The one-line problem, possibly with personal details hidden. */
@@ -98,12 +104,17 @@ export function FlagCard({ flag, problem, change, hidden, question }: FlagCardPr
     >
       <p className={cn("text-xs font-bold uppercase tracking-wide", style.text)}>
         {severityLabel(flag.severity)} · {flag.formSection}
+        {flag.severity === "worth-checking" ? (
+          <span className="ml-2 rounded border border-current px-1.5 py-0.5 text-[0.7rem] normal-case tracking-normal">
+            Not an error
+          </span>
+        ) : null}
       </p>
       <h3 id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
         {flag.title}
       </h3>
       <p className="mt-2 leading-relaxed">
-        <strong className="font-semibold text-navy">What to change: </strong>
+        {LEADS[flag.severity] ? <strong className="font-semibold text-navy">{LEADS[flag.severity]} </strong> : null}
         {withoutTruthNote(change)}
       </p>
       {question ? (

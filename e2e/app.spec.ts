@@ -144,7 +144,8 @@ test.describe("bundled sample uploads go straight to the check", () => {
 
   test("the manual path from the upload page still opens a blank question form", async ({ page }) => {
     await page.goto("/upload");
-    await page.getByRole("link", { name: "Answer the questions instead" }).click();
+    await page.getByRole("button", { name: "Choose a different way" }).click();
+    await page.getByRole("link", { name: /Fill out your petition/ }).first().click();
     await expect(page).toHaveURL(/\/check$/);
     await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
     await expect(page.getByText("Step 1 of 14")).toBeVisible();
@@ -254,14 +255,13 @@ test("Quick Exit works by click and Escape", async ({ page, context }) => {
 test("the home page keeps Quick exit and the file check when the network drops", async ({ page, context }) => {
   await page.goto("/");
   await expect(page.locator("main h1")).toHaveCount(1);
-  await expect(page.getByLabel("Petition file")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Upload a finished petition/ })).toBeVisible();
   await context.setOffline(true);
-  await expect(page.getByLabel("Petition file")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "About Petition Checker" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pick one way to start" })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("link", { name: /Fill out your petition/ }).first().click();
   await expect(page).toHaveURL(/\/check$/);
-  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Where will you file?" })).toBeVisible();
 });
 
 test("about and map routes render with all network traffic mocked", async ({ page }) => {

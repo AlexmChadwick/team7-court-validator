@@ -25,7 +25,7 @@ export const CHAT_TIMEOUT_MS = 70_000;
 export const CHAT_ENDPOINT = "/api/chat";
 
 export const CHAT_NOTICE =
-  "What you type here is sent to an AI service (Anthropic's Claude) to write the answer. Please do not type your name, address, phone number, or case number. This is general information, not legal advice.";
+  "What you type here is sent to an outside AI service to write the answer. Please do not type your name, address, phone number, or case number. This is general information, not legal advice.";
 
 const MAX_ANSWER_CHARS = 1500;
 const MAX_LINKS = 3;
