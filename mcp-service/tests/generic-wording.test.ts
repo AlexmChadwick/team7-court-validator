@@ -9,8 +9,9 @@ describe("check_petition: generic wording and repeated text (1.1.9)", () => {
     const result = await executeCheckPetition({ ...answers, detail: "full" });
     const finding = result.findings?.find((item) => item.ruleId === "generic-wording");
     expect(finding?.severity).toBe("worth-checking");
-    expect(finding?.message).toContain("is a label, not a fact.");
-    expect(finding?.message).toContain("adds words but no facts.");
+    expect(finding?.message).toContain("has wording a reader cannot check.");
+    expect(finding?.whatYouCanAdd).toContain("is a label, not a fact.");
+    expect(finding?.whatYouCanAdd).toContain("adds words but no facts.");
   });
 
   it("names a sentence pasted into two incidents", async () => {

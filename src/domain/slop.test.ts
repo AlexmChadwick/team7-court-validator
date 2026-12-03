@@ -66,8 +66,7 @@ describe("findSlop: wording a reader cannot check", () => {
 
   it("names each phrase once with its fix in plain words", () => {
     const text = "He is toxic. He is toxic. It is important to note that he calls all the time.";
-    const message = describeSlop("Incident 2", findSlop(text, { hasAct: true }));
-    expect(message).toContain("Incident 2 has wording a reader cannot check.");
+    const message = describeSlop(findSlop(text, { hasAct: true }));
     expect(message).toContain("“He is toxic” is a label, not a fact.");
     expect(message).toContain("“all the time” sums up many times at once.");
     expect(message).toContain("“It is important to note that” adds words but no facts.");
@@ -111,8 +110,10 @@ describe("review: generic wording and repeated text", () => {
     const flags = review(petition).filter((flag) => flag.ruleId === "generic-wording");
     expect(flags.map((flag) => flag.id)).toEqual(["generic-wording:morgan-1"]);
     expect(flags[0].severity).toBe("worth-checking");
-    expect(flags[0].plainLanguage).toContain("“he is a narcissist” is a label, not a fact.");
-    expect(flags[0].plainLanguage).toContain("“Needless to say” adds words but no facts.");
+    expect(flags[0].plainLanguage).toContain("Incident 1 has wording a reader cannot check.");
+    // The phrases and their fixes are on the visible fix line, not behind Details.
+    expect(flags[0].whatYouCanAdd).toContain("“he is a narcissist” is a label, not a fact.");
+    expect(flags[0].whatYouCanAdd).toContain("“Needless to say” adds words but no facts.");
   });
 
   it("does not stack a label card on a vague-acts card, but still names a template blank", () => {
@@ -121,14 +122,14 @@ describe("review: generic wording and repeated text", () => {
     expect(flags.some((flag) => flag.id === "vague-acts:morgan-1")).toBe(true);
     expect(flags.some((flag) => flag.id === "generic-wording:morgan-1")).toBe(false);
     const second = flags.find((flag) => flag.id === "generic-wording:morgan-2");
-    expect(second?.plainLanguage).toContain("“[insert what happened]” looks like a blank from a template.");
-    expect(second?.plainLanguage).not.toContain("label");
+    expect(second?.whatYouCanAdd).toContain("“[insert what happened]” looks like a blank from a template.");
+    expect(second?.whatYouCanAdd).not.toContain("label");
   });
 
   it("flags a sentence pasted into two incidents, and leaves an exact duplicate to duplicate-incident", () => {
     const copy = "He stood in the doorway and would not let me leave the room for ten minutes.";
     const pasted = review(withDescriptions([`${copy} I was afraid.`, `${copy} I cried.`]));
-    expect(pasted.find((flag) => flag.ruleId === "repeated-text")?.plainLanguage).toContain("appears in Incident 1 and Incident 2.");
+    expect(pasted.find((flag) => flag.ruleId === "repeated-text")?.whatYouCanAdd).toContain("appears in Incident 1 and Incident 2.");
 
     const petition = withDescriptions([copy, copy]);
     petition.incidents[1].date = petition.incidents[0].date;

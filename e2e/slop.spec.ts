@@ -17,4 +17,6 @@ test("a label and filler in What happened show a generic-wording card with fixes
   await expect(card).toContainText("Say what the person did or said that made you use this word.");
   await expect(card).toContainText("“Needless to say” adds words but no facts.");
   await expect(card).toContainText("Worth checking", { ignoreCase: true });
+  // The phrase and its fix are on the visible line, not only behind Details.
+  await expect(card.getByText(/is a label, not a fact\./)).toBeVisible();
 });

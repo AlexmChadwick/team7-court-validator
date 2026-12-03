@@ -142,9 +142,9 @@ function quoteList(phrases: string[]): string {
 
 const MAX_PHRASES = 3;
 
-/** One plain paragraph for a finding card: each kind of wording found, then its fix. */
-export function describeSlop(label: string, hits: SlopHit[]): string {
-  const parts: string[] = [`${label} has wording a reader cannot check.`];
+/** The fix line for a finding card: each kind of wording found, quoted, then its fix. */
+export function describeSlop(hits: SlopHit[]): string {
+  const parts: string[] = [];
   const of = (kind: SlopKind) => hits.filter((hit) => hit.kind === kind).map((hit) => hit.phrase).slice(0, MAX_PHRASES);
   const template = of("template");
   if (template.length) parts.push(`${quoteList(template)} ${template.length > 1 ? "look" : "looks"} like a blank from a template. Put in the real detail, or delete it.`);
@@ -164,7 +164,7 @@ export function describeSlop(label: string, hits: SlopHit[]): string {
   return parts.join(" ");
 }
 
-/** One plain paragraph for repeated sentences, with where each one appears. */
+/** The fix line for repeated sentences, with where each one appears. */
 export function describeRepeats(repeats: RepeatedSentence[], labelFor: (index: number) => string): string {
   const shown = repeats.slice(0, 2).map((repeat) => {
     const words = repeat.sentence.split(" ");
@@ -174,5 +174,5 @@ export function describeRepeats(repeats: RepeatedSentence[], labelFor: (index: n
     return `“${short}” appears ${place}.`;
   });
   const more = repeats.length > 2 ? ` ${repeats.length - 2} more ${repeats.length - 2 === 1 ? "sentence is" : "sentences are"} repeated too.` : "";
-  return `The same sentence is written more than once. ${shown.join(" ")}${more}`;
+  return `${shown.join(" ")}${more} Say it once. If each time was different, write what was different about it: the date, the place, and what was done or said.`;
 }

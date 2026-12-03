@@ -628,8 +628,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       flags.push(
         makeFlag(
           "generic-wording",
-          describeSlop(label, slop),
-          "Keep your own words. Replace each phrase with what happened: when, where, what was done, and the words that were said.",
+          `${label} has wording a reader cannot check. The instructions ask you to be specific about what was done or said, when, and where.`,
+          `${describeSlop(slop)} Keep your own words.`,
           incident.id,
         ),
       );
@@ -766,8 +766,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "repeated-text",
+        "The same sentence is written more than once. The court may ask whether it is one event or several.",
         describeRepeats(repeats, incidentLabel),
-        "Say each thing once. If each time was different, write what was different about it: the date, the place, and what was done or said.",
       ),
     );
   }
