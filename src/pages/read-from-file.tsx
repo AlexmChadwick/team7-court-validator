@@ -54,7 +54,7 @@ export function MisreadNote({ report, onFix, onStartFresh }: NoteProps) {
                 ? "Part of this file was read from an image (a scan or a photo)."
                 : "This file was read as a picture, from a scan or a photo."
             } Some letters or boxes may have been read wrong, so a finding below can come from a misread, not from your petition.`
-          : "Too little of the July 2026 form was readable, so nothing here is scored as a listed denial reason. Letters can be misread, or this may not be the July 2026 PO-0100."}
+          : "This may be the wrong document. We could not find the July 2026 PO-0100 petition in it, or the copy is too hard to read. Check that you picked your petition. Nothing here is scored as a listed denial reason."}
       </p>
       <p className="mt-2 leading-relaxed">Check what we read before you change your PDF.</p>
       <div className="no-print mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

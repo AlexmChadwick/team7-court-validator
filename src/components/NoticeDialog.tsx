@@ -65,8 +65,12 @@ export function NoticeDialog({ onContinue, onNavigate = onContinue }: { onContin
           </p>
           <p>
             It helps you check a finished PO-0100 for gaps, or fill one out step by step. You turn it
-            in yourself to your county clerk. When the review runs, only a redacted copy goes to an
-            outside AI service.
+            in yourself to your county clerk.
+          </p>
+          <p>
+            Your file is read on this device, and the filled PDF is made on this device. Answers leave
+            this device only when the review runs on Results or on the form&apos;s Review step: then a
+            redacted copy goes to an outside AI service, which may keep it under its standard terms.
           </p>
           <p>
             If you want to talk with a person, help from a person is available.{" "}

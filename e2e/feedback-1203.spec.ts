@@ -9,7 +9,7 @@ test("home has safety and privacy cues before the two choices", async ({ page })
   await expect(safety).toHaveText("Safety: use a safe device. Quick exit leaves fast. Get help.");
   const privacy = page.getByTestId("privacy-note");
   await expect(privacy).toHaveText(
-    "Private: no account. We store no answers. A redacted copy goes to an outside AI review service that may keep it.",
+    "Private: no account. Your PDF stays on this device. A redacted copy goes to the AI review, which may keep it.",
   );
   await expect(privacy).not.toContainText(/nothing is saved|erase/i);
   const cardBox = await page.getByRole("button", { name: /Upload a finished petition/ }).boundingBox();
@@ -65,6 +65,13 @@ test("Get help lists Indiana Legal Help", async ({ page }) => {
   const help = page.locator("#get-help");
   await expect(help.getByRole("heading", { name: "Indiana Legal Help" })).toBeVisible();
   await expect(help.getByRole("link", { name: "https://indianalegalhelp.org/" })).toBeVisible();
+});
+
+test("Get help says how to ask for an interpreter or accommodation", async ({ page }) => {
+  await page.goto("/");
+  const help = page.locator("#get-help");
+  await expect(help.getByRole("heading", { name: "Interpreter or disability accommodation" })).toBeVisible();
+  await expect(help.getByRole("link", { name: "https://www.in.gov/courts/policies/ada" })).toBeVisible();
 });
 
 test("a results card opens the form at its question", async ({ page }) => {

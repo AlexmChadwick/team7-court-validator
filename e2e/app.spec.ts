@@ -76,6 +76,7 @@ test.describe("local PO-0100 uploads", () => {
     await upload(page, path.join(fixtures, "po0100-blank.pdf"));
     await expect(page.getByRole("heading", { name: /could not recognize this as form PO-0100/i })).toBeVisible();
     await expect(page.getByText(/File: po0100-blank\.pdf/)).toBeVisible();
+    await expect(page.getByText(/This may be the wrong document\./).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Fix what we read" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Answer the questions instead" })).toBeVisible();
   });
@@ -132,7 +133,7 @@ test.describe("bundled sample uploads go straight to the check", () => {
     await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeFocused();
     await expect(page.getByRole("heading", { name: "Here's what we read" })).toBeVisible();
     await expect(page.getByText("File: dana-scan.pdf", { exact: false })).toBeVisible();
-    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ }).click();
+    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^1\. Names$/ }).click();
     const petitioner = page.getByLabel("Your full name");
     await expect(petitioner).toHaveValue(/Dana/);
     await petitioner.fill("Dana Q. Morales");

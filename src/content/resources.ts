@@ -47,6 +47,13 @@ export const RESOURCES: Resource[] = [
     source: "Linked from the Indiana Judicial Branch protection-order page.",
   },
   {
+    name: "Interpreter or disability accommodation",
+    detail:
+      "Indiana law says a party or witness who cannot speak or understand English is entitled to an interpreter. For a disability accommodation, the court page says to contact the bailiff of the court hearing your case, at least 10 days ahead if you can.",
+    href: "https://www.in.gov/courts/policies/ada",
+    source: "Indiana Judicial Branch, “ADA Accommodations,” quoting Indiana Code 34-45-1-3, verified on in.gov Dec 3, 2026.",
+  },
+  {
     name: "Indiana Legal Help",
     detail: "Indiana legal information for the public. It lets you email a lawyer a question for free.",
     href: "https://indianalegalhelp.org/",

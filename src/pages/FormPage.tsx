@@ -220,7 +220,7 @@ export function FormPage() {
           <div className="border-l-4 border-clay bg-white p-4" role="status">
             <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
             <p className="mt-2 leading-relaxed">
-              Too little of the July 2026 form was readable. Answer the questions here, or start over with a blank form.
+              This may be the wrong document, or the copy is too hard to read. Answer the questions here, or start over with a blank form.
             </p>
             <Button type="button" className="mt-3" onClick={startFresh}>
               Answer the questions instead

@@ -130,8 +130,8 @@ export function HomePage() {
               .
             </p>
             <p data-testid="privacy-note">
-              <strong className="text-navy">Private:</strong> no account. We store no answers. A redacted copy goes to an
-              outside AI review service that may keep it.
+              <strong className="text-navy">Private:</strong> no account. Your PDF stays on this device. A redacted copy goes to
+              the AI review, which may keep it.
             </p>
           </div>
           <div className="mt-3 grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr] md:gap-4">

@@ -230,8 +230,9 @@ export function ResultsPage() {
           <div className="rounded-lg border-l-4 border-clay bg-white p-5 shadow-card" role="status">
             <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
             <p className="mt-2 leading-relaxed">
-              Too little of the July 2026 form was readable, so nothing here is scored as a listed
-              denial reason. Answer the questions instead, or upload a clearer copy.
+              This may be the wrong document. We could not find the July 2026 PO-0100 petition in it, or
+              the copy is too hard to read. Nothing here is scored as a listed denial reason. Check that you
+              picked your petition, upload a clearer copy, or answer the questions instead.
             </p>
             <Button type="button" className="mt-3" onClick={startFresh}>
               Answer the questions instead

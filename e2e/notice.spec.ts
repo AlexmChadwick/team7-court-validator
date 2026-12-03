@@ -9,6 +9,8 @@ test.describe("first-load notice", () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute("aria-modal", "true");
     await expect(dialog).toContainText("not an official Indiana court site");
+    await expect(dialog).toContainText("the filled PDF is made on this device");
+    await expect(dialog).toContainText("Answers leave this device only when the review runs on Results or on the form's Review step");
     await expect(dialog).toContainText("does not give legal advice");
     await expect(dialog).toContainText("county clerk");
     await expect(page.locator("div[inert] > p").filter({ hasText: "Not an official court site" })).toHaveCount(0);
@@ -74,7 +76,7 @@ test.describe("first-load notice", () => {
     });
     await page.goto("/check?sample=morgan&step=12");
     const dialog = page.getByRole("dialog", { name: dialogName });
-    await expect(dialog).toContainText("only a redacted copy goes to an outside AI service");
+    await expect(dialog).toContainText("a redacted copy goes to an outside AI service");
     await expect(page.locator("main h1")).toHaveText("Review your answers");
     expect(requests).toHaveLength(0);
 
