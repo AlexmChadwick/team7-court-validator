@@ -33,6 +33,10 @@ import { ConfirmRead, petitionFromConfirm, type ConfirmPage } from "./ConfirmRea
 
 export type UploadStage = "idle" | "prompt" | "confirm";
 
+/** Shown on the confirm view when the file does not look like PO-0100 (Rath 4:25: people upload the wrong document). */
+const WRONG_DOCUMENT_NOTICE =
+  "This may be the wrong document. We could not find the July 2026 PO-0100 petition in this file, or the copy is too hard to read. Check that you picked your petition, or choose another file below.";
+
 export function UploadPage({
   embedded = false,
   onStageChange,
@@ -295,7 +299,10 @@ export function UploadPage({
           fileName={confirm.result.report.fileName}
           pages={confirm.pages}
           readings={confirm.result.report.readings}
-          notice={confirm.notice}
+          notice={
+            [confirm.result.report.recognized ? "" : WRONG_DOCUMENT_NOTICE, confirm.notice ?? ""].filter(Boolean).join(" ") ||
+            undefined
+          }
           onRun={runCheck}
         />
         <p className="text-sm">

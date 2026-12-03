@@ -92,3 +92,17 @@ test("the form asks about people and what happened before the court and county",
   expect(names[6]).toBe("7. What happened");
   expect(names[7]).toBe("8. Court");
 });
+
+test("a file that is not PO-0100 is called out on the confirm view", async ({ page }) => {
+  await page.goto("/upload");
+  await page.getByLabel("Petition file").setInputFiles("test/fixtures/po0100/po0100-blank.pdf");
+  await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByRole("status").filter({ hasText: "This may be the wrong document." })).toBeVisible();
+});
+
+test("a recognized petition gets no wrong-document note", async ({ page }) => {
+  await page.goto("/upload");
+  await page.getByLabel("Petition file").setInputFiles("e2e/fixtures/samples/dana.pdf");
+  await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByText("This may be the wrong document.")).toHaveCount(0);
+});
