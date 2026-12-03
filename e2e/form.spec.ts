@@ -192,3 +192,17 @@ test("a question is not marked invalid until the person has moved on from its st
   await page.getByRole("button", { name: /^1\. / }).click();
   await expect(page.locator("[aria-invalid='true']").first()).toBeVisible();
 });
+
+test("Start over erases answers and lands on step 1 of 14", async ({ page }) => {
+  await page.goto("/check");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Your full name").fill("Rowan Example");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Fill out your petition · Step 3 of 14")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.getByText("Fill out your petition · Step 1 of 14")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Which county's court will get it?" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Your full name")).toHaveValue("");
+});

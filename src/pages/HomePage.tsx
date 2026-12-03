@@ -52,7 +52,13 @@ export function HomePage() {
       navigate(route, { replace: true });
       return;
     }
-    if (!hash) return;
+    if (!hash) {
+      // The header logo goes to "/". Close the upload panel and return to the start choices.
+      setUploadOpen(false);
+      setUploadStage("idle");
+      window.scrollTo(0, 0);
+      return;
+    }
     scrollToHash(hash);
   }, [hash, navigate]);
 

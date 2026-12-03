@@ -231,7 +231,7 @@ No third-party hosts, fonts, or CDNs. Map tiles come through this site, not from
 - `public/models/rampart-edge/` holds `onnx/model_q4.onnx` and `vocab.txt` (Rampart Edge, CC0). The app sets `modelBaseUrl` to that path and does not fall back to Hugging Face.
 - `public/tesseract/` holds the OCR worker, core, and `eng.traineddata.gz`.
 - The pdf.js worker is built from `src/import/pdf-worker.ts` (the pdf.js legacy worker plus `src/lib/compat.ts`) and served from `/assets/`.
-- `public/samples/` holds the two fictional tester files linked from `/test`: `sample-petition-casey.pdf` (a filled PO-0100 for Casey Nguyen) and `wrong-document-garden-flyer.pdf` (a one-page flyer that is not a petition). The official-form samples used in tests, including Dana's typed and scanned copies, are under `e2e/fixtures/samples/` and `test/fixtures/`. Rebuild those official-form samples with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, and pdftoppm). `scripts/official/po0100-blank.docx` is the blank official form.
+- `public/samples/` holds the two fictional tester files linked from `/test`: `sample-petition-casey.pdf` (a filled PO-0100 for Casey Nguyen) and `wrong-document-garden-flyer.pdf` (a one-page flyer that is not a petition). Rebuild the official-form samples in `e2e/fixtures/samples/` with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, pdftoppm, and pikepdf or pypdf). The script strips Author and creator from the PDFs it writes. `scripts/official/po0100-blank.docx` is the blank official form.
 
 ## Browser support
 

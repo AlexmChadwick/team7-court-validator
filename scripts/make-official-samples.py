@@ -6,7 +6,8 @@ PDF with LibreOffice. The scan sample is the same PDF rasterized to grayscale
 page images, so the app must read it with OCR.
 
 Usage: python3 scripts/make-official-samples.py [output_dir]
-Needs python-docx, Pillow, numpy, LibreOffice (soffice), and pdftoppm.
+Needs python-docx, Pillow, numpy, LibreOffice (soffice), pdftoppm, and pikepdf or pypdf
+(to strip Author and creator from the PDFs).
 """
 
 import os
@@ -184,7 +185,46 @@ def fill(persona, dest):
         for run in header.runs:
             run.font.size = docx.shared.Pt(8)
             run.font.bold = True
+    d.core_properties.author = ""
+    d.core_properties.last_modified_by = ""
     d.save(dest)
+
+
+def strip_pdf_identity(path):
+    """Blank Author and XMP creator so a rebuild cannot restore names from the template."""
+    try:
+        import pikepdf
+    except ImportError:
+        pikepdf = None
+    if pikepdf is not None:
+        with pikepdf.open(path) as pdf:
+            pdf.docinfo["/Author"] = ""
+            with pdf.open_metadata() as meta:
+                if "dc:creator" in meta:
+                    del meta["dc:creator"]
+                try:
+                    meta["dc:creator"] = []
+                except Exception:
+                    pass
+            pdf.save(path + ".stripped")
+        os.replace(path + ".stripped", path)
+        return
+    try:
+        from pypdf import PdfReader, PdfWriter
+    except ImportError:
+        raise SystemExit(
+            "strip_pdf_identity needs pikepdf or pypdf so a rebuild cannot restore names in the PDF"
+        )
+    reader = PdfReader(path)
+    writer = PdfWriter()
+    writer.append(reader)
+    meta = dict(reader.metadata or {})
+    meta["/Author"] = ""
+    writer.add_metadata(meta)
+    tmp = path + ".stripped"
+    with open(tmp, "wb") as fh:
+        writer.write(fh)
+    os.replace(tmp, path)
 
 
 def to_pdf(docx_path, out_dir):
@@ -192,7 +232,9 @@ def to_pdf(docx_path, out_dir):
         ["soffice", "--headless", "--convert-to", "pdf", "--outdir", out_dir, docx_path],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    return os.path.join(out_dir, os.path.splitext(os.path.basename(docx_path))[0] + ".pdf")
+    pdf = os.path.join(out_dir, os.path.splitext(os.path.basename(docx_path))[0] + ".pdf")
+    strip_pdf_identity(pdf)
+    return pdf
 
 
 def scan(pdf_path, dest, work):
@@ -207,6 +249,7 @@ def scan(pdf_path, dest, work):
         img = Image.composite(img, noise, img.point(lambda v: 255 if v < 200 else 0))
         pages.append(img)
     pages[0].save(dest, "PDF", save_all=True, append_images=pages[1:], resolution=200, quality=75)
+    strip_pdf_identity(dest)
 
 
 def main():

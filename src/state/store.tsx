@@ -128,7 +128,7 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
-        navigate({ pathname: "/check", search: "" }, IN_APP_NAVIGATE_OPTIONS);
+        navigate({ pathname: "/check", search: "" }, { ...IN_APP_NAVIGATE_OPTIONS, state: { formStep: 0 } });
       },
       acceptUpload: (next, report) => {
         abortHandwritingReads();
