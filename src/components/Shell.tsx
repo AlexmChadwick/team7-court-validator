@@ -1,5 +1,5 @@
 import { Suspense, useRef, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { chatIsHidden } from "../chat/flag";
 import { focusForReader } from "../lib/a11y";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
@@ -27,6 +27,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
   const { quickExit } = usePetition();
   useQuickExitKeyboard(quickExit);
   const location = useLocation();
+  const navigate = useNavigate();
   // In memory only: the notice shows on every full page load and nothing is written to the device.
   const [noticeOpen, setNoticeOpen] = useState(true);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -64,6 +65,22 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
           <Link
             to="/"
             replace
+            onClick={(event) => {
+              // Already at "/": Link is a no-op, so force a navigation the home page can see.
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              ) {
+                return;
+              }
+              if (location.pathname === "/" && location.hash === "") {
+                event.preventDefault();
+                navigate("/", { replace: true, state: { toStart: Date.now() } });
+              }
+            }}
             className="flex min-h-11 min-w-0 items-center gap-2.5 text-lg font-semibold leading-tight text-navy no-underline sm:text-xl"
           >
             <LogoMark className="size-8 shrink-0" />

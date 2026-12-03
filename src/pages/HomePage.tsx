@@ -30,7 +30,8 @@ function CardText({ title, text }: { title: string; text: string }) {
 
 export function HomePage() {
   usePageTitle("Check or fill out form PO-0100");
-  const { hash } = useLocation();
+  const location = useLocation();
+  const { hash, key: locationKey } = location;
   const navigate = useNavigate();
   const { setStep } = usePetition();
   const [uploadOpen, setUploadOpen] = useState(() => hash === "#check-file");
@@ -60,7 +61,7 @@ export function HomePage() {
       return;
     }
     scrollToHash(hash);
-  }, [hash, navigate]);
+  }, [hash, locationKey, navigate]);
 
   useEffect(() => {
     if (focusTarget.current === "panel" && uploadOpen) {
@@ -80,6 +81,8 @@ export function HomePage() {
   function openUpload() {
     focusTarget.current = "panel";
     setUploadOpen(true);
+    // Same path as the footer and /upload, so the logo can always close the panel.
+    if (hash !== "#check-file") navigate({ pathname: "/", hash: "check-file" }, { replace: true });
   }
 
   function chooseDifferentWay() {

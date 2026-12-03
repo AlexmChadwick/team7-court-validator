@@ -221,6 +221,10 @@ def strip_pdf_identity(path):
     meta = dict(reader.metadata or {})
     meta["/Author"] = ""
     writer.add_metadata(meta)
+    # Drop the XMP stream so dc:creator cannot keep a name the Info dict no longer has.
+    root = getattr(writer, "_root_object", None) or getattr(writer, "root_object", None)
+    if root is not None and "/Metadata" in root:
+        del root["/Metadata"]
     tmp = path + ".stripped"
     with open(tmp, "wb") as fh:
         writer.write(fh)

@@ -201,3 +201,34 @@ test.describe("tester tasks 5 and 6 on a phone", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Which county's court will get it?" })).toBeVisible();
   });
 });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 900 },
+]) {
+  test.describe(`home card upload then logo at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("card Upload a finished petition, then the site title, returns to the start choices", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page.getByRole("button", { name: /Upload a finished petition/ }).click();
+      await expect(page.locator("#path-upload")).toBeVisible();
+      await page.getByLabel("Petition file").setInputFiles("public/samples/wrong-document-garden-flyer.pdf");
+      await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible({
+        timeout: 150_000,
+      });
+
+      await page.getByRole("banner").getByRole("link", { name: "Petition Checker" }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByRole("heading", { name: "Check what we read" })).toHaveCount(0);
+      await expect(page.locator("#path-upload")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Pick one way to start" })).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /Fill out your petition/ }).filter({ hasText: "Answer one question" }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: /Upload a finished petition/ })).toBeVisible();
+    });
+  });
+}
