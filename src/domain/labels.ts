@@ -39,7 +39,7 @@ export const RELATIONSHIP_OPTIONS: { id: Relationship; label: string; detail?: b
   { id: "dating", label: "We are dating, or we have dated" },
   { id: "sexual", label: "We are, or have been, in a sexual relationship" },
   { id: "blood-adoption", label: "We are related by blood or adoption", detail: true },
-  { id: "marriage", label: "We are, or used to be, related by marriage", detail: true },
+  { id: "marriage", label: "We are, or used to be, related by marriage (for example, in-laws)", detail: true },
   { id: "guardian", label: "The respondent is, or used to be, my guardian" },
   { id: "ward", label: "The respondent is, or used to be, my ward" },
   { id: "custodian", label: "The respondent is, or used to be, my custodian" },

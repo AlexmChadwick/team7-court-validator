@@ -16,99 +16,99 @@ the filler wraps one answer across the group.
 
 | Field name | Kind | Page | On the paper form | Filled by (step: question) |
 | --- | --- | --- | --- | --- |
-| `CourtName` | text | 1 | Caption: IN THE ____ COURT | 1. Which court will get it?: Name of the court |
+| `CourtName` | text | 1 | Caption: IN THE ____ COURT | 8. Which county's court will get it?: Name of the court |
 | `CourtNumber` | text | 1 | Caption: the short blank after COURT | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
 | `CourtDivision` | text | 1 | Caption: (____ DIVISION | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
 | `CourtRoom` | text | 1 | Caption: ROOM ____) | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
-| `County` | text | 1 | Caption: COUNTY OF ____ | 1. Which court will get it?: Which county's court will get your petition? |
+| `County` | text | 1 | Caption: COUNTY OF ____ | 8. Which county's court will get it?: Which county's court will get your petition? |
 | `CaseNumber` | text | 1 | Caption: CASE NO. ____ | Not asked. Left blank on purpose for the court. PO-0102 (p. 8, item 5a) asks the filer to fill in only the county and the court name in the caption. The field stays fillable in the PDF. |
-| `PetitionerName` | text | 1 | Caption: ____, Petitioner (Your Name) | 2. You and the respondent: Your full name |
-| `RespondentName` | text | 1 | Caption: ____, Respondent (Person to be Restrained) | 2. You and the respondent: The respondent's full legal name |
-| `GroundDomestic` | check line | 1 | Paragraph 1.a: I am or have been a victim of domestic or family violence | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
-| `GroundSexOffense` | check line | 1 | Paragraph 1.b: I am or have been a victim of a sex offense | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
-| `GroundStalking` | check line | 1 | Paragraph 1.c: I am or have been a victim of stalking | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
-| `GroundHarassment` | check line | 1 | Paragraph 1.d: I am or have been a victim of repeated acts of harassment | 3. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
-| `RelSpouse` | check line | 1 | Paragraph 2.a: the Respondent is my spouse | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelFormerSpouse` | check line | 1 | Paragraph 2.a: the Respondent used to be my spouse | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelResided` | check line | 1 | Paragraph 2.a: the Respondent and I resided together in an intimate relationship | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelChild` | check line | 1 | Paragraph 2.a: the Respondent and I have a child in common | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelDating` | check line | 1 | Paragraph 2.a: the Respondent and I are dating, or have dated, each other | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelSexual` | check line | 1 | Paragraph 2.a: the Respondent and I are, or have been, engaged in a sexual relationship | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelBlood` | check line | 1 | Paragraph 2.a: the Respondent and I are related by blood or adoption | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelationshipDetail` | text | 1 | Paragraph 2.a, blood or adoption line: The Respondent is my ____ | 4. How do you know the respondent?: The respondent is my (for example, brother) |
-| `RelMarriage` | check line | 1 | Paragraph 2.a: the Respondent and I are, or used to be, related by marriage | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelationshipDetailMarriage` | text | 1 | Paragraph 2.a, marriage line: The Respondent is my ____ | 4. How do you know the respondent?: The respondent is my (for example, brother) |
-| `RelGuardian` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my guardian | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelWard` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my ward | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelCustodian` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my custodian | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelFoster` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my foster parent | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelMinorChild` | check line | 1 | Paragraph 2.a: I am a minor child of a person in one of the types of relationships described above | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelAdopted` | check line | 2 | Paragraph 2.a: I have adopted the child of the respondent | 4. How do you know the respondent?: The respondent's relationship to me (pick one) |
-| `RelLifetimeOffense` | check line | 2 | Paragraph 2.a: I am the victim of a sex or violent offense committed by the Respondent (lifetime registration line) | 4. How do you know the respondent?: The respondent was convicted of a sex or violent offense against me and must register for life |
-| `OffenseCauseNumber` | text | 2 | Paragraph 2.a, lifetime line: in cause number ____ | 4. How do you know the respondent?: Cause number of that criminal case |
-| `OffenseCourt` | text | 2 | Paragraph 2.a, lifetime line: of the ____ Court | 4. How do you know the respondent?: Court that decided it |
-| `OffenseState` | text | 2 | Paragraph 2.a, lifetime line: in the state of ____ | 4. How do you know the respondent?: State |
-| `OffenseConvictionDate` | text | 2 | Paragraph 2.a, lifetime line: The date of conviction was ____ | 4. How do you know the respondent?: Date of conviction |
-| `NotFamilyStalking` | check line | 2 | Paragraph 2.b: the Respondent has committed stalking against me | 4. How do you know the respondent?: If not family or household: which line fits best (pick one) |
-| `NotFamilySexOffense` | check line | 2 | Paragraph 2.c: the Respondent has committed a sex offense against me | 4. How do you know the respondent?: If not family or household: which line fits best (pick one) |
-| `NotFamilyHarassment` | check line | 2 | Paragraph 2.d: the Respondent has committed repeated acts of harassment against me | 4. How do you know the respondent?: If not family or household: which line fits best (pick one) |
-| `RespondentAge` | text | 2 | Paragraph 3: How old is the Respondent? ____ years old | 2. You and the respondent: How old is the respondent, in years? |
-| `Case1Name` | text | 2 | Paragraph 4, case row 1: Case Name | 5. Other court cases and school: Case 1: Case name |
-| `Case1Number` | text | 2 | Paragraph 4, case row 1: Case Number | 5. Other court cases and school: Case 1: Case number |
-| `Case1CountyState` | text | 2 | Paragraph 4, case row 1: County & State | 5. Other court cases and school: Case 1: County and state |
-| `Case2Name` | text | 2 | Paragraph 4, case row 2: Case Name | 5. Other court cases and school: Case 2: Case name |
-| `Case2Number` | text | 2 | Paragraph 4, case row 2: Case Number | 5. Other court cases and school: Case 2: Case number |
-| `Case2CountyState` | text | 2 | Paragraph 4, case row 2: County & State | 5. Other court cases and school: Case 2: County and state |
-| `Case3Name` | text | 2 | Paragraph 4, case row 3: Case Name | 5. Other court cases and school: Case 3: Case name |
-| `Case3Number` | text | 2 | Paragraph 4, case row 3: Case Number | 5. Other court cases and school: Case 3: Case number |
-| `Case3CountyState` | text | 2 | Paragraph 4, case row 3: County & State | 5. Other court cases and school: Case 3: County and state |
-| `Case4Name` | text | 2 | Paragraph 4, case row 4: Case Name | 5. Other court cases and school: Case 4: Case name |
-| `Case4Number` | text | 2 | Paragraph 4, case row 4: Case Number | 5. Other court cases and school: Case 4: Case number |
-| `Case4CountyState` | text | 2 | Paragraph 4, case row 4: County & State | 5. Other court cases and school: Case 4: County and state |
-| `Case5Name` | text | 2 | Paragraph 4, case row 5: Case Name | 5. Other court cases and school: Case 5: Case name |
-| `Case5Number` | text | 2 | Paragraph 4, case row 5: Case Number | 5. Other court cases and school: Case 5: Case number |
-| `Case5CountyState` | text | 2 | Paragraph 4, case row 5: County & State | 5. Other court cases and school: Case 5: County and state |
-| `CasesAttachment4a` | check line | 2 | Paragraph 4: ____ Continued on Attachment 4a | 5. Other court cases and school: Checked for you when you list more than 5 cases; the extra cases go on an attached page |
-| `SchoolName` | text | 2 | Paragraph 4: the school and school corporation, if you attend the same school | 5. Other court cases and school: School and school corporation |
-| `VenueRespondent` | check line | 2 | Paragraph 5.a: the Respondent lives in this county | 1. Which court will get it?: This county is the right one because (check all that apply) |
-| `VenueAct` | check line | 2 | Paragraph 5.b: the incident(s) happened in this county | 1. Which court will get it?: This county is the right one because (check all that apply) |
-| `VenuePetitioner` | check line | 2 | Paragraph 5.c: I live in this county | 1. Which court will get it?: This county is the right one because (check all that apply) |
-| `PublicAddress` | text | 3 | Paragraph 6: public mailing address, line 1 | 6. Your public mailing address: Mailing address, line 1 |
-| `PublicAddressLine2` | text | 3 | Paragraph 6: public mailing address, line 2 | 6. Your public mailing address: Mailing address, line 2 |
-| `ActAttemptedHarm` | check line | 3 | Paragraph 7: the Respondent attempted to cause physical harm to me | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActThreatenedHarm` | check line | 3 | Paragraph 7: the Respondent threatened to cause physical harm to me | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActCausedHarm` | check line | 3 | Paragraph 7: the Respondent did cause physical harm to me | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActFear` | check line | 3 | Paragraph 7: the Respondent placed me in fear of physical harm | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActForcedSex` | check line | 3 | Paragraph 7: the Respondent caused me to involuntarily engage in sexual activity by force, threat of force, or duress | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActStalking` | check line | 3 | Paragraph 7: the Respondent committed stalking against me | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActSexOffense` | check line | 3 | Paragraph 7: the Respondent committed a sex offense against me | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActAnimal` | check line | 3 | Paragraph 7: the Respondent committed an act of animal cruelty | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `ActHarassment` | check line | 3 | Paragraph 7: the Respondent committed repeated acts of harassment against me | 7. What has the respondent done?: The respondent has (check all that apply) |
-| `Inc1Date` | text | 3 | Paragraph 8, Incident #1: Date of Incident | 8. What happened?: Incident 1: Date |
-| `Inc1Time` | text | 3 | Paragraph 8, Incident #1: Date of Incident (time of day, written after the date) | 8. What happened?: Incident 1: Time of day |
-| `Inc1Place` | text | 3 | Paragraph 8, Incident #1: Place of Incident | 8. What happened?: Incident 1: Place |
-| `Inc1What` | text | 3 | Paragraph 8, Incident #1: Description of Incident (line 1) | 8. What happened?: Incident 1: What happened |
-| `Inc1WhatLine2` | text | 3 | Paragraph 8, Incident #1: Description of Incident (line 2) | 8. What happened?: Incident 1: What happened (continues) |
-| `Inc1WhatLine3` | text | 3 | Paragraph 8, Incident #1: Description of Incident (line 3) | 8. What happened?: Incident 1: What happened (continues) |
-| `Inc1People` | text | 3 | Paragraph 8, Incident #1: names of all of the people who were present (line 1) | 8. What happened?: Incident 1: Who was there |
-| `Inc1PeopleLine2` | text | 3 | Paragraph 8, Incident #1: names of all of the people who were present (line 2) | 8. What happened?: Incident 1: Who was there (continues) |
-| `Inc2Date` | text | 3 | Paragraph 8, Incident #2: Date of Incident | 8. What happened?: Incident 2: Date |
-| `Inc2Time` | text | 3 | Paragraph 8, Incident #2: Date of Incident (time of day, written after the date) | 8. What happened?: Incident 2: Time of day |
-| `Inc2Place` | text | 3 | Paragraph 8, Incident #2: Place of Incident | 8. What happened?: Incident 2: Place |
-| `Inc2What` | text | 3 | Paragraph 8, Incident #2: Description of Incident (line 1) | 8. What happened?: Incident 2: What happened |
-| `Inc2WhatLine2` | text | 3 | Paragraph 8, Incident #2: Description of Incident (line 2) | 8. What happened?: Incident 2: What happened (continues) |
-| `Inc2WhatLine3` | text | 3 | Paragraph 8, Incident #2: Description of Incident (line 3) | 8. What happened?: Incident 2: What happened (continues) |
-| `Inc2People` | text | 4 | Paragraph 8, Incident #2: names of all of the people who were present (line 1) | 8. What happened?: Incident 2: Who was there |
-| `Inc2PeopleLine2` | text | 4 | Paragraph 8, Incident #2: names of all of the people who were present (line 2) | 8. What happened?: Incident 2: Who was there (continues) |
-| `Inc3Date` | text | 4 | Paragraph 8, Incident #3: Date of Incident | 8. What happened?: Incident 3: Date |
-| `Inc3Time` | text | 4 | Paragraph 8, Incident #3: Date of Incident (time of day, written after the date) | 8. What happened?: Incident 3: Time of day |
-| `Inc3Place` | text | 4 | Paragraph 8, Incident #3: Place of Incident | 8. What happened?: Incident 3: Place |
-| `Inc3What` | text | 4 | Paragraph 8, Incident #3: Description of Incident (line 1) | 8. What happened?: Incident 3: What happened |
-| `Inc3WhatLine2` | text | 4 | Paragraph 8, Incident #3: Description of Incident (line 2) | 8. What happened?: Incident 3: What happened (continues) |
-| `Inc3WhatLine3` | text | 4 | Paragraph 8, Incident #3: Description of Incident (line 3) | 8. What happened?: Incident 3: What happened (continues) |
-| `Inc3People` | text | 4 | Paragraph 8, Incident #3: names of all of the people who were present (line 1) | 8. What happened?: Incident 3: Who was there |
-| `Inc3PeopleLine2` | text | 4 | Paragraph 8, Incident #3: names of all of the people who were present (line 2) | 8. What happened?: Incident 3: Who was there (continues) |
-| `IncidentsAttachment8a` | check line | 4 | Paragraph 8: ____ Continued on Attachment 8a | 8. What happened?: Checked for you when you add a 4th incident or an incident is too long for its lines; the rest goes on an attached page |
+| `PetitionerName` | text | 1 | Caption: ____, Petitioner (Your Name) | 1. You and the respondent: Your full name |
+| `RespondentName` | text | 1 | Caption: ____, Respondent (Person to be Restrained) | 1. You and the respondent: The respondent's full legal name |
+| `GroundDomestic` | check line | 1 | Paragraph 1.a: I am or have been a victim of domestic or family violence | 2. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
+| `GroundSexOffense` | check line | 1 | Paragraph 1.b: I am or have been a victim of a sex offense | 2. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
+| `GroundStalking` | check line | 1 | Paragraph 1.c: I am or have been a victim of stalking | 2. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
+| `GroundHarassment` | check line | 1 | Paragraph 1.d: I am or have been a victim of repeated acts of harassment | 2. Why are you asking for protection?: I am asking for protection for myself because (check all that apply) |
+| `RelSpouse` | check line | 1 | Paragraph 2.a: the Respondent is my spouse | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelFormerSpouse` | check line | 1 | Paragraph 2.a: the Respondent used to be my spouse | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelResided` | check line | 1 | Paragraph 2.a: the Respondent and I resided together in an intimate relationship | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelChild` | check line | 1 | Paragraph 2.a: the Respondent and I have a child in common | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelDating` | check line | 1 | Paragraph 2.a: the Respondent and I are dating, or have dated, each other | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelSexual` | check line | 1 | Paragraph 2.a: the Respondent and I are, or have been, engaged in a sexual relationship | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelBlood` | check line | 1 | Paragraph 2.a: the Respondent and I are related by blood or adoption | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelationshipDetail` | text | 1 | Paragraph 2.a, blood or adoption line: The Respondent is my ____ | 3. How do you know the respondent?: The respondent is my (for example, brother) |
+| `RelMarriage` | check line | 1 | Paragraph 2.a: the Respondent and I are, or used to be, related by marriage | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelationshipDetailMarriage` | text | 1 | Paragraph 2.a, marriage line: The Respondent is my ____ | 3. How do you know the respondent?: The respondent is my (for example, brother) |
+| `RelGuardian` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my guardian | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelWard` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my ward | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelCustodian` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my custodian | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelFoster` | check line | 1 | Paragraph 2.a: the Respondent is, or used to be, my foster parent | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelMinorChild` | check line | 1 | Paragraph 2.a: I am a minor child of a person in one of the types of relationships described above | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelAdopted` | check line | 2 | Paragraph 2.a: I have adopted the child of the respondent | 3. How do you know the respondent?: The respondent's relationship to me (pick one) |
+| `RelLifetimeOffense` | check line | 2 | Paragraph 2.a: I am the victim of a sex or violent offense committed by the Respondent (lifetime registration line) | 3. How do you know the respondent?: The respondent was convicted of a sex or violent offense against me and must register for life |
+| `OffenseCauseNumber` | text | 2 | Paragraph 2.a, lifetime line: in cause number ____ | 3. How do you know the respondent?: Cause number of that criminal case |
+| `OffenseCourt` | text | 2 | Paragraph 2.a, lifetime line: of the ____ Court | 3. How do you know the respondent?: Court that decided it |
+| `OffenseState` | text | 2 | Paragraph 2.a, lifetime line: in the state of ____ | 3. How do you know the respondent?: State |
+| `OffenseConvictionDate` | text | 2 | Paragraph 2.a, lifetime line: The date of conviction was ____ | 3. How do you know the respondent?: Date of conviction |
+| `NotFamilyStalking` | check line | 2 | Paragraph 2.b: the Respondent has committed stalking against me | 3. How do you know the respondent?: If not family or household: which line fits best (pick one) |
+| `NotFamilySexOffense` | check line | 2 | Paragraph 2.c: the Respondent has committed a sex offense against me | 3. How do you know the respondent?: If not family or household: which line fits best (pick one) |
+| `NotFamilyHarassment` | check line | 2 | Paragraph 2.d: the Respondent has committed repeated acts of harassment against me | 3. How do you know the respondent?: If not family or household: which line fits best (pick one) |
+| `RespondentAge` | text | 2 | Paragraph 3: How old is the Respondent? ____ years old | 1. You and the respondent: How old is the respondent, in years? |
+| `Case1Name` | text | 2 | Paragraph 4, case row 1: Case Name | 4. Other court cases and school: Case 1: Case name |
+| `Case1Number` | text | 2 | Paragraph 4, case row 1: Case Number | 4. Other court cases and school: Case 1: Case number |
+| `Case1CountyState` | text | 2 | Paragraph 4, case row 1: County & State | 4. Other court cases and school: Case 1: County and state |
+| `Case2Name` | text | 2 | Paragraph 4, case row 2: Case Name | 4. Other court cases and school: Case 2: Case name |
+| `Case2Number` | text | 2 | Paragraph 4, case row 2: Case Number | 4. Other court cases and school: Case 2: Case number |
+| `Case2CountyState` | text | 2 | Paragraph 4, case row 2: County & State | 4. Other court cases and school: Case 2: County and state |
+| `Case3Name` | text | 2 | Paragraph 4, case row 3: Case Name | 4. Other court cases and school: Case 3: Case name |
+| `Case3Number` | text | 2 | Paragraph 4, case row 3: Case Number | 4. Other court cases and school: Case 3: Case number |
+| `Case3CountyState` | text | 2 | Paragraph 4, case row 3: County & State | 4. Other court cases and school: Case 3: County and state |
+| `Case4Name` | text | 2 | Paragraph 4, case row 4: Case Name | 4. Other court cases and school: Case 4: Case name |
+| `Case4Number` | text | 2 | Paragraph 4, case row 4: Case Number | 4. Other court cases and school: Case 4: Case number |
+| `Case4CountyState` | text | 2 | Paragraph 4, case row 4: County & State | 4. Other court cases and school: Case 4: County and state |
+| `Case5Name` | text | 2 | Paragraph 4, case row 5: Case Name | 4. Other court cases and school: Case 5: Case name |
+| `Case5Number` | text | 2 | Paragraph 4, case row 5: Case Number | 4. Other court cases and school: Case 5: Case number |
+| `Case5CountyState` | text | 2 | Paragraph 4, case row 5: County & State | 4. Other court cases and school: Case 5: County and state |
+| `CasesAttachment4a` | check line | 2 | Paragraph 4: ____ Continued on Attachment 4a | 4. Other court cases and school: Checked for you when you list more than 5 cases; the extra cases go on an attached page |
+| `SchoolName` | text | 2 | Paragraph 4: the school and school corporation, if you attend the same school | 4. Other court cases and school: School and school corporation |
+| `VenueRespondent` | check line | 2 | Paragraph 5.a: the Respondent lives in this county | 8. Which county's court will get it?: This county is the right one because (check all that apply) |
+| `VenueAct` | check line | 2 | Paragraph 5.b: the incident(s) happened in this county | 8. Which county's court will get it?: This county is the right one because (check all that apply) |
+| `VenuePetitioner` | check line | 2 | Paragraph 5.c: I live in this county | 8. Which county's court will get it?: This county is the right one because (check all that apply) |
+| `PublicAddress` | text | 3 | Paragraph 6: public mailing address, line 1 | 5. Your public mailing address: Mailing address, line 1 |
+| `PublicAddressLine2` | text | 3 | Paragraph 6: public mailing address, line 2 | 5. Your public mailing address: Mailing address, line 2 |
+| `ActAttemptedHarm` | check line | 3 | Paragraph 7: the Respondent attempted to cause physical harm to me | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActThreatenedHarm` | check line | 3 | Paragraph 7: the Respondent threatened to cause physical harm to me | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActCausedHarm` | check line | 3 | Paragraph 7: the Respondent did cause physical harm to me | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActFear` | check line | 3 | Paragraph 7: the Respondent placed me in fear of physical harm | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActForcedSex` | check line | 3 | Paragraph 7: the Respondent caused me to involuntarily engage in sexual activity by force, threat of force, or duress | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActStalking` | check line | 3 | Paragraph 7: the Respondent committed stalking against me | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActSexOffense` | check line | 3 | Paragraph 7: the Respondent committed a sex offense against me | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActAnimal` | check line | 3 | Paragraph 7: the Respondent committed an act of animal cruelty | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `ActHarassment` | check line | 3 | Paragraph 7: the Respondent committed repeated acts of harassment against me | 6. What has the respondent done?: The respondent has (check all that apply) |
+| `Inc1Date` | text | 3 | Paragraph 8, Incident #1: Date of Incident | 7. What happened?: Incident 1: Date |
+| `Inc1Time` | text | 3 | Paragraph 8, Incident #1: Date of Incident (time of day, written after the date) | 7. What happened?: Incident 1: Time of day |
+| `Inc1Place` | text | 3 | Paragraph 8, Incident #1: Place of Incident | 7. What happened?: Incident 1: Place |
+| `Inc1What` | text | 3 | Paragraph 8, Incident #1: Description of Incident (line 1) | 7. What happened?: Incident 1: What happened |
+| `Inc1WhatLine2` | text | 3 | Paragraph 8, Incident #1: Description of Incident (line 2) | 7. What happened?: Incident 1: What happened (continues) |
+| `Inc1WhatLine3` | text | 3 | Paragraph 8, Incident #1: Description of Incident (line 3) | 7. What happened?: Incident 1: What happened (continues) |
+| `Inc1People` | text | 3 | Paragraph 8, Incident #1: names of all of the people who were present (line 1) | 7. What happened?: Incident 1: Who was there |
+| `Inc1PeopleLine2` | text | 3 | Paragraph 8, Incident #1: names of all of the people who were present (line 2) | 7. What happened?: Incident 1: Who was there (continues) |
+| `Inc2Date` | text | 3 | Paragraph 8, Incident #2: Date of Incident | 7. What happened?: Incident 2: Date |
+| `Inc2Time` | text | 3 | Paragraph 8, Incident #2: Date of Incident (time of day, written after the date) | 7. What happened?: Incident 2: Time of day |
+| `Inc2Place` | text | 3 | Paragraph 8, Incident #2: Place of Incident | 7. What happened?: Incident 2: Place |
+| `Inc2What` | text | 3 | Paragraph 8, Incident #2: Description of Incident (line 1) | 7. What happened?: Incident 2: What happened |
+| `Inc2WhatLine2` | text | 3 | Paragraph 8, Incident #2: Description of Incident (line 2) | 7. What happened?: Incident 2: What happened (continues) |
+| `Inc2WhatLine3` | text | 3 | Paragraph 8, Incident #2: Description of Incident (line 3) | 7. What happened?: Incident 2: What happened (continues) |
+| `Inc2People` | text | 4 | Paragraph 8, Incident #2: names of all of the people who were present (line 1) | 7. What happened?: Incident 2: Who was there |
+| `Inc2PeopleLine2` | text | 4 | Paragraph 8, Incident #2: names of all of the people who were present (line 2) | 7. What happened?: Incident 2: Who was there (continues) |
+| `Inc3Date` | text | 4 | Paragraph 8, Incident #3: Date of Incident | 7. What happened?: Incident 3: Date |
+| `Inc3Time` | text | 4 | Paragraph 8, Incident #3: Date of Incident (time of day, written after the date) | 7. What happened?: Incident 3: Time of day |
+| `Inc3Place` | text | 4 | Paragraph 8, Incident #3: Place of Incident | 7. What happened?: Incident 3: Place |
+| `Inc3What` | text | 4 | Paragraph 8, Incident #3: Description of Incident (line 1) | 7. What happened?: Incident 3: What happened |
+| `Inc3WhatLine2` | text | 4 | Paragraph 8, Incident #3: Description of Incident (line 2) | 7. What happened?: Incident 3: What happened (continues) |
+| `Inc3WhatLine3` | text | 4 | Paragraph 8, Incident #3: Description of Incident (line 3) | 7. What happened?: Incident 3: What happened (continues) |
+| `Inc3People` | text | 4 | Paragraph 8, Incident #3: names of all of the people who were present (line 1) | 7. What happened?: Incident 3: Who was there |
+| `Inc3PeopleLine2` | text | 4 | Paragraph 8, Incident #3: names of all of the people who were present (line 2) | 7. What happened?: Incident 3: Who was there (continues) |
+| `IncidentsAttachment8a` | check line | 4 | Paragraph 8: ____ Continued on Attachment 8a | 7. What happened?: Checked for you when you add a 4th incident or an incident is too long for its lines; the rest goes on an attached page |
 | `ReliefNoViolenceMe` | check line | 4 | Paragraph 9: Prohibit the Respondent from committing, or threatening to commit, acts of violence, stalking, or sex offenses against me | 9. Orders to keep you safe: Ask the court to order (check all that apply) |
 | `ReliefNoViolenceFamily` | check line | 4 | Paragraph 9: the same, against my family or household members | 9. Orders to keep you safe: Ask the court to order (check all that apply) |
 | `FamilyNames` | text | 4 | Paragraph 9: family or household members, whose names are: (line 1) | 9. Orders to keep you safe: Names of the family or household members to protect |

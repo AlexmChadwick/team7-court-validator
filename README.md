@@ -8,7 +8,7 @@ It is meant for real use: the form takes your real details and makes the actual 
 
 Two more parts sit beside the checker: a **virtual assistant** and a **public resource map**. The assistant is a chat window. It is hidden unless the build sets `VITE_HIDE_CHAT=false`. When it is on, it sits at the bottom right, answers general questions in plain language, and points to official sources. The map is at `/map`, where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
 
-For user testing sessions, `/test` (footer link `For testers`) is a short card with the site address, the upload-or-answer choice, a reminder to use made-up names, and seven things to try.
+For user testing sessions, `/test` (footer link `For testers`) is a short card with the site address, the upload-or-answer choice, a reminder not to use real names, and seven things to try.
 
 ## System design
 

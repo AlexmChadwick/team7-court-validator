@@ -47,6 +47,12 @@ export const RESOURCES: Resource[] = [
     source: "Linked from the Indiana Judicial Branch protection-order page.",
   },
   {
+    name: "Indiana Legal Help",
+    detail: "Indiana legal information for the public. It lets you email a lawyer a question for free.",
+    href: "https://indianalegalhelp.org/",
+    source: "Linked from the Indiana Judicial Branch “Getting legal help” page.",
+  },
+  {
     name: "Official protection-order forms",
     detail: "PO-0100, PO-0102, PO-0104, and the other forms, from the court.",
     href: "https://www.in.gov/courts/iocs/publications/po-forms/",

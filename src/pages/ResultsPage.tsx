@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { review } from "../domain/engine";
 import { checkAnswers } from "../form/po0100-check";
 import type { Flag, Severity } from "../domain/types";
@@ -11,7 +11,7 @@ import { mergeAiFindings } from "../clarity/findings";
 import { maskKnownNames } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
-import { FORM_STEPS } from "../form/steps";
+import { FORM_STEPS, fieldForFinding, stepsForFinding } from "../form/steps";
 import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiSummary } from "./ai-summary";
@@ -50,6 +50,21 @@ export function ResultsPage() {
   const corrected = readWasCorrected(petition);
   const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
   const fixRead = () => setStep(0);
+  const navigate = useNavigate();
+  /** Opens the form at the step and question a finding is about. The form then focuses that question. */
+  const questionFor = (flag: Flag) => {
+    const stepId = stepsForFinding(flag.ruleId, flag.formSection)[0];
+    const target = FORM_STEPS.findIndex((item) => item.id === stepId);
+    if (target < 0) return undefined;
+    const focusField = fieldForFinding(flag) ?? null;
+    return {
+      href: "/check",
+      go: () => {
+        setStep(target);
+        navigate("/check", { replace: true, state: { focusField, focusStep: target } });
+      },
+    };
+  };
   const headingRef = useFocusHeading(petition.practiceLabel, true);
   const flags = useMemo(
     () => guidedResults ? checkAnswers({ petition, extras }) : review(petition),
@@ -317,6 +332,7 @@ export function ResultsPage() {
                 problem={shownFlag(flag, "plainLanguage")}
                 change={shownFlag(flag, "whatYouCanAdd")}
                 hidden={filter !== "all" && flag.severity !== filter}
+                question={questionFor(flag)}
               />
             ))}
           </ol>

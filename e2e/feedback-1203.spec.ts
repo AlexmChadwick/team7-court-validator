@@ -3,16 +3,21 @@ import { expect, test } from "./test";
 // Indiana stakeholder feedback, Dec 3: plain words instead of "file", a privacy and safety line near the top,
 // and a short card for testers.
 
-test("home has a safety cue before the two choices and a privacy note after them", async ({ page }) => {
+test("home has safety and privacy cues before the two choices", async ({ page }) => {
   await page.goto("/");
   const safety = page.getByTestId("safety-note");
-  await expect(safety).toHaveText("Safety: use a safe device. Quick exit leaves fast.");
+  await expect(safety).toHaveText("Safety: use a safe device. Quick exit leaves fast. Get help.");
   const privacy = page.getByTestId("privacy-note");
-  await expect(privacy).toHaveText("Private: no account. This site does not keep your answers. The review gets only a redacted copy.");
+  await expect(privacy).toHaveText(
+    "Private: no account. We store no answers. A redacted copy goes to an outside AI review service that may keep it.",
+  );
   await expect(privacy).not.toContainText(/nothing is saved|erase/i);
-  const safetyBox = await safety.boundingBox();
   const cardBox = await page.getByRole("button", { name: /Upload a finished petition/ }).boundingBox();
-  expect(safetyBox!.y).toBeLessThan(cardBox!.y);
+  for (const note of [safety, privacy]) expect((await note.boundingBox())!.y).toBeLessThan(cardBox!.y);
+  await page.getByRole("button", { name: /Upload a finished petition/ }).click();
+  await expect(page.getByTestId("upload-safety-note")).toHaveText(
+    "Safety: use a safe device. Quick exit leaves fast, but it cannot erase your browser history.",
+  );
   await expect(page.getByRole("button", { name: "Quick exit" }).first()).toBeVisible();
 });
 
@@ -53,4 +58,30 @@ test("footer links to the tester card, and the card is not on the home page", as
 test("map form says optional fields can be left blank", async ({ page }) => {
   await page.goto("/map");
   await expect(page.getByLabel("Website (optional: you can leave it blank)")).toBeVisible();
+});
+
+test("Get help lists Indiana Legal Help", async ({ page }) => {
+  await page.goto("/");
+  const help = page.locator("#get-help");
+  await expect(help.getByRole("heading", { name: "Indiana Legal Help" })).toBeVisible();
+  await expect(help.getByRole("link", { name: "https://indianalegalhelp.org/" })).toBeVisible();
+});
+
+test("a results card opens the form at its question", async ({ page }) => {
+  await page.goto("/about");
+  await page.getByRole("link", { name: "Try a fictional example" }).click();
+  const card = page.locator(".flag-card").filter({ hasText: "Stalking is checked, with fewer than two incidents" });
+  await card.getByRole("link", { name: "Go to this question" }).click();
+  await expect(page).toHaveURL(/\/check$/);
+  await expect(page.getByRole("heading", { level: 1, name: "What happened?" })).toBeVisible();
+});
+
+test("the form asks about people and what happened before the court and county", async ({ page }) => {
+  await page.goto("/check");
+  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
+  const steps = page.getByRole("navigation", { name: "Form steps" }).locator("ol").last().getByRole("button");
+  const names = (await steps.allTextContents()).map((name) => name.trim());
+  expect(names[0]).toBe("1. Names");
+  expect(names[6]).toBe("7. What happened");
+  expect(names[7]).toBe("8. Court");
 });

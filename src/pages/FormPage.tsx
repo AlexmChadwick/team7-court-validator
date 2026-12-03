@@ -124,7 +124,11 @@ export function FormPage() {
   }, [entryStep, index, location.pathname, location.search, navigate]);
 
   // A step marks its questions invalid only after the person has typed in it or moved on from it.
-  const [attempted, setAttempted] = useState<ReadonlySet<string>>(new Set());
+  const [attempted, setAttempted] = useState<ReadonlySet<string>>(() => {
+    const wanted = location.state as { focusStep?: unknown } | null;
+    const stepId = typeof wanted?.focusStep === "number" ? FORM_STEPS[wanted.focusStep]?.id : undefined;
+    return new Set(stepId ? [stepId] : []);
+  });
 
   function go(next: number) {
     const target = Math.min(Math.max(next, 0), FORM_STEPS.length - 1);
@@ -135,7 +139,13 @@ export function FormPage() {
     window.scrollTo({ top: 0 });
   }
 
-  const [pendingField, setPendingField] = useState<{ id: string; step: number } | null>(null);
+  // Results "Go to this question" opens the form with the question to focus in the route state.
+  const [pendingField, setPendingField] = useState<{ id: string; step: number } | null>(() => {
+    const wanted = location.state as { focusField?: unknown; focusStep?: unknown } | null;
+    return typeof wanted?.focusField === "string" && typeof wanted.focusStep === "number"
+      ? { id: wanted.focusField, step: wanted.focusStep }
+      : null;
+  });
   function goToQuestion(flag: Flag) {
     const stepId = stepsForFinding(flag.ruleId, flag.formSection)[0];
     const target = FORM_STEPS.findIndex((item) => item.id === stepId);

@@ -118,7 +118,7 @@ for (const [label, path] of [
     await page.getByRole("contentinfo").getByRole("link", { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
     if (path === "/check") {
-      await expect(page.getByRole("heading", { level: 1, name: "Which court will get it?" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
     }
     await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
     await expectBackIsSafe(page);
@@ -159,7 +159,7 @@ test("typed practice answers, Quick exit, Back: no app page and nothing typed co
   await page.goto(PREVIOUS);
   await page.goto("/check");
   const before = await page.evaluate(() => history.length);
-  const field = page.getByLabel("Name of the court");
+  const field = page.getByLabel("Your full name");
   await field.fill("Zorvath Practice");
   expect(await page.evaluate(() => history.length)).toBe(before);
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();

@@ -30,7 +30,7 @@ test("masks a witness name repeated in incident text before posting the review",
       json: { status: "ok", model: "mock-reviewer", suggestions: [], disclaimer: "AI clarity suggestions." },
     });
   });
-  await page.goto("/check?step=7");
+  await page.goto("/check?step=6");
   await page.getByLabel("Who was there?").fill("Veloura Winn");
   await page.getByLabel("What happened").fill("My sister veloura watched as he blocked the doorway and grabbed my wrist.");
   await goToStep(page, /^13\. Review$/);
@@ -50,21 +50,22 @@ for (const [label, viewport] of [
     test("Enter in a text field does not move to the next step, the Continue button does", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
+      await goToStep(page, /^8\. Court$/);
       const court = page.getByLabel("Name of the court");
       await court.fill("Monroe Circuit");
       await court.press("Enter");
-      await expect(h1(page, "Which court will get it?")).toBeVisible();
+      await expect(h1(page, "Which county's court will get it?")).toBeVisible();
       await page.getByLabel("Which county's court will get your petition?").press("Enter");
-      await expect(h1(page, "Which court will get it?")).toBeVisible();
+      await expect(h1(page, "Which county's court will get it?")).toBeVisible();
       await expect(court).toHaveValue("Monroe Circuit");
       await next(page);
-      await expect(h1(page, "You and the respondent")).toBeVisible();
+      await expect(h1(page, "Orders to keep you safe")).toBeVisible();
     });
 
     test("Enter in a textarea adds a line break", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
-      await goToStep(page, /^8\. What happened$/);
+      await goToStep(page, /^7\. What happened$/);
       const what = page.getByLabel("What happened").first();
       await what.fill("first");
       await what.press("Enter");
@@ -77,29 +78,28 @@ for (const [label, viewport] of [
       await offline(context);
       await page.goto(PREVIOUS);
       await page.goto("/check");
-      await page.getByLabel("Name of the court").fill("Zorvath Circuit");
-      await next(page);
       await page.getByLabel("Your full name").fill("Rowan Example");
       await next(page);
       await expect(h1(page, "Why are you asking for protection?")).toBeVisible();
+      await next(page);
+      await expect(h1(page, "How do you know the respondent?")).toBeVisible();
 
+      await page.goBack();
+      await expect(h1(page, "Why are you asking for protection?")).toBeVisible();
       await page.goBack();
       await expect(h1(page, "You and the respondent")).toBeVisible();
       await expect(page.getByLabel("Your full name")).toHaveValue("Rowan Example");
-      await page.goBack();
-      await expect(h1(page, "Which court will get it?")).toBeVisible();
-      await expect(page.getByLabel("Name of the court")).toHaveValue("Zorvath Circuit");
       await page.goForward();
-      await expect(h1(page, "You and the respondent")).toBeVisible();
+      await expect(h1(page, "Why are you asking for protection?")).toBeVisible();
 
       // The step list jumps are steps in history too.
       await goToStep(page, /^14\. Download$/);
       await expect(h1(page, "Download your PO-0100")).toBeVisible();
       await page.goBack();
-      await expect(h1(page, "You and the respondent")).toBeVisible();
+      await expect(h1(page, "Why are you asking for protection?")).toBeVisible();
       await page.goBack();
       // WebKit reports a same-document Back before the router has drawn, so wait for each step.
-      await expect(h1(page, "Which court will get it?")).toBeVisible();
+      await expect(h1(page, "You and the respondent")).toBeVisible();
       await page.goBack();
       await expect(page).toHaveURL(PREVIOUS);
     });
@@ -107,11 +107,11 @@ for (const [label, viewport] of [
     test("the tab title names the step", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
-      await expect(page).toHaveTitle("Which court will get it? (step 1 of 14) · Fill out your petition · Petition Checker");
+      await expect(page).toHaveTitle("You and the respondent (step 1 of 14) · Fill out your petition · Petition Checker");
       await next(page);
-      await expect(page).toHaveTitle("You and the respondent (step 2 of 14) · Fill out your petition · Petition Checker");
+      await expect(page).toHaveTitle("Why are you asking for protection? (step 2 of 14) · Fill out your petition · Petition Checker");
       await page.goBack();
-      await expect(page).toHaveTitle(/^Which court will get it\? \(step 1 of 14\)/);
+      await expect(page).toHaveTitle(/^You and the respondent \(step 1 of 14\)/);
       await goToStep(page, /^13\. Review$/);
       await expect(h1(page, "Review your answers")).toBeVisible();
       await expect(page).toHaveTitle(/^Review your answers \(step 13 of 14\)/);
@@ -121,10 +121,9 @@ for (const [label, viewport] of [
       await offline(context);
       await page.goto(PREVIOUS);
       await page.goto("/check");
-      await page.getByLabel("Name of the court").fill("Zorvath Circuit");
-      await next(page);
       await page.getByLabel("Your full name").fill("Rowan Example");
       await next(page);
+      await page.getByRole("checkbox", { name: /^Stalking/ }).check();
       await next(page);
       await expect(h1(page, "How do you know the respondent?")).toBeVisible();
       await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
@@ -141,7 +140,7 @@ for (const [label, viewport] of [
       await next(page);
       await next(page);
       await page.reload();
-      await expect(h1(page, "Why are you asking for protection?")).toBeVisible();
+      await expect(h1(page, "How do you know the respondent?")).toBeVisible();
       await page.locator("h1").click();
       await page.evaluate(() => {
         for (let press = 0; press < 3; press += 1) {
@@ -156,6 +155,7 @@ for (const [label, viewport] of [
     test("a finding links to its question and marks it", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
+      await goToStep(page, /^8\. Court$/);
       await page.getByLabel("Name of the court").fill(LONG_COURT);
       const field = page.getByLabel("Name of the court");
       await expect(field).toHaveAttribute("aria-invalid", "true");
@@ -166,7 +166,7 @@ for (const [label, viewport] of [
       await goToStep(page, /^14\. Download$/);
       await expect(page.getByRole("heading", { name: /things to fix first/ })).toBeVisible();
       await page.locator("#flag-court-name-overflow").getByRole("link", { name: "Go to this question" }).click();
-      await expect(h1(page, "Which court will get it?")).toBeVisible();
+      await expect(h1(page, "Which county's court will get it?")).toBeVisible();
       await expect(page.getByLabel("Name of the court")).toBeFocused();
       await expect(page.getByLabel("Name of the court")).toHaveValue(LONG_COURT);
 
@@ -180,6 +180,7 @@ for (const [label, viewport] of [
     test("the download is held back when a one-line field cannot fit", async ({ page, context }) => {
       await offline(context);
       await page.goto("/check");
+      await goToStep(page, /^8\. Court$/);
       await page.getByLabel("Name of the court").fill(LONG_COURT);
       await goToStep(page, /^14\. Download$/);
       await expect(page.getByRole("heading", { name: /things to fix first/ })).toBeVisible();
@@ -191,7 +192,7 @@ for (const [label, viewport] of [
 
 test("adding or removing another case keeps keyboard focus in the case list", async ({ page, context }) => {
   await offline(context);
-  await page.goto("/check?step=4");
+  await page.goto("/check?step=3");
   const otherCases = page.getByRole("group", { name: /Is there any other court case/ });
   await otherCases.getByRole("radio", { name: "Yes" }).check();
   await page.getByRole("button", { name: "Add another case" }).press("Enter");

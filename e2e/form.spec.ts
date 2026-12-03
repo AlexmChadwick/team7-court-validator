@@ -27,16 +27,8 @@ const stepChecks = (page: Page) => page.getByRole("region", { name: "Checks for 
 
 async function fillPetition(page: Page) {
   await page.goto("/check");
-  await expect(page.getByRole("heading", { level: 1, name: "Which court will get it?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
   await expect(page.getByText("Fill out your petition · Step 1 of 14")).toBeVisible();
-  await page.getByLabel("Which county's court will get your petition?").selectOption("Monroe");
-  await page.getByLabel("Name of the court").fill("Monroe Circuit");
-  // A live check on the step goes away once the answer is there.
-  await expect(stepChecks(page).getByRole("heading", { name: "None of the three county reasons is marked" })).toBeVisible();
-  await page.getByRole("checkbox", { name: /^I live in this county/ }).check();
-  await expect(stepChecks(page).getByRole("heading", { name: "None of the three county reasons is marked" })).toHaveCount(0);
-
-  await next(page, "You and the respondent");
   await page.getByLabel("Your full name").fill("Rowan Example");
   await page.getByLabel("The respondent's full legal name").fill("Avery Sample");
   await page.getByRole("checkbox", { name: /^This is the respondent's correct legal name/ }).check();
@@ -76,6 +68,16 @@ async function fillPetition(page: Page) {
     await card.getByLabel("Who was there?").fill("Rowan Example, Avery Sample");
     await card.getByRole("radio", { name: "I was there" }).check();
   }
+
+  // Court and county come after what happened (Indiana reviewer feedback, Dec 3).
+  await next(page, "Which county's court will get it?");
+  await expect(page.getByText("Fill out your petition · Step 8 of 14")).toBeVisible();
+  await page.getByLabel("Which county's court will get your petition?").selectOption("Monroe");
+  await page.getByLabel("Name of the court").fill("Monroe Circuit");
+  // A live check on the step goes away once the answer is there.
+  await expect(stepChecks(page).getByRole("heading", { name: "None of the three county reasons is marked" })).toBeVisible();
+  await page.getByRole("checkbox", { name: /^I live in this county/ }).check();
+  await expect(stepChecks(page).getByRole("heading", { name: "None of the three county reasons is marked" })).toHaveCount(0);
 
   await next(page, "Orders to keep you safe");
   await page.getByRole("checkbox", { name: "Order the respondent not to harass, annoy, call, or contact me" }).check();
@@ -157,7 +159,7 @@ test("Esc on the form erases the answers in this tab", async ({ page, context })
   await offline(context);
   await page.goto(PREVIOUS);
   await page.goto("/check");
-  await page.getByLabel("Name of the court").fill("Zorvath Circuit");
+  await page.getByLabel("Your full name").fill("Zorvath Circuit");
   await page.locator("h1").click();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("https://www.weather.gov/");
@@ -171,7 +173,7 @@ test("repeated Esc after several steps still lands on the exit page and keeps th
   await page.goto(PREVIOUS);
   await page.goto("/check");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "You and the respondent" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Why are you asking for protection?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("h1").click();
   await page.keyboard.press("Escape");
@@ -187,7 +189,7 @@ test("a question is not marked invalid until the person has moved on from its st
   await page.goto("/check");
   await expect(stepChecks(page)).toBeVisible();
   await expect(page.locator("[aria-invalid='true']")).toHaveCount(0);
-  await page.getByLabel("Name of the court").fill("Monroe Circuit");
+  await page.getByLabel("Your full name").fill("Rowan Example");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: /^1\. / }).click();
   await expect(page.locator("[aria-invalid='true']").first()).toBeVisible();
