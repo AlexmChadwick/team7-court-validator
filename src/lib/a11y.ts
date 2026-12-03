@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useNavigationType } from "react-router-dom";
 
 export function usePageTitle(title: string, active = true): void {
   useEffect(() => {
@@ -29,11 +30,14 @@ export function focusForReader(element: HTMLElement | null): void {
 
 export function useFocusHeading(key: string, focusOnMount = false) {
   const ref = useRef<HTMLHeadingElement>(null);
+  const navigationType = useNavigationType();
+  const navigationOnMount = useRef(navigationType);
   const first = useRef(true);
   useEffect(() => {
     const mount = first.current;
     if (mount) first.current = false;
-    if (mount && !focusOnMount) return;
+    // A link or in-app redirect can mount a new route even when its heading key never changes.
+    if (mount && !focusOnMount && navigationOnMount.current === "POP") return;
     const apply = () => {
       focusForReader(ref.current);
       window.scrollTo({ top: 0 });

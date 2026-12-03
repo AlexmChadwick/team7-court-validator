@@ -1,7 +1,7 @@
 // Fails if any page scrolls sideways on a phone or tablet viewport.
 // Usage: node scripts/check-mobile-overflow.mjs [baseUrl]
 //   With no baseUrl, the check starts and waits for its own Vite server on an available port.
-// Needs playwright-core and a Chromium (set CHROME_PATH, or install with `npx playwright install chromium`).
+// Needs playwright-core and Chromium. Set PLAYWRIGHT_BROWSERS_PATH or CHROME_PATH if needed.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -23,6 +23,7 @@ const UA =
 
 function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) return undefined;
   const dir = path.join(os.homedir(), ".cache", "ms-playwright");
   if (!fs.existsSync(dir)) return undefined;
   for (const d of fs.readdirSync(dir).filter((n) => n.startsWith("chromium-"))) {
@@ -86,9 +87,12 @@ try {
     const page = await ctx.newPage();
     for (const route of routes) {
       await page.goto(base + route, { waitUntil: "networkidle" });
-      const open = route === "/" ? [false, true] : [false];
+      const continueButton = page.getByRole("button", { name: "I understand, continue" });
+      if (await continueButton.isVisible()) await continueButton.click();
+      const chatButton = page.getByRole("button", { name: /ask a question/i });
+      const open = route === "/" && await chatButton.isVisible() ? [false, true] : [false];
       for (const chat of open) {
-        if (chat) await page.getByRole("button", { name: /ask a question/i }).click();
+        if (chat) await chatButton.click();
         const res = await page.evaluate(() => {
           const vw = document.documentElement.clientWidth;
           const wide = [];
