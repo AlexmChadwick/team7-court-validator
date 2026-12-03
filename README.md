@@ -2,7 +2,7 @@
 
 Built by Northeastern University’s AI for Impact Team 7 for the Indiana Supreme Court Office of Judicial Administration.
 
-It helps a self-represented person fill out or check Indiana form **PO-0100**, Petition for an Order for Protection. You can fill it out step by step in the guided form at `/check` ("Fill out your petition"), which checks each step as you go and then gives you the official PO-0100 filled in, made in the browser with pdf-lib, or open a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. After that, a deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
+Check or fill out your Indiana petition for an order for protection. Petition Checker looks over form **PO-0100** before you file and lists answers that are missing or unclear, or walks you through filling it out step by step at `/check`, then gives you the official PO-0100 filled in, made in the browser with pdf-lib. You can also upload a finished petition (PDF, JPG, or PNG) to check it. The official blank form has no fillable fields, so the app adds its own on top of the printed blanks; see `docs/po0100-field-map.md`. A deterministic rule engine lists gaps tied to the denial reasons in **PO-0102** and to definitions in the Indiana Protection Order Deskbook and Indiana Code § 34-26-5-9.
 
 It is meant for real use: the form takes your real details and makes the actual PO-0100 you can file. It is not an official court site. It is not legal advice, not a court, and not a filing system. It does not save what you type.
 
@@ -199,6 +199,7 @@ The published PO-0100 from in.gov has no AcroForm fields. A file fills at most t
 ```bash
 npm test                                                  # frontend, Vitest (passed on Node 22.23.4 and Node 20.19.2)
 npm run test:e2e                                          # Playwright, Chromium and WebKit
+npm run test:e2e:prod                                     # production build served by vite preview, Chromium (script arrives with branch final-e2e)
 (cd review-service && python3 -m unittest discover -s tests)   # review and chat service
 (cd map-service && python3 -m unittest discover -s tests)      # map service
 ```
@@ -277,12 +278,20 @@ Map data: © OpenStreetMap contributors (https://www.openstreetmap.org/copyright
 
 Rampart Edge: https://github.com/nationaldesignstudio/rampart-edge (CC0).
 
+## More documentation
+
+- [docs/EVALUATION.md](docs/EVALUATION.md): evaluation set results, rule coverage, samples (generated)
+- [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md)
+- [docs/DECISIONS.md](docs/DECISIONS.md)
+- [docs/HANDOFF.md](docs/HANDOFF.md) and [docs/DEPLOY.md](docs/DEPLOY.md)
+- [docs/SCALING.md](docs/SCALING.md)
+
 ## Third-party notices
 
 See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the licenses of the libraries, models, OCR files, and map data this project uses.
 
 ## Project license
 
-No license has been chosen for this project's own code, and this repository does not include one. That decision is open and is left to the project owners. Third-party parts keep their own licenses (see above).
+Closed source. Not licensed for reuse.
 
 The About page in the app lists limits, including the employment wording in PO-0102 that the deskbook’s statement of the venue statute does not turn into a separate test.
