@@ -101,7 +101,7 @@ export function HomePage() {
           <Link className="font-semibold text-pine underline" to="/#get-help" replace>
             Get help
           </Link>{" "}
-          lists advocate and hotline numbers.
+          lists advocates and hotlines.
         </p>
       </header>
 
@@ -123,6 +123,9 @@ export function HomePage() {
           <h2 id="choose-heading" className="text-xl font-semibold text-navy sm:text-2xl">
             Pick one way to start
           </h2>
+          <p data-testid="safety-note" className="mt-1 text-sm leading-snug text-[#3d4551]">
+            <strong className="text-navy">Safety:</strong> use a safe device. Quick exit leaves fast.
+          </p>
           <div className="mt-3 grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr] md:gap-4">
             <button
               ref={uploadCard}
@@ -159,15 +162,10 @@ export function HomePage() {
         </section>
       )}
 
-      <section aria-label="Privacy and safety" data-testid="privacy-safety" className="-mt-8 max-w-3xl text-sm leading-snug text-[#3d4551] sm:-mt-10">
-        <p>
-          <strong className="text-navy">Private:</strong> no account. This site does not save your answers.
-        </p>
-        <p className="mt-1">
-          <strong className="text-navy">Safety:</strong> use a device the other person cannot check. Quick exit leaves
-          fast.
-        </p>
-      </section>
+      <p data-testid="privacy-note" className="-mt-8 max-w-3xl text-sm leading-snug text-[#3d4551] sm:-mt-10">
+        <strong className="text-navy">Private:</strong> no account. This site does not keep your answers. The review
+        gets only a redacted copy.
+      </p>
 
       <section id="get-help" className="scroll-mt-32 max-w-3xl rounded-lg bg-[#e8eef5] p-6 sm:p-8">
         <HeadingScope level={2}>

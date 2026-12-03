@@ -3,11 +3,16 @@ import { expect, test } from "./test";
 // Indiana stakeholder feedback, Dec 3: plain words instead of "file", a privacy and safety line near the top,
 // and a short card for testers.
 
-test("home has a short privacy and safety note under the two choices", async ({ page }) => {
+test("home has a safety cue before the two choices and a privacy note after them", async ({ page }) => {
   await page.goto("/");
-  const note = page.getByTestId("privacy-safety");
-  await expect(note).toContainText("no account. This site does not save your answers.");
-  await expect(note).toContainText("use a device the other person cannot check. Quick exit leaves fast.");
+  const safety = page.getByTestId("safety-note");
+  await expect(safety).toHaveText("Safety: use a safe device. Quick exit leaves fast.");
+  const privacy = page.getByTestId("privacy-note");
+  await expect(privacy).toHaveText("Private: no account. This site does not keep your answers. The review gets only a redacted copy.");
+  await expect(privacy).not.toContainText(/nothing is saved|erase/i);
+  const safetyBox = await safety.boundingBox();
+  const cardBox = await page.getByRole("button", { name: /Upload a finished petition/ }).boundingBox();
+  expect(safetyBox!.y).toBeLessThan(cardBox!.y);
   await expect(page.getByRole("button", { name: "Quick exit" }).first()).toBeVisible();
 });
 
