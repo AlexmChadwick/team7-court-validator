@@ -4,7 +4,7 @@ export const LEGAL_NOTICE =
   "This is legal information, not legal advice. It does not tell anyone what to write, and it cannot say what a court will do.";
 
 export const ZERO_ISSUE_STATUS =
-  "No rule in this checker fired. This does not mean a court will grant an order.";
+  "No listed denial reasons found. 0 worth checking (spots the court may ask about) and 0 good to know (0 total).";
 
 export const SERVER_INSTRUCTIONS =
   "Petition Checker MCP helps legal aid advocates, court staff, and developers review a draft Indiana PO-0100 protection order petition. " +
