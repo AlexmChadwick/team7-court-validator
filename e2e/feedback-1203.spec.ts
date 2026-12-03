@@ -43,7 +43,7 @@ test("/test shows the tester card with the address, the either/or choice and mad
   );
   await expect(card).toContainText("Use made-up names and details, not real ones.");
   await expect(card).toContainText("upload a finished petition (PDF, JPG, or PNG) or answer the questions. You do not need to do both.");
-  await expect(card.getByRole("listitem")).toHaveCount(10);
+  await expect(card.getByRole("listitem")).toHaveCount(13);
   await expect(page).toHaveTitle(/^For testers/);
 });
 
@@ -104,5 +104,35 @@ test("a recognized petition gets no wrong-document note", async ({ page }) => {
   await page.goto("/upload");
   await page.getByLabel("Petition file").setInputFiles("e2e/fixtures/samples/dana.pdf");
   await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByText("This may be the wrong document.")).toHaveCount(0);
+});
+
+test("the tester card links two fictional files that the site serves", async ({ page }) => {
+  await page.goto("/test");
+  const files = page.getByTestId("tester-files");
+  for (const [name, href] of [
+    ["Sample petition (PDF)", "/samples/sample-petition-casey.pdf"],
+    ["Garden flyer (PDF)", "/samples/wrong-document-garden-flyer.pdf"],
+  ]) {
+    const link = files.getByRole("link", { name });
+    await expect(link).toHaveAttribute("href", href);
+    const response = await page.request.get(href);
+    expect(response.status()).toBe(200);
+    expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  }
+});
+
+test("the garden flyer is called out as the wrong document", async ({ page }) => {
+  await page.goto("/upload");
+  await page.getByLabel("Petition file").setInputFiles("public/samples/wrong-document-garden-flyer.pdf");
+  await expect(page.getByText("This may be the wrong document.").first()).toBeVisible({ timeout: 150_000 });
+});
+
+test("the sample petition is read as PO-0100", async ({ page }) => {
+  await page.goto("/upload");
+  await page.getByLabel("Petition file").setInputFiles("public/samples/sample-petition-casey.pdf");
+  await expect(
+    page.getByRole("heading", { name: /Check what we read|What we read from your file/ }),
+  ).toBeVisible({ timeout: 150_000 });
   await expect(page.getByText("This may be the wrong document.")).toHaveCount(0);
 });

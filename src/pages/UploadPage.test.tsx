@@ -101,12 +101,15 @@ describe("sample PDFs are not offered on the site", () => {
     expect(html).not.toContain("download");
   });
 
-  it("no longer ships sample PDFs in public/", () => {
+  it("ships only the two fictional tester files in public/, linked from /test, not from Upload", () => {
     const pdfs = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory() ? pdfs(join(dir, entry.name)) : entry.name.endsWith(".pdf") ? [join(dir, entry.name)] : [],
       );
-    expect(existsSync("public/samples")).toBe(false);
-    expect(pdfs("public")).toEqual([]);
+    expect(existsSync("public/samples")).toBe(true);
+    expect(pdfs("public").sort()).toEqual([
+      join("public", "samples", "sample-petition-casey.pdf"),
+      join("public", "samples", "wrong-document-garden-flyer.pdf"),
+    ]);
   });
 });

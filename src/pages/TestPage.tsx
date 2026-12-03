@@ -4,6 +4,8 @@ import { usePageTitle } from "../lib/a11y";
 import { usePetition } from "../state/store";
 
 export const SITE_URL = "https://po-checker.chadwicklabs.com";
+export const SAMPLE_PETITION_PATH = "/samples/sample-petition-casey.pdf";
+export const WRONG_DOCUMENT_PATH = "/samples/wrong-document-garden-flyer.pdf";
 
 /** A short card for people trying the tool in a user testing session. Not linked from the home page body. */
 export function TestPage() {
@@ -38,19 +40,39 @@ export function TestPage() {
         </ul>
       </section>
 
+      <section className="rounded-lg bg-white p-5 shadow-card" data-testid="tester-files">
+        <H levelOffset={1} className="text-xl font-semibold text-navy">Test files</H>
+        <p className="mt-2 leading-relaxed">Both are fictional. Every name, place, and number is made up.</p>
+        <ul className="mt-3 grid list-disc gap-2 pl-5 leading-relaxed">
+          <li>
+            <a className="font-semibold text-pine underline" href={SAMPLE_PETITION_PATH} download>
+              Sample petition (PDF)
+            </a>
+            : a filled PO-0100 for Casey Nguyen.
+          </li>
+          <li>
+            <a className="font-semibold text-pine underline" href={WRONG_DOCUMENT_PATH} download>
+              Garden flyer (PDF)
+            </a>
+            : one page that is not a petition, to see what happens with the wrong document.
+          </li>
+        </ul>
+      </section>
+
       <section className="rounded-lg bg-white p-5 shadow-card">
         <H levelOffset={1} className="text-xl font-semibold text-navy">What to try</H>
         <ol className="mt-3 grid list-decimal gap-2 pl-5 leading-relaxed">
           <li>Look at the home page for 10 seconds. Say what you think this tool does.</li>
-          <li>Choose Upload a finished petition and upload the practice PDF you were given.</li>
+          <li>Choose Upload a finished petition and upload the sample petition above.</li>
           <li>Read the results. Pick one yellow item and say what you think it means.</li>
           <li>Use Fix what we read to change one answer, then run the check again.</li>
+          <li>Choose another file and upload the garden flyer. Say what the site tells you.</li>
           <li>Go to the home page and choose Fill out your petition. If old answers show, press Start over. Answer with made-up details until you reach Review.</li>
           <li>Find where to get help from a person, and find Quick exit.</li>
           <li>Tell us what was confusing and what you would change.</li>
         </ol>
         <p className="mt-3 text-sm leading-relaxed">
-          No practice PDF?{" "}
+          Cannot download files?{" "}
           <Link
             className="font-semibold text-pine underline"
             to="/results?sample=dana"

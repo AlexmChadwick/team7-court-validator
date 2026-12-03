@@ -80,9 +80,11 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
           can be reopened from a link. Your edits are not saved.
         </p>
         <p className="mt-2 leading-relaxed">
-          The review runs automatically. Only a redacted copy of the answers is sent to an outside
-          AI service through this same website at /api/review. The unredacted wording is never
-          sent. That review is not legal advice. If the service is down, busy, or capped, the rule
+          The review runs automatically on Results and on the guided form&apos;s Review step. Only a
+          redacted copy of the answers is sent to an outside AI service through this same website at
+          /api/review. Redaction removes common details like names, phone numbers, and addresses,
+          but it can miss some. If the chat is turned on, what you type there is scrubbed the same
+          partial way and sent too. That review is not legal advice. If the service is down, busy, or capped, the rule
           checks still stand. An outside AI service may keep the redacted text under its standard
           terms.
         </p>

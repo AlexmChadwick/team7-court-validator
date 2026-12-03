@@ -71,6 +71,7 @@ export function NoticeDialog({ onContinue, onNavigate = onContinue }: { onContin
             Your file is read on this device, and the filled PDF is made on this device. Answers leave
             this device only when the review runs on Results or on the form&apos;s Review step: then a
             redacted copy goes to an outside AI service, which may keep it under its standard terms.
+            Redaction can miss some details.
           </p>
           <p>
             If you want to talk with a person, help from a person is available.{" "}
