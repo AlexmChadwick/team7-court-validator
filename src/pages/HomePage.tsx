@@ -106,10 +106,16 @@ export function HomePage() {
               Choose a different way
             </button>
           </p>
-          <p data-testid="upload-safety-note" className="mb-4 max-w-3xl text-sm leading-snug text-[#3d4551]">
-            <strong className="text-navy">Safety:</strong> use a safe device. Quick exit leaves fast, but it cannot erase
-            your browser history.
-          </p>
+          <div className="mb-4 grid max-w-3xl gap-1 text-sm leading-snug text-[#3d4551]">
+            <p data-testid="upload-safety-note">
+              <strong className="text-navy">Safety:</strong> use a safe device. Quick exit leaves fast, but it cannot erase
+              your browser history.
+            </p>
+            <p data-testid="privacy-note">
+              <strong className="text-navy">Private:</strong> no account. Your PDF stays on this device. A redacted copy goes to
+              the AI review, which may keep it.
+            </p>
+          </div>
           <HeadingScope level={2}>
             <div id="check-file">
               <UploadPage embedded onStageChange={setUploadStage} />

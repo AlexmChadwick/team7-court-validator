@@ -8,7 +8,7 @@ It is meant for real use: the form takes your real details and makes the actual 
 
 Two more parts sit beside the checker: a **virtual assistant** and a **public resource map**. The assistant is a chat window. It is hidden unless the build sets `VITE_HIDE_CHAT=false`. When it is on, it sits at the bottom right, answers general questions in plain language, and points to official sources. The map is at `/map`, where anyone can suggest a court, legal aid office, or advocacy group, and a person approves it before it appears.
 
-For user testing sessions, `/test` (footer link `For testers`) is a short card with the site address, the upload-or-answer choice, a reminder not to use real names, and seven things to try.
+For user testing sessions, `/test` (footer link `For testers`) is a short card with the site address, the upload-or-answer choice, a reminder not to use real names, and eight things to try.
 
 ## System design
 
@@ -201,7 +201,7 @@ The published PO-0100 from in.gov has no AcroForm fields. A file fills at most t
 ```bash
 npm test                                                  # frontend, Vitest (passed on Node 22.23.4 and Node 20.19.2)
 npm run test:e2e                                          # Playwright, Chromium and WebKit
-npm run test:e2e:prod                                     # production build served by vite preview, Chromium (script arrives with branch final-e2e)
+npm run test:e2e:prod                                     # production build served by vite preview, Chromium (port 4173 unless E2E_PORT is set)
 (cd review-service && python3 -m unittest discover -s tests)   # review and chat service
 (cd map-service && python3 -m unittest discover -s tests)      # map service
 ```
@@ -231,7 +231,7 @@ No third-party hosts, fonts, or CDNs. Map tiles come through this site, not from
 - `public/models/rampart-edge/` holds `onnx/model_q4.onnx` and `vocab.txt` (Rampart Edge, CC0). The app sets `modelBaseUrl` to that path and does not fall back to Hugging Face.
 - `public/tesseract/` holds the OCR worker, core, and `eng.traineddata.gz`.
 - The pdf.js worker is built from `src/import/pdf-worker.ts` (the pdf.js legacy worker plus `src/lib/compat.ts`) and served from `/assets/`.
-- `public/samples/` holds the sample files: fictional people typed onto the official PO-0100 (Rev. 07/2026), plus a scanned copy of Dana’s. Rebuild them with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, and pdftoppm). `scripts/official/po0100-blank.docx` is the blank official form.
+- `public/samples/` holds the two fictional tester files linked from `/test`: `sample-petition-casey.pdf` (a filled PO-0100 for Casey Nguyen) and `wrong-document-garden-flyer.pdf` (a one-page flyer that is not a petition). The official-form samples used in tests, including Dana's typed and scanned copies, are under `e2e/fixtures/samples/` and `test/fixtures/`. Rebuild those official-form samples with `python3 scripts/make-official-samples.py` (needs python-docx, Pillow, numpy, LibreOffice, and pdftoppm). `scripts/official/po0100-blank.docx` is the blank official form.
 
 ## Browser support
 

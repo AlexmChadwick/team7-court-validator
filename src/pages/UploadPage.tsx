@@ -349,6 +349,18 @@ export function UploadPage({
         <H id="upload-path-heading" tabIndex={-1} className="text-3xl font-semibold text-navy focus:outline-none sm:text-4xl">
           Upload a finished petition
         </H>
+        {embedded ? null : (
+          <div className="mt-3 grid max-w-3xl gap-1 text-sm leading-snug text-[#3d4551]">
+            <p data-testid="upload-safety-note">
+              <strong className="text-navy">Safety:</strong> use a safe device. Quick exit leaves fast, but it cannot erase
+              your browser history.
+            </p>
+            <p data-testid="privacy-note">
+              <strong className="text-navy">Private:</strong> no account. Your PDF stays on this device. A redacted copy goes to
+              the AI review, which may keep it.
+            </p>
+          </div>
+        )}
       </header>
       <div>
         <label htmlFor={inputId} className="block font-semibold text-navy">

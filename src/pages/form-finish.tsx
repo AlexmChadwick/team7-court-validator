@@ -5,7 +5,7 @@ import type { Flag } from "../domain/types";
 import { mergeAiFindings } from "../clarity/findings";
 import { Button } from "../components/ui/button";
 import type { FormAnswers } from "../form/answers";
-import { fieldForFinding, stepsForFinding } from "../form/steps";
+import { stepsForFinding } from "../form/steps";
 import { checkedPetition } from "../form/po0100-check";
 import { PUBLIC_REMINDER, nextSteps, type NextStep } from "../form/next-steps";
 import type { FillResult } from "../form/po0100-fill";
@@ -22,7 +22,7 @@ export function mustFix(flags: readonly Flag[]): Flag[] {
 function questionLink(flag: Flag, go?: (flag: Flag) => void) {
   const step = stepsForFinding(flag.ruleId, flag.formSection)[0];
   if (!go || !step) return undefined;
-  return { href: `#${fieldForFinding(flag) ?? step}`, go: () => go(flag) };
+  return { href: "/check", go: () => go(flag) };
 }
 
 export function FindingList({

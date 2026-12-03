@@ -102,7 +102,10 @@ describe("findings tied to questions", () => {
     expect(flags.length).toBeGreaterThan(0);
     const html = renderToStaticMarkup(<FindingList flags={flags} onGoToQuestion={() => undefined} />);
     expect(html.match(/Go to this question/g)).toHaveLength(flags.length);
-    expect(html).toContain('href="#court-name"');
+    expect(html).toContain('href="/check"');
+    expect(html).not.toContain('href="#court-name"');
+    expect((html.match(/href="\/check"/g) ?? []).length).toBe(flags.length);
+    expect((html.match(/aria-describedby="/g) ?? []).length).toBeGreaterThanOrEqual(flags.length);
     expect(html).toContain('id="flag-court-name-overflow"');
     expect(renderToStaticMarkup(<FindingList flags={flags} />)).not.toContain("Go to this question");
   });

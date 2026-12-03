@@ -121,6 +121,7 @@ export function FlagCard({ flag, problem, change, hidden, question }: FlagCardPr
         <div className="mt-3">
           <a
             href={question.href}
+            aria-describedby={titleId}
             onClick={(event) => {
               event.preventDefault();
               question.go();

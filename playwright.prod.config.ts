@@ -1,22 +1,9 @@
-import { createServer } from "node:net";
 import { defineConfig, devices } from "@playwright/test";
 
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      probe.close((error) => {
-        if (error) reject(error);
-        else if (!address || typeof address === "string") reject(new Error("No preview port available"));
-        else resolve(address.port);
-      });
-    });
-  });
-}
-
-const port = process.env.E2E_PORT ?? String(await freePort());
+// Workers re-import this file. A fixed default (and writing it back to E2E_PORT)
+// keeps every process on the same port as the preview server.
+const port = process.env.E2E_PORT ?? "4173";
+process.env.E2E_PORT = port;
 if (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65_535) {
   throw new Error("E2E_PORT must be a TCP port number");
 }

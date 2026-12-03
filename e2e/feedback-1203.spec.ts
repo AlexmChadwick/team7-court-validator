@@ -18,6 +18,9 @@ test("home has safety and privacy cues before the two choices", async ({ page })
   await expect(page.getByTestId("upload-safety-note")).toHaveText(
     "Safety: use a safe device. Quick exit leaves fast, but it cannot erase your browser history.",
   );
+  await expect(page.getByTestId("privacy-note")).toHaveText(
+    "Private: no account. Your PDF stays on this device. A redacted copy goes to the AI review, which may keep it.",
+  );
   await expect(page.getByRole("button", { name: "Quick exit" }).first()).toBeVisible();
 });
 
@@ -44,6 +47,12 @@ test("/test shows the tester card with the address, the either/or choice and mad
   await expect(card).toContainText("Use made-up names and details, not real ones.");
   await expect(card).toContainText("upload a finished petition (PDF, JPG, or PNG) or answer the questions. You do not need to do both.");
   await expect(card.getByRole("listitem")).toHaveCount(13);
+  await expect(card).toContainText(
+    "Use Fix what we read to change one answer, then open 13. Review to see the updated check.",
+  );
+  await expect(card).toContainText(
+    "From the site links at the bottom, choose Upload a finished petition and upload the garden flyer. Say what the site tells you.",
+  );
   await expect(page).toHaveTitle(/^For testers/);
 });
 
@@ -137,4 +146,35 @@ test("the sample petition is read as PO-0100", async ({ page }) => {
     page.getByRole("heading", { name: /Check what we read|What we read from your file/ }),
   ).toBeVisible({ timeout: 150_000 });
   await expect(page.getByText("This may be the wrong document.")).toHaveCount(0);
+});
+
+test.describe("tester tasks 4 and 5 on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("task 4 ends at Review, then task 5 starts from the site links and opens the confirm view", async ({ page }) => {
+    await page.goto("/upload");
+    await page.getByLabel("Petition file").setInputFiles("public/samples/sample-petition-casey.pdf");
+    await expect(page.getByRole("button", { name: "Run the check" })).toBeVisible({ timeout: 150_000 });
+    await page.getByRole("button", { name: "Run the check" }).click();
+    await expect(page).toHaveURL(/\/results/);
+    await page.getByRole("link", { name: "Fix what we read" }).first().click();
+    await expect(page).toHaveURL(/\/check/);
+    const folded = page.locator("details:not([open]) > summary").filter({ hasText: /^All steps/ });
+    if (await folded.isVisible()) await folded.click();
+    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ }).click();
+    const name = page.getByLabel("Your full name");
+    await expect(name).toHaveValue(/Casey/);
+    await name.fill("Casey Q. Nguyen");
+    if (await folded.isVisible()) await folded.click();
+    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Review$/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Review your answers" })).toBeVisible();
+    await expect(page.getByText("Fill out your petition · Step 13 of 14")).toBeVisible();
+
+    await page.getByRole("contentinfo").getByRole("link", { name: "Upload a finished petition", exact: true }).click();
+    // /upload redirects to the home upload panel at /#check-file.
+    await expect(page).toHaveURL(/#check-file$/);
+    await page.getByLabel("Petition file").setInputFiles("public/samples/wrong-document-garden-flyer.pdf");
+    await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible({ timeout: 150_000 });
+    await expect(page.getByText("This may be the wrong document.").first()).toBeVisible();
+  });
 });
