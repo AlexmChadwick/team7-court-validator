@@ -164,11 +164,16 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
           </div>
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:gap-x-4">
             {/* Replaces the history entry like every in-app link, so Back after Quick exit never reaches the petition.
-                The page it came from rides along so /help can offer a way back. */}
+                The page it came from, and that page's own navigation state (such as guided printable results), ride
+                along so /help can offer a way back to the same view. A second tap on /help keeps the first return. */}
             <Link
               to="/help"
               replace
-              state={{ from: `${location.pathname}${location.search}` }}
+              state={
+                location.pathname === "/help"
+                  ? location.state
+                  : { from: `${location.pathname}${location.search}`, returnState: location.state ?? null }
+              }
               className="inline-flex min-h-11 items-center font-semibold text-pine underline"
             >
               Get help

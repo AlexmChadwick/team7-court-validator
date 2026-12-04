@@ -48,6 +48,7 @@ export function ResultsPage() {
   usePageTitle("Results");
   const { petition, extras, setStep, startFresh, importReport } = usePetition();
   const guidedResults = useLocation().state?.guidedResults === true;
+  const [clarityTouched, setClarityTouched] = useState(false);
   const corrected = readWasCorrected(petition);
   const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
   const fixRead = () => setStep(0);
@@ -178,6 +179,7 @@ export function ResultsPage() {
   }
 
   const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
+  const clarityLive = !isUpload || clarityTouched;
   const aiLoading = clarity.status === "loading";
   // An upload shows every result at once, after the AI review answers, fails, or times out.
   const waiting = isUpload && aiLoading;
@@ -221,7 +223,8 @@ export function ResultsPage() {
           <h2 id="summary-heading" className="sr-only">
             Summary
           </h2>
-          <p className="max-w-3xl text-lg leading-relaxed" aria-live="polite">
+          {/* Not a live region: on upload the one results-status line above says this, and on the form the heading takes focus. */}
+          <p className="max-w-3xl text-lg leading-relaxed">
             {likely === 0
               ? "No listed denial reason was flagged. That is not a promise that a judge will sign an order."
               : `${likely} ${likely === 1 ? "item matches" : "items match"} a reason the instructions list, or a definition those instructions quote. A judge decides the real petition.`}
@@ -375,6 +378,7 @@ export function ResultsPage() {
           className="max-w-3xl rounded-lg bg-white p-5 shadow-card"
           aria-labelledby="clarity-heading"
           aria-busy={aiLoading}
+          onClickCapture={() => setClarityTouched(true)}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review
@@ -383,7 +387,9 @@ export function ResultsPage() {
             Only a redacted copy of your answers goes to the AI reviewer automatically. It looks for missing
             details and unclear wording.
           </p>
-          <div className="mt-4 text-sm" role="status" aria-live="polite">
+          {/* After an upload the one results-status line announces the finished check, AI review included, so this
+              region speaks only after the filer acts in it (a retry). On the form it reports the review as it arrives. */}
+          <div className="mt-4 text-sm" role={clarityLive ? "status" : undefined} aria-live={clarityLive ? "polite" : undefined}>
             {aiLoading ? (
               <div className="grid gap-3">
                 <p className="flex items-center gap-2 font-semibold text-navy">

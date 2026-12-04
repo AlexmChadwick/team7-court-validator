@@ -228,7 +228,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-acts",
     title: "What happened is too vague",
     severity: "likely-denial",
-    when: "A description is very short, or it uses only general words such as “abusive” or “threatened me,” without a concrete act.",
+    when: "A short description uses only label words such as “abusive,” “was mean,” or “threatened me,” and names no harm verb in any tense or spelling. Any harm verb, even in a figure of speech, keeps this note away.",
     formSection: "Incidents",
     indianaRule:
       "The instructions list claims that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
@@ -238,7 +238,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-acts",
     title: "What happened could be more specific",
     severity: "worth-checking",
-    when: "One note for the whole petition when a description is long enough to read and still names no concrete act. A concrete act, such as hit, follow, or text, is not flagged for being short.",
+    when: "One note for the whole petition when a description of 12 to 39 words uses label words and names no harm verb. A description with any harm verb, or with no label words, is not flagged.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask what was said or done. The instructions say to be specific about the acts. This is one note for the petition, not a separate note for every incident.",
@@ -248,7 +248,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "generic-wording",
     title: "Some wording is general, not a fact",
     severity: "worth-checking",
-    when: "A description that names no act uses a label such as “he is toxic” or a summary such as “all the time.” Filler such as “it is important to note” and a template blank such as “[insert date]” or “[date]” are flagged next to an act too, and a blank is also named in the people line. Quoted words are skipped. A bracketed [name], [address], [location] or note about a withheld detail is never flagged.",
+    when: "A description that names no act uses a label such as “he is toxic” or a summary such as “all the time.” Filler such as “it is important to note” and a template blank such as “[insert date]” or “[date]” are flagged next to an act too, and a blank is also named in the people line. Quoted words and words reported after said, told, warned, or “his exact words were” are skipped. Only an act aimed at you, someone close to you, or your things turns off the label check; a chore or errand does not. A bracketed [name], [address], [location], or a note that a detail is withheld, redacted, or left out for safety is read before the template, witness, and place checks and is not flagged.",
     formSection: "Incidents",
     indianaRule:
       "The instructions say to be specific and list a vague description of the acts as a common reason an ex parte order is denied. The phrase list is this tool's own guide, not a rule in the law.",
@@ -318,7 +318,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "self-not-listed",
     title: "Your own name is not on the witness line",
     severity: "worth-checking",
-    when: "An incident says you were there, and its “people who were present” line has names but not your name, “me,” or “myself.”",
+    when: "An incident says you were there, and its “people who were present” line has names but not your name, “me,” or “myself.” A line with a name left out on purpose, such as “[name withheld for safety],” is not flagged.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present and that you must include your own name if you were present. The e-filing tutorial says the same.",

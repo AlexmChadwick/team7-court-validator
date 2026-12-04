@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fictionalAnswers } from "../form/fictional-answers";
-import { LABELLED_SPECIFIC, MUST_STAY_SPECIFIC, MUST_STAY_VAGUE } from "./__fixtures__/acts-corpus";
+import { FULL_CONTEXT, LABELLED_SPECIFIC, MUST_STAY_SPECIFIC, MUST_STAY_VAGUE } from "./__fixtures__/acts-corpus";
 import { review } from "./engine";
 import { classifyActs, hasSpecificAct } from "./text";
 
@@ -43,8 +43,8 @@ describe("act corpus", () => {
       const english = /\b(?:he|she|his|her|my|the|him|they)\b/i.test(line);
       for (const [lead, tail] of english ? [[EN_LEAD, EN_TAIL]] : [[EN_LEAD, EN_TAIL], [ES_LEAD, ES_TAIL]]) {
         const narrative = lead + lower(line) + tail;
-        // The label list is English, so a Spanish narrative is judged on the act check itself.
-        const kept = lead === EN_LEAD ? ruleIds(narrative).includes("generic-wording") : !hasSpecificAct(narrative);
+        // English and Spanish narratives both must keep the card itself, not only read as having no act.
+        const kept = !hasSpecificAct(narrative) && ruleIds(narrative).includes("generic-wording");
         if (!kept) missing.push(`${line} (${lead.slice(0, 8)})`);
       }
     }
@@ -55,5 +55,17 @@ describe("act corpus", () => {
     const ids = ruleIds(line);
     expect(ids).not.toContain("vague-acts");
     expect(ids).not.toContain("thin-acts");
+  });
+
+  it.each(FULL_CONTEXT.map((row) => [row.probe, row] as const))("%s full narrative keeps its card or its act", (_probe, row) => {
+    expect(hasSpecificAct(row.text)).toBe(row.specific);
+    const ids = ruleIds(row.text);
+    if (row.specific) {
+      expect(ids).not.toContain("generic-wording");
+      expect(ids).not.toContain("vague-acts");
+      expect(ids).not.toContain("thin-acts");
+    } else {
+      expect(ids).toContain("generic-wording");
+    }
   });
 });

@@ -42,27 +42,39 @@ for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [320, 
     let stops = 0;
     for (let i = 0; i < 80; i += 1) {
       await page.keyboard.press("Shift+Tab");
-      // Smooth scrolling has to settle before the position means anything.
-      let last = -1;
-      for (let wait = 0; wait < 40; wait += 1) {
+      // Smooth scrolling and the app's focus nudge run after the key press. Under a loaded parallel run two equal reads
+      // 100ms apart can come before the nudge (QA-448 finding 10: top -20.5px once at 360x640 200%), so the position is
+      // read until it holds still for 300ms, and the check then polls for up to 3s for the nudge to land.
+      let last = "";
+      let still = 0;
+      for (let wait = 0; wait < 60 && still < 3; wait += 1) {
         await page.waitForTimeout(100);
-        const now = await page.evaluate(() => window.scrollY);
-        if (now === last) break;
+        const now = await page.evaluate(() => `${window.scrollY}|${document.activeElement?.getBoundingClientRect().top ?? 0}`);
+        still = now === last ? still + 1 : 0;
         last = now;
       }
-      const seen = await page.evaluate(() => {
-        const el = document.activeElement;
-        const header = document.querySelector("header.exit-bar")!;
-        if (!el || el === document.body || header.contains(el) || el.textContent === "Skip to content") return null;
-        const box = el.getBoundingClientRect();
-        const style = getComputedStyle(header);
-        const covered = style.position === "sticky" || style.position === "fixed" ? header.getBoundingClientRect().bottom : 0;
-        return { name: (el.textContent ?? el.getAttribute("aria-label") ?? el.tagName).trim().slice(0, 30), top: box.top, bottom: box.bottom, covered };
-      });
+      const read = () =>
+        page.evaluate(() => {
+          const el = document.activeElement;
+          const header = document.querySelector("header.exit-bar")!;
+          if (!el || el === document.body || header.contains(el) || el.textContent === "Skip to content") return null;
+          const box = el.getBoundingClientRect();
+          const style = getComputedStyle(header);
+          const covered = style.position === "sticky" || style.position === "fixed" ? header.getBoundingClientRect().bottom : 0;
+          return { name: (el.textContent ?? el.getAttribute("aria-label") ?? el.tagName).trim().slice(0, 30), top: box.top, bottom: box.bottom, covered };
+        });
+      const seen = await read();
       if (!seen) continue;
       stops += 1;
-      expect(seen.top, `${seen.name} is under the header`).toBeGreaterThanOrEqual(seen.covered - 1);
-      expect(seen.bottom, `${seen.name} is off the bottom`).toBeLessThanOrEqual(height + 1);
+      await expect
+        .poll(async () => {
+          const now = await read();
+          return now ? now.top - now.covered : 0;
+        }, { message: `${seen.name} is under the header`, timeout: 3000 })
+        .toBeGreaterThanOrEqual(-1);
+      await expect
+        .poll(async () => (await read())?.bottom ?? 0, { message: `${seen.name} is off the bottom`, timeout: 3000 })
+        .toBeLessThanOrEqual(height + 1);
     }
     expect(stops).toBeGreaterThan(10);
   });

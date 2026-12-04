@@ -41,6 +41,13 @@ const LABEL = new RegExp(
 const LABEL_STANDALONE =
   /\b(?:gaslight(?:s|ed|ing)?|narcissistic abuse|emotional(?:ly)? abus(?:e|ed|ive|ing)|mental(?:ly)? abus(?:e|ed|ive|ing)|verbal(?:ly)? abus(?:e|ed|ive|ing)|psychological(?:ly)? abus(?:e|ed|ive|ing)|pattern of (?:abuse|abusive behavior|harassment|control|controlling behavior|intimidation|behavior)|coercive control|love[- ]bomb(?:ed|ing)?|trauma[- ]bond(?:ed|ing)?|made my life (?:a )?(?:hell|miserable)|living hell|ruined my life)\b/gi;
 
+/** The same labels in Spanish: "es un narcisista toxico", "era muy controladora". */
+const LABEL_ES =
+  /\b(?:es|era|fue|ha sido|se pone|se volvio|se volvió|es muy|era muy)\s+(?:(?:muy|tan|super|bien|un|una|el|la|bastante|demasiado)\s+)*(?:abusiv[oa]|t[oó]xic[oa]|manipulador[a]?|controlador[a]?|violent[oa]|agresiv[oa]|peligros[oa]|narcisista|loc[oa]|psic[oó]pata|monstruo|abusador[a]?|celos[oa]|obsesiv[oa]|mala persona)\b/gi;
+
+const LABEL_STANDALONE_ES =
+  /\b(?:patr[oó]n de (?:abuso|maltrato|control|violencia|acoso)|control coercitivo|abuso (?:emocional|psicol[oó]gico|verbal|mental|narcisista)|maltrato (?:emocional|psicol[oó]gico|verbal)|vivo en un infierno|un infierno|me hace la vida imposible|me arruin[oó] la vida|mi vida es miserable)\b/gi;
+
 /**
  * "all the time", "constantly", "countless times": a summary in place of one dated example.
  * Phrases that also describe repetition inside one event ("over and over", "again and again",
@@ -70,6 +77,15 @@ const TEMPLATE =
 const ACTION =
   /\b(?:said|says|say|saying|told|tells|tell|telling|asked|asks|ask|wrote|writes|write|sent|sends|send|took|takes|came|comes|went|goes|walked|walks|ran|runs|waited|waits|waiting|stood|stands|standing|sat|sits|left|leaves|entered|enters|opened|opens|closed|closes|locked|stole|steals|steal|damaged|damages|destroyed|destroys|cut|cuts|recorded|records|filmed|films|photographed|showed|shows|tried|tries|refused|refuses|put|puts|grabbed|grabs|grab|threw|throws|throw|hit|hits|followed|follows|follow|called|calls|call|texted|texts|text|messaged|messages|message|posted|posts|yelled|yells|yell|screamed|screams|scream|cursed|curses|swore|pointed|points|aimed|aims|held|holds|pulled|pushed|pushes|push|kept|keeps|drove|arrived|arrives|knocked|knocks|broke|watched|watches|tracked|tracks|punch|punched|punches|kick|kicked|kicks|slap|slapped|slaps|choke|choked|chokes|strangle|strangled|strangles|beat|kill|kills|shoved|shoves|shove|bit|bites|bite|spit|spat|spits|slammed|slams|slam|dragged|drags|drag|pinned|pins|pin|squeezed|squeezes|squeeze|shook|shakes|shake|twisted|twists|twist|stabbed|stabs|shot|shoots|dijo|decia|vino|fue|llego|tomo|mando|mandaba|escribio|escribia|grito|gritaba|amenazo|amenazaba|golpeo|pego|empujo|agarro|persiguio|siguio|rompio|saco|encerro|encierro)\b/;
 
+/**
+ * An incident act: an action verb aimed at the filer, someone close to them, or their things ("took my keys", "came to
+ * my work", "me dijo", "told the kids"). A chore or errand ("opens the kitchen window", "fue a la tienda por leche")
+ * names a verb but no incident, so it does not switch off the label and summary checks.
+ */
+const INCIDENT_ACT = new RegExp(
+  String.raw`${ACTION.source}(?:\s+[a-z']+){0,3}?\s+(?:me|us|my|our|mine|myself|mi|mis|nos|nuestr[oa]s?|(?:the|our|my|mis|los|las) (?:kids|children|baby|son|daughter|hij[oa]s?|nin[oa]s?))\b|\b(?:me|nos) ${ACTION.source}`,
+);
+
 /** Lower-case text with accents removed, so \\b and the word lists above read Spanish verbs correctly. */
 function fold(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -92,10 +108,32 @@ export function withoutQuotes(text: string): string {
     .replace(/["“][^.!?\n]*[.!?]?/g, blank);
 }
 
+/**
+ * A detail the filer left out on purpose: a bracketed or parenthesized note that says withheld, redacted, for safety,
+ * confidential, or undisclosed ("[name withheld for safety]", "[name withheld: location to be determined]"), a bare
+ * "[name]", "[address]" or "[location]", or a plain "name withheld for safety". These are choices, not blanks, so they
+ * are read before any template, witness, or place check and never asked to be filled in.
+ */
+const WITHHELD =
+  /\[[^\]]{0,80}\b(?:withheld|redacted|for safety|confidential|undisclosed|omitted|private|not shared|left out)\b[^\]]{0,80}\]|\([^)]{0,80}\b(?:withheld|redacted|for safety|confidential|undisclosed|omitted|not shared|left out)\b[^)]{0,80}\)|\[\s*(?:my |her |his |their |the )?(?:name|names|address|location|street|home|school|work(?:place)?|city)\s*\]|\b(?:(?:my|her|his|their|the|a) )?(?:name|names|address|location)s? (?:is |are )?(?:withheld|redacted|kept private|not shared)(?: for (?:safety|my safety|her safety|their safety|privacy))?\b|\bwithheld for (?:safety|privacy)\b/gi;
+
+/** True when the text holds a detail left out on purpose, such as "[name withheld for safety]". */
+export function hasWithheldNote(text: string): boolean {
+  WITHHELD.lastIndex = 0;
+  const found = WITHHELD.test(text);
+  WITHHELD.lastIndex = 0;
+  return found;
+}
+
+/** The text with notes about withheld details blanked out, so a template check never reads them as blanks. */
+export function withoutWithheld(text: string): string {
+  return text.replace(WITHHELD, blank);
+}
+
 /** True when the text is a placeholder left from a template, such as "[insert place]". */
 export function hasTemplateBlank(text: string): boolean {
   TEMPLATE.lastIndex = 0;
-  const found = TEMPLATE.test(text.replace(/\s+/g, " "));
+  const found = TEMPLATE.test(withoutWithheld(text).replace(/\s+/g, " "));
   TEMPLATE.lastIndex = 0;
   return found;
 }
@@ -103,7 +141,7 @@ export function hasTemplateBlank(text: string): boolean {
 /** Template placeholders in any field, for the date, place, and people lines. */
 export function findTemplateBlanks(text: string): SlopHit[] {
   const hits: SlopHit[] = [];
-  collect(TEMPLATE, text.replace(/\s+/g, " "), "template", hits, new Set());
+  collect(TEMPLATE, withoutWithheld(text).replace(/\s+/g, " "), "template", hits, new Set());
   return hits;
 }
 
@@ -127,15 +165,17 @@ export interface SlopOptions {
 export function findSlop(description: string, options: SlopOptions): SlopHit[] {
   const raw = description.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
   if (!raw) return [];
-  const text = withoutQuotes(raw);
+  const text = withoutWithheld(withoutQuotes(raw));
   const hits: SlopHit[] = [];
   const seen = new Set<string>();
   collect(TEMPLATE, text, "template", hits, seen);
   // A description that already says what was done keeps the filer's own words around it.
-  const namesAct = options.hasAct || ACTION.test(stripIdioms(fold(raw)));
+  const namesAct = options.hasAct || INCIDENT_ACT.test(stripIdioms(fold(raw)));
   if (!namesAct) {
     collect(LABEL, text, "label", hits, seen);
     collect(LABEL_STANDALONE, text, "label", hits, seen);
+    collect(LABEL_ES, text, "label", hits, seen);
+    collect(LABEL_STANDALONE_ES, text, "label", hits, seen);
     collect(FREQUENCY, text, "frequency", hits, seen);
   }
   // Filler is never the filer's testimony, so it is flagged next to an act too. A sentence that reports what the
@@ -166,8 +206,18 @@ export interface RepeatedSentence {
 }
 
 /** A sentence that reports what someone said or wrote. A threat said again is evidence, not filler. */
-const REPORTED_SPEECH =
-  /\b(?:said|says|saying|say|told|tells|telling|tell|texted|texts|texting|messaged|messages|message|wrote|writes|writing|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|shouting|threatened|threatens|threatening|swore|swears|swearing|sent me|called me|asked|emailed|posted|dijo|dice|decia|dijeron|grito|grita|gritan|gritaba|gritando|escribio|escribe|escriben|escribia|amenazo|amenaza|amenazan|amenazaba|amenazando|mando|manda|mandan|mandaba|mensaje|juro|prometio)\b/;
+const REPORTED_SPEECH = new RegExp(
+  [
+    // English speech and writing verbs, and plain attribution without quotation marks ("his exact words were").
+    "\\b(?:said|says|saying|say|told|tells|telling|tell|texted|texts|texting|messaged|messages|message|wrote|writes|writing|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|shouting|threatened|threatens|threatening|swore|swears|swearing|sent me|called me|asked|emailed|posted|warned|warns|warning|promised|promises|vowed|vows|insisted|insists|claimed|claims|admitted|bragged|whispered|replied|answered|repeated|words were|word was|exact words|in his words|in her words|quote)\\b",
+    // Spanish verbs that only report speech.
+    "\\b(?:dijo|dijeron|decia|decian|diciendo|dije|dijimos|le dije|conte|escribio|escribe|escriben|escribia|amenazo|amenaza|amenazan|amenazaba|amenazando|mensaje|mensajes|juro|prometio|advirtio|aviso que|sus palabras fueron)\\b",
+    // Spanish forms that are also nouns or figures of speech count only with a person or "que": "me grito que", "dice que",
+    // never "un grito" or "el reloj dice".
+    "\\b(?:me|te|le|les|nos) (?:grito|grita|gritan|gritaba|gritaban|gritando|gritaron|dice|dicen|mando|manda|mandan|mandaba)\\b",
+    "\\b(?:grito|grita|gritan|gritaba|gritando|gritaron|dice|dicen) (?:que|a (?:mi|su|sus|mis|la|el|los|las))\\b",
+  ].join("|"),
+);
 
 function wordCount(text: string): number {
   const key = sentenceKey(text);

@@ -25,7 +25,7 @@ import {
   parseIncidentDate,
 } from "./text";
 import { questionFor } from "./questions";
-import { describeRepeats, describeSlop, findSlop, findTemplateBlanks, hasTemplateBlank, repeatedSentences } from "./slop";
+import { describeRepeats, describeSlop, findSlop, findTemplateBlanks, hasTemplateBlank, hasWithheldNote, repeatedSentences } from "./slop";
 import { INDIANA_COUNTIES } from "./counties";
 
 const HARM_ACTS: readonly ActType[] = [
@@ -543,7 +543,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     const dateQuality = hasTemplateBlank(incident.date) ? "missing" : classifyDate(incident.date);
     // A place the filer hides on purpose ("[address]", "withheld") is a choice, not a blank: the thin-place note asks
     // for a public kind of place and city without asking for the address.
-    const placeWithheld = /\[\s*(?:address|location|name)\s*\]|\b(?:withheld|redacted|confidential|undisclosed)\b/i.test(incident.place);
+    const placeWithheld = hasWithheldNote(incident.place) || /\b(?:withheld|redacted|confidential|undisclosed)\b/i.test(incident.place);
     const placeQuality = hasTemplateBlank(incident.place) ? "missing" : placeWithheld ? "thin" : classifyPlace(incident.place);
     const actQuality = classifyActs(incident.description);
 
@@ -624,10 +624,10 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       thinLabels.push(label);
     }
 
-    // A vague-acts or thin-acts card already asks for the act, so only a template blank is added to it.
-    // When the act check reads the description as fine, a "no act" note would contradict it, so it is left out.
-    // Two incidents with the same description get one card.
-    const asksForAct = actQuality === "missing" || actQuality === "vague" || actQuality === "thin";
+    // A vague-acts card already asks for the act, so only a template blank is added to it. A thin-acts note is one line
+    // for the whole petition, so labels and summaries in this description still get their own card. A "no act" note
+    // would repeat either one, so it is left out. Two incidents with the same description get one card.
+    const asksForAct = actQuality === "missing" || actQuality === "vague";
     const seenPhrases = new Set<string>();
     const slop = [
       ...findSlop(incident.description, { hasAct: hasSpecificAct(incident.description) }).filter(
@@ -673,6 +673,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       incident.presence === "i-was-there" &&
       incident.peoplePresent.trim().length > 0 &&
       petition.petitionerName.trim().length > 1 &&
+      // A name left out on purpose may be the filer's own, so it is never a reason to ask for names.
+      !hasWithheldNote(incident.peoplePresent) &&
       !listsSelf(incident.peoplePresent, petition.petitionerName)
     ) {
       flags.push(

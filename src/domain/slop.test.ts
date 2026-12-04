@@ -355,6 +355,8 @@ const KEEPS_A_CARD = new Set([
   "tbd-word",
   "pure-label-40w",
   "ai-slop-with-act",
+  // QA-448: a thin-acts note is one line for the whole petition, so labels and filler in a thin description keep their card.
+  "filler-thin",
 ]);
 
 describe("review: QA-441 narratives", () => {
@@ -445,17 +447,25 @@ describe("classifyActs: vague stays vague, specific acts count", () => {
     "He stalks me.",
     "He stalked me.",
     "He drives me crazy.",
-    "He breaks my heart.",
-    "He burns me out.",
-    "He beats me down with his words.",
-    "He pulls me into his drama.",
     "He is toxic and he hurts me.",
     "He attacked me.",
     "He attacks me.",
+    "He was a bit abusive to me.",
+    "Me maltrata.",
   ])("keeps %j vague", (text) => {
     expect(hasSpecificAct(text)).toBe(false);
     expect(classifyActs(text)).toBe("vague");
   });
+
+  // QA-448: the vague note fails open. A figure of speech with a harm verb and no label word is not an act, and it is
+  // not called vague either: doubt means specific.
+  it.each(["He breaks my heart.", "He burns me out.", "He beats me down with his words.", "He pulls me into his drama.", "He beat me at checkers again."])(
+    "reads %j as no act without a vague note",
+    (text) => {
+      expect(hasSpecificAct(text)).toBe(false);
+      expect(classifyActs(text)).toBe("ok");
+    },
+  );
 
   it.each([
     "He threatens to kill me if I leave.",

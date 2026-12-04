@@ -10,20 +10,34 @@ const PERSON = "(?:me|us|her|him|them|you)";
 const POSS = "(?:my|our|her|his|their|your)";
 const END = "(?=\\s*(?:$|[.,;!?])|\\s+(?:and|but|then|y|pero|because|so)\\b)";
 
-/** What follows a span when the words are literal: a body part, a surface, a place, force, or a fall. */
-const PHYSICAL_AFTER = new RegExp(
+/** The end of a sentence, for spans that read figuratively only when nothing follows them ("he pushes me away."). */
+const END_SENTENCE = "(?=\\s*(?:$|[.;!?])|\\s+(?:and|but|y|pero)\\b)";
+
+const BODY =
+  "(?:face|faces|head|stomach|belly|ribs?|back|chest|body|neck|throat|arms?|legs?|ears?|nose|mouth|lips?|eyes?|jaw|wrists?|hands?|fingers?|shoulders?|hips?|knees?|skin|hair|teeth|tooth|collarbone|spine|groin|skull|cheek|forehead|cara|cabeza|oreja|orejas|brazos?|piernas?|cuello|nariz|boca|ojos?|espalda|estomago|pelo|cabello|muneca|munecas|hombros?|costillas?|garganta|labios?|dientes?)";
+const INSTRUMENT =
+  "(?:screwdriver|knife|knives|scissors|belt|fists?|knee|elbow|bottle|bat|stick|cord|rope|chair|shoe|boot|hammer|pan|iron|cigarettes?|lighter|keys?|rock|brick|gun|cable|wire|towel|hanger|cuchillo|tijeras|cinturon|puno|chancla|palo|botella|zapato|navaja|pistola|plancha)";
+
+/**
+ * Literal context anywhere later in the same sentence: an instrument, a body part, an injury, a fall, or force aimed at a
+ * person. When any of these follow, the span is read literally and kept ("stabbed me in the back with a screwdriver",
+ * "hit below the belt, right between my legs", "me jalo la oreja hasta que me sangro"). Doubt means literal.
+ */
+const LITERAL_REST = new RegExp(
   [
-    "^\\s*(?:in|on|across|against|into|onto|to|at|down|up|through|off|by|from) (?:the |my |his |her |a |our )?(?:face|head|stomach|ribs|back|chest|body|wall|walls|floor|ground|door|hallway|stairs|kitchen|room|pulp|bone|bed|couch|table|street|car|road|balcony|edge|hair|arm|arms|neck|leg|legs|home|night|front)\\b",
-    "^\\s*(?:hard|until|and i (?:fell|hit|got|was)|with (?:a |an |his |her |the )?(?:belt|fists?|bottle|bat|stick|knife|hand|hands|cord|chair)|in front of)\\b",
+    `\\b${BODY}\\b`,
+    `\\b${INSTRUMENT}\\b`,
+    "\\b(?:wound|wounds|wounded|bled|bleed|bleeding|blood|bloody|bruised?|bruises|bruising|injur\\w*|stitches|hospital|emergency room|unconscious|passed out|black eye|fell|fall|falling|fallen|floor|ground|wall|stairs|steps|hard|hardest|sangr\\w*|herid\\w*|moreton\\w*|cai|cayo|caer|suelo|piso|desmay\\w*|fuerza|patadas?|golpes?|punetazos?)\\b",
+    "\\b(?:at|on|into|onto|against|toward|towards|over) (?:me|her|him|us|them|my|our|the (?:kids?|children|baby))\\b",
   ].join("|"),
   "i",
 );
 
 const FIGURATIVE_NOUN =
-  "(?:gripe|covid|resfriado|susto|mareo|noticia|noticias|sorpresa|emocion|crisis|conciencia|silencio|corazon|alma|mente|pasado|vida|realidad|verdad|sol|tristeza|nostalgia|bajon|sueno|hambre|frio|calor|miedo|ansiedad|depresion|rutina|soledad|culpa|memoria|gana|ganas|flojera|pereza|cansancio|sed|onda|perros|indirectas|manas|manias|higado|oreja|ideas|mundo|animo|moral|autoestima|orgullo|ego|paciencia)";
+  "(?:gripe|covid|resfriado|susto|mareo|noticia|noticias|sorpresa|emocion|crisis|conciencia|silencio|corazon|alma|mente|pasado|vida|realidad|verdad|sol|tristeza|nostalgia|bajon|sueno|hambre|frio|calor|miedo|ansiedad|depresion|rutina|soledad|culpa|memoria|gana|ganas|flojera|pereza|cansancio|sed|onda|perros|indirectas|manas|manias|higado|ideas|mundo|animo|moral|autoestima|orgullo|ego|paciencia)";
 const ES_CLITIC = "(?:me|te|le|les|nos)";
 const ES_VERBS =
-  "(?:pego|pegaron|golpeo|golpearon|sacudio|rompio|rompieron|tiro|tiraron|quemo|jalo|agarro|empujo|grito|escupio|mordio|pateo|pega|pegan|golpea|golpean|patea|patean|escupe|escupen|sacude|sacuden|grita|gritan|empuja|empujan|muerde|muerden|abofetea|cachetea|quema|queman|jala|jalan|agarra|agarran|rompe|rompen|tira|tiran|avienta|aventan|pellizca|pellizcan)";
+  "(?:pego|pegaron|golpeo|golpearon|sacudio|rompio|rompieron|tiro|tiraron|quemo|jalo|agarro|empujo|grito|escupio|mordio|pateo|pega|pegan|golpea|golpean|patea|patean|escupe|escupen|sacude|sacuden|grita|gritan|empuja|empujan|muerde|muerden|abofetea|cachetea|quema|queman|jala|jalan|agarra|agarran|rompe|rompen|tira|tiran|avienta|aventan|pellizca|pellizcan|pegaba|pegaban|golpeaba|golpeaban|jalaba|agarraba|empujaba|tiraba|quemaba|rompia|sacudia|gritaba|pateaba|mordia)";
 
 const SPANS: string[] = [
   // English: closed figurative ends
@@ -31,10 +45,10 @@ const SPANS: string[] = [
   "thr(?:ows?|ew|own|owing) (?:a )?(?:tantrums?|fits?|shade|parties|party|hissy fits?)",
   "thr(?:ows?|ew|own|owing) (?:his|her|their) weight around",
   `push(?:es|ed|ing)? ${POSS} buttons`,
-  `push(?:es|ed|ing)? ${PERSON} (?:away|aside|around)${END}`,
+  `push(?:es|ed|ing)? ${PERSON} (?:away|aside|around)${END_SENTENCE}`,
   `push(?:es|ed|ing)? ${PERSON} (?:to (?:the )?(?:limit|edge|breaking point)|too far)${END}`,
   "push(?:es|ed|ing)? the (?:limits?|envelope|boundaries)",
-  `drag(?:s|ged|ging)? ${PERSON} (?:down|through the mud)${END}`,
+  `drag(?:s|ged|ging)? ${PERSON} (?:down${END_SENTENCE}|through the mud)`,
   `drag(?:s|ged|ging)? ${PERSON} into (?:his|her|their|the|all) (?:problems?|drama|mess|issues|lies)`,
   `(?:shak(?:es?|ing)|shook) ${POSS} (?:confidence|faith|trust|belief|world)`,
   `kick(?:s|ed|ing)? ${PERSON} out of ${POSS} (?:life|lives)`,
@@ -42,8 +56,8 @@ const SPANS: string[] = [
   "kick(?:s|ed|ing)? up a (?:fuss|storm|stink|scene)",
   "kick(?:s|ed|ing)? the bucket",
   `slam(?:s|med|ming)? ${PERSON} (?:on|in|over|across) (?:social media|the news|facebook|instagram|twitter|tiktok|public)`,
-  `beat(?:s|en)? ${PERSON} (?:at (?:everything|anything|chess|cards|games?|arguing|arguments?|debates?|his own game|her own game)|to (?:it|the punch|the door first)|in (?:every|any|each|an|the) (?:argument|debate|discussion|conversation|fight|game))${END}`,
-  `beat(?:s|en)? ${PERSON} every time (?:we|i|he|she|they) (?:argue|play|talk|compete|debate)`,
+  `beat(?:s|en)? ${PERSON} at (?:everything|anything|chess|checkers|cards|poker|pool|darts|tennis|golf|dominoes|domino|monopoly|scrabble|trivia|basketball|soccer|football|racing|video games|games?|arguing|arguments?|debates?|his own game|her own game)\\b`,
+  `beat(?:s|en)? ${PERSON} (?:to (?:it|the punch|the door first)|in (?:every|any|each|an|the) (?:argument|debate|discussion|conversation|fight|game))${END}`,
   `beat(?:s|ing)? ${PERSON} up (?:emotionally|mentally|verbally|psychologically|financially)`,
   "beat(?:s|ing)? around the bush",
   "beat(?:s|ing)? the odds",
@@ -87,12 +101,32 @@ const SPANS: string[] = [
   "beat(?:s|ing)? the (?:traffic|system|rush|clock|heat|rap)",
   `(?:break|breaks|breaking|broke|broken) up with ${PERSON}`,
   "(?:break|breaks|breaking|broke|broken) even",
-  `push(?:es|ed|ing)? ${PERSON} to (?:be|do|work|study|improve|try|succeed|get|go|keep|become|finish|achieve|learn|grow|have|take)\\b`,
+  `push(?:es|ed|ing)? ${PERSON} to (?:be|do|work|study|improve|try|succeed|become|finish|achieve|learn|grow)\\b`,
   "chok(?:es|ed|ing) up (?:when|as|at|while|with)",
   `${ES_CLITIC} (?:empuja|empujan|empujo|empujaba) a (?:seguir|ser|salir|mejorar|estudiar|trabajar|hacer|intentar|probar|avanzar|crecer|superar|buscar)\\b`,
+  // Everyday and household uses of act verbs: not an act against a person unless literal context follows.
+  "thr(?:ows?|ew|own|owing) (?:out |away )?(?:the |a |an |his |her |some )?(?:trash|garbage|rubbish|recycling|ball|frisbee|darts?|dice|bone|caution|party)\\b",
+  "thr(?:ows?|ew|own|owing) in the towel",
+  "smack(?:s|ed|ing)? (?:his|her|their) lips",
+  "pinch(?:es|ed|ing)? (?:the |a |some )?(?:bread |pie |pizza |cookie )?(?:dough|crust|edges?|salt|pennies)\\b",
+  "(?:break|breaks|breaking|broke) (?:an |the |two |some |a few )?eggs?\\b",
+  "hit(?:s|ting)? the (?:ground running|bullseye|bull's eye|brakes|gas|lights?|button|hay|books|nail)\\b",
+  `knock(?:s|ed|ing)? ${POSS} socks off`,
+  "grab(?:s|bed|bing)? (?:a |some )?(?:bite|drink|coffee|lunch|dinner|breakfast|snack|seat|taxi|cab|ride|shower)\\b",
+  "(?:take|takes|took|taking) a stab at",
+  `drag(?:s|ged|ging)? ${POSS} name`,
+  "kick(?:s|ed|ing)? the habit",
+  `sh(?:oots?|ot|ooting) ${PERSON} a (?:look|glance|smile|text|message|email|wink|dirty look)`,
+  "punch(?:es|ed|ing)? holes in",
+  "dr(?:ew|aws?|awing) (?:a |an )?(?:picture of a |sketch of a )?(?:knife|gun|weapon)\\b",
+  "dr(?:ove|ives?|iving) (?:to|into) (?:the )?(?:laundromat|store|grocery store|gym|bank|office|airport|mall|gas station|pharmacy|market)\\b",
+  "pate(?:a|o|aba|an) (?:la|mi|su|una|el) (?:silla|mesa|pelota|balon|caja|bola)\\b(?: (?:para|bajo|con los|con sus|en el))?",
+  "golpe(?:a|o|aba|an|aron) (?:a )?la puerta\\b",
+  "peg(?:a|o|aba|an|aron) (?:a la pared |en la pared )?(?:un|el|una|los|las|unos) (?:cartel|carteles|poster|afiche|anuncio|foto|fotos|papel|nota|aviso|letrero|calcomania|sticker)\\b",
+  "peg(?:a|o|aba|an|aron) (?:a|en) la pared (?:un|el|una|los|las|unos)\\b",
+  "(?:un|el|los|unos|del|un fuerte|un gran) gritos?\\b",
   // Spanish
   `${ES_CLITIC} ${ES_VERBS}(?: (?:duro|fuerte|siempre|mucho|de nuevo|otra vez|todo el tiempo|y me ${ES_VERBS}))? (?:(?:el|la|los|las|mi|mis|su|sus|un|una) )?${FIGURATIVE_NOUN}\\b`,
-  `${ES_CLITIC} pega (?:duro|fuerte)${END}`,
   `(?:le|les) grita(?:n)? (?:a|al) (?:la |el )?(?:tele|television|perro|gato|pantalla|radio|arbitro|celular|telefono)\\b`,
   `${ES_CLITIC} (?:pega|pegan) (?:sus|su|mis|mi) (?:manas|manias)`,
   `${ES_CLITIC} (?:pega|pegan) (?:al|a la|a los|a las) (?:trago|alcohol|vino|licor|vicio|cigarro|cigarrillo|porro|juego|mate|azucar|bebida|botella|droga|drogas|cerveza|cervezas|fiesta|fiestas)\\b`,
@@ -104,6 +138,7 @@ export function stripIdioms(text: string): string {
   return text.replace(IDIOMS, (span: string, ...rest: unknown[]) => {
     const offset = rest[rest.length - 2] as number;
     const after = text.slice(offset + span.length);
-    return PHYSICAL_AFTER.test(after) ? span : " ";
+    const sentenceRest = after.split(/[.;!?]/, 1)[0] ?? "";
+    return LITERAL_REST.test(sentenceRest) ? span : " ";
   });
 }

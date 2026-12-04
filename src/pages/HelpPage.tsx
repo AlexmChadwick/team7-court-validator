@@ -9,14 +9,15 @@ import { Link, useLocation } from "react-router-dom";
 export function HelpPage({ embedded = false }: { embedded?: boolean }) {
   usePageTitle("Get help", !embedded);
   const { quickExit } = usePetition();
-  const from = (useLocation().state as { from?: string } | null)?.from;
+  const helpState = useLocation().state as { from?: string; returnState?: unknown } | null;
+  const from = helpState?.from;
   const back = from === "/check" || from?.startsWith("/check?") ? "Back to your petition" : from?.startsWith("/results") ? "Back to your results" : null;
   return (
     <article id="get-help" className="grid max-w-3xl gap-6">
       <header>
         {back && from && !embedded ? (
           <p className="no-print mb-3">
-            <Link to={from} replace className="inline-flex min-h-11 items-center font-semibold text-pine underline">
+            <Link to={from} replace state={helpState?.returnState ?? undefined} className="inline-flex min-h-11 items-center font-semibold text-pine underline">
               {back}
             </Link>
           </p>
