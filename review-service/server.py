@@ -113,7 +113,8 @@ Also point out:
   - summaries in place of one example ("all the time", "constantly", "on multiple occasions") with no single dated time described;
   - filler or stock phrases that add words and no facts ("it is important to note", "needless to say", "furthermore");
   - template blanks left in ("[insert date]", "XX/XX/XXXX", "TBD");
-  - the same sentence repeated in more than one place, or a long passage that never says what was done or said.
+  - the same sentence pasted in two places with nothing different about each time, or a long passage that never says what was done or said. A threat or act that happened more than once is evidence: never flag a repeated threat, a repeated quote, or a sentence that reports what someone said.
+  Labels and summaries next to a described act are the writer's own words: do not flag them when the same incident already says what was done.
   Words inside quotation marks are what someone said. Never flag a quote as vague wording. Name the exact phrase in "why", and ask in "question_to_ask_yourself" what was done or said that the phrase stands for.
 - INCONSISTENCY: the same detail told two different ways in different places (dates, names written differently, relationship, who was present).
 - BOXES-MISMATCH: a checked box that no incident text describes, or an incident that describes something different from what is checked. Only compare what is written to what is checked. Never say which box is correct.
@@ -487,6 +488,30 @@ def clean_str(v, n=500):
     v = chat.clean_output(v)
     return v[:n] if v else None
 
+_QUOTED_SPAN = re.compile(r'"[^"\n]{1,400}"|\u201c[^\u201d\n]{1,400}\u201d|\u00ab[^\u00bb\n]{1,400}\u00bb|(?:(?<=^)|(?<=[\s:(]))[\'\u2018][^\'\u2018\u2019\n]{1,400}[\'\u2019](?=[\s.,;:!?)]|$)')
+_CITED_PHRASE = re.compile(r'"([^"\n]{2,200})"|\u201c([^\u201d\n]{2,200})\u201d|\u2018([^\u2019\n]{2,200})\u2019')
+
+
+def _fold(text):
+    return re.sub(r"[^a-z0-9\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1\u00fc]+", " ", text.lower()).strip()
+
+
+def flags_a_quote(item, draft_text):
+    """True when a vague finding cites a phrase that appears in the draft only inside quotation marks."""
+    if item.get("category") != "vague" or not draft_text:
+        return False
+    quoted = [_fold(m.group(0)) for m in _QUOTED_SPAN.finditer(draft_text)]
+    if not quoted:
+        return False
+    outside = _fold(_QUOTED_SPAN.sub(" ", draft_text))
+    for field in ("issue", "why", "question_to_ask_yourself"):
+        for m in _CITED_PHRASE.finditer(item.get(field, "")):
+            phrase = _fold(next(g for g in m.groups() if g))
+            if phrase and any(phrase in q for q in quoted) and phrase not in outside:
+                return True
+    return False
+
+
 def validate(obj, draft_text="", request_data=None, known_names=None):
     """Keep only well-formed findings that pass the banned-phrase filter. Drops repeats of an incident and category."""
     if not isinstance(obj, dict) or not isinstance(obj.get("suggestions"), list):
@@ -507,6 +532,8 @@ def validate(obj, draft_text="", request_data=None, known_names=None):
         item["category"] = cat if cat in CATEGORIES else "vague"
         item["source"] = src if src in SOURCES else "clarity"
         item["incident"] = inc if isinstance(inc, int) and not isinstance(inc, bool) and 0 <= inc <= 20 else 0
+        # A quote is what someone said. A finding that calls it vague wording is dropped.
+        if flags_a_quote(item, draft_text): continue
         key = (item["incident"], item["category"])
         if key in seen: continue
         seen.add(key)

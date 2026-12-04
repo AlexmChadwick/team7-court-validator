@@ -252,14 +252,48 @@ export const EVAL_CASES: EvalCase[] = [
   },
   {
     id: "generic-wording",
-    note: "A clear incident that also leans on a label and stock filler",
+    note: "A clear incident with a template blank left in",
     petition: mapIncidents(morganPetition, (incident, index) =>
-      index === 0
-        ? { ...incident, description: `${incident.description} It is important to note that he is so toxic.` }
-        : incident,
+      index === 0 ? { ...incident, description: `${incident.description} On [insert date] he came back.` } : incident,
     ),
     includes: ["generic-wording"],
     excludes: ["vague-acts", "thin-acts", "repeated-text"],
+  },
+  {
+    id: "generic-wording-label-with-act",
+    note: "A label next to a described act is the filer's own words, not a gap",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: `${incident.description} It is important to note that he is so toxic. He is violent.` }
+        : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "generic-wording-single-quote",
+    note: "A label inside single quotes is what the respondent said",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, description: "He yelled 'she is crazy and dangerous' to the neighbors." } : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "generic-wording-unclosed-quote",
+    note: "An unclosed quote runs to the end of the sentence",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, description: 'He slapped me and texted "you are crazy, my wife is psycho, I will end you' } : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "generic-wording-withheld-name",
+    note: "A name left out in brackets for safety is not a template blank",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: "He hit my sister [her name is withheld for safety] with a bottle at the party." }
+        : incident,
+    ),
+    excludes: ["generic-wording"],
   },
   {
     id: "generic-wording-quoted",
@@ -273,13 +307,23 @@ export const EVAL_CASES: EvalCase[] = [
   },
   {
     id: "repeated-text",
-    note: "The same sentence pasted into two incidents with different dates",
-    petition: mapIncidents(morganPetition, (incident) => ({
-      ...incident,
-      description: `${incident.description} I did not sleep at home for a week after that.`,
-    })),
+    note: "The same sentence pasted twice into one incident",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: `${incident.description} I did not sleep at home for a week after that. I did not sleep at home for a week after that.` }
+        : incident,
+    ),
     includes: ["repeated-text"],
     excludes: ["duplicate-incident", "generic-wording"],
+  },
+  {
+    id: "repeated-threat-across-incidents",
+    note: "A threat said in two different incidents is evidence, not a repeat",
+    petition: mapIncidents(morganPetition, (incident) => ({
+      ...incident,
+      description: `${incident.description} He said he would kill me if I called the police. I did not sleep at home for a week after that.`,
+    })),
+    excludes: ["repeated-text", "generic-wording"],
   },
   {
     id: "secondhand-with-affidavit",

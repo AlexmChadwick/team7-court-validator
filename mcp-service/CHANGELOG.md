@@ -2,7 +2,7 @@
 
 ## 1.1.9
 
-- check_petition and list_rules include two new worth-checking rules from the site: generic-wording (labels such as "he is toxic", summaries such as "all the time", filler such as "it is important to note", template blanks, or 40 or more words with no act) and repeated-text (a sentence of 6 or more words written more than once). Quoted words are skipped. Neither blocks a petition.
+- check_petition and list_rules include two new worth-checking rules from the site. generic-wording: in a description that names no act, labels such as "he is toxic", summaries such as "all the time", and filler such as "it is important to note"; in any description or people line, template blanks such as "[insert date]". A bracketed name left out on purpose is not flagged. repeated-text: a sentence of 6 or more words written twice in one description, or two descriptions that are mostly the same sentences. Both rules skip quoted words (double, single, and unclosed quotes), and repeated-text skips sentences that report speech, so a threat said twice is not flagged. A template blank in an incident's date or place line counts as missing. Neither rule blocks a petition.
 
 ## 1.1.7
 

@@ -111,7 +111,7 @@ class Prompt(unittest.TestCase):
     def test_prompt_asks_for_generic_wording_without_rewriting_it(self):
         p = server.SYSTEM_PROMPT
         for needle in ("labels in place of facts", "summaries in place of one example", "filler or stock phrases",
-                       "template blanks left in", "the same sentence repeated", "Never flag a quote as vague wording",
+                       "template blanks left in", "never flag a repeated threat", "Never flag a quote as vague wording",
                        "Never write replacement wording"):
             self.assertIn(needle, p)
         self.assertNotIn("\u2013", p)

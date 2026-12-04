@@ -94,6 +94,47 @@ class PublicRoutes(unittest.TestCase):
         self.assertIn("not legal advice", body["disclaimer"])
 
 
+    def test_review_drops_a_vague_finding_that_flags_a_quote(self):
+        stub = Path(__file__).with_name("strict_claude_stub.py")
+        canned = [
+            {"severity": "worth-checking", "incident": 1, "category": "vague", "issue": "Some wording is a label.",
+             "why": "\"you are worthless and toxic\" is a label, not a fact.", "question_to_ask_yourself": "What was done?",
+             "source": "clarity"},
+            {"severity": "worth-checking", "incident": 1, "category": "vague", "issue": "Some wording is a label.",
+             "why": "\u2018she is crazy\u2019 sounds like a label.", "question_to_ask_yourself": "What was done?",
+             "source": "clarity"},
+            {"severity": "worth-checking", "incident": 2, "category": "vague", "issue": "Some wording is a label.",
+             "why": "\u201che is toxic\u201d is a label, not a fact.", "question_to_ask_yourself": "What did he do?",
+             "source": "clarity"},
+        ]
+        text = ("Incident 1: He yelled \"you are worthless and toxic\" and called me 'she is crazy' at the store.\n"
+                "Incident 2: Last year he is toxic.")
+        # The strict stub, with these canned findings in place of its empty list. The model runs with a clean
+        # environment, so the findings are written into a copy of the stub.
+        source = stub.read_text(encoding="utf-8").replace(
+            'output = {"suggestions": []}', f"output = {{\"suggestions\": json.loads({json.dumps(json.dumps(canned))})}}"
+        )
+        self.assertIn("json.loads(", source)
+        with tempfile.TemporaryDirectory() as tmp:
+            canned_stub = Path(tmp) / "claude"
+            canned_stub.write_text(source, encoding="utf-8")
+            canned_stub.chmod(0o755)
+            with patch.object(server, "read_token", return_value="synthetic"), \
+                    patch.object(server, "CLAUDE_BIN", str(canned_stub)), \
+                    patch.object(server, "review_limits", server.Limiter(10, 200)):
+                status, body = self.request("POST", "/api/review", json.dumps({"text": text}))
+        self.assertEqual(status, 200)
+        self.assertEqual([item["incident"] for item in body["suggestions"]], [2])
+        self.assertIn("he is toxic", body["suggestions"][0]["why"])
+
+    def test_flags_a_quote_keeps_a_phrase_also_written_outside_quotes(self):
+        draft = 'He is toxic. He yelled "he is toxic" at me.'
+        item = {"category": "vague", "issue": "x", "why": "\"he is toxic\" is a label.", "question_to_ask_yourself": "y"}
+        self.assertFalse(server.flags_a_quote(item, draft))
+        self.assertTrue(server.flags_a_quote(item, 'He yelled "he is toxic" at me.'))
+        self.assertFalse(server.flags_a_quote(dict(item, category="what"), 'He yelled "he is toxic" at me.'))
+
+
 class CliFailureLogs(unittest.TestCase):
     def test_failures_log_only_exit_code_and_fixed_reason(self):
         private = "SYNTHETIC-PRIVATE-TEXT"

@@ -248,7 +248,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "generic-wording",
     title: "Some wording is general, not a fact",
     severity: "worth-checking",
-    when: "A description uses a label such as “he is toxic,” a summary such as “all the time,” filler such as “it is important to note,” or a template blank, or it runs 40 words or more without naming an act. Quoted words are skipped.",
+    when: "A description that names no act uses a label such as “he is toxic,” a summary such as “all the time,” or filler such as “it is important to note.” A template blank such as “[insert date]” is flagged in any description or in the people line. Quoted words are skipped, and a name left out in brackets is never flagged.",
     formSection: "Incidents",
     indianaRule:
       "The instructions say to be specific and list a vague description of the acts as a common reason an ex parte order is denied. The phrase list is this tool's own guide, not a rule in the law.",
@@ -258,7 +258,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "repeated-text",
     title: "A sentence is repeated",
     severity: "worth-checking",
-    when: "A sentence of 6 or more words appears more than once in the incident descriptions.",
+    when: "A sentence of 6 or more words appears twice in one description, or two incident descriptions are mostly the same sentences. Quoted words and sentences that report what someone said are skipped.",
     formSection: "Incidents",
     indianaRule:
       "The e-filing tutorial asks you to list each incident separately with what happened, when, and where. The court may ask whether a repeated sentence is one event or several.",

@@ -25,7 +25,7 @@ import {
   parseIncidentDate,
 } from "./text";
 import { questionFor } from "./questions";
-import { describeRepeats, describeSlop, findSlop, repeatedSentences } from "./slop";
+import { describeRepeats, describeSlop, findSlop, findTemplateBlanks, hasTemplateBlank, repeatedSentences } from "./slop";
 import { INDIANA_COUNTIES } from "./counties";
 
 const HARM_ACTS: readonly ActType[] = [
@@ -535,11 +535,13 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
   }
 
   const thinLabels: string[] = [];
+  const genericSeen = new Set<string>();
   petition.incidents.forEach((incident, index) => {
     if (!incidentCounts(incident)) return;
     const label = incidentLabel(index);
-    const dateQuality = classifyDate(incident.date);
-    const placeQuality = classifyPlace(incident.place);
+    // A template blank such as "[insert date]" or "[insert place]" is no answer at all.
+    const dateQuality = hasTemplateBlank(incident.date) ? "missing" : classifyDate(incident.date);
+    const placeQuality = hasTemplateBlank(incident.place) ? "missing" : classifyPlace(incident.place);
     const actQuality = classifyActs(incident.description);
 
     const slot = incidentSlot(incident, index);
@@ -619,12 +621,19 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       thinLabels.push(label);
     }
 
-    // A vague-acts card already asks for the act, so only a template blank is added to it.
-    const slop = findSlop(incident.description, {
-      hasAct: hasSpecificAct(incident.description),
-      dated: dateQuality === "specific",
-    }).filter((hit) => hit.kind === "template" || (actQuality !== "missing" && actQuality !== "vague"));
-    if (slop.length > 0) {
+    // A vague-acts or thin-acts card already asks for the act, so only a template blank is added to it.
+    // When the act check reads the description as fine, a "no act" note would contradict it, so it is left out.
+    // Two incidents with the same description get one card.
+    const asksForAct = actQuality === "missing" || actQuality === "vague" || actQuality === "thin";
+    const slop = [
+      ...findSlop(incident.description, { hasAct: hasSpecificAct(incident.description) }).filter(
+        (hit) => hit.kind === "template" || (!asksForAct && hit.kind !== "no-act"),
+      ),
+      ...findTemplateBlanks(incident.peoplePresent),
+    ];
+    const genericKey = normalize(`${incident.description}|${incident.peoplePresent}`);
+    if (slop.length > 0 && !genericSeen.has(genericKey)) {
+      genericSeen.add(genericKey);
       flags.push(
         makeFlag(
           "generic-wording",

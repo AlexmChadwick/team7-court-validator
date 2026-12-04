@@ -2,6 +2,8 @@
  * Generic, filler, or copied wording in an incident description. These checks never block a
  * petition. Each hit names the phrase and a plain fix, so the filer can replace it with what
  * happened, in their own words. Quoted speech is skipped: a respondent's own words are facts.
+ * Labels, summaries, and filler are flagged only when the description names no act at all. A
+ * description that says what was done can keep the filer's own words around it.
  */
 
 export type SlopKind = "label" | "frequency" | "filler" | "template" | "no-act";
@@ -17,8 +19,8 @@ export const SLOP_FIXES: Readonly<Record<SlopKind, string>> = {
   label: "That is a label, not a fact. Say what the person did or said that made you use this word.",
   frequency:
     "Pick one time you remember well and give its date, place, and what happened. Add other times as their own incidents only if they really happened.",
-  filler: "Cut this phrase and start with what happened.",
-  template: "This looks like a blank from a template. Put in the real detail, or delete it.",
+  filler: "You can cut it. The facts around it stay.",
+  template: "This looks like a blank from a template. Put in the real detail, or delete it. If you left a name out on purpose, that is fine.",
   "no-act": "This is long but does not say what the person did. Name the act: what was done or said, and what happened next.",
 };
 
@@ -38,25 +40,59 @@ const LABEL = new RegExp(
 const LABEL_STANDALONE =
   /\b(?:gaslight(?:s|ed|ing)?|narcissistic abuse|emotional(?:ly)? abus(?:e|ed|ive|ing)|mental(?:ly)? abus(?:e|ed|ive|ing)|verbal(?:ly)? abus(?:e|ed|ive|ing)|psychological(?:ly)? abus(?:e|ed|ive|ing)|pattern of (?:abuse|abusive behavior|harassment|control|controlling behavior|intimidation|behavior)|coercive control|love[- ]bomb(?:ed|ing)?|trauma[- ]bond(?:ed|ing)?|made my life (?:a )?(?:hell|miserable)|living hell|ruined my life)\b/gi;
 
-/** "all the time", "constantly", "countless times": a summary in place of one dated example. */
+/**
+ * "all the time", "constantly", "countless times": a summary in place of one dated example.
+ * Phrases that also describe repetition inside one event ("over and over", "again and again",
+ * "nonstop", "sin parar", "una y otra vez") are left out on purpose.
+ */
 const FREQUENCY =
-  /\b(?:all the time|constantly|nonstop|non-stop|every single day|every day and night|day and night|24\/7|countless times|too many times to count|more times than i can count|numerous times|over and over(?: again)?|again and again|never stops|on (?:multiple|several|many|numerous|countless) occasions|time after time|todo el tiempo|constantemente|sin parar|incontables veces|una y otra vez)\b/gi;
+  /\b(?:all the time|constantly|every single day|every day and night|day and night|24\/7|countless times|too many times to count|more times than i can count|numerous times|never stops|on (?:multiple|several|many|numerous|countless) occasions|todo el tiempo|constantemente|incontables veces)\b/gi;
 
 /** Padding and stock phrases that add words and no facts. */
 const FILLER =
   /\b(?:it is important to note(?: that)?|it's important to note(?: that)?|it is worth noting(?: that)?|it's worth noting(?: that)?|it should be noted(?: that)?|it goes without saying(?: that)?|needless to say|to be honest|to be perfectly honest|in conclusion|in summary|to summarize|all in all|for all intents and purposes|the fact of the matter is|with that being said|that being said|having said that|as previously (?:stated|mentioned)|as stated above|as mentioned above|i would like to (?:state|say|mention|emphasize|point out)|i want to emphasize|i am writing (?:this|to)|to whom it may concern|this petition is (?:being filed )?to|in today's world|navigate (?:this|these) (?:difficult|challenging)|a myriad of|plethora of|multifaceted|delve into|tapestry of|testament to|as an ai|as a language model|i hope this (?:helps|finds you)|furthermore|moreover)\b/gi;
 
-/** Blanks left from a template, a sample, or a draft. */
+/**
+ * Blanks left from a template, a sample, or a draft. Only real placeholders match: "[insert ...]",
+ * "[fill in ...]", "[describe ...]", or a bare "[date]". A bracketed note such as "[Respondent]" or
+ * "[her name is withheld for safety]" is the filer's own choice and is never flagged.
+ */
 const TEMPLATE =
-  /(?:\[(?:insert|date|time|place|name|location|describe|respondent|petitioner|your|his|her|add|fill)[^\]]{0,40}\]|<(?:insert|date|name|place|describe)[^>]{0,40}>|\{(?:date|name|place|insert)[^}]{0,40}\}|\b(?:xx\/xx(?:\/xx(?:xx)?)?|lorem ipsum|tbd|to be determined|fill in (?:here|later|the date|the place)|describe (?:what happened|the incident) here|insert (?:date|name|place|details?) here|enter (?:date|details?) here)\b)/gi;
+  /(?:\[\s*(?:insert|fill in|describe|enter)\b[^\]]{0,40}\]|\[\s*(?:date|time|place|name|location|address)\s*\]|<\s*(?:insert|fill in|describe|enter)\b[^>]{0,40}>|<\s*(?:date|time|place|name|location)\s*>|\{\s*(?:insert|fill in|describe|enter)\b[^}]{0,40}\}|\{\s*(?:date|time|place|name|location)\s*\}|\b(?:xx\/xx(?:\/xx(?:xx)?)?|lorem ipsum|tbd|to be determined|fill in (?:here|later|the date|the place)|describe (?:what happened|the incident) here|insert (?:date|name|place|details?) here|enter (?:date|details?) here)\b)/gi;
 
 /** Everyday action verbs. A long description with any of these is describing something, so "no-act" stays quiet. */
 const ACTION =
-  /\b(?:said|says|saying|told|tells|telling|asked|asks|wrote|writes|sent|sends|took|takes|came|comes|went|goes|walked|ran|run|waited|waiting|stood|standing|sat|left|leaves|entered|opened|closed|locked|stole|took|damaged|destroyed|tore|cut|burned|recorded|filmed|photographed|pictures|photos|video|showed|tried|refused|put|grabbed|threw|hit|followed|called|texted|messaged|posted|yelled|screamed|cursed|swore|pointed|aimed|held|pulled|pushed|kept|took|drove|arrived|knocked|broke|entered|watched|tracked|dijo|vino|fue|llego|lleg[oó]|tom[oó]|mand[oó]|escribi[oó])\b/i;
+  /\b(?:said|says|saying|told|tells|telling|grab|grabs|punch|punched|kick|kicked|slap|slapped|choke|choked|strangle|strangled|beat|push|hit|hits|kill|shoved|bit|spit|spat|threatened|threatens|threaten|locked|showed|asked|asks|wrote|writes|sent|sends|took|takes|came|comes|went|goes|walked|ran|run|waited|waiting|stood|standing|sat|left|leaves|entered|opened|closed|locked|stole|took|damaged|destroyed|tore|cut|burned|recorded|filmed|photographed|pictures|photos|video|showed|tried|refused|put|grabbed|threw|hit|followed|called|texted|messaged|posted|yelled|screamed|cursed|swore|pointed|aimed|held|pulled|pushed|kept|took|drove|arrived|knocked|broke|entered|watched|tracked|dijo|vino|fue|llego|lleg[oó]|tom[oó]|mand[oó]|escribi[oó])\b/i;
 
-/** Removes text inside quotation marks, keeping its length so offsets stay readable. */
+const blank = (quoted: string) => " ".repeat(quoted.length);
+
+/**
+ * Removes text inside quotation marks, keeping its length so offsets stay readable. Double, curly,
+ * and angle quotes are removed, and so are single quotes ('...' or ‘...’) that open after the start,
+ * a space, or a colon and close before a space, punctuation, or the end, so an apostrophe in
+ * "don't" never opens one. A double quote that is never closed runs to the end of its sentence.
+ */
 export function withoutQuotes(text: string): string {
-  return text.replace(/"[^"\n]{0,400}"|“[^”\n]{0,400}”|«[^»\n]{0,400}»/g, (quoted) => " ".repeat(quoted.length));
+  return text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/"[^"\n]{0,400}"|“[^”\n]{0,400}”|«[^»\n]{0,400}»/g, blank)
+    .replace(/(^|[\s:(])('[^'\n]{1,400}')(?=[\s.,;:!?)]|$)/g, (_all, lead: string, quoted: string) => lead + blank(quoted))
+    .replace(/["“][^.!?\n]*[.!?]?/g, blank);
+}
+
+/** True when the text is a placeholder left from a template, such as "[insert place]". */
+export function hasTemplateBlank(text: string): boolean {
+  TEMPLATE.lastIndex = 0;
+  const found = TEMPLATE.test(text.replace(/\s+/g, " "));
+  TEMPLATE.lastIndex = 0;
+  return found;
+}
+
+/** Template placeholders in any field, for the date, place, and people lines. */
+export function findTemplateBlanks(text: string): SlopHit[] {
+  const hits: SlopHit[] = [];
+  collect(TEMPLATE, text.replace(/\s+/g, " "), "template", hits, new Set());
+  return hits;
 }
 
 function collect(re: RegExp, text: string, kind: SlopKind, hits: SlopHit[], seen: Set<string>) {
@@ -73,8 +109,6 @@ function collect(re: RegExp, text: string, kind: SlopKind, hits: SlopHit[], seen
 export interface SlopOptions {
   /** True when the description already names a concrete act, such as hit, followed, or texted. */
   hasAct: boolean;
-  /** True when the incident has a full calendar date. A dated act with "constantly" is not flagged. */
-  dated?: boolean;
 }
 
 /** Generic, filler, template, or summary wording in one incident description, in the order of the kinds above. */
@@ -85,12 +119,16 @@ export function findSlop(description: string, options: SlopOptions): SlopHit[] {
   const hits: SlopHit[] = [];
   const seen = new Set<string>();
   collect(TEMPLATE, text, "template", hits, seen);
-  collect(LABEL, text, "label", hits, seen);
-  collect(LABEL_STANDALONE, text, "label", hits, seen);
-  if (!(options.hasAct && options.dated)) collect(FREQUENCY, text, "frequency", hits, seen);
-  collect(FILLER, text, "filler", hits, seen);
+  // A description that already says what was done keeps the filer's own words around it.
+  const namesAct = options.hasAct || ACTION.test(raw);
+  if (!namesAct) {
+    collect(LABEL, text, "label", hits, seen);
+    collect(LABEL_STANDALONE, text, "label", hits, seen);
+    collect(FREQUENCY, text, "frequency", hits, seen);
+    collect(FILLER, text, "filler", hits, seen);
+  }
   const words = raw.split(" ").length;
-  if (!options.hasAct && words >= 40 && !ACTION.test(raw)) hits.push({ kind: "no-act", phrase: "", fix: SLOP_FIXES["no-act"] });
+  if (!namesAct && words >= 40) hits.push({ kind: "no-act", phrase: "", fix: SLOP_FIXES["no-act"] });
   return hits;
 }
 
@@ -110,27 +148,60 @@ export interface RepeatedSentence {
   places: number[];
 }
 
+/** A sentence that reports what someone said or wrote. A threat said again is evidence, not filler. */
+const REPORTED_SPEECH =
+  /\b(?:said|says|saying|say|told|tells|telling|tell|texted|texts|texting|messaged|wrote|writes|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|threatened|threatens|threatening|called me|asked|dijo|dice|gritó|grito|escribió|escribio|amenazó|amenazo|me amenaza)\b/i;
+
+function wordCount(text: string): number {
+  const key = sentenceKey(text);
+  return key ? key.split(" ").length : 0;
+}
+
 /**
- * Sentences of 6 or more words that appear more than once across the descriptions, inside one
- * description or across several. Whole descriptions that are identical are left out when
- * `skipWhole` says they are already reported elsewhere.
+ * Sentences of 6 or more words that appear more than once, inside one description or across
+ * several. Quoted words and sentences that report speech are skipped. Across two incidents, a
+ * sentence counts only when the repeated sentences make up most of both descriptions, so a
+ * threat or detail that really happened twice is not flagged. Whole descriptions that are
+ * identical are left out when `skipWhole` says they are already reported elsewhere.
  */
 export function repeatedSentences(descriptions: string[], skipWhole: (a: number, b: number) => boolean = () => false): RepeatedSentence[] {
   const found = new Map<string, RepeatedSentence>();
+  const totals = descriptions.map((description) => wordCount(withoutQuotes(description)));
   descriptions.forEach((description, index) => {
-    const parts = description.replace(/\s+/g, " ").match(/[^.!?]+[.!?]*/g) ?? [];
+    const parts = withoutQuotes(description.replace(/\s+/g, " ")).match(/[^.!?]+[.!?]*/g) ?? [];
     for (const part of parts) {
+      if (REPORTED_SPEECH.test(part)) continue;
       const key = sentenceKey(part);
-      if (key.split(" ").length < 6) continue;
+      if (!key || key.split(" ").length < 6) continue;
       const entry = found.get(key);
       if (entry) entry.places.push(index);
-      else found.set(key, { sentence: part.trim(), places: [index] });
+      else found.set(key, { sentence: part.replace(/\s+/g, " ").trim(), places: [index] });
     }
   });
-  return [...found.values()].filter((entry) => {
-    if (entry.places.length < 2) return false;
-    const [first, ...rest] = entry.places;
-    return !rest.every((other) => other !== first && skipWhole(first, other));
+  // Words two descriptions share through repeated sentences.
+  const shared = new Map<string, number>();
+  for (const [key, entry] of found) {
+    const unique = [...new Set(entry.places)];
+    for (let i = 0; i < unique.length; i++) {
+      for (let j = i + 1; j < unique.length; j++) {
+        const pair = `${unique[i]}|${unique[j]}`;
+        shared.set(pair, (shared.get(pair) ?? 0) + key.split(" ").length);
+      }
+    }
+  }
+  const mostlyTheSame = (a: number, b: number) => {
+    const words = shared.get(`${Math.min(a, b)}|${Math.max(a, b)}`) ?? 0;
+    return words * 2 > totals[a] && words * 2 > totals[b];
+  };
+  return [...found.values()].flatMap((entry) => {
+    const places = entry.places;
+    if (places.length < 2) return [];
+    const counts = (place: number) => places.filter((other) => other === place).length;
+    const pairs = (place: number) =>
+      places.some((other) => other !== place && mostlyTheSame(place, other) && !skipWhole(Math.min(place, other), Math.max(place, other)));
+    // Inside one description any repeat counts. Across descriptions, only when they are mostly the same.
+    const keep = places.filter((place) => counts(place) > 1 || pairs(place));
+    return keep.length >= 2 ? [{ sentence: entry.sentence, places: keep }] : [];
   });
 }
 
@@ -147,7 +218,11 @@ export function describeSlop(hits: SlopHit[]): string {
   const parts: string[] = [];
   const of = (kind: SlopKind) => hits.filter((hit) => hit.kind === kind).map((hit) => hit.phrase).slice(0, MAX_PHRASES);
   const template = of("template");
-  if (template.length) parts.push(`${quoteList(template)} ${template.length > 1 ? "look" : "looks"} like a blank from a template. Put in the real detail, or delete it.`);
+  if (template.length) {
+    parts.push(
+      `${quoteList(template)} ${template.length > 1 ? "look" : "looks"} like a blank from a template. Put in the real detail, or delete it. If you left a name out on purpose, that is fine.`,
+    );
+  }
   const labels = of("label");
   if (labels.length) {
     parts.push(
@@ -159,7 +234,16 @@ export function describeSlop(hits: SlopHit[]): string {
     parts.push(`${quoteList(frequency)} ${frequency.length > 1 ? "sum" : "sums"} up many times at once. ${SLOP_FIXES.frequency}`);
   }
   const filler = of("filler");
-  if (filler.length) parts.push(`${quoteList(filler)} ${filler.length > 1 ? "add" : "adds"} words but no facts. ${SLOP_FIXES.filler}`);
+  if (filler.length) {
+    parts.push(
+      `${quoteList(filler)} ${filler.length > 1 ? "add" : "adds"} words but no facts. ${filler.length > 1 ? "You can cut them. The facts around them stay." : SLOP_FIXES.filler}`,
+    );
+  }
+  const extra = (["template", "label", "frequency", "filler"] as const).reduce(
+    (sum, kind) => sum + Math.max(0, hits.filter((hit) => hit.kind === kind).length - MAX_PHRASES),
+    0,
+  );
+  if (extra > 0) parts.push(`${extra} more ${extra === 1 ? "phrase like these is" : "phrases like these are"} not listed.`);
   if (hits.some((hit) => hit.kind === "no-act")) parts.push(SLOP_FIXES["no-act"]);
   return parts.join(" ");
 }
@@ -174,5 +258,5 @@ export function describeRepeats(repeats: RepeatedSentence[], labelFor: (index: n
     return `“${short}” appears ${place}.`;
   });
   const more = repeats.length > 2 ? ` ${repeats.length - 2} more ${repeats.length - 2 === 1 ? "sentence is" : "sentences are"} repeated too.` : "";
-  return `${shown.join(" ")}${more} Say it once. If each time was different, write what was different about it: the date, the place, and what was done or said.`;
+  return `${shown.join(" ")}${more} If this happened more than once, keep it in each incident. Make sure each one has its own date, place, and what was done.`;
 }

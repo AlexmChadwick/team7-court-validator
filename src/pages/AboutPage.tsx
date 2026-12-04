@@ -143,7 +143,8 @@ export function AboutPage({ embedded = false }: { embedded?: boolean }) {
         </p>
         <p className="mt-2 leading-relaxed">
           Advocates and developers can connect this checker to an AI app that supports MCP connectors. The app then checks
-          petition answers with the same rules and citations as this site. It gives legal information, not legal advice.
+          petition answers with this site's rules and citations. A new rule can reach this site a little before the app. It
+          gives legal information, not legal advice.
           Send only petition answers, never names or contact details. Not needed to use this site.
         </p>
         <div className="mt-3 rounded-lg bg-white p-4 shadow-card">
