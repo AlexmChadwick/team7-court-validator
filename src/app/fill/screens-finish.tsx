@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { mergeAiFindings, plainSentence } from "../../clarity/findings";
 import { signNameOf } from "../../form/answers";
 import { DOWNLOAD_NAME, FILL_FAILED_MESSAGES, loadBlankPo0100, saveFile } from "../../form/download";
 import { PUBLIC_REMINDER, nextSteps } from "../../form/next-steps";
 import { ANSWER_SECTION, type PlacedCheck } from "../../form/placement";
 import { checkedPetition } from "../../form/po0100-check";
-import { NOT_ENOUGH_TEXT, useClarityReview } from "../../pages/clarity-run";
+import { AiCheck } from "./ai-check";
 import { PERJURY_PLAIN } from "../../pages/perjury-plain";
 import { Button } from "../ui/Button";
 import { cn } from "../ui/cn";
@@ -77,11 +76,6 @@ export function CheckScreen() {
   );
   const notes = checks.filter((check) => check.display === "review");
   const petition = useMemo(() => checkedPetition(answers), [answers]);
-  const clarity = useClarityReview(petition, extras);
-  const ai = useMemo(
-    () => (clarity.status === "ready" ? mergeAiFindings(checks.map((check) => check.flag), clarity.suggestions, petition).shown : []),
-    [clarity, checks, petition],
-  );
 
   const whereOf = (check: PlacedCheck) => {
     if (!check.answer) return "";
@@ -117,48 +111,7 @@ export function CheckScreen() {
         </p>
       )}
 
-      <section aria-labelledby="ai-heading" className="flex flex-col gap-3">
-        <h2 id="ai-heading" className="m-0 text-body font-bold">
-          What the AI check noticed
-        </h2>
-        <div role="status" aria-live="polite" className="flex flex-col gap-3">
-          {clarity.status === "loading" ? <p className="m-0 text-label text-surface-on-variant">Reading what you wrote. This can take up to 3 minutes.</p> : null}
-          {clarity.status === "unavailable" ? (
-            <p className="m-0 text-label text-surface-on-variant">The AI check isn’t working right now. The other checks above are complete.</p>
-          ) : null}
-          {clarity.status === "skipped" ? (
-            <p className="m-0 text-label text-surface-on-variant">
-              {clarity.message === NOT_ENOUGH_TEXT
-                ? "It runs once you’ve written what happened."
-                : "It didn’t run, because the tool that takes out personal details couldn’t start in this browser."}
-            </p>
-          ) : null}
-          {clarity.status === "ready" && ai.length === 0 ? <p className="m-0 text-label text-surface-on-variant">Nothing more to add.</p> : null}
-          {ai.length > 0 ? (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {ai.map((suggestion, index) => {
-                const incident = suggestion.incident > 0 ? answers.petition.incidents[suggestion.incident - 1] : undefined;
-                const target = incident ? flow.find((item) => item.key === `incident/${incident.id}/what`) : undefined;
-                return (
-                  <li key={index} className="flex flex-wrap items-start gap-4 rounded-card bg-surface-low px-6 py-5">
-                    <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1.5">
-                      <p className="m-0 text-caption text-surface-on-variant">{incident ? `Incident ${suggestion.incident}` : "Your whole petition"}</p>
-                      <p className="m-0 text-body font-bold">{plainSentence(suggestion.issue)}</p>
-                      <p className="m-0 text-label text-surface-on-variant">{suggestion.questionToAskYourself}</p>
-                    </div>
-                    {target ? (
-                      <Button variant="tonal" size="md" className="self-center" onClick={() => go(target)}>
-                        Go to incident {suggestion.incident}
-                      </Button>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-          {clarity.status === "ready" ? <p className="m-0 text-caption text-surface-on-variant">{clarity.disclaimer}</p> : null}
-        </div>
-      </section>
+      <AiCheck petition={petition} extras={extras} flags={checks.map((check) => check.flag)} onGoToIncident={(id) => go(`incident/${id}/what`)} />
 
       {notes.length > 0 ? (
         <Disclosure label={`${count(notes.length, "thing", "things")} to know before you file`}>

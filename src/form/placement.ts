@@ -1,5 +1,5 @@
 import { review } from "../domain/engine";
-import type { Flag, Severity } from "../domain/types";
+import type { Flag, Petition, Severity } from "../domain/types";
 import { signNameOf, type FormAnswers } from "./answers";
 import { checkedPetition, fieldOverflowFlags } from "./po0100-check";
 import { findUnsupportedChars } from "./po0100-metrics";
@@ -299,6 +299,17 @@ export function checksForFilling(answers: FormAnswers): PlacedCheck[] {
     (flag) => !UPLOAD_ONLY.has(flag.ruleId),
   );
   return flags.map((flag) => {
+    const place = placeCheck(flag);
+    return { flag, ...place, display: displayFor(flag.severity, place.answer) };
+  });
+}
+
+/**
+ * Every check for a petition read from an uploaded file. Unlike the fill-out flow, these include notes about
+ * reading the file, and the signature date the person was meant to write in.
+ */
+export function checksForUpload(petition: Petition): PlacedCheck[] {
+  return review(petition).map((flag) => {
     const place = placeCheck(flag);
     return { flag, ...place, display: displayFor(flag.severity, place.answer) };
   });

@@ -11,7 +11,7 @@ export const PATHS = {
   map: "/map",
   /** Filling out the petition (src/app/fill). */
   fill: "/fill",
-  /** Checking a filled-out petition. The old upload page until the new upload flow replaces it. */
+  /** Checking a filled-out petition (src/app/upload). */
   upload: "/upload",
 } as const;
 

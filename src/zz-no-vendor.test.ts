@@ -13,6 +13,9 @@ import { Help } from "./app/screens/Help";
 import { Home } from "./app/screens/Home";
 import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./app/screens/Welcome";
 import { Words } from "./app/screens/Words";
+import { UploadResultsScreen } from "./app/upload/screens";
+import { UploadFlow } from "./app/upload/UploadFlow";
+import { Route, Routes } from "react-router-dom";
 
 // No AI vendor, product or model name in anything a visitor sees. The one narrow exception (Alex, 3:51 PM ET
 // Dec 1, 2026): the About MCP setup section (id="mcp") may name four client apps. Nothing else is allowed there.
@@ -47,6 +50,8 @@ const pages: [string, string][] = [
   ["Redesign: intro, what this is", page(createElement(WelcomeWhat), "/welcome")],
   ["Redesign: intro, leaving fast", page(createElement(WelcomeSafety), "/welcome/safety")],
   ["Redesign: intro, where to start", page(createElement(WelcomeStart), "/welcome/start")],
+  ["Redesign: upload, choose a file", page(createElement(Routes, null, createElement(Route, { path: "upload/*", element: createElement(UploadFlow) })), "/upload")],
+  ["Redesign: upload results", page(createElement(UploadResultsScreen), "/upload/results")],
 ];
 
 describe("no AI vendor names in user copy", () => {

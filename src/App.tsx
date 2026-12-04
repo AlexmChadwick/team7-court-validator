@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./app/AppShell";
 import { FillFlow } from "./app/fill/FillFlow";
+import { UploadFlow } from "./app/upload/UploadFlow";
 import { About } from "./app/screens/About";
 import { Help } from "./app/screens/Help";
 import { HomeOrIntro } from "./app/screens/Home";
@@ -12,7 +13,6 @@ import { Shell } from "./components/Shell";
 import { FormPage } from "./pages/FormPage";
 import { ResultsPage } from "./pages/ResultsPage";
 import { TestPage } from "./pages/TestPage";
-import { UploadPage } from "./pages/UploadPage";
 import { PetitionProvider } from "./state/store";
 
 // Development-only preview of the redesign's building blocks (src/app/kit). Not in production builds.
@@ -45,10 +45,10 @@ export function App() {
             <Route path="words" element={<Words />} />
             <Route path="about" element={<About />} />
             <Route path="fill/*" element={<FillFlow />} />
+            <Route path="upload/*" element={<UploadFlow />} />
           </Route>
-          {/* Old pages, until the new upload flow replaces them. /check is the old guided form, still linked from results. */}
+          {/* Old pages still in use: printable results (linked from upload results and About), the old guided form it links to, and the map. */}
           <Route element={<Shell />}>
-            <Route path="upload" element={<UploadPage />} />
             <Route path="check" element={<FormPage />} />
             <Route path="results" element={<ResultsPage />} />
             <Route path="map" element={<LazyPage load={loadMap} />} />

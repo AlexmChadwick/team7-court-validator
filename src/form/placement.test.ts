@@ -13,6 +13,7 @@ import {
   UPLOAD_ONLY,
   checksAt,
   checksForFilling,
+  checksForUpload,
   displayFor,
   placeCheck,
   toFixBySection,
@@ -250,5 +251,13 @@ describe("the repo's sample and test petitions", () => {
       if (check.answer?.startsWith("incident.")) expect(ids.has(check.incidentId ?? ""), check.flag.id).toBe(true);
       else expect(check.incidentId, check.flag.id).toBeUndefined();
     }
+  });
+});
+
+describe("checks for an uploaded file", () => {
+  it("keep the notes about reading the file, which the fill-out flow leaves out", () => {
+    const { petition } = answers({ formRecognized: false });
+    const checks = checksForUpload(petition);
+    expect(checks.find((check) => check.flag.ruleId === "form-not-recognized")).toMatchObject({ answer: null, display: "review" });
   });
 });

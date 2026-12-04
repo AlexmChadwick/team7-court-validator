@@ -17,6 +17,7 @@ import { backPastSteps } from "../lib/step-history";
 import { clearClarityCache } from "../clarity/review";
 import { abortHandwritingReads } from "../import/handwriting";
 import { emptyExtras, type FormExtras } from "../form/answers";
+import { topicsFromRelief } from "../form/relief-topics";
 import { loadAnswers, saveAnswers, suspendSaving } from "./session-answers";
 
 interface StoreValue {
@@ -33,7 +34,8 @@ interface StoreValue {
   openSample: (id: string, dest: "check" | "results") => void;
   /** Erases every answer and opens a blank form: the old guided form unless a path is given. */
   startFresh: (path?: string) => void;
-  acceptUpload: (petition: Petition, report: ImportReport) => void;
+  /** Keeps the answers read from a file and opens the results: the old page unless a path is given. */
+  acceptUpload: (petition: Petition, report: ImportReport, path?: string) => void;
   quickExit: () => void;
   importReport: ImportReport | null;
 }
@@ -151,16 +153,17 @@ export function PetitionProvider({
         setStepState(0);
         navigate({ pathname: path, search: "" }, { ...IN_APP_NAVIGATE_OPTIONS, state: { formStep: 0 } });
       },
-      acceptUpload: (next, report) => {
+      acceptUpload: (next, report, path = "/results") => {
         abortHandwritingReads();
         clearClarityCache();
         setPetition(next);
-        setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "" });
+        // Topics the requests already imply, so the fill-out flow shows every request read from the file.
+        setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "", reliefTopics: topicsFromRelief(next.relief) });
         setImportReport(report);
         // The person will fix the PDF itself, so the check runs on the read answers right away.
         // The results page links back to the question form to fix a misread.
         setStepState(0);
-        navigate({ pathname: "/results", search: "" }, IN_APP_NAVIGATE_OPTIONS);
+        navigate({ pathname: path, search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
         // Before anything else, so no render can write answers back after storage is cleared.
