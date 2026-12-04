@@ -47,7 +47,8 @@ function safeLabel(masked: string, original: string): string {
 export function ResultsPage() {
   usePageTitle("Results");
   const { petition, extras, setStep, startFresh, importReport } = usePetition();
-  const guidedResults = useLocation().state?.guidedResults === true;
+  const location = useLocation();
+  const guidedResults = location.state?.guidedResults === true;
   const [clarityTouched, setClarityTouched] = useState(false);
   const corrected = readWasCorrected(petition);
   const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
@@ -179,10 +180,34 @@ export function ResultsPage() {
   }
 
   const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
-  const clarityLive = !isUpload || clarityTouched;
+  // The AI panel speaks only after the filer acts in it (a retry); otherwise the one results-status line speaks for it.
+  const clarityLive = clarityTouched;
   const aiLoading = clarity.status === "loading";
   // An upload shows every result at once, after the AI review answers, fails, or times out.
   const waiting = isUpload && aiLoading;
+  const notes = [
+    petition.formRecognized === false && !showMisread ? "We could not recognize this as form PO-0100." : "",
+    hidden?.mode === "validators" ? PATTERNS_ONLY : "",
+    hideFailed ? "Personal details could not be hidden on this device." : "",
+  ].filter(Boolean).join(" ");
+  const announcement = filterPicked
+    ? shownCountText(shownCount(flags.map((flag) => flag.severity), 0, filter))
+    : waiting
+      ? "Checking your petition. This can take up to 3 minutes."
+      : isUpload
+        ? `Results are ready: ${likely} listed denial ${likely === 1 ? "reason" : "reasons"}, ${check} worth checking, ${info} good to know.${notes ? ` ${notes}` : ""}`
+        : [
+            aiLoading
+              ? "Checking the redacted text. This can take up to 3 minutes. The rule checks are already done."
+              : clarity.status === "ready"
+                ? `AI review finished: ${ai.shown.length} ${ai.shown.length === 1 ? "suggestion" : "suggestions"}.`
+                : clarity.status === "skipped"
+                  ? clarity.message
+                  : clarity.status === "unavailable"
+                    ? "AI review is not available right now. The rule checks are done."
+                    : "",
+            notes,
+          ].filter(Boolean).join(" ");
   return (
     <OpenStateProvider>
     <div className="grid gap-8">
@@ -195,14 +220,11 @@ export function ResultsPage() {
             {isUpload ? "Your petition check" : shownLabel()}
           </h1>
         </div>
-        {isUpload ? (
-          // One status node stays mounted from the wait to the answer, so a screen reader hears both.
-          <p role="status" aria-live="polite" className="sr-only" data-testid="results-status">
-            {waiting
-              ? "Checking your petition. This can take up to 3 minutes."
-              : `Results are ready: ${likely} listed denial ${likely === 1 ? "reason" : "reasons"}, ${check} worth checking, ${info} good to know.`}
-          </p>
-        ) : null}
+        {/* The page's one live region. It stays mounted from the wait to the answer and speaks the loading line, the
+            finished check with any fallback note, and later the filter count, so a screen reader hears one voice. */}
+        <p role="status" aria-live="polite" className="sr-only" data-testid="results-status">
+          {announcement}
+        </p>
         {waiting ? (
           <section className="rounded-lg bg-white p-5 shadow-card" data-testid="results-loading">
             <p className="flex items-center gap-2 text-lg font-semibold text-navy">
@@ -249,7 +271,7 @@ export function ResultsPage() {
         </section>
         <SeverityLegend />
         {hidden?.mode === "validators" ? (
-          <p className="text-sm" role="status">
+          <p className="text-sm">
             {PATTERNS_ONLY}
           </p>
         ) : null}
@@ -257,7 +279,7 @@ export function ResultsPage() {
           <MisreadNote report={importReport} onFix={fixRead} onStartFresh={startFresh} />
         ) : null}
         {petition.formRecognized === false && !showMisread ? (
-          <div className="rounded-lg border-l-4 border-clay bg-white p-5 shadow-card" role="status">
+          <div className="rounded-lg border-l-4 border-clay bg-white p-5 shadow-card">
             <h2 className="text-xl font-semibold text-navy">We could not recognize this as form PO-0100</h2>
             <p className="mt-2 leading-relaxed">
               This may be the wrong document. We could not find the July 2026 PO-0100 petition in it, or
@@ -270,7 +292,7 @@ export function ResultsPage() {
           </div>
         ) : null}
         {hideFailed ? (
-          <p className="text-sm" role="status">
+          <p className="text-sm">
             Personal details could not be hidden on this device. Turn the switch off only if you
             are ready to see what you typed.
           </p>
@@ -294,7 +316,8 @@ export function ResultsPage() {
             <Link to="/check" replace className={quietLink} onClick={() => setStep(guidedResults ? FORM_STEPS.findIndex(({ id }) => id === "check") : 0)}>
               Edit answers
             </Link>
-            <Link to="/help" replace className={quietLink}>
+            {/* Help reads this state to offer "Back to your results" and to restore the results the filer came from. */}
+            <Link to="/help" replace state={{ from: `${location.pathname}${location.search}`, returnState: location.state ?? null }} className={quietLink}>
               Talk with an advocate
             </Link>
           </div>
@@ -349,11 +372,6 @@ export function ResultsPage() {
               ))}
             </div>
           </div>
-          <p role="status" className="sr-only">
-            {filterPicked
-              ? shownCountText(shownCount(flags.map((flag) => flag.severity), 0, filter))
-              : ""}
-          </p>
           <p className="truth-note rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">
             {TRUTH_NOTE}
           </p>
@@ -387,8 +405,8 @@ export function ResultsPage() {
             Only a redacted copy of your answers goes to the AI reviewer automatically. It looks for missing
             details and unclear wording.
           </p>
-          {/* After an upload the one results-status line announces the finished check, AI review included, so this
-              region speaks only after the filer acts in it (a retry). On the form it reports the review as it arrives. */}
+          {/* The one results-status line announces the review as it arrives, so this region speaks only after the filer
+              acts in it (a retry). */}
           <div className="mt-4 text-sm" role={clarityLive ? "status" : undefined} aria-live={clarityLive ? "polite" : undefined}>
             {aiLoading ? (
               <div className="grid gap-3">

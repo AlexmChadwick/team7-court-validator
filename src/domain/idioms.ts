@@ -27,11 +27,22 @@ const LITERAL_REST = new RegExp(
   [
     `\\b${BODY}\\b`,
     `\\b${INSTRUMENT}\\b`,
-    "\\b(?:wound|wounds|wounded|bled|bleed|bleeding|blood|bloody|bruised?|bruises|bruising|injur\\w*|stitches|hospital|emergency room|unconscious|passed out|black eye|fell|fall|falling|fallen|floor|ground|wall|stairs|steps|hard|hardest|sangr\\w*|herid\\w*|moreton\\w*|cai|cayo|caer|suelo|piso|desmay\\w*|fuerza|patadas?|golpes?|punetazos?)\\b",
+    "\\b(?:wound|wounds|wounded|bled|bleed|bleeding|blood|bloody|bruised?|bruises|bruising|injur\\w*|stitches|hospital|emergency room|unconscious|passed out|black eye|fell|fall|falling|fallen|floor|ground|wall|stairs|steps|sangr\\w*|herid\\w*|moreton\\w*|cai|cayo|caer|suelo|piso|desmay\\w*|fuerza|patadas?|golpes?|punetazos?|romper\\w*|destroz\\w*)\\b",
+    "\\buntil (?:it|they) (?:broke|breaks|cracked|cracks|shattered)\\b",
     "\\b(?:at|on|into|onto|against|toward|towards|over) (?:me|her|him|us|them|my|our|the (?:kids?|children|baby))\\b",
   ].join("|"),
   "i",
 );
+
+/** An injury or its result: read in the rest of the sentence and in the next sentence ("The wound needed stitches."). */
+const INJURY =
+  /\b(?:wound(?!\s+up)|wounds|wounded|bled|bleed|bleeding|blood|bloody|bruised?|bruises|bruising|injur\w*|stitches|hospital|emergency room|unconscious|passed out|black eye|broken|sangr\w*|herid\w*|moreton\w*|desmay\w*|puntos)\b/i;
+
+/** The actor's own hand or fingers are not a victim's body part ("pinched the dough with his fingers"). */
+const ACTOR_BODY = /\b(?:his|their|its) (?:own )?(?:hands?|fingers?|thumbs?|lips?|hair|mouth|teeth|eyes?|ears?|nose|face)\b/gi;
+
+/** A new clause about something else: "beat me at checkers, and my arm was sore from work". */
+const NEW_CLAUSE = /,?\s+(?:and|but|so|because|while|then|y|pero|porque)\s+(?:i|my|we|our|it|the|yo|mi|mis)\b/i;
 
 const FIGURATIVE_NOUN =
   "(?:gripe|covid|resfriado|susto|mareo|noticia|noticias|sorpresa|emocion|crisis|conciencia|silencio|corazon|alma|mente|pasado|vida|realidad|verdad|sol|tristeza|nostalgia|bajon|sueno|hambre|frio|calor|miedo|ansiedad|depresion|rutina|soledad|culpa|memoria|gana|ganas|flojera|pereza|cansancio|sed|onda|perros|indirectas|manas|manias|higado|ideas|mundo|animo|moral|autoestima|orgullo|ego|paciencia)";
@@ -110,7 +121,11 @@ const SPANS: string[] = [
   "smack(?:s|ed|ing)? (?:his|her|their) lips",
   "pinch(?:es|ed|ing)? (?:the |a |some )?(?:bread |pie |pizza |cookie )?(?:dough|crust|edges?|salt|pennies)\\b",
   "(?:break|breaks|breaking|broke) (?:an |the |two |some |a few )?eggs?\\b",
-  "hit(?:s|ting)? the (?:ground running|bullseye|bull's eye|brakes|gas|lights?|button|hay|books|nail)\\b",
+  "hit(?:s|ting)? the (?:ground running|bullseye|bull's eye|brakes|gas|lights?|button|hay|books|nail|store|stores|shops?|mall|grocery store|supermarket|market|bar|pub|beach|showers?|town|club|bank|pharmacy|trail|slopes|pool)\\b",
+  // Meeting someone by chance and sending a card are not acts: "ran into me at the supermarket", "sent my sister a card".
+  `(?:ran|run|runs|running|bump(?:s|ed|ing)?) into ${PERSON} (?:at|in|on|outside|near|by) (?:the|a|an|his|her|my|our)\\b`,
+  `sen(?:t|ds?|ding) (?:${POSS} [a-z]+|${PERSON}) (?:a |an |some )?(?:birthday |christmas |holiday |thank[- ]you |get[- ]well )?(?:card|cards|gift|gifts|present|presents|flowers|invitation|postcard)\\b`,
+  "(?:le |les )?mand(?:o|a|aba) (?:una |un |unas |unos )?(?:tarjeta|tarjetas|regalo|regalos|flores|invitacion)\\b",
   `knock(?:s|ed|ing)? ${POSS} socks off`,
   "grab(?:s|bed|bing)? (?:a |some )?(?:bite|drink|coffee|lunch|dinner|breakfast|snack|seat|taxi|cab|ride|shower)\\b",
   "(?:take|takes|took|taking) a stab at",
@@ -118,7 +133,9 @@ const SPANS: string[] = [
   "kick(?:s|ed|ing)? the habit",
   `sh(?:oots?|ot|ooting) ${PERSON} a (?:look|glance|smile|text|message|email|wink|dirty look)`,
   "punch(?:es|ed|ing)? holes in",
-  "dr(?:ew|aws?|awing) (?:a |an )?(?:picture of a |sketch of a )?(?:knife|gun|weapon)\\b",
+  // Drawing a picture of a weapon, never drawing one out: "drew a knife as I tried to leave" stays an act.
+  "dr(?:ew|aws?|awing) (?:a |an )?(?:picture|sketch|drawing|cartoon) of (?:a |an )?(?:knife|gun|weapon)\\b",
+  "dr(?:ew|aws?|awing) (?:a |an )?(?:knife|gun|weapon) (?:in|on) (?:his|her|a|the|my|their) (?:notebook|paper|sketchbook|sketch ?pad|drawing|picture|book|pad|homework|whiteboard|chalkboard)\\b",
   "dr(?:ove|ives?|iving) (?:to|into) (?:the )?(?:laundromat|store|grocery store|gym|bank|office|airport|mall|gas station|pharmacy|market)\\b",
   "pate(?:a|o|aba|an) (?:la|mi|su|una|el) (?:silla|mesa|pelota|balon|caja|bola)\\b(?: (?:para|bajo|con los|con sus|en el))?",
   "golpe(?:a|o|aba|an|aron) (?:a )?la puerta\\b",
@@ -138,7 +155,12 @@ export function stripIdioms(text: string): string {
   return text.replace(IDIOMS, (span: string, ...rest: unknown[]) => {
     const offset = rest[rest.length - 2] as number;
     const after = text.slice(offset + span.length);
-    const sentenceRest = after.split(/[.;!?]/, 1)[0] ?? "";
-    return LITERAL_REST.test(sentenceRest) ? span : " ";
+    const [sentenceRest = "", nextSentence = ""] = after.split(/[.;!?]/, 2);
+    const clause = sentenceRest.split(NEW_CLAUSE, 1)[0] ?? "";
+    // Literal context in the same clause keeps the span, with the actor's own hands left out; an injury anywhere later
+    // in the sentence or in the next sentence keeps it too ("stabbed me in the back. The wound needed stitches.").
+    if (LITERAL_REST.test(clause.replace(ACTOR_BODY, " "))) return span;
+    if (INJURY.test(`${sentenceRest} ${nextSentence}`)) return span;
+    return " ";
   });
 }

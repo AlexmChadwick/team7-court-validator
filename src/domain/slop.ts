@@ -58,7 +58,7 @@ const FREQUENCY =
 
 /** Padding and stock phrases that add words and no facts. */
 const FILLER =
-  /\b(?:it is important to note(?: that)?|it's important to note(?: that)?|it is worth noting(?: that)?|it's worth noting(?: that)?|it should be noted(?: that)?|it goes without saying(?: that)?|needless to say|to be honest|to be perfectly honest|in conclusion|in summary|to summarize|all in all|for all intents and purposes|the fact of the matter is|with that being said|that being said|having said that|as previously (?:stated|mentioned)|as stated above|as mentioned above|i would like to (?:state|say|mention|emphasize|point out)|i want to emphasize|i am writing (?:this|to)|to whom it may concern|this petition is (?:being filed )?to|in today's world|navigate (?:this|these) (?:difficult|challenging)|a myriad of|plethora of|multifaceted|delve into|tapestry of|testament to|as an ai|as a language model|i hope this (?:helps|finds you)|furthermore|moreover)\b/gi;
+  /\b(?:it is important to note(?: that)?|it's important to note(?: that)?|it is worth noting(?: that)?|it's worth noting(?: that)?|it should be noted(?: that)?|it goes without saying(?: that)?|needless to say|to be honest|to be perfectly honest|in conclusion|in summary|to summarize|all in all|for all intents and purposes|the fact of the matter is|with that being said|that being said|having said that|as previously (?:stated|mentioned)|as stated above|as mentioned above|i would like to (?:state|say|mention|emphasize|point out)|i want to emphasize|i am writing (?:this|to)|to whom it may concern|this petition is (?:being filed )?to|in today's world|navigate (?:this|these) (?:difficult|challenging)|a myriad of|plethora of|multifaceted|delve into|tapestry of|testament to|as an ai|as a language model|i hope this (?:helps|finds you)|furthermore|moreover|es importante (?:se(?:ñ|n)alar|destacar|mencionar|recalcar)(?: que)?|cabe (?:destacar|mencionar|se(?:ñ|n)alar|recalcar)(?: que)?|vale la pena (?:mencionar|destacar|se(?:ñ|n)alar)(?: que)?|para ser (?:sincer|honest)[oa]|huelga decir(?: que)?|no hace falta decir(?: que)?|en conclusi(?:ó|o)n|en resumen|sin lugar a dudas)\b/gi;
 
 /**
  * Blanks left from a template, a sample, or a draft. Only real placeholders match: "[insert ...]",
@@ -75,15 +75,24 @@ const TEMPLATE =
  * (see `fold`), because a JavaScript \\b does not see an accented letter as a word letter.
  */
 const ACTION =
-  /\b(?:said|says|say|saying|told|tells|tell|telling|asked|asks|ask|wrote|writes|write|sent|sends|send|took|takes|came|comes|went|goes|walked|walks|ran|runs|waited|waits|waiting|stood|stands|standing|sat|sits|left|leaves|entered|enters|opened|opens|closed|closes|locked|stole|steals|steal|damaged|damages|destroyed|destroys|cut|cuts|recorded|records|filmed|films|photographed|showed|shows|tried|tries|refused|refuses|put|puts|grabbed|grabs|grab|threw|throws|throw|hit|hits|followed|follows|follow|called|calls|call|texted|texts|text|messaged|messages|message|posted|posts|yelled|yells|yell|screamed|screams|scream|cursed|curses|swore|pointed|points|aimed|aims|held|holds|pulled|pushed|pushes|push|kept|keeps|drove|arrived|arrives|knocked|knocks|broke|watched|watches|tracked|tracks|punch|punched|punches|kick|kicked|kicks|slap|slapped|slaps|choke|choked|chokes|strangle|strangled|strangles|beat|kill|kills|shoved|shoves|shove|bit|bites|bite|spit|spat|spits|slammed|slams|slam|dragged|drags|drag|pinned|pins|pin|squeezed|squeezes|squeeze|shook|shakes|shake|twisted|twists|twist|stabbed|stabs|shot|shoots|dijo|decia|vino|fue|llego|tomo|mando|mandaba|escribio|escribia|grito|gritaba|amenazo|amenazaba|golpeo|pego|empujo|agarro|persiguio|siguio|rompio|saco|encerro|encierro)\b/;
+  /\b(?:said|says|say|saying|told|tells|tell|telling|asked|asks|ask|wrote|writes|write|sent|sends|send|took|takes|came|comes|went|goes|walked|walks|ran|runs|waited|waits|waiting|stood|stands|standing|sat|sits|left|leaves|entered|enters|opened|opens|closed|closes|locked|stole|steals|steal|damaged|damages|destroyed|destroys|cut|cuts|recorded|records|filmed|films|photographed|showed|shows|tried|tries|refused|refuses|put|puts|grabbed|grabs|grab|threw|throws|throw|hit|hits|followed|follows|follow|called|calls|call|texted|texts|text|messaged|messages|message|posted|posts|yelled|yells|yell|screamed|screams|scream|cursed|curses|swore|pointed|points|aimed|aims|held|holds|pulled|pushed|pushes|push|kept|keeps|drove|arrived|arrives|knocked|knocks|broke|watched|watches|tracked|tracks|punch|punched|punches|kick|kicked|kicks|slap|slapped|slaps|choke|choked|chokes|strangle|strangled|strangles|beat|kill|kills|shoved|shoves|shove|bit|bites|bite|spit|spat|spits|slammed|slams|slam|dragged|drags|drag|pinned|pins|pin|squeezed|squeezes|squeeze|shook|shakes|shake|twisted|twists|twist|stabbed|stabs|shot|shoots|dijo|decia|vino|fue|llego|tomo|mando|mandaba|escribio|escribia|grito|gritaba|golpeo|pego|empujo|agarro|persiguio|siguio|rompio|saco|encerro|encierro)\b/;
 
 /**
  * An incident act: an action verb aimed at the filer, someone close to them, or their things ("took my keys", "came to
  * my work", "me dijo", "told the kids"). A chore or errand ("opens the kitchen window", "fue a la tienda por leche")
  * names a verb but no incident, so it does not switch off the label and summary checks.
  */
+const INCIDENT_PERSON =
+  "(?:kids|children|baby|son|sons|daughter|daughters|sister|sisters|brother|brothers|mom|mother|dad|father|parents|family|friend|friends|wife|husband|partner|boyfriend|girlfriend|neighbor|neighbors|coworkers?|boss|dog|dogs|cat|cats|pets?|hij[oa]s?|nin[oa]s?|hermanos?|hermanas?|mama|madre|papa|padre|familia|amig[oa]s?|esposo|esposa|perro|gato|vecin[oa]s?)";
+const INCIDENT_THING =
+  "(?:phone|cell|cellphone|paycheck|paychecks|id|ids|passport|license|cards?|checkbook|meds|medication|medicine|pills|glasses|charger|tablet|savings|keys?|car|truck|house|home|apartment|work|job|office|school|door|room|bedroom|things|stuff|money|wallet|purse|bag|photos?|pictures?|messages|texts|account|accounts|mail|clothes|belongings|documents|papers|laptop|computer|tires|telefono|celular|llaves|carro|coche|casa|trabajo|cuarto|cosas|dinero|cartera|bolsa|fotos|ropa|puerta|escuela|mensajes|cuenta)";
+/**
+ * The object decides: the filer ("me", "us"), a person close to them ("my sister", "the kids"), or their things and
+ * places ("my keys", "my work"). "Opens my kitchen window", "cut my grass as a favor" and "went to the store for my
+ * groceries" name no incident.
+ */
 const INCIDENT_ACT = new RegExp(
-  String.raw`${ACTION.source}(?:\s+[a-z']+){0,3}?\s+(?:me|us|my|our|mine|myself|mi|mis|nos|nuestr[oa]s?|(?:the|our|my|mis|los|las) (?:kids|children|baby|son|daughter|hij[oa]s?|nin[oa]s?))\b|\b(?:me|nos) ${ACTION.source}`,
+  String.raw`${ACTION.source}(?:\s+[a-z']+){0,3}?\s+(?:me|us|mine|myself|nos|(?:my|our|mi|mis|nuestr[oa]s?) (?:own )?(?:${INCIDENT_PERSON}|${INCIDENT_THING})|(?:the|los|las) ${INCIDENT_PERSON})\b|\b(?:me|nos) ${ACTION.source}`,
 );
 
 /** Lower-case text with accents removed, so \\b and the word lists above read Spanish verbs correctly. */
@@ -114,8 +123,22 @@ export function withoutQuotes(text: string): string {
  * "[name]", "[address]" or "[location]", or a plain "name withheld for safety". These are choices, not blanks, so they
  * are read before any template, witness, or place check and never asked to be filled in.
  */
-const WITHHELD =
-  /\[[^\]]{0,80}\b(?:withheld|redacted|for safety|confidential|undisclosed|omitted|private|not shared|left out)\b[^\]]{0,80}\]|\([^)]{0,80}\b(?:withheld|redacted|for safety|confidential|undisclosed|omitted|not shared|left out)\b[^)]{0,80}\)|\[\s*(?:my |her |his |their |the )?(?:name|names|address|location|street|home|school|work(?:place)?|city)\s*\]|\b(?:(?:my|her|his|their|the|a) )?(?:name|names|address|location)s? (?:is |are )?(?:withheld|redacted|kept private|not shared)(?: for (?:safety|my safety|her safety|their safety|privacy))?\b|\bwithheld for (?:safety|privacy)\b/gi;
+const WITHHELD_WORD =
+  "(?:withheld|redacted|for safety|confidential|undisclosed|omitted|private|not shared|not disclosed|left out|kept private|omitid[oa]s?|reservad[oa]s?|confidencial|ocult[oa]|privad[oa]|por seguridad)";
+const WITHHELD = new RegExp(
+  [
+    `\\[[^\\]]{0,80}\\b${WITHHELD_WORD}\\b[^\\]]{0,80}\\]`,
+    `\\([^)]{0,80}\\b${WITHHELD_WORD}\\b[^)]{0,80}\\)`,
+    `<[^>]{0,80}\\b${WITHHELD_WORD}\\b[^>]{0,80}>`,
+    "\\[\\s*(?:my |her |his |their |the )?(?:name|names|address|location|street|home|school|work(?:place)?|city)\\s*\\]",
+    // Plain notes, English and Spanish: "Name left out for safety", "Name intentionally omitted", "Nombre omitido por seguridad".
+    `\\b(?:(?:my|her|his|their|the|a|el|su|mi) )?(?:name|names|address|location|identity|nombre|nombres|direccion|domicilio)s? (?:is |are |was |has been |es |fue )?(?:intentionally |deliberately |purposely |on purpose |not )?(?:withheld|redacted|kept private|not shared|not disclosed|disclosed|not given|left out|omitted|undisclosed|private|confidential|omitid[oa]|reservad[oa]|confidencial|ocult[oa]|privad[oa])(?: (?:for|por) (?:safety|my safety|her safety|their safety|privacy|personal safety|seguridad|privacidad|mi seguridad))?\\b`,
+    "\\bwithheld for (?:safety|privacy)\\b",
+    // A bare "Withheld" as the whole field or the last sentence.
+    "(?:^|[.;:]\\s+)(?:withheld|redacted|omitido|reservado|confidencial)(?=\\s*[.;]?\\s*$)",
+  ].join("|"),
+  "gi",
+);
 
 /** True when the text holds a detail left out on purpose, such as "[name withheld for safety]". */
 export function hasWithheldNote(text: string): boolean {
@@ -181,7 +204,7 @@ export function findSlop(description: string, options: SlopOptions): SlopHit[] {
   // Filler is never the filer's testimony, so it is flagged next to an act too. A sentence that reports what the
   // respondent said or wrote is testimony, so filler words inside it are left alone.
   const plainSentences = (text.match(/[^.!?]+[.!?]*/g) ?? []).filter(
-    (sentence) => !REPORTED_SPEECH.test(fold(sentence.replace(FILLER, " "))),
+    (sentence) => !REPORTED_SPEECH.test(fold(sentence.replace(FILLER, " "))) && !ATTRIBUTED_FILLER.test(fold(sentence)),
   );
   collect(FILLER, plainSentences.join(" "), "filler", hits, seen);
   const words = raw.split(" ").length;
@@ -205,17 +228,34 @@ export interface RepeatedSentence {
   places: number[];
 }
 
+/**
+ * Speech attributed to someone with any verb, quoted or not: "He hissed that", "He muttered:", "He said,", "me susurro que".
+ * A state verb ("he was", "he had") is not speech.
+ */
+const ATTRIBUTION =
+  "\\b(?:he|she|they|respondent)\\s+(?:\\w+ly\\s+)?(?!(?:was|is|has|had|did|does|knew|knows|thought|thinks|felt|feels|believed|believes|realized|realised|understood|understands)\\b)\\w+(?:ed|s)?(?:\\s+(?:me|to me|at me|in my ear))?\\s*(?:that\\b|:)|\\b(?:me|te|le|les|nos)\\s+(?!(?:di|doy|daba)\\b)\\w+(?:o|aba|ia|e)\\s+que\\b";
+/** Filler that sits inside attributed speech: "He muttered to be honest...", "..., he spat." */
+const ATTRIBUTED_FILLER = new RegExp(
+  `(?:\\b(?:he|she|they|respondent)\\s+(?:\\w+ly\\s+)?(?!(?:was|is|has|had|did|does)\\b)\\w+(?:ed|s)?(?:\\s+(?:me|to me|at me|in my ear))?(?:\\s+that)?\\s*[:,]?\\s*|\\b(?:me|te|le|les|nos)\\s+\\w+\\s+que\\s*,?\\s*)(?:${FILLER.source.slice(2, -2)})|,\\s*(?:he|she|they)\\s+\\w+(?:ed|s)?\\s*[.!?]*\\s*$`,
+);
+
 /** A sentence that reports what someone said or wrote. A threat said again is evidence, not filler. */
 const REPORTED_SPEECH = new RegExp(
   [
     // English speech and writing verbs, and plain attribution without quotation marks ("his exact words were").
     "\\b(?:said|says|saying|say|told|tells|telling|tell|texted|texts|texting|messaged|messages|message|wrote|writes|writing|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|shouting|threatened|threatens|threatening|swore|swears|swearing|sent me|called me|asked|emailed|posted|warned|warns|warning|promised|promises|vowed|vows|insisted|insists|claimed|claims|admitted|bragged|whispered|replied|answered|repeated|words were|word was|exact words|in his words|in her words|quote)\\b",
     // Spanish verbs that only report speech.
-    "\\b(?:dijo|dijeron|decia|decian|diciendo|dije|dijimos|le dije|conte|escribio|escribe|escriben|escribia|amenazo|amenaza|amenazan|amenazaba|amenazando|mensaje|mensajes|juro|prometio|advirtio|aviso que|sus palabras fueron)\\b",
+    "\\b(?:dijo|dijeron|decia|decian|diciendo|dije|dijimos|le dije|conte|escribio|escribe|escriben|escribia|amenazo|amenaza|amenazan|amenazaba|amenazando|juro|prometio|advirtio|aviso que|dicho que|sus palabras fueron)\\b",
+    // A message sent, not the word "mensaje" alone: "me mando un mensaje", never "el mensaje de error aparecio".
+    "\\b(?:me|te|le|les|nos) (?:mando|mandaba|envio|enviaba|escribio|dejo) (?:un |unos |varios |muchos )?mensajes?\\b|\\bmensajes? (?:que decia|que dice|diciendo)\\b",
+    // Speech attributed with any verb and "that" or a colon: "He hissed that no one would believe me", "me susurro que".
+    ATTRIBUTION,
     // Spanish forms that are also nouns or figures of speech count only with a person or "que": "me grito que", "dice que",
     // never "un grito" or "el reloj dice".
     "\\b(?:me|te|le|les|nos) (?:grito|grita|gritan|gritaba|gritaban|gritando|gritaron|dice|dicen|mando|manda|mandan|mandaba)\\b",
-    "\\b(?:grito|grita|gritan|gritaba|gritando|gritaron|dice|dicen) (?:que|a (?:mi|su|sus|mis|la|el|los|las))\\b",
+    "\\b(?:grito|grita|gritan|gritaba|gritando|gritaron) (?:que|a (?:mi|su|sus|mis|la|el|los|las))\\b",
+    // "dice que" needs a person as the subject: "el dice que", "mi ex dice que", never "el reloj dice que".
+    "\\b(?:el|ella|ellos|ellas|mi (?:ex|esposo|esposa|pareja|novio|novia|marido|mujer|suegra|suegro)|he|she) (?:me |te |le |nos )?(?:dice|dicen|decia) (?:que|a)\\b",
   ].join("|"),
 );
 

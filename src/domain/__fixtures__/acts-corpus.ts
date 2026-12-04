@@ -413,6 +413,32 @@ export const MUST_STAY_SPECIFIC: readonly string[] = [
   "He hites my face perto de la puerta.",
   "Me golpio con una chancla.",
   "Me estrangulo when I tried to leave.",
+  // QA-454: directed speech, striking furniture, and conduct described without a single act verb.
+  "He swears at me.",
+  "Me insulta.",
+  "He grabs every chance to insult me.",
+  "Él golpea la mesa cuando habla.",
+  "He shut the car door on my fingers.",
+  "Me cerró la puerta del carro en los dedos y me golpeó.",
+  "He held my head under water until I could not breathe.",
+  "Me ahogó con una almohada hasta que no podía respirar.",
+  "He bent my fingers backward until I cried.",
+  "He gouged my eye with his thumb.",
+  "He rammed his car into mine outside the school.",
+  "He drove straight at me outside the school.",
+  "He drew a knife as I tried to leave.",
+  "He stabbed me in the back. The wound needed stitches.",
+  "He threw the trash at me.",
+  "Tiró la basura hacia mí.",
+  "Me ha gritado al oído.",
+  "Me ha gritado al oido.",
+  "He has yelled in my ear.",
+  "golpea a ana con el puño cerrado.",
+  "GOLPEA A ANA CON EL PUÑO CERRADO.",
+  "Patea la silla hasta romperla.",
+  "He kicks the chair until it breaks.",
+  "He threatened me. He said I would never see my daughter again.",
+  "Me amenazó. Me dijo que nunca iba a volver a ver a mi hija.",
 ];
 
 export const MUST_STAY_VAGUE: readonly string[] = [
@@ -458,9 +484,8 @@ export const MUST_STAY_VAGUE: readonly string[] = [
   "He is toxic and he hurts me.",
   "He attacked me.",
   "He attacks me.",
-  // Policy: swearing at someone and screaming for attention describe speech or behavior, not a physical or specific act.
-  // Yelling at a person ("Me grita siempre.", "Grita a ella.") is specific, per the QA-448 ruling.
-  "He swears at me.",
+  // Policy (QA-454): swearing at, insulting, or yelling at a person is directed speech and is specific ("He swears at
+  // me.", "Me insulta.", "Me grita siempre."); see MUST_STAY_SPECIFIC. Screaming for attention is not aimed at anyone.
   "He breaks me.",
   "He pulls me down emotionally.",
   "He locks me out of his life.",
@@ -563,7 +588,6 @@ export const MUST_STAY_VAGUE: readonly string[] = [
   "Tira los platos a la basura.",
   "Rompe el silencio.",
   "Empuja la puerta para entrar.",
-  "Él golpea la mesa cuando habla.",
   "Grita a la tele.",
   "Le grita al perro.",
   "Pega a la pared.",
@@ -588,7 +612,6 @@ export const MUST_STAY_VAGUE: readonly string[] = [
   "He hits on me.",
   "He knocks me around with words.",
   "He rubs me the wrong way.",
-  "He grabs every chance to insult me.",
   "He stabs me in the back.",
   "He twists my words.",
   "He chokes me up.",
@@ -656,7 +679,33 @@ export const MUST_STAY_VAGUE: readonly string[] = [
   "Golpeó a la puerta para anunciarse.",
   "Él manda la basura al vertedero.",
   "Él me pegaba la tristeza los domingos.",
+  // QA-454: errands, chores and chance meetings with act-like verbs, and label-only threats in both languages.
+  "He hit the store for milk.",
+  "He hit the brakes hard on the way to work.",
+  "He followed the recipe and baked a cake.",
+  "He called the grocery store to check the opening hours.",
+  "Llamó a la tienda para confirmar el horario.",
+  "He texted the electrician.",
+  "He knocks on the front door to announce himself.",
+  "He knocked at the door to announce his arrival.",
+  "He ran into me at the supermarket.",
+  "He cut my grass as a favor.",
+  "He opens my kitchen window for ventilation.",
+  "He sent my sister a birthday card.",
+  "He pinched the dough with his fingers.",
+  "He beat me at checkers last night, and my arm was sore from work.",
+  "He drove past the store to catch the bus.",
+  "He drew a picture of a knife in his notebook.",
+  "Me amenazó.",
+  "Me amenazo.",
 ];
+
+/**
+ * Bare lines that are figures of speech when read alone but can be literal in a fuller account ("He pushes me away."
+ * can be a shove). They stay non-specific on their own, and the label-narrative test does not require the card for
+ * them, so no test pins a real shove as "no act" (QA-454 finding 7).
+ */
+export const AMBIGUOUS_BARE: readonly string[] = ["He pushes me away.", "He drags me down.", "He throws me under the bus."];
 
 export const LABELLED_SPECIFIC: readonly string[] = [
   "He is a toxic narcissist. He beat me in the face with his fist.",
@@ -688,6 +737,6 @@ export const FULL_CONTEXT: readonly { probe: string; text: string; specific: boo
   { probe: "probe5:153", text: "He is a toxic narcissist and he is abusive, controlling, manipulative and dangerous, me grita siempre and there is a pattern of abuse, coercive control, and I live in a living hell, my life is miserable for years and years with no end.", specific: true },
   { probe: "probe7:2", text: "Es un narcisista toxico, abusivo, controlador y manipulador, empuja la puerta para entrar y hay un patron de abuso y control coercitivo, vivo en un infierno, mi vida es miserable desde hace años y años sin fin.", specific: false },
   { probe: "probe7:3", text: "Es un narcisista toxico, abusivo, controlador y manipulador, tira los platos a la basura y hay un patron de abuso y control coercitivo, vivo en un infierno, mi vida es miserable desde hace años y años sin fin.", specific: false },
-  { probe: "probe7:4", text: "Es un narcisista toxico, abusivo, controlador y manipulador, golpea la mesa cuando habla y hay un patron de abuso y control coercitivo, vivo en un infierno, mi vida es miserable desde hace años y años sin fin.", specific: false },
+  { probe: "probe7:4", text: "Es un narcisista toxico, abusivo, controlador y manipulador, golpea la mesa cuando habla y hay un patron de abuso y control coercitivo, vivo en un infierno, mi vida es miserable desde hace años y años sin fin.", specific: true },
   { probe: "probe7:5", text: "Es un narcisista toxico, abusivo, controlador y manipulador, grita a ella y hay un patron de abuso y control coercitivo, vivo en un infierno, mi vida es miserable desde hace años y años sin fin.", specific: true },
 ];

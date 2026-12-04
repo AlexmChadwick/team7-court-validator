@@ -198,7 +198,7 @@ test.describe("AI review failures and safeguards", () => {
       requests += 1;
       return route.fulfill({ status: 200, json: successBody });
     });
-    await expect(page.getByText(/Clarity review was not sent. The tool that hides personal details did not start/i)).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole("region", { name: "AI review" }).getByText(/Clarity review was not sent. The tool that hides personal details did not start/i)).toBeVisible({ timeout: 90_000 });
     expect(requests).toBe(0);
   });
 

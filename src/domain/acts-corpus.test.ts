@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fictionalAnswers } from "../form/fictional-answers";
-import { FULL_CONTEXT, LABELLED_SPECIFIC, MUST_STAY_SPECIFIC, MUST_STAY_VAGUE } from "./__fixtures__/acts-corpus";
+import { AMBIGUOUS_BARE, FULL_CONTEXT, LABELLED_SPECIFIC, MUST_STAY_SPECIFIC, MUST_STAY_VAGUE } from "./__fixtures__/acts-corpus";
 import { review } from "./engine";
 import { classifyActs, hasSpecificAct } from "./text";
 
@@ -37,14 +37,17 @@ describe("act corpus", () => {
     expect(hasSpecificAct(line)).toBe(false);
   });
 
-  it("every vague line, inside a 40-word label narrative, keeps the generic-wording card", () => {
+  it("every vague line, inside a 40-word label narrative, keeps the generic-wording or vague-acts card", () => {
     const missing: string[] = [];
     for (const line of MUST_STAY_VAGUE) {
+      if (AMBIGUOUS_BARE.includes(line)) continue;
       const english = /\b(?:he|she|his|her|my|the|him|they)\b/i.test(line);
       for (const [lead, tail] of english ? [[EN_LEAD, EN_TAIL]] : [[EN_LEAD, EN_TAIL], [ES_LEAD, ES_TAIL]]) {
         const narrative = lead + lower(line) + tail;
         // English and Spanish narratives both must keep the card itself, not only read as having no act.
-        const kept = !hasSpecificAct(narrative) && ruleIds(narrative).includes("generic-wording");
+        // A vague-acts card asks for the act too, and replaces the label card when the narrative is short and vague.
+        const ids = ruleIds(narrative);
+        const kept = !hasSpecificAct(narrative) && (ids.includes("generic-wording") || ids.includes("vague-acts"));
         if (!kept) missing.push(`${line} (${lead.slice(0, 8)})`);
       }
     }

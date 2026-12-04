@@ -228,7 +228,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-acts",
     title: "What happened is too vague",
     severity: "likely-denial",
-    when: "A short description uses only label words such as “abusive,” “was mean,” or “threatened me,” and names no harm verb in any tense or spelling. Any harm verb, even in a figure of speech, keeps this note away.",
+    when: "A description is empty, or it uses label words such as “abusive,” “was mean,” “threatened me,” or “me amenazó” and names no act, and it is under 12 words, or under 40 words with a phrase such as “was abusive” or “threatened me.” Any harm verb in any tense or spelling, even in a figure of speech, keeps this note away, and so does described conduct: force aimed at a body part, something thrown or driven at you, an injury, insults or swearing at you, or the words of a threat.",
     formSection: "Incidents",
     indianaRule:
       "The instructions list claims that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
@@ -238,7 +238,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-acts",
     title: "What happened could be more specific",
     severity: "worth-checking",
-    when: "One note for the whole petition when a description of 12 to 39 words uses label words and names no harm verb. A description with any harm verb, or with no label words, is not flagged.",
+    when: "One note for the whole petition when a description of 12 to 39 words uses label words, has none of the vague phrases that bring the stronger note, and names no act. A description with any harm verb or described conduct, or with no label words, is not flagged.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask what was said or done. The instructions say to be specific about the acts. This is one note for the petition, not a separate note for every incident.",
@@ -248,7 +248,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "generic-wording",
     title: "Some wording is general, not a fact",
     severity: "worth-checking",
-    when: "A description that names no act uses a label such as “he is toxic” or a summary such as “all the time.” Filler such as “it is important to note” and a template blank such as “[insert date]” or “[date]” are flagged next to an act too, and a blank is also named in the people line. Quoted words and words reported after said, told, warned, or “his exact words were” are skipped. Only an act aimed at you, someone close to you, or your things turns off the label check; a chore or errand does not. A bracketed [name], [address], [location], or a note that a detail is withheld, redacted, or left out for safety is read before the template, witness, and place checks and is not flagged.",
+    when: "A description that names no act uses a label such as “he is toxic” or a summary such as “all the time.” Filler such as “it is important to note” and a template blank such as “[insert date]” or “[date]” are flagged next to an act too, and a blank is also named in the people line. Quoted words and words reported after said, told, warned, or “his exact words were” are skipped. Speech attributed with any verb (“he hissed that,” “he muttered:”, “me susurró que,” “..., he spat”) is skipped too. Only an act aimed at you, someone close to you, or your things turns off the label check; a chore, an errand, or a chance meeting (“hit the store for milk,” “called the grocery store,” “ran into me at the supermarket,” “cut my grass as a favor”) does not. A note that a detail is withheld, in brackets, in parentheses, or plain, in English or Spanish (“[name withheld for safety],” “Name left out for safety,” “Name intentionally omitted,” “Withheld,” “[nombre omitido por seguridad]”), is read before the template, witness, and place checks and is not flagged. A real blank such as “[insert name]” still is.",
     formSection: "Incidents",
     indianaRule:
       "The instructions say to be specific and list a vague description of the acts as a common reason an ex parte order is denied. The phrase list is this tool's own guide, not a rule in the law.",
@@ -318,7 +318,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "self-not-listed",
     title: "Your own name is not on the witness line",
     severity: "worth-checking",
-    when: "An incident says you were there, and its “people who were present” line has names but not your name, “me,” or “myself.” A line with a name left out on purpose, such as “[name withheld for safety],” is not flagged.",
+    when: "An incident says you were there, and its “people who were present” line has names but not your name, “me,” or “myself.” A line that says a name is left out on purpose, in brackets or plain, in English or Spanish (“[name withheld for safety],” “Name left out for safety,” “Name intentionally omitted,” “Withheld,” “Nombre omitido por seguridad”), is not flagged.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present and that you must include your own name if you were present. The e-filing tutorial says the same.",

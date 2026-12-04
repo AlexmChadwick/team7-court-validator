@@ -158,10 +158,12 @@ test.describe("results page", () => {
       const text = String(reviewRequest.body.text);
       expect(text).toContain("[REDACTED]");
       expect(text).not.toMatch(/Morgan Ellis|Sam Patel|Oak Street/i);
-      const status = panel.getByRole("status");
+      // QA-454: the page's one live region speaks for the AI panel; the panel shows the same words.
+      const status = page.getByTestId("results-status");
       await expect(status).toHaveAttribute("aria-live", "polite");
       await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
       await expect(status).toContainText("up to 3 minutes");
+      await expect(panel).toContainText("Checking the redacted text.");
       await expect(panel).toHaveAttribute("aria-busy", "true");
     } finally {
       if (held) await held.abort("blockedbyclient").catch(() => undefined);
@@ -312,7 +314,7 @@ test("an open Details panel stays open when the AI review arrives", async ({ pag
     });
   });
   await page.goto("/results?sample=riley");
-  await expect(page.getByText("Checking the redacted text.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Checking the redacted text.", { exact: true })).toBeVisible({ timeout: 30_000 });
   const details = page.locator("details.flag-details").first();
   await details.locator("summary", { hasText: /^Details$/ }).click();
   await expect(details).toHaveAttribute("open", "");

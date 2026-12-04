@@ -66,5 +66,6 @@ test("an upload announces its finished check in one live region, and filtering o
   expect(populated[0]).toContain("Results are ready:");
   const filters = page.getByRole("group", { name: "Filter flags" });
   await filters.getByRole("button").nth(1).click();
-  await expect.poll(async () => (await live()).length).toBe(2);
+  // QA-454: the filter count speaks through the same region, so there is still one populated live region.
+  await expect.poll(async () => (await live()).join(" | ")).toMatch(/^Showing \d+ items?\.$/);
 });
