@@ -76,7 +76,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
     };
     const keepFocusClear = (event: FocusEvent) => {
       const target = event.target;
-      if (!(target instanceof HTMLElement) || header.contains(target) || target.id === "main") return;
+      if (!(target instanceof HTMLElement) || header.contains(target) || target.id === "main" || target === pinnedExitRef.current) return;
       let last = Number.NaN;
       let steady = 0;
       let frames = 0;

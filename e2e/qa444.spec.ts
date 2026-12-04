@@ -101,3 +101,18 @@ for (const width of [768, 1024, 1280]) {
     }
   });
 }
+
+test("Shift+Tab onto the fixed Quick exit button keeps focus there", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const path of ["/check?step=3", "/check?step=7"]) {
+    await page.goto(path);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo({ top: 500, behavior: "instant" }));
+    await expect(page.getByTestId("quick-exit-pinned")).toBeVisible();
+    await page.locator("main summary, main input, main button, main a, main textarea").first().focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.waitForTimeout(1200);
+    await expect(page.getByTestId("quick-exit-pinned")).toBeFocused();
+  }
+});
