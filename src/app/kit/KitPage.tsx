@@ -1,5 +1,3 @@
-import "@fontsource-variable/atkinson-hyperlegible-next";
-import "../app.css";
 import { useCallback, useState, type ReactNode } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import { QUICK_EXIT_URL } from "../../lib/safety";

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { requestBody } from "../chat/chat";
 import { clarityRequestBody } from "../clarity/review";
 import { maskKnownNames, scrubLeftovers } from "./narrative";
 import { containsPersonalDetails, scrubPersonalDetails } from "./personal-details";
@@ -78,11 +77,5 @@ describe("personal-detail backstop", () => {
     const body = clarityRequestBody(`Incident: ${input}`);
     expect(body.text).not.toContain(leakedValue);
     expect(body.text).toContain("[REDACTED]");
-  });
-
-  it.each(CASES)("keeps %s out of the chat endpoint", (_label, input, leakedValue) => {
-    const body = requestBody([{ role: "user", content: `Question: ${input}` }]);
-    expect(body.messages[0]?.content).not.toContain(leakedValue);
-    expect(body.messages[0]?.content).toContain("[REDACTED]");
   });
 });

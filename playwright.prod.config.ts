@@ -11,9 +11,7 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: ["**/chat.spec.ts", "**/confirm-read.spec.ts", "**/handwriting-off.spec.ts"],
-  // These optional chat checks share files with tests for the default site.
-  grepInvert: /\bchat\b/i,
+  testIgnore: ["**/confirm-read.spec.ts", "**/handwriting-off.spec.ts"],
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   timeout: 180_000,

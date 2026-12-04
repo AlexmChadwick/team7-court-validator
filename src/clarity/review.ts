@@ -1,5 +1,5 @@
 import { scrubPersonalDetails } from "../redact/personal-details";
-import { redactIdentityAll } from "../chat/identity";
+import { redactIdentityAll } from "../redact/identity";
 
 export const AI_CATEGORIES = [
   "when",

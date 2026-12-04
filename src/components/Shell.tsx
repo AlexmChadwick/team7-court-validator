@@ -1,12 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { chatIsHidden } from "../chat/flag";
 import { focusForReader } from "../lib/a11y";
 import { useQuickExitKeyboard } from "../lib/use-quick-exit-keyboard";
 import { usePetition } from "../state/store";
-import { ChatWidget } from "./ChatWidget";
 import { LogoMark } from "./Logo";
-import { NoticeDialog } from "./NoticeDialog";
 import { PageErrorBoundary } from "./PageErrorBoundary";
 import { Button } from "./ui/button";
 
@@ -26,7 +23,7 @@ export const FOOTER_LINKS = [
   { to: "/test", label: "For testers" },
 ];
 
-export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
+export function Shell() {
   const { quickExit } = usePetition();
   useQuickExitKeyboard(quickExit);
   const location = useLocation();
@@ -101,26 +98,10 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
       document.documentElement.style.removeProperty("--header-h");
     };
   }, []);
-  // In memory only: the notice shows on every full page load and nothing is written to the device.
-  const [noticeOpen, setNoticeOpen] = useState(true);
-  const returnFocus = useRef<HTMLElement | null>(null);
-  function reopenNotice() {
-    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setNoticeOpen(true);
-  }
-  function dismissNotice(restore = true) {
-    const target = restore ? returnFocus.current : null;
-    returnFocus.current = null;
-    setNoticeOpen(false);
-    // First load, or a link that navigates, focuses main. A footer reopen puts focus back where it was.
-    window.requestAnimationFrame(() =>
-      focusForReader(target?.isConnected ? target : document.getElementById("main")),
-    );
-  }
+  // The old "Before you start" notice is replaced by the intro at /welcome (src/app/welcome).
   return (
     <>
-    {noticeOpen ? <NoticeDialog onContinue={() => dismissNotice()} onNavigate={() => dismissNotice(false)} /> : null}
-    <div className="flex min-h-screen min-h-dvh flex-col bg-paper text-ink" inert={noticeOpen}>
+    <div className="flex min-h-screen min-h-dvh flex-col bg-paper text-ink">
       {/* Moves focus without following the anchor: "#main" would add a history entry that Quick exit cannot replace. */}
       <a
         href="#main"
@@ -206,7 +187,8 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
         ) : null}
         <PageErrorBoundary resetKey={`${location.pathname}${location.hash}`}>
           <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
-            <Outlet context={noticeOpen} />
+            {/* false: no notice is open, so the AI review in clarity-run.tsx may start. */}
+            <Outlet context={false} />
           </Suspense>
         </PageErrorBoundary>
       </main>
@@ -220,9 +202,9 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
             ))}
           </nav>
           <div className="flex flex-wrap items-center gap-x-4">
-            <Button variant="quiet" className="px-0 underline" onClick={reopenNotice}>
-              Read "Before you start" again
-            </Button>
+            <Link to="/welcome" replace className="inline-flex min-h-11 items-center font-semibold text-pine underline">
+              See the intro again
+            </Link>
             <details className="basis-full sm:basis-auto open:basis-full">
               <summary className="min-h-11 cursor-pointer py-2 font-semibold text-navy">Sources we quote</summary>
               <ul className="mb-2 ml-5 grid max-w-3xl list-disc gap-1">
@@ -233,12 +215,10 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
                 <li>Indiana Code § 34-26-5-9(b)</li>
               </ul>
             </details>
-            {/* Last, so the chat button at the bottom corner never covers it on a phone. */}
-            <p className="pr-16 sm:pr-0">Not legal advice. A judge decides every petition. Not an official court site.</p>
+            <p>Not legal advice. A judge decides every petition. Not an official court site.</p>
           </div>
         </div>
       </footer>
-      {hideChat ? null : <ChatWidget />}
     </div>
     </>
   );

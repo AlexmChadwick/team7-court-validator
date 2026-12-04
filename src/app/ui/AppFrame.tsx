@@ -1,7 +1,50 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "./cn";
 import { LogoMark } from "./icons";
+
+/** Room kept clear at the top for the small fixed Quick exit button: its height plus a margin. */
+const PINNED_EXIT_SPACE = 44;
+
+/**
+ * Carried over from the old Shell. The header sticks so Quick exit is always in reach. With very large text it
+ * can take half the window, so past a quarter of the window it scrolls away instead, and a small fixed Quick
+ * exit button takes over once the header's own button is off screen. scroll-padding follows the real height so
+ * a focused field is never hidden under the header.
+ */
+function useHeaderFit(headerRef: RefObject<HTMLElement | null>) {
+  const [pinned, setPinned] = useState(true);
+  const [exitOffscreen, setExitOffscreen] = useState(false);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    let isPinned = true;
+    const watchScroll = () => {
+      const button = header.querySelector<HTMLElement>("[data-quick-exit]");
+      setExitOffscreen(!isPinned && !!button && button.getBoundingClientRect().bottom < 48);
+    };
+    const measure = () => {
+      const height = header.getBoundingClientRect().height;
+      isPinned = height <= window.innerHeight * 0.25;
+      setPinned(isPinned);
+      const space = isPinned ? Math.ceil(height) : PINNED_EXIT_SPACE;
+      document.documentElement.style.setProperty("--header-h", `${space + 16}px`);
+      watchScroll();
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(header);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", watchScroll, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", watchScroll);
+      document.documentElement.style.removeProperty("--header-h");
+    };
+  }, [headerRef]);
+  return { pinned, exitOffscreen };
+}
 
 /** The way out. The only dark button in the app, on every screen, in the same place. */
 export function QuickExitButton({ onExit, className }: { onExit: () => void; className?: string }) {
@@ -27,18 +70,35 @@ export function QuickExitButton({ onExit, className }: { onExit: () => void; cla
   );
 }
 
-export function AppHeader({ onQuickExit, helpTo = "/help" }: { onQuickExit: () => void; helpTo?: string }) {
+export function AppHeader({
+  onQuickExit,
+  helpTo = "/help",
+  headerRef,
+  pinned = true,
+}: {
+  onQuickExit: () => void;
+  helpTo?: string;
+  headerRef?: RefObject<HTMLElement | null>;
+  pinned?: boolean;
+}) {
+  const location = useLocation();
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-surface px-4 py-3 sm:px-10 sm:py-5">
+    <header ref={headerRef} className={cn(pinned ? "sticky top-0" : "relative", "z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-surface px-4 py-3 sm:px-10 sm:py-5")}>
       <Link replace to="/" className="flex items-center gap-3 text-[1.25rem] font-bold text-surface-on no-underline hover:text-surface-on">
         <LogoMark />
         {/* On a phone the mark alone, to leave room for Get help and Quick exit. */}
         <span className="sr-only sm:not-sr-only">Petition Checker</span>
       </Link>
       <div className="flex items-center gap-2">
+        {/* Carries the screen it came from, so the help page can offer a way back to it. */}
         <Link
           replace
           to={helpTo}
+          state={
+            location.pathname === helpTo
+              ? location.state
+              : { from: `${location.pathname}${location.search}`, returnState: location.state ?? null }
+          }
           className="inline-flex min-h-12 items-center rounded-pill px-4 text-label font-bold text-primary-strong no-underline hover:bg-surface-hover sm:px-5"
         >
           Get help
@@ -54,6 +114,8 @@ export function AppHeader({ onQuickExit, helpTo = "/help" }: { onQuickExit: () =
  * screen's actions can sit at the bottom without the page scrolling.
  */
 export function AppFrame({ children, onQuickExit, helpTo }: { children: ReactNode; onQuickExit: () => void; helpTo?: string }) {
+  const headerRef = useRef<HTMLElement>(null);
+  const { pinned, exitOffscreen } = useHeaderFit(headerRef);
   return (
     <div data-ui="v2" className="flex min-h-dvh flex-col font-ui">
       <a
@@ -62,7 +124,10 @@ export function AppFrame({ children, onQuickExit, helpTo }: { children: ReactNod
       >
         Skip to the question
       </a>
-      <AppHeader onQuickExit={onQuickExit} helpTo={helpTo} />
+      <AppHeader onQuickExit={onQuickExit} helpTo={helpTo} headerRef={headerRef} pinned={pinned} />
+      {exitOffscreen ? (
+        <QuickExitButton onExit={onQuickExit} className="fixed right-2 top-2 z-30 min-h-11 shadow-lg" />
+      ) : null}
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
       </main>

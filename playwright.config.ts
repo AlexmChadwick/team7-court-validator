@@ -23,15 +23,13 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // The product hides the chat unless VITE_HIDE_CHAT=false. These tests set it so the assistant
-      // specs still run. The hidden default is covered by src/chat/flag.test.ts.
-      command: `VITE_E2E=1 VITE_HIDE_CHAT=false npx vite --host 0.0.0.0 --port ${PORT} --strictPort`,
+      command: `VITE_E2E=1 npx vite --host 0.0.0.0 --port ${PORT} --strictPort`,
       url: `http://127.0.0.1:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
-      command: `VITE_E2E=1 VITE_HIDE_CHAT=false VITE_HANDWRITING_READER=1 npx vite --host 0.0.0.0 --port ${HW_PORT} --strictPort`,
+      command: `VITE_E2E=1 VITE_HANDWRITING_READER=1 npx vite --host 0.0.0.0 --port ${HW_PORT} --strictPort`,
       url: `http://127.0.0.1:${HW_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

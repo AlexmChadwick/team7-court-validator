@@ -11,6 +11,7 @@
 /* :where() keeps plain links at element specificity, so a Tailwind text color on a link (buttons) wins. */
 :where([data-ui="v2"]) a {
   color: #1a5566;
+  text-decoration: underline;
   text-underline-offset: 0.15em;
 }
 :where([data-ui="v2"]) a:where(:hover) {
@@ -24,6 +25,11 @@
   outline: 3px solid #23667a;
   outline-offset: 3px;
   box-shadow: none;
+}
+/* A heading focused by a script when a screen opens keeps focus for screen readers without a ring, unless the
+   person was using the keyboard (focusForReader in src/lib/a11y.ts). */
+[data-ui="v2"] [data-focus-quiet]:focus-visible {
+  outline: none;
 }
 /* On the dark Quick exit button and dark panels, the teal ring is too dark to see. */
 [data-ui="v2"] [data-on-dark]:focus-visible {

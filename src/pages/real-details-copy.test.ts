@@ -10,7 +10,10 @@ const FILES = [
   "src/pages/AboutPage.tsx",
   "src/pages/ResultsPage.tsx",
   "src/components/Shell.tsx",
-  "src/chat/faq.ts",
+  "src/app/screens/Welcome.tsx",
+  "src/app/screens/Home.tsx",
+  "src/app/screens/Help.tsx",
+  "src/app/screens/About.tsx",
   "index.html",
   "README.md",
 ];

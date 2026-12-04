@@ -2,19 +2,22 @@ import type { ReactNode } from "react";
 import { cn } from "./cn";
 
 /**
- * Two halves: the words on the left, a panel on the right (onboarding, upload). A decorative panel is left out
- * on narrow screens; a panel with choices in it stacks under the words instead.
+ * Two halves: the words on the left, a panel on the right (onboarding, upload). On narrow screens the panel is
+ * left out when it is decorative, or when the screen puts its content inline instead (`wideOnly`), so that on a
+ * phone the choices come before the Back and Skip buttons.
  */
 export function SplitLayout({
   children,
   aside,
   asideTone = "panel",
   decorative = false,
+  wideOnly = decorative,
 }: {
   children: ReactNode;
   aside: ReactNode;
   asideTone?: "panel" | "dark" | "plain";
   decorative?: boolean;
+  wideOnly?: boolean;
 }) {
   return (
     <div className="flex flex-1 flex-wrap gap-6 px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
@@ -23,7 +26,7 @@ export function SplitLayout({
         aria-hidden={decorative || undefined}
         className={cn(
           "min-w-0 flex-[1_1_26rem] overflow-hidden",
-          decorative ? "hidden min-h-[22.5rem] lg:flex" : "flex",
+          wideOnly ? "hidden min-h-[22.5rem] lg:flex" : "flex",
           asideTone === "panel" && "rounded-panel bg-primary-panel",
           asideTone === "dark" && "rounded-panel bg-inverse text-white",
         )}
@@ -92,5 +95,43 @@ export function IconItem({ icon, children }: { icon: ReactNode; children: ReactN
       <span className="-mt-2 flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-hover text-primary">{icon}</span>
       <div className="text-body">{children}</div>
     </li>
+  );
+}
+
+/**
+ * Reading pages (help, words, about): one centered column, a large title, then sections. These are the only
+ * screens meant to scroll.
+ */
+export function ReadingLayout({
+  title,
+  lead,
+  top,
+  children,
+}: {
+  title: ReactNode;
+  lead?: ReactNode;
+  /** Above the title, such as a link back to the screen you came from. */
+  top?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-1 justify-center px-4 pb-20 pt-4 sm:px-10 sm:pt-8">
+      <div className="flex w-full max-w-[47.5rem] flex-col">
+        {top ? <div className="mb-6">{top}</div> : null}
+        <h1 className="m-0 text-display">{title}</h1>
+        {lead ? <p className="m-0 mt-6 max-w-measure text-lead text-surface-on-variant">{lead}</p> : null}
+        <div className="mt-12 flex flex-col gap-14">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** A titled part of a reading page. */
+export function ReadingSection({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
+  return (
+    <section id={id} className="flex scroll-mt-32 flex-col gap-4">
+      <h2 className="m-0 text-title">{title}</h2>
+      <div className="flex flex-col gap-4 text-body">{children}</div>
+    </section>
   );
 }

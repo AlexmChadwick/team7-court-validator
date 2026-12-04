@@ -1,7 +1,9 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,6 +17,7 @@ import { backPastSteps } from "../lib/step-history";
 import { clearClarityCache } from "../clarity/review";
 import { abortHandwritingReads } from "../import/handwriting";
 import { emptyExtras, type FormExtras } from "../form/answers";
+import { loadAnswers, saveAnswers, suspendSaving } from "./session-answers";
 
 interface StoreValue {
   petition: Petition;
@@ -44,25 +47,35 @@ function dropReadState(petition: Petition): Petition {
   return next;
 }
 
-function readInitial(): { petition: Petition; step: number } {
+function readInitial(): { petition: Petition; extras: FormExtras; step: number } {
   if (typeof window === "undefined") {
-    return { petition: emptyPetition(), step: 0 };
+    return { petition: emptyPetition(), extras: emptyExtras(), step: 0 };
   }
   const params = new URLSearchParams(window.location.search);
   const sample = params.get("sample");
-  const petition = (sample && getSample(sample)) || emptyPetition();
   const requested = Number(params.get("step"));
   const step = Number.isInteger(requested) && params.has("step") ? requested : 0;
-  return { petition, step };
+  const example = sample ? getSample(sample) : undefined;
+  if (example) return { petition: example, extras: emptyExtras(), step };
+  // Answers saved earlier in this tab (src/state/session-answers.ts), so a reload does not lose them.
+  const saved = loadAnswers();
+  return { petition: saved?.petition ?? emptyPetition(), extras: saved?.extras ?? emptyExtras(), step };
 }
 
 export function PetitionProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const initial = useMemo(readInitial, []);
   const [petition, setPetition] = useState<Petition>(initial.petition);
-  const [extras, setExtras] = useState<FormExtras>(emptyExtras);
+  const [extras, setExtras] = useState<FormExtras>(initial.extras);
   const [step, setStepState] = useState(initial.step);
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
+
+  // Save after each change, but not on load: a visit where nothing is typed writes nothing to the device.
+  const loaded = useRef({ petition, extras });
+  useEffect(() => {
+    if (loaded.current.petition === petition && loaded.current.extras === extras) return;
+    saveAnswers(petition, extras);
+  }, [petition, extras]);
 
   function releaseReader() {
     setImportReport(null);
@@ -142,6 +155,8 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         navigate({ pathname: "/results", search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
+        // Before anything else, so no render can write answers back after storage is cleared.
+        suspendSaving();
         clearClarityCache();
         setPetition(emptyPetition());
         setExtras(emptyExtras());
