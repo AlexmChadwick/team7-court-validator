@@ -10,6 +10,9 @@ import { NoticeDialog } from "./NoticeDialog";
 import { PageErrorBoundary } from "./PageErrorBoundary";
 import { Button } from "./ui/button";
 
+/** Room kept clear of the page top for the small fixed Quick exit button: its 44px height plus a margin. */
+const PINNED_EXIT_SPACE = 44;
+
 const frame = "pad-x mx-auto w-full max-w-[88rem]";
 
 export const FOOTER_LINKS = [
@@ -29,35 +32,72 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const headerRef = useRef<HTMLElement>(null);
+  const pinnedExitRef = useRef<HTMLButtonElement>(null);
   const [headerPinned, setHeaderPinned] = useState(true);
-  // At large text the header can take half the screen. Over a quarter of the window it stops sticking, and
-  // scroll-padding follows the real height, so a focused control is never left under it.
+  const [exitOffscreen, setExitOffscreen] = useState(false);
+  // At large text the header can take half the screen. Over a quarter of the window it stops sticking (it would
+  // hide the page), and scroll-padding follows the real height. A static header scrolls away with Quick exit in
+  // it, so a small fixed Quick exit button takes over once the header's own button is off screen.
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
+    const headerExit = () => header.querySelector<HTMLElement>("[data-quick-exit]");
     const measure = () => {
       const height = header.getBoundingClientRect().height;
       const pinned = height <= window.innerHeight * 0.25;
       setHeaderPinned(pinned);
-      document.documentElement.style.setProperty("--header-h", `${Math.ceil(pinned ? height : 0) + 16}px`);
+      const space = pinned ? Math.ceil(height) : PINNED_EXIT_SPACE;
+      document.documentElement.style.setProperty("--header-h", `${space + 16}px`);
+      watchScroll();
+    };
+    const watchScroll = () => {
+      const button = headerExit();
+      const pinned = getComputedStyle(header).position === "sticky";
+      setExitOffscreen(!pinned && !!button && button.getBoundingClientRect().bottom < 48);
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(header);
     window.addEventListener("resize", measure);
-    // A control already on screen but under the pinned header is not scrolled by the browser, so nudge it clear.
+    window.addEventListener("scroll", watchScroll, { passive: true });
+    // A control already on screen but under the pinned header or the fixed Quick exit button is not scrolled by
+    // the browser, so nudge it clear. Focus scrolling is smooth, so wait for the page to stop moving first.
+    const nudgeClear = (target: HTMLElement) => {
+      const box = target.getBoundingClientRect();
+      if (getComputedStyle(header).position === "sticky") {
+        const gap = box.top - header.getBoundingClientRect().bottom;
+        if (gap < 0) window.scrollBy({ top: gap - 8, behavior: "instant" as ScrollBehavior });
+        return;
+      }
+      const button = headerExit();
+      if (!button || button.getBoundingClientRect().bottom >= 48) return;
+      const gap = box.top - (PINNED_EXIT_SPACE + 8);
+      if (gap < 0 && box.bottom > 0) window.scrollBy({ top: gap - 8, behavior: "instant" as ScrollBehavior });
+    };
     const keepFocusClear = (event: FocusEvent) => {
       const target = event.target;
       if (!(target instanceof HTMLElement) || header.contains(target) || target.id === "main") return;
-      if (getComputedStyle(header).position !== "sticky") return;
-      const gap = target.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
-      if (gap < 0) window.scrollBy({ top: gap - 8, behavior: "instant" as ScrollBehavior });
+      let last = Number.NaN;
+      let steady = 0;
+      let frames = 0;
+      const wait = () => {
+        frames += 1;
+        steady = window.scrollY === last ? steady + 1 : 0;
+        last = window.scrollY;
+        if (steady < 4 && frames < 90) {
+          requestAnimationFrame(wait);
+          return;
+        }
+        if (document.activeElement === target) nudgeClear(target);
+      };
+      requestAnimationFrame(wait);
     };
     document.addEventListener("focusin", keepFocusClear);
     return () => {
       document.removeEventListener("focusin", keepFocusClear);
       observer?.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", watchScroll);
       document.documentElement.style.removeProperty("--header-h");
     };
   }, []);
@@ -92,7 +132,8 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
       >
         Skip to content
       </a>
-      {/* Stays at the top so Quick exit is always in reach, including on a phone held sideways. */}
+      {/* Sticky so Quick exit is always in reach, including on a phone held sideways. At large text it would take
+          too much of the screen, so it scrolls away and the small fixed Quick exit button below stays on screen. */}
       <header ref={headerRef} className={`exit-bar no-print ${headerPinned ? "sticky top-0" : "relative"} z-30 border-b border-ink/10 bg-white`}>
         <div className={`${frame} flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 sm:gap-x-4 sm:py-3`}>
           <div className="min-w-[4.5rem] flex-1 basis-0 min-[340px]:min-w-[5.5rem]">
@@ -133,12 +174,25 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
               Get help
             </Link>
             {/* Esc is Quick exit everywhere, including inside text fields: leaving fast matters more than the typed text. */}
-            <Button variant="exit" onClick={quickExit} aria-keyshortcuts="Escape" title="Quick exit (Esc)">
+            <Button variant="exit" data-quick-exit onClick={quickExit} aria-keyshortcuts="Escape" title="Quick exit (Esc)">
               Quick exit
             </Button>
           </div>
         </div>
       </header>
+      {exitOffscreen ? (
+        <Button
+          ref={pinnedExitRef}
+          variant="exit"
+          data-testid="quick-exit-pinned"
+          onClick={quickExit}
+          aria-keyshortcuts="Escape"
+          title="Quick exit (Esc)"
+          className="no-print fixed right-2 top-2 z-30 min-h-[44px] px-3 py-1 text-[14px] leading-tight shadow-lg"
+        >
+          Quick exit
+        </Button>
+      ) : null}
       <main id="main" tabIndex={-1} className={`${frame} ${location.pathname === "/" && !location.hash ? "pb-6 pt-5 sm:pt-8" : "pb-16 pt-8 sm:pt-12"} focus:outline-none`}>
         {location.pathname === "/check" || location.pathname === "/results" ? (
           <p className="no-print mb-4 text-sm text-[#3d3832]" data-testid="exit-note">

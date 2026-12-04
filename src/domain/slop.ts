@@ -1,3 +1,4 @@
+import { stripIdioms } from "./idioms";
 /**
  * Generic, filler, or copied wording in an incident description. These checks never block a
  * petition. Each hit names the phrase and a plain fix, so the filer can replace it with what
@@ -131,7 +132,7 @@ export function findSlop(description: string, options: SlopOptions): SlopHit[] {
   const seen = new Set<string>();
   collect(TEMPLATE, text, "template", hits, seen);
   // A description that already says what was done keeps the filer's own words around it.
-  const namesAct = options.hasAct || ACTION.test(fold(raw));
+  const namesAct = options.hasAct || ACTION.test(stripIdioms(fold(raw)));
   if (!namesAct) {
     collect(LABEL, text, "label", hits, seen);
     collect(LABEL_STANDALONE, text, "label", hits, seen);

@@ -45,6 +45,19 @@ test("reduced motion turns off smooth scrolling", async ({ page }) => {
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
 });
 
+test.describe("Quick exit on a phone held sideways at 200% text", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
+
+  test("stays in reach after scrolling", async ({ page }) => {
+    await page.goto("/results?sample=riley");
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await expect(page.locator(".flag-card").first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await expect(page.getByTestId("quick-exit-pinned")).toBeInViewport();
+    await expect(page.getByTestId("quick-exit-pinned")).toHaveAccessibleName("Quick exit");
+  });
+});
+
 test.describe("Quick exit on a phone held sideways", () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
 

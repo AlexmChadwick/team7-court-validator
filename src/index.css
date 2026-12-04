@@ -8,7 +8,15 @@
 
 /* At large text a long word or a phone number must wrap, not push the page sideways (WCAG 1.4.10). */
 body {
+  overflow-wrap: break-word;
+}
+/* Only the places a long word or a phone number can widen a grid column. Tables keep whole words, so a short
+   column header never breaks in the middle. */
+:where(main, footer) :where(h1, h2, h3, h4, p, li, label, legend, dt, dd, span, a, summary) {
   overflow-wrap: anywhere;
+}
+table :where(th, td, p, li, span, a, div) {
+  overflow-wrap: break-word;
 }
 
 html {
@@ -194,12 +202,11 @@ html {
     display: inline-flex;
   }
 }
-/* A phone held sideways is wider than 640px but has no Esc key, so keep the Quick exit bar
-   pinned and drop the Esc hint to save height. The element selectors outrank Tailwind's sm:
-   variants, which are emitted after this file's rules. */
+/* A phone held sideways is wider than 640px but has no Esc key, so drop the Esc hint to save height.
+   The header sticks while it is short (Shell.tsx); when large text makes it tall, a small fixed Quick exit
+   button takes over. The element selectors outrank Tailwind's sm: variants. */
 @media (max-height: 500px) and (max-width: 1100px) {
   header.exit-bar {
-    position: sticky;
     border-bottom-width: 1px;
   }
   p.exit-hint {
