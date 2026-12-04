@@ -1,4 +1,5 @@
 import type { Petition } from "../domain/types";
+import type { ReliefTopicId } from "./relief-topics";
 
 /**
  * Parts of the official PO-0100 that the rule checks do not read on their own. They sit next to
@@ -66,6 +67,11 @@ export interface FormExtras {
   ownPagesAttached: string;
   /** The typed name in the signature block. Null until the person changes it, so it follows their name. */
   signName: string | null;
+  /**
+   * Topics the person said apply to them ("We have children together"), which decide the requests the fill-out
+   * flow offers (src/form/relief-topics.ts). Not printed on the form.
+   */
+  reliefTopics: ReliefTopicId[];
 }
 
 export interface FormAnswers {
@@ -140,6 +146,7 @@ export function emptyExtras(): FormExtras {
     phones: [blankPhone()],
     ownPagesAttached: "",
     signName: null,
+    reliefTopics: [],
   };
 }
 
