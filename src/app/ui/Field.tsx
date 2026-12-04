@@ -120,3 +120,80 @@ export function TextArea({ label, help, check, tone, question, className, id, ro
     </FieldFrame>
   );
 }
+
+export type SelectFieldProps = FieldParts &
+  Omit<ComponentPropsWithRef<"select">, keyof FieldParts | "aria-describedby"> & {
+    options: readonly string[];
+    /** Shown as the empty first choice. */
+    placeholder: string;
+  };
+
+export function SelectField({ label, help, check, tone, question, className, id, options, placeholder, ...select }: SelectFieldProps) {
+  const ids = useFieldIds(id, Boolean(help), Boolean(check));
+  return (
+    <FieldFrame parts={{ label, help, check, question, className }} ids={ids}>
+      <select
+        id={ids.control}
+        aria-describedby={ids.describedBy}
+        aria-invalid={tone === "problem" || undefined}
+        className={cn(CONTROL, TONE[tone ?? "none"], "h-16 max-w-md px-5 text-[1.3125rem]")}
+        {...select}
+      >
+        <option value="">{placeholder}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </FieldFrame>
+  );
+}
+
+/**
+ * A set of check or radio tiles that answer one question. With `question`, the legend is the screen's question and
+ * the page's h1. Its check sits under the choices, like a field's.
+ */
+export function ChoiceGroup({
+  legend,
+  help,
+  check,
+  question,
+  columns = 1,
+  className,
+  children,
+}: Omit<FieldParts, "label" | "tone"> & {
+  legend: ReactNode;
+  /** "row": short answers such as Yes, No and Not sure side by side. */
+  columns?: 1 | 2 | "row";
+  children: ReactNode;
+}) {
+  const ids = useFieldIds(undefined, Boolean(help), Boolean(check));
+  return (
+    <fieldset aria-describedby={ids.describedBy} className={cn("m-0 flex min-w-0 flex-col border-0 p-0", className)}>
+      {question ? (
+        <legend className="contents">
+          <h1 className="m-0 text-headline">{legend}</h1>
+        </legend>
+      ) : (
+        <legend className="mb-2.5 p-0 text-body font-bold">{legend}</legend>
+      )}
+      {help ? (
+        <div id={ids.helpId} className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 mb-2.5 text-small text-surface-on-variant"}>
+          {help}
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          question ? "mt-6" : undefined,
+          columns === 2 ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : columns === "row" ? "flex flex-wrap gap-3 [&>*]:min-w-[9rem]" : "flex flex-col gap-2.5",
+        )}
+      >
+        {children}
+      </div>
+      <div id={ids.checkId} aria-live="polite" className={check ? "mt-3" : undefined}>
+        {check}
+      </div>
+    </fieldset>
+  );
+}

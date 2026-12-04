@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./app/AppShell";
+import { FillFlow } from "./app/fill/FillFlow";
 import { About } from "./app/screens/About";
 import { Help } from "./app/screens/Help";
 import { HomeOrIntro } from "./app/screens/Home";
@@ -43,8 +44,9 @@ export function App() {
             <Route path="help" element={<Help />} />
             <Route path="words" element={<Words />} />
             <Route path="about" element={<About />} />
+            <Route path="fill/*" element={<FillFlow />} />
           </Route>
-          {/* Old pages, until the new fill-out and upload flows replace them. */}
+          {/* Old pages, until the new upload flow replaces them. /check is the old guided form, still linked from results. */}
           <Route element={<Shell />}>
             <Route path="upload" element={<UploadPage />} />
             <Route path="check" element={<FormPage />} />

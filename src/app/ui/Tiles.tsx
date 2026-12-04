@@ -65,7 +65,10 @@ export function CheckTile({
   description,
   children,
   className,
+  compact = false,
 }: {
+  /** Shorter tiles, for a long list of short choices. */
+  compact?: boolean;
   type?: "checkbox" | "radio";
   name?: string;
   checked: boolean;
@@ -86,7 +89,7 @@ export function CheckTile({
         className,
       )}
     >
-      <label htmlFor={id} className="flex min-h-[4.25rem] cursor-pointer items-center gap-4 px-[1.375rem] py-3">
+      <label htmlFor={id} className={cn("flex cursor-pointer items-center gap-4 px-[1.375rem]", compact ? "min-h-14 py-2" : "min-h-[4.25rem] py-3")}>
         <input
           id={id}
           type={type}
@@ -97,7 +100,7 @@ export function CheckTile({
           className="size-[1.375rem] shrink-0 accent-primary"
         />
         <span className="flex flex-col gap-0.5">
-          <span className={cn("text-body", checked && "font-bold")}>{label}</span>
+          <span className={cn(compact ? "text-label" : "text-body", checked && "font-bold")}>{label}</span>
           {description ? (
             <span id={descId} className="text-small text-surface-on-variant">
               {description}

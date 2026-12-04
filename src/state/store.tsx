@@ -62,9 +62,16 @@ function readInitial(): { petition: Petition; extras: FormExtras; step: number }
   return { petition: saved?.petition ?? emptyPetition(), extras: saved?.extras ?? emptyExtras(), step };
 }
 
-export function PetitionProvider({ children }: { children: ReactNode }) {
+export function PetitionProvider({
+  children,
+  initial: given,
+}: {
+  children: ReactNode;
+  /** Starting answers, for tests. The app reads them from the address and this tab's saved answers. */
+  initial?: { petition: Petition; extras: FormExtras };
+}) {
   const navigate = useNavigate();
-  const initial = useMemo(readInitial, []);
+  const initial = useMemo(() => (given ? { ...given, step: 0 } : readInitial()), [given]);
   const [petition, setPetition] = useState<Petition>(initial.petition);
   const [extras, setExtras] = useState<FormExtras>(initial.extras);
   const [step, setStepState] = useState(initial.step);

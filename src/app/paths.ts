@@ -9,8 +9,8 @@ export const PATHS = {
   about: "/about",
   /** The resource map. Still the old page (src/pages/MapPage.tsx). */
   map: "/map",
-  /** Filling out the petition. The old guided form until the new fill-out flow replaces it. */
-  fill: "/check",
+  /** Filling out the petition (src/app/fill). */
+  fill: "/fill",
   /** Checking a filled-out petition. The old upload page until the new upload flow replaces it. */
   upload: "/upload",
 } as const;

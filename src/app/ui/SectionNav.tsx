@@ -20,7 +20,15 @@ function fixText(count = 1) {
   return `${count} to fix`;
 }
 
-function SectionList({ items, onPick }: { items: SectionItem[]; onPick?: () => void }) {
+function SectionList({
+  items,
+  onPick,
+  onNavigate,
+}: {
+  items: SectionItem[];
+  onPick?: () => void;
+  onNavigate?: (item: SectionItem) => void;
+}) {
   return (
     <ol className="m-0 flex list-none flex-col gap-1 p-0">
       {items.map((item) => {
@@ -30,7 +38,12 @@ function SectionList({ items, onPick }: { items: SectionItem[]; onPick?: () => v
             <Link
               replace
               to={item.to}
-              onClick={onPick}
+              onClick={(event) => {
+                onPick?.();
+                if (!onNavigate) return;
+                event.preventDefault();
+                onNavigate(item);
+              }}
               aria-current={current ? "step" : undefined}
               className={cn(
                 "relative flex min-h-[3.25rem] items-center gap-3.5 rounded-[1.625rem] px-4 text-label no-underline",
@@ -65,7 +78,16 @@ function SectionList({ items, onPick }: { items: SectionItem[]; onPick?: () => v
  * The petition's sections. A sidebar from 1024px up; below that, a slim bar naming the current section that
  * opens the same list in a bottom sheet.
  */
-export function SectionNav({ items, className }: { items: SectionItem[]; className?: string }) {
+export function SectionNav({
+  items,
+  className,
+  onNavigate,
+}: {
+  items: SectionItem[];
+  className?: string;
+  /** Moves to a section in place of following the link, e.g. to add the history entry the flow keeps. */
+  onNavigate?: (item: SectionItem) => void;
+}) {
   const sheet = useRef<HTMLDialogElement>(null);
   const index = Math.max(0, items.findIndex((item) => item.status === "current"));
   const current = items[index];
@@ -78,7 +100,7 @@ export function SectionNav({ items, className }: { items: SectionItem[]; classNa
         className={cn("hidden w-[19rem] shrink-0 self-start rounded-sheet bg-surface-low px-3 py-6 lg:block", className)}
       >
         <p className="m-0 mb-3 ml-4 text-caption text-surface-on-variant">Your petition</p>
-        <SectionList items={items} />
+        <SectionList items={items} onNavigate={onNavigate} />
       </nav>
 
       <div className="lg:hidden">
@@ -117,7 +139,7 @@ export function SectionNav({ items, className }: { items: SectionItem[]; classNa
                 <span className="sr-only">Close</span>
               </button>
             </div>
-            <SectionList items={items} onPick={close} />
+            <SectionList items={items} onPick={close} onNavigate={onNavigate} />
           </div>
         </dialog>
       </div>
