@@ -276,7 +276,7 @@ export function ResultsPage() {
           </p>
         ) : null}
         {showMisread && importReport ? (
-          <MisreadNote report={importReport} onFix={fixRead} onStartFresh={startFresh} />
+          <MisreadNote report={importReport} onFix={fixRead} onStartFresh={() => startFresh()} />
         ) : null}
         {petition.formRecognized === false && !showMisread ? (
           <div className="rounded-lg border-l-4 border-clay bg-white p-5 shadow-card">
@@ -286,7 +286,7 @@ export function ResultsPage() {
               the copy is too hard to read. Nothing here is scored as a listed denial reason. Check that you
               picked your petition, upload a clearer copy, or answer the questions instead.
             </p>
-            <Button type="button" className="mt-3" onClick={startFresh}>
+            <Button type="button" className="mt-3" onClick={() => startFresh()}>
               Answer the questions instead
             </Button>
           </div>

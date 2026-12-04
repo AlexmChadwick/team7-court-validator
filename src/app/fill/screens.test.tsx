@@ -70,3 +70,9 @@ describe("an address that isn't in the flow", () => {
     expect(render(blank, "/fill/no-such-screen")).not.toContain("<h1");
   });
 });
+
+describe("starting over", () => {
+  it("is offered at the end, beside Back", () => {
+    expect(render(everything, "/fill/download")).toMatch(/>Back<\/button><button[^>]*>Start over<\/button>/);
+  });
+});

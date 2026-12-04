@@ -222,7 +222,7 @@ export function FormPage() {
             <p className="mt-2 leading-relaxed">
               This may be the wrong document, or the copy is too hard to read. Answer the questions here, or start over with a blank form.
             </p>
-            <Button type="button" className="mt-3" onClick={startFresh}>
+            <Button type="button" className="mt-3" onClick={() => startFresh()}>
               Answer the questions instead
             </Button>
           </div>

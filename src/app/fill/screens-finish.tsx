@@ -183,7 +183,7 @@ type DownloadState =
   | { status: "failed"; reason: "blank" | "create" };
 
 export function DownloadScreen() {
-  const { answers, checks, go } = useFill();
+  const { answers, checks, go, startOver } = useFill();
   const [state, setState] = useState<DownloadState>({ status: "ready" });
   const active = useRef<AbortController | null>(null);
   const denials = checks.filter((check) => check.display === "card").length;
@@ -215,7 +215,17 @@ export function DownloadScreen() {
   }
 
   return (
-    <FillScreenFrame pageTitle="Download" title="Download your petition" lead="It’s filled out in your browser. Nothing is uploaded." onContinue={null}>
+    <FillScreenFrame
+      pageTitle="Download"
+      title="Download your petition"
+      lead="It’s filled out in your browser. Nothing is uploaded."
+      onContinue={null}
+      startExtra={
+        <Button variant="text" onClick={startOver}>
+          Start over
+        </Button>
+      }
+    >
       <section aria-labelledby="public-heading" className="flex flex-col gap-3 rounded-sheet bg-surface-mid px-7 py-6">
         <h2 id="public-heading" className="m-0 text-body font-bold">
           Before you print: this form is public

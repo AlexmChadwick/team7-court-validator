@@ -32,6 +32,8 @@ export interface FillValue {
   next: () => void;
   back: () => void;
   progress: string;
+  /** Erases every answer, after the person confirms, and opens the first screen. */
+  startOver: () => void;
   /** 1-based, for "Incident 2". */
   incidentNumber: (id: string) => number;
   /** Marks an answer as answered, so its checks may show. Key: answer id, plus ":" and the incident id. */
@@ -132,6 +134,12 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
       },
       progress: progressLabel(flow, screen, screen.incidentId ? incidentNumber(screen.incidentId) : undefined),
       incidentNumber,
+      startOver: () => {
+        if (!window.confirm("Erase all of your answers and start over?")) return;
+        setVisited(new Set());
+        setTouched(new Set());
+        store.startFresh(screenPath(flow[0]));
+      },
       touch: (answerKey) => setTouched((seen) => (seen.has(answerKey) ? seen : new Set(seen).add(answerKey))),
       ready: (answerKey) => visited.has(screen.key) || touched.has(answerKey),
     };
@@ -176,6 +184,7 @@ export function FillScreenFrame({
   continueLabel = "Continue",
   onContinue,
   endExtra,
+  startExtra,
   hideBack = false,
 }: {
   /** For the browser tab and history list: the question, in a few words. */
@@ -187,6 +196,8 @@ export function FillScreenFrame({
   continueLabel?: string;
   /** Replaces moving to the next screen. Pass null to hide Continue. */
   onContinue?: (() => void) | null;
+  /** Another action beside Back, such as "Start over". */
+  startExtra?: ReactNode;
   /** Another action beside Continue, such as "Add another incident". */
   endExtra?: ReactNode;
   hideBack?: boolean;
@@ -201,11 +212,14 @@ export function FillScreenFrame({
       <div className={title ? "mt-8 flex flex-col gap-7" : "flex flex-col gap-7"}>{children}</div>
       <ActionBar
         start={
-          hideBack || index === 0 ? null : (
-            <Button variant="text" onClick={back}>
-              Back
-            </Button>
-          )
+          <>
+            {hideBack || index === 0 ? null : (
+              <Button variant="text" onClick={back}>
+                Back
+              </Button>
+            )}
+            {startExtra}
+          </>
         }
         end={
           <>

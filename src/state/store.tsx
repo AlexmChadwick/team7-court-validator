@@ -31,7 +31,8 @@ interface StoreValue {
   addIncident: () => void;
   removeIncident: (id: string) => void;
   openSample: (id: string, dest: "check" | "results") => void;
-  startFresh: () => void;
+  /** Erases every answer and opens a blank form: the old guided form unless a path is given. */
+  startFresh: (path?: string) => void;
   acceptUpload: (petition: Petition, report: ImportReport) => void;
   quickExit: () => void;
   importReport: ImportReport | null;
@@ -142,13 +143,13 @@ export function PetitionProvider({
           IN_APP_NAVIGATE_OPTIONS,
         );
       },
-      startFresh: () => {
+      startFresh: (path = "/check") => {
         clearClarityCache();
         setPetition(emptyPetition());
         setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
-        navigate({ pathname: "/check", search: "" }, { ...IN_APP_NAVIGATE_OPTIONS, state: { formStep: 0 } });
+        navigate({ pathname: path, search: "" }, { ...IN_APP_NAVIGATE_OPTIONS, state: { formStep: 0 } });
       },
       acceptUpload: (next, report) => {
         abortHandwritingReads();
