@@ -1,6 +1,6 @@
 import { RESOURCES } from "../content/resources";
 import { H } from "../components/heading-level";
-import { usePageTitle } from "../lib/a11y";
+import { useFocusHeading, usePageTitle } from "../lib/a11y";
 import { Button } from "../components/ui/button";
 import { PhoneText } from "../components/PhoneText";
 import { usePetition } from "../state/store";
@@ -11,6 +11,7 @@ export function HelpPage({ embedded = false }: { embedded?: boolean }) {
   const { quickExit } = usePetition();
   const helpState = useLocation().state as { from?: string; returnState?: unknown } | null;
   const from = helpState?.from;
+  const heading = useFocusHeading("help", !embedded, !embedded);
   const back = from === "/check" || from?.startsWith("/check?") ? "Back to your petition" : from?.startsWith("/results") ? "Back to your results" : null;
   return (
     <article id="get-help" className="grid max-w-3xl gap-6">
@@ -22,7 +23,7 @@ export function HelpPage({ embedded = false }: { embedded?: boolean }) {
             </Link>
           </p>
         ) : null}
-        <H className="text-3xl font-semibold text-navy">Get help from a person</H>
+        <H ref={heading} tabIndex={embedded ? undefined : -1} className="text-3xl font-semibold text-navy">Get help from a person</H>
         <p className="mt-3 leading-relaxed">
           This website cannot tell you what to write, and it cannot keep you safe. If you are not sure, talk with an
           advocate. The deskbook says those conversations are confidential. Court staff cannot give legal advice.

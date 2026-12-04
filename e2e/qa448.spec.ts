@@ -58,7 +58,7 @@ test("an upload announces its finished check in one live region, and filtering o
   const live = () =>
     page.evaluate(() =>
       [...document.querySelectorAll("main [aria-live]:not([aria-live='off']), main [role='status'], main [role='alert']")]
-        .filter((el) => !el.closest("[hidden]") && (el.textContent ?? "").trim().length > 0)
+        .filter((el) => !el.closest("[hidden]"))
         .map((el) => (el.textContent ?? "").trim().slice(0, 60)),
     );
   const populated = await live();

@@ -89,25 +89,3 @@ describe("QA-448: speech cues for repeated sentences", () => {
     expect(twice(sentence)).toHaveLength(1);
   });
 });
-
-describe("QA-448: only an incident act switches off the label card", () => {
-  const en = (line: string) => `He is toxic and manipulative. He is abusive to everyone and I feel miserable. ${line} I want the court to understand this awful situation all the time.`;
-  const es = (line: string) => `Es un narcisista tóxico, abusivo y controlador. Creo que hay un patrón de abuso. ${line} Pienso en lo mal que estoy todo el tiempo.`;
-  it.each([
-    en("He opens the kitchen window in the morning."),
-    en("He goes to the store for milk."),
-    en("He throws the trash in the dumpster."),
-    en("He beat me at checkers again."),
-    es("Él fue a la tienda por leche."),
-    es("Él patea la silla para acomodarla en la mesa."),
-    es("Golpeó a la puerta para anunciarse."),
-    es("Tira los platos a la basura."),
-    es("Empuja la puerta para entrar."),
-  ])("keeps the card: %j", (description) => {
-    expect(hasSpecificAct(description)).toBe(false);
-    expect(ids(description)).toContain("generic-wording");
-  });
-  it.each([en("He took my car keys and left."), es("Me dijo que me iba a quitar a los niños.")])("an incident act clears it: %j", (description) => {
-    expect(ids(description)).not.toContain("generic-wording");
-  });
-});

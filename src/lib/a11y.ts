@@ -28,12 +28,13 @@ export function focusForReader(element: HTMLElement | null): void {
   element.focus();
 }
 
-export function useFocusHeading(key: string, focusOnMount = false) {
+export function useFocusHeading(key: string, focusOnMount = false, active = true) {
   const ref = useRef<HTMLHeadingElement>(null);
   const navigationType = useNavigationType();
   const navigationOnMount = useRef(navigationType);
   const first = useRef(true);
   useEffect(() => {
+    if (!active) return;
     const mount = first.current;
     if (mount) first.current = false;
     // A link or in-app redirect can mount a new route even when its heading key never changes.
@@ -51,6 +52,6 @@ export function useFocusHeading(key: string, focusOnMount = false) {
       if (el && document.activeElement !== el) apply();
     }, 0);
     return () => window.clearTimeout(retry);
-  }, [key, focusOnMount]);
+  }, [key, focusOnMount, active]);
   return ref;
 }

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { review } from "../domain/engine";
 import { checkAnswers } from "../form/po0100-check";
 import type { Flag, Severity } from "../domain/types";
 import { Button } from "../components/ui/button";
-import { useFocusHeading, usePageTitle } from "../lib/a11y";
+import { focusForReader, useFocusHeading, usePageTitle } from "../lib/a11y";
 import { cn } from "../lib/cn";
 import { usePetition } from "../state/store";
 import { mergeAiFindings } from "../clarity/findings";
@@ -49,7 +49,6 @@ export function ResultsPage() {
   const { petition, extras, setStep, startFresh, importReport } = usePetition();
   const location = useLocation();
   const guidedResults = location.state?.guidedResults === true;
-  const [clarityTouched, setClarityTouched] = useState(false);
   const corrected = readWasCorrected(petition);
   const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
   const fixRead = () => setStep(0);
@@ -68,14 +67,21 @@ export function ResultsPage() {
       },
     };
   };
-  const headingRef = useFocusHeading(petition.practiceLabel, true);
+  const returnFocus = location.state?.returnFocus;
+  const shouldRestoreFocus = returnFocus === "results-advocate" || returnFocus === "header-help";
+  const headingRef = useFocusHeading(petition.practiceLabel, true, !shouldRestoreFocus);
   const flags = useMemo(
     () => guidedResults ? checkAnswers({ petition, extras }) : review(petition),
     [guidedResults, petition, extras],
   );
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
-  // Only speak after the user picks a filter. The AI panel already announces its own results.
-  const [filterPicked, setFilterPicked] = useState(false);
+  const filter = FILTERS.find(({ id }) => id === location.state?.filter)?.id ?? "all";
+  useEffect(() => {
+    if (returnFocus !== "results-advocate" && returnFocus !== "header-help") return;
+    const frame = requestAnimationFrame(() => focusForReader(document.getElementById(returnFocus)));
+    return () => cancelAnimationFrame(frame);
+  }, [returnFocus]);
+  const [announcement, setAnnouncement] = useState("");
+  const lastMessages = useRef({ review: "", privacy: "" });
   const [hideDetails, setHideDetails] = useState(true);
   const [hidden, setHidden] = useState<HiddenCopy | null>(null);
   const [hideFailed, setHideFailed] = useState(false);
@@ -180,34 +186,36 @@ export function ResultsPage() {
   }
 
   const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
-  // The AI panel speaks only after the filer acts in it (a retry); otherwise the one results-status line speaks for it.
-  const clarityLive = clarityTouched;
   const aiLoading = clarity.status === "loading";
-  // An upload shows every result at once, after the AI review answers, fails, or times out.
   const waiting = isUpload && aiLoading;
-  const notes = [
+  const reviewMessage = waiting
+    ? "Checking your petition. This can take up to 3 minutes."
+    : isUpload
+      ? `Results are ready: ${likely} listed denial ${likely === 1 ? "reason" : "reasons"}, ${check} worth checking, ${info} good to know.`
+      : aiLoading
+        ? "Checking the redacted text. This can take up to 3 minutes. The rule checks are already done."
+        : clarity.status === "ready"
+          ? `AI review finished: ${ai.shown.length} ${ai.shown.length === 1 ? "suggestion" : "suggestions"}.`
+          : clarity.status === "skipped"
+            ? clarity.message
+            : clarity.status === "unavailable"
+              ? "AI review is not available right now. The rule checks are done."
+              : "";
+  const privacyMessage = [
     petition.formRecognized === false && !showMisread ? "We could not recognize this as form PO-0100." : "",
     hidden?.mode === "validators" ? PATTERNS_ONLY : "",
     hideFailed ? "Personal details could not be hidden on this device." : "",
   ].filter(Boolean).join(" ");
-  const announcement = filterPicked
-    ? shownCountText(shownCount(flags.map((flag) => flag.severity), 0, filter))
-    : waiting
-      ? "Checking your petition. This can take up to 3 minutes."
-      : isUpload
-        ? `Results are ready: ${likely} listed denial ${likely === 1 ? "reason" : "reasons"}, ${check} worth checking, ${info} good to know.${notes ? ` ${notes}` : ""}`
-        : [
-            aiLoading
-              ? "Checking the redacted text. This can take up to 3 minutes. The rule checks are already done."
-              : clarity.status === "ready"
-                ? `AI review finished: ${ai.shown.length} ${ai.shown.length === 1 ? "suggestion" : "suggestions"}.`
-                : clarity.status === "skipped"
-                  ? clarity.message
-                  : clarity.status === "unavailable"
-                    ? "AI review is not available right now. The rule checks are done."
-                    : "",
-            notes,
-          ].filter(Boolean).join(" ");
+
+  useEffect(() => {
+    const previous = lastMessages.current;
+    lastMessages.current = { review: reviewMessage, privacy: privacyMessage };
+    const message = [
+      reviewMessage !== previous.review ? reviewMessage : "",
+      privacyMessage !== previous.privacy ? privacyMessage : "",
+    ].filter(Boolean).join(" ");
+    if (message) setAnnouncement(message);
+  }, [reviewMessage, privacyMessage]);
   return (
     <OpenStateProvider>
     <div className="grid gap-8">
@@ -317,7 +325,16 @@ export function ResultsPage() {
               Edit answers
             </Link>
             {/* Help reads this state to offer "Back to your results" and to restore the results the filer came from. */}
-            <Link to="/help" replace state={{ from: `${location.pathname}${location.search}`, returnState: location.state ?? null }} className={quietLink}>
+            <Link
+              id="results-advocate"
+              to="/help"
+              replace
+              state={{
+                from: `${location.pathname}${location.search}`,
+                returnState: { ...location.state, filter, returnFocus: "results-advocate" },
+              }}
+              className={quietLink}
+            >
               Talk with an advocate
             </Link>
           </div>
@@ -363,8 +380,8 @@ export function ResultsPage() {
                     filter === item.id ? "border-navy bg-navy text-white" : "border-ink/25 bg-white text-ink hover:border-navy",
                   )}
                   onClick={() => {
-                    setFilter(item.id);
-                    setFilterPicked(true);
+                    navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...location.state, filter: item.id } });
+                    setAnnouncement(shownCountText(shownCount(flags.map((flag) => flag.severity), 0, item.id)));
                   }}
                 >
                   {item.label}
@@ -396,7 +413,6 @@ export function ResultsPage() {
           className="max-w-3xl rounded-lg bg-white p-5 shadow-card"
           aria-labelledby="clarity-heading"
           aria-busy={aiLoading}
-          onClickCapture={() => setClarityTouched(true)}
         >
           <h2 id="clarity-heading" className="text-xl font-semibold text-navy">
             AI review
@@ -405,9 +421,7 @@ export function ResultsPage() {
             Only a redacted copy of your answers goes to the AI reviewer automatically. It looks for missing
             details and unclear wording.
           </p>
-          {/* The one results-status line announces the review as it arrives, so this region speaks only after the filer
-              acts in it (a retry). */}
-          <div className="mt-4 text-sm" role={clarityLive ? "status" : undefined} aria-live={clarityLive ? "polite" : undefined}>
+          <div className="mt-4 text-sm">
             {aiLoading ? (
               <div className="grid gap-3">
                 <p className="flex items-center gap-2 font-semibold text-navy">

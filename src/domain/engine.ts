@@ -25,7 +25,7 @@ import {
   parseIncidentDate,
 } from "./text";
 import { questionFor } from "./questions";
-import { describeRepeats, describeSlop, findSlop, findTemplateBlanks, hasTemplateBlank, hasWithheldNote, repeatedSentences } from "./slop";
+import { describeRepeats, describeSlop, findSlop, findTemplateBlanks, hasTemplateBlank, hasWithheldNote, repeatedSentences, unansweredField } from "./slop";
 import { INDIANA_COUNTIES } from "./counties";
 
 const HARM_ACTS: readonly ActType[] = [
@@ -272,31 +272,7 @@ function allowDenial(
   return false;
 }
 
-/** True when a people-present line names the petitioner or says "me". */
-function listsSelf(people: string, petitionerName: string): boolean {
-  if (
-    /\b(?:me|myself|i|petitioner|self|yo|yo misma|yo mismo|la peticionaria|el peticionario|us|we|both of us|just us|the two of us|just the two of us|nosotr(?:os|as))\b/i.test(
-      people,
-    )
-  ) {
-    return true;
-  }
-  const peopleTokens = new Set(
-    people
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .split(/[^\p{L}]+/u)
-      .filter(Boolean),
-  );
-  const minLen = petitionerName.trim().length <= 2 ? 1 : 2;
-  return petitionerName
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .split(/[^\p{L}]+/u)
-    .filter((part) => part.length > minLen)
-    .some((part) => peopleTokens.has(part.toLowerCase()));
-}
+
 
 function incidentSlot(incident: Incident, index: number): number {
   const match = /^upload-(\d+)$/.exec(incident.id);
@@ -541,11 +517,9 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     const label = incidentLabel(index);
     // A template blank such as "[insert date]" or "[insert place]" is no answer at all.
     const dateQuality = hasTemplateBlank(incident.date) ? "missing" : classifyDate(incident.date);
-    // A place the filer hides on purpose ("[address]", "withheld") is a choice, not a blank: the thin-place note asks
-    // for a public kind of place and city without asking for the address.
-    const placeWithheld = hasWithheldNote(incident.place) || /\b(?:withheld|redacted|confidential|undisclosed)\b/i.test(incident.place);
-    const placeQuality = hasTemplateBlank(incident.place) ? "missing" : placeWithheld ? "thin" : classifyPlace(incident.place);
-    const actQuality = classifyActs(incident.description);
+    const placeMissing = classifyPlace(incident.place) === "missing";
+    const hasAct = hasSpecificAct(incident.description);
+    const actQuality = classifyActs(incident.description, hasAct);
 
     const slot = incidentSlot(incident, index);
     if (dateQuality === "missing") {
@@ -576,7 +550,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         ),
       );
     } else if (
-      incident.timeOfDay.trim().length === 0 &&
+      unansweredField(incident.timeOfDay) &&
       !hasTimeOfDay(incident.description) &&
       !hasTimeOfDay(incident.date) &&
       (read === null || read.has(`Inc${slot}Time`))
@@ -591,21 +565,12 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       );
     }
 
-    if (placeQuality === "missing") {
+    if (placeMissing) {
       if (allowDenial(read, [`Inc${slot}Place`], `${label} place`, unreadNotes)) flags.push(
         makeFlag(
           "vague-place",
           `${label} does not name a place the court can understand. The instructions list a missing place as a reason an ex parte order may be denied.`,
           "Name a public kind of place and a city, such as “the parking lot of a grocery store in Fort Wayne.” Keep a home address off the public petition if you do not want the respondent to have it. That address goes on the confidential form.",
-          incident.id,
-        ),
-      );
-    } else if (placeQuality === "thin") {
-      flags.push(
-        makeFlag(
-          "thin-place",
-          `${label} says the place was “${incident.place.trim()}.” The court may ask for a city, street, or landmark.`,
-          "Add enough detail to show where it happened without putting a confidential home address on the public form.",
           incident.id,
         ),
       );
@@ -624,14 +589,12 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       thinLabels.push(label);
     }
 
-    // A vague-acts card already asks for the act, so only a template blank is added to it. A thin-acts note is one line
-    // for the whole petition, so labels and summaries in this description still get their own card. A "no act" note
-    // would repeat either one, so it is left out. Two incidents with the same description get one card.
     const asksForAct = actQuality === "missing" || actQuality === "vague";
+    const thin = actQuality === "thin";
     const seenPhrases = new Set<string>();
     const slop = [
-      ...findSlop(incident.description, { hasAct: hasSpecificAct(incident.description) }).filter(
-        (hit) => hit.kind === "template" || (!asksForAct && hit.kind !== "no-act"),
+      ...findSlop(incident.description, { hasAct }).filter(
+        (hit) => hit.kind === "template" || (!asksForAct && hit.kind !== "no-act" && (hit.kind === "filler" || !thin)),
       ),
       ...findTemplateBlanks(incident.peoplePresent),
     ].filter((hit) => {
@@ -654,7 +617,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     }
 
     if (
-      incident.peoplePresent.trim().length === 0 &&
+      unansweredField(incident.peoplePresent) &&
+      !hasWithheldNote(incident.description) &&
       (read === null || read.has(`Inc${slot}People`))
     ) {
       flags.push(
@@ -663,24 +627,6 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
           incident.presence === "i-was-there"
             ? `${label} says you were there, and the line for people present is blank. The form says to include your own name if you were present.`
             : `${label} has a blank line for people present. The court’s instructions ask who was present for each incident, and the e-filing tutorial asks for at least one witness per incident, including yourself if you were there.`,
-          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Write the full name of each person.",
-          incident.id,
-        ),
-      );
-    }
-
-    if (
-      incident.presence === "i-was-there" &&
-      incident.peoplePresent.trim().length > 0 &&
-      petition.petitionerName.trim().length > 1 &&
-      // A name left out on purpose may be the filer's own, so it is never a reason to ask for names.
-      !hasWithheldNote(incident.peoplePresent) &&
-      !listsSelf(incident.peoplePresent, petition.petitionerName)
-    ) {
-      flags.push(
-        makeFlag(
-          "self-not-listed",
-          `${label} says you were there, and the line for people present does not include your name. The form says you must include your own name if you were present.`,
           "The court’s instructions ask for the names of everyone who was present, including you if you were there. Write the full name of each person.",
           incident.id,
         ),

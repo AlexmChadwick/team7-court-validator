@@ -1,5 +1,12 @@
 # MCP service changelog
 
+## 1.1.11
+
+- Vague-acts, thin-acts and generic label or summary advice share a clause check. A plausible action directed at the filer, their people or their things suppresses those nudges. A bare threat or other summary without an act detail can still get one nudge. Filler and template advice use their own checks.
+- People and Place accept any nonempty answer with real text. An empty or template-only witness line is eligible for guidance when it was read on upload and the incident gives no indication that a name was withheld. Explicit template instructions still count as blanks when they mention safety.
+- Filler and repeated-text use the same attribution check, with English and Spanish speaker and speech-complement cues. The check skips reported words in recognized constructions and allows ordinary text about things like clocks or error messages to repeat.
+- The 1.1.10 notes describe that release's intended behavior. QA found missed and overbroad act, attribution and withholding checks in that version, prompting the changes above.
+
 ## 1.1.10
 
 - Corrects 1.1.9. In 1.1.9 a chore with a possessive ("cut my grass", "opens my kitchen window", "sent my sister a birthday card") and an errand verb ("hit the store for milk", "followed the recipe", "called the grocery store", "texted the electrician", "knocked on the front door to announce himself") did turn the label check off, and a plain or Spanish withheld note ("Name left out for safety", "Withheld", "[nombre omitido por seguridad]") did trigger self-not-listed. Both are fixed below.

@@ -47,7 +47,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
       const pinned = height <= window.innerHeight * 0.25;
       setHeaderPinned(pinned);
       const space = pinned ? Math.ceil(height) : PINNED_EXIT_SPACE;
-      document.documentElement.style.setProperty("--header-h", `${space + 16}px`);
+      document.documentElement.style.setProperty("--header-h", `calc(${space + 8}px + 0.5rem)`);
       watchScroll();
     };
     const watchScroll = () => {
@@ -60,41 +60,39 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
     observer?.observe(header);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", watchScroll, { passive: true });
-    // A control already on screen but under the pinned header or the fixed Quick exit button is not scrolled by
-    // the browser, so nudge it clear. Focus scrolling is smooth, so wait for the page to stop moving first.
-    const nudgeClear = (target: HTMLElement) => {
+    let focusFrame = 0;
+    let settleTimer = 0;
+    let focusTarget: HTMLElement | null = null;
+    const keepFocusClear = (target: HTMLElement | null) => {
+      if (!target?.isConnected || target !== document.activeElement) return;
       const box = target.getBoundingClientRect();
-      if (getComputedStyle(header).position === "sticky") {
-        const gap = box.top - header.getBoundingClientRect().bottom;
-        if (gap < 0) window.scrollBy({ top: gap - 8, behavior: "instant" as ScrollBehavior });
-        return;
+      const pinned = getComputedStyle(header).position === "sticky";
+      const exit = pinnedExitRef.current?.getBoundingClientRect();
+      const clearance = pinned ? header.getBoundingClientRect().bottom : exit?.bottom ?? PINNED_EXIT_SPACE + 8;
+      if (box.top < clearance && box.bottom > 0 && (pinned || !exit || box.right > exit.left)) {
+        target.scrollIntoView({ block: "start", behavior: "instant" });
       }
-      const button = headerExit();
-      if (!button || button.getBoundingClientRect().bottom >= 48) return;
-      const gap = box.top - (PINNED_EXIT_SPACE + 8);
-      if (gap < 0 && box.bottom > 0) window.scrollBy({ top: gap - 8, behavior: "instant" as ScrollBehavior });
     };
-    const keepFocusClear = (event: FocusEvent) => {
-      const target = event.target;
+    const onScrollEnd = () => {
+      keepFocusClear(focusTarget);
+      focusTarget = null;
+    };
+    const onFocus = ({ target }: FocusEvent) => {
+      cancelAnimationFrame(focusFrame);
+      window.clearTimeout(settleTimer);
+      focusTarget = null;
       if (!(target instanceof HTMLElement) || header.contains(target) || target.id === "main" || target === pinnedExitRef.current) return;
-      let last = Number.NaN;
-      let steady = 0;
-      let frames = 0;
-      const wait = () => {
-        frames += 1;
-        steady = window.scrollY === last ? steady + 1 : 0;
-        last = window.scrollY;
-        if (steady < 4 && frames < 90) {
-          requestAnimationFrame(wait);
-          return;
-        }
-        if (document.activeElement === target) nudgeClear(target);
-      };
-      requestAnimationFrame(wait);
+      focusTarget = target;
+      focusFrame = requestAnimationFrame(() => keepFocusClear(target));
+      settleTimer = window.setTimeout(onScrollEnd, 250);
     };
-    document.addEventListener("focusin", keepFocusClear);
+    document.addEventListener("scrollend", onScrollEnd);
+    document.addEventListener("focusin", onFocus);
     return () => {
-      document.removeEventListener("focusin", keepFocusClear);
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("scrollend", onScrollEnd);
+      cancelAnimationFrame(focusFrame);
+      window.clearTimeout(settleTimer);
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", watchScroll);
@@ -167,12 +165,18 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
                 The page it came from, and that page's own navigation state (such as guided printable results), ride
                 along so /help can offer a way back to the same view. A second tap on /help keeps the first return. */}
             <Link
+              id="header-help"
               to="/help"
               replace
               state={
                 location.pathname === "/help"
                   ? location.state
-                  : { from: `${location.pathname}${location.search}`, returnState: location.state ?? null }
+                  : {
+                      from: `${location.pathname}${location.search}`,
+                      returnState: location.pathname === "/results"
+                        ? { ...location.state, filter: location.state?.filter ?? "all", returnFocus: "header-help" }
+                        : location.state ?? null,
+                    }
               }
               className="inline-flex min-h-11 items-center font-semibold text-pine underline"
             >
