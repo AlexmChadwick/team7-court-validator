@@ -15,7 +15,7 @@ const frame = "pad-x mx-auto w-full max-w-[88rem]";
 export const FOOTER_LINKS = [
   { to: "/upload", label: "Upload a finished petition" },
   { to: "/check", label: "Fill out your petition" },
-  { to: "/#get-help", label: "Get help" },
+  { to: "/help", label: "Get help" },
   { to: "/map", label: "Resource map" },
   { to: "/words", label: "Word list" },
   { to: "/about", label: "About" },
@@ -61,7 +61,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
       </a>
       {/* Stays at the top so Quick exit is always in reach, including on a phone held sideways. */}
       <header className="exit-bar no-print sticky top-0 z-30 border-b border-ink/10 bg-white">
-        <div className={`${frame} flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 sm:py-3`}>
+        <div className={`${frame} flex items-center justify-between gap-x-3 py-2 sm:gap-x-4 sm:py-3`}>
           <Link
             to="/"
             replace
@@ -81,25 +81,23 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
                 navigate("/", { replace: true, state: { toStart: Date.now() } });
               }
             }}
-            className="flex min-h-11 min-w-0 items-center gap-2.5 text-lg font-semibold leading-tight text-navy no-underline sm:text-xl"
+            className="flex min-h-11 min-w-0 items-center gap-2 text-base font-semibold leading-tight text-navy no-underline sm:gap-2.5 sm:text-xl"
           >
-            <LogoMark className="size-8 shrink-0" />
+            <LogoMark className="size-7 shrink-0 sm:size-8" />
             <span>Petition Checker</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-3">
-            <p id="exit-hint" className="exit-hint hidden max-w-[14rem] text-right text-xs leading-snug text-[#3d4551] md:block">
-              Press <kbd className="rounded border border-ink/25 bg-paper px-1 font-sans font-semibold text-ink">Esc</kbd> to leave quickly.
-            </p>
-            <Button variant="exit" onClick={quickExit} aria-describedby="exit-note">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+            <Link to="/help" replace className="inline-flex min-h-11 items-center font-semibold text-pine underline">
+              Get help
+            </Link>
+            {/* Esc is Quick exit everywhere, including inside text fields: leaving fast matters more than the typed text. */}
+            <Button variant="exit" onClick={quickExit} aria-keyshortcuts="Escape" title="Quick exit (Esc)">
               Quick exit
             </Button>
           </div>
-          <p id="exit-note" className="w-full text-xs leading-snug text-[#3d4551]">
-            Quick Exit clears this page and your answers on this device.
-          </p>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className={`${frame} pb-16 pt-8 focus:outline-none sm:pt-12`}>
+      <main id="main" tabIndex={-1} className={`${frame} ${location.pathname === "/" && !location.hash ? "pb-6 pt-5 sm:pt-8" : "pb-16 pt-8 sm:pt-12"} focus:outline-none`}>
         <PageErrorBoundary resetKey={`${location.pathname}${location.hash}`}>
           <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
             <Outlet context={noticeOpen} />
@@ -107,28 +105,28 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
         </PageErrorBoundary>
       </main>
       <footer className="no-print border-t border-ink/10 bg-white">
-        <div className={`${frame} grid gap-3 pb-8 pt-8 text-sm leading-relaxed text-[#3d4551]`}>
-          <nav aria-label="On this site" className="flex flex-wrap gap-x-4 gap-y-1">
+        <div className={`${frame} grid gap-1 pb-20 pt-3 text-sm leading-snug text-[#3d4551] sm:py-4`}>
+          <nav aria-label="On this site" className="flex flex-wrap gap-x-4">
             {FOOTER_LINKS.map((link) => (
               <Link key={link.to} to={link.to} replace className="inline-flex min-h-11 items-center font-semibold text-pine underline">
                 {link.label}
               </Link>
             ))}
           </nav>
-          <div>
+          <div className="flex flex-wrap items-center gap-x-4">
             <Button variant="quiet" className="px-0 underline" onClick={reopenNotice}>
               Read "Before you start" again
             </Button>
+            <details>
+              <summary className="min-h-11 cursor-pointer py-2 font-semibold text-navy">Sources we quote</summary>
+              <p>
+                PO-0100 (rev. OJA 07/2026), PO-0102 (rev. IOCS 05/25), PO-0104 (rev. 7/19), the
+                Indiana Protection Order Deskbook, and Indiana Code § 34-26-5-9(b).
+              </p>
+            </details>
+            {/* Last, so the chat button at the bottom corner never covers it on a phone. */}
+            <p className="pr-16 sm:pr-0">Not legal advice. A judge decides every petition. Not an official court site.</p>
           </div>
-          <p>This is not legal advice. A judge decides every petition.</p>
-          <details>
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-navy">Sources we quote</summary>
-            <p>
-              PO-0100 (rev. OJA 07/2026), PO-0102 (rev. IOCS 05/25), PO-0104 (rev. 7/19), the
-              Indiana Protection Order Deskbook, and Indiana Code § 34-26-5-9(b).
-            </p>
-          </details>
-          <p>Petition Checker · help with Indiana form PO-0100. Not an official court site.</p>
         </div>
       </footer>
       {hideChat ? null : <ChatWidget />}

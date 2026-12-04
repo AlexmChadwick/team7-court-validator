@@ -296,7 +296,7 @@ test.describe("chat sheet on a touch phone", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
 
-    await expect(page).toHaveURL(/\/#get-help$/);
+    await expect(page).toHaveURL(/\/help$/);
     await expect(page.getByRole("dialog", { name: "Virtual assistant" })).toBeHidden();
     await expect(page.locator("main#main")).not.toHaveAttribute("inert");
     await expect(page.locator("main#main")).not.toHaveAttribute("aria-hidden");

@@ -3,17 +3,17 @@ import { expect, test } from "./test";
 // Indiana stakeholder feedback, Dec 3: plain words instead of "file", a privacy and safety line near the top,
 // and a short card for testers.
 
-test("home has safety and privacy cues before the two choices", async ({ page }) => {
+test("home has safety and privacy cues next to the two choices", async ({ page }) => {
   await page.goto("/");
   const safety = page.getByTestId("safety-note");
-  await expect(safety).toHaveText("Safety: use a safe device. Quick exit leaves fast. Get help.");
+  await expect(safety).toHaveText("Safety: use a safe device. Quick exit or Esc leaves fast. Get help.");
   const privacy = page.getByTestId("privacy-note");
   await expect(privacy).toHaveText(
     "Private: no account. Your PDF stays on this device. A redacted copy goes to the AI review, which may keep it.",
   );
   await expect(privacy).not.toContainText(/nothing is saved|erase/i);
   const cardBox = await page.getByRole("button", { name: /Upload a finished petition/ }).boundingBox();
-  for (const note of [safety, privacy]) expect((await note.boundingBox())!.y).toBeLessThan(cardBox!.y);
+  for (const note of [safety, privacy]) expect((await note.boundingBox())!.y).toBeGreaterThan(cardBox!.y);
   await page.getByRole("button", { name: /Upload a finished petition/ }).click();
   await expect(page.getByTestId("upload-safety-note")).toHaveText(
     "Safety: use a safe device. Quick exit leaves fast, but it cannot erase your browser history.",
@@ -28,7 +28,7 @@ test("home and results do not use filing jargon", async ({ page }) => {
   await page.goto("/");
   const home = await page.locator("main").innerText();
   expect(home).not.toMatch(/before you file|we file nothing|file it\b/i);
-  await expect(page.locator("main header").first()).toContainText("You turn it in yourself.");
+  await expect(page.locator("main header").first()).toContainText("You turn it in yourself,");
   await page.goto("/about");
   await page.getByRole("link", { name: "Try a fictional example" }).click();
   await expect(page.getByRole("heading", { name: "Before you give it to the court" })).toBeVisible();
@@ -70,14 +70,14 @@ test("map form says optional fields can be left blank", async ({ page }) => {
 });
 
 test("Get help lists Indiana Legal Help", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/help");
   const help = page.locator("#get-help");
   await expect(help.getByRole("heading", { name: "Indiana Legal Help" })).toBeVisible();
   await expect(help.getByRole("link", { name: "https://indianalegalhelp.org/" })).toBeVisible();
 });
 
 test("Get help says how to ask for an interpreter or accommodation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/help");
   const help = page.locator("#get-help");
   await expect(help.getByRole("heading", { name: "Interpreter or disability accommodation" })).toBeVisible();
   await expect(help.getByRole("link", { name: "https://www.in.gov/courts/policies/ada" })).toBeVisible();
@@ -160,13 +160,18 @@ test.describe("tester tasks 4 and 5 on a phone", () => {
     await page.getByRole("link", { name: "Fix what we read" }).first().click();
     await expect(page).toHaveURL(/\/check/);
     const folded = page.locator("details:not([open]) > summary").filter({ hasText: /^All steps/ });
+    const names = page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ });
+    // Wait for either the folded step list or the open one before deciding whether to unfold it.
+    await expect.poll(async () => (await folded.isVisible()) || (await names.isVisible())).toBe(true);
     if (await folded.isVisible()) await folded.click();
-    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^2\. Names$/ }).click();
+    await names.click();
     const name = page.getByLabel("Your full name");
     await expect(name).toHaveValue(/Casey/);
     await name.fill("Casey Q. Nguyen");
+    const reviewStep = page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Review$/ });
+    await expect.poll(async () => (await folded.isVisible()) || (await reviewStep.isVisible())).toBe(true);
     if (await folded.isVisible()) await folded.click();
-    await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name: /^13\. Review$/ }).click();
+    await reviewStep.click();
     await expect(page.getByRole("heading", { level: 1, name: "Review your answers" })).toBeVisible();
     await expect(page.getByText("Fill out your petition · Step 13 of 14")).toBeVisible();
 

@@ -204,7 +204,8 @@ test.describe("on a phone", () => {
     await expect(exit).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
     await expect(exit).toBeInViewport();
-    await expect(page.getByText("Quick Exit clears this page and your answers on this device.")).toBeVisible();
+    await expect(exit).toHaveAttribute("aria-keyshortcuts", "Escape");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Get help" })).toBeInViewport();
   });
 
   test("the chat button is a 44px or larger target that leaves the end of the page clear", async ({ page }) => {

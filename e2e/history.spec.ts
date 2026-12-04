@@ -107,7 +107,7 @@ for (const path of ["/", "/upload", "/check", "/results?sample=morgan", "/help",
 for (const [label, path] of [
   ["Upload a finished petition", "/#check-file"],
   ["Fill out your petition", "/check"],
-  ["Get help", "/#get-help"],
+  ["Get help", "/help"],
   ["Resource map", "/map"],
   ["Word list", "/words"],
   ["About", "/about"],
@@ -146,7 +146,7 @@ test("Escape on results, after in-page links, leaves no app page in history", as
   const before = await page.evaluate(() => history.length);
   // in-page links on results and the pages they lead to all replace the entry
   await page.locator("main").getByRole("link", { name: "Talk with an advocate" }).click();
-  await expect(page).toHaveURL(/\/#get-help$/);
+  await expect(page).toHaveURL(/\/help$/);
   await page.getByRole("contentinfo").getByRole("link", { name: "Upload a finished petition", exact: true }).click();
   await expect(page).toHaveURL(/\/#check-file$/);
   expect(await page.evaluate(() => history.length)).toBe(before);

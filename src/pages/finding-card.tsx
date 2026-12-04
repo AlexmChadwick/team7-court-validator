@@ -88,10 +88,13 @@ interface FlagCardProps {
   hidden: boolean;
   /** Where the question for this finding is. When set, a "Go to this question" link is shown. */
   question?: { href: string; go: () => void };
+  /** 4 when the card sits under a group heading. */
+  headingLevel?: 3 | 4;
 }
 
-export function FlagCard({ flag, problem, change, hidden, question }: FlagCardProps) {
+export function FlagCard({ flag, problem, change, hidden, question, headingLevel = 3 }: FlagCardProps) {
   const style = severityStyles[flag.severity];
+  const Title = headingLevel === 4 ? "h4" : "h3";
   const titleId = useId();
   return (
     <li
@@ -110,9 +113,9 @@ export function FlagCard({ flag, problem, change, hidden, question }: FlagCardPr
           </span>
         ) : null}
       </p>
-      <h3 id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
+      <Title id={titleId} className="mt-1 text-lg font-semibold leading-snug text-navy sm:text-xl">
         {flag.title}
-      </h3>
+      </Title>
       <p className="mt-2 leading-relaxed">
         {LEADS[flag.severity] ? <strong className="font-semibold text-navy">{LEADS[flag.severity]} </strong> : null}
         {withoutTruthNote(change)}

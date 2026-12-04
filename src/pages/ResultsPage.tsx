@@ -16,6 +16,7 @@ import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiSummary } from "./ai-summary";
 import { FlagCard } from "./finding-card";
+import { GroupedFindings } from "./finding-groups";
 import { OpenStateProvider } from "./open-state";
 import { TRUTH_NOTE } from "../domain/catalog";
 import { severityLabel } from "../domain/labels";
@@ -178,6 +179,8 @@ export function ResultsPage() {
 
   const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
   const aiLoading = clarity.status === "loading";
+  // An upload shows every result at once, after the AI review answers, fails, or times out.
+  const waiting = isUpload && aiLoading;
   return (
     <OpenStateProvider>
     <div className="grid gap-8">
@@ -190,6 +193,22 @@ export function ResultsPage() {
             {isUpload ? "Your petition check" : shownLabel()}
           </h1>
         </div>
+        {waiting ? (
+          <section className="rounded-lg bg-white p-5 shadow-card" role="status" aria-live="polite" data-testid="results-loading">
+            <p className="flex items-center gap-2 text-lg font-semibold text-navy">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" className="size-6 shrink-0 animate-spin">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="#dfe1e2" strokeWidth="3" />
+                <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#005ea2" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+              Checking your petition
+            </p>
+            <p className="mt-2 leading-relaxed text-[#3d4551]">
+              The rule checks are done. The AI review of a redacted copy can take up to 90 seconds. All results show
+              here together when it finishes.
+            </p>
+          </section>
+        ) : null}
+        {waiting ? null : (<>
         <section className="rounded-lg bg-white p-5 shadow-card" aria-labelledby="summary-heading">
           <h2 id="summary-heading" className="sr-only">
             Summary
@@ -245,7 +264,9 @@ export function ResultsPage() {
             are ready to see what you typed.
           </p>
         ) : null}
+        </>)}
       </header>
+      {waiting ? null : (<>
 
       <section className="no-print grid gap-4 rounded-lg bg-white p-5 shadow-card" aria-labelledby="actions-heading">
         <h2 id="actions-heading" className="sr-only">
@@ -291,7 +312,7 @@ export function ResultsPage() {
         </div>
       ) : null}
 
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid items-start gap-8">
         <section className="grid gap-4" aria-labelledby="findings-heading">
           <div className="grid gap-3">
             <h2 id="findings-heading" className="text-2xl font-semibold text-navy">
@@ -325,22 +346,25 @@ export function ResultsPage() {
           <p className="truth-note rounded-lg bg-[#e8eef5] px-4 py-3 text-sm leading-relaxed text-navy">
             {TRUTH_NOTE}
           </p>
-          <ol className="grid gap-3 sm:gap-4">
-            {flags.map((flag) => (
+          <GroupedFindings
+            flags={flags}
+            hiddenGroups={filter === "all" ? [] : FILTERS.flatMap((item) => (item.id === "all" || item.id === filter ? [] : [item.id]))}
+            renderCard={(flag) => (
               <FlagCard
                 key={flag.id}
                 flag={flag}
                 problem={shownFlag(flag, "plainLanguage")}
                 change={shownFlag(flag, "whatYouCanAdd")}
                 hidden={filter !== "all" && flag.severity !== filter}
+                headingLevel={4}
                 question={questionFor(flag)}
               />
-            ))}
-          </ol>
+            )}
+          />
         </section>
 
         <section
-          className="rounded-lg bg-white p-5 shadow-card lg:sticky lg:top-24"
+          className="max-w-3xl rounded-lg bg-white p-5 shadow-card"
           aria-labelledby="clarity-heading"
           aria-busy={aiLoading}
         >
@@ -392,6 +416,7 @@ export function ResultsPage() {
           <li>Not sure what to write? Talk with an advocate before you turn it in.</li>
         </ul>
       </section>
+      </>)}
     </div>
     </OpenStateProvider>
   );

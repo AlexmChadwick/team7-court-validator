@@ -1,3 +1,4 @@
+import { HelpPage } from "./pages/HelpPage";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Shell } from "./components/Shell";
 import { HomePage } from "./pages/HomePage";
@@ -25,7 +26,7 @@ export function App() {
             <Route path="upload" element={<ToSection hash="#check-file" />} />
             <Route path="check" element={<FormPage />} />
             <Route path="results" element={<ResultsPage />} />
-            <Route path="help" element={<ToSection hash="#get-help" />} />
+            <Route path="help" element={<HelpPage />} />
             <Route path="map" element={<LazyPage load={loadMap} />} />
             <Route path="words" element={<GlossaryPage />} />
             <Route path="about" element={<AboutPage />} />

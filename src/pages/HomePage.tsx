@@ -4,7 +4,6 @@ import { HeadingScope } from "../components/heading-level";
 import { usePageTitle } from "../lib/a11y";
 import { noteStepPush } from "../lib/step-history";
 import { usePetition } from "../state/store";
-import { HelpPage } from "./HelpPage";
 import { UploadPage, type UploadStage } from "./UploadPage";
 
 function scrollToHash(hash: string) {
@@ -16,8 +15,11 @@ function scrollToHash(hash: string) {
   target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
+/** Verified Dec 3, 2026: "Indiana Judicial Branch: E-filing Protection Orders". */
+export const EFILING_URL = "https://www.in.gov/courts/help/efiling/protection-orders/";
+
 const cardClass =
-  "flex min-h-[44px] w-full flex-col items-start rounded-lg border-2 border-[#c9d3df] bg-white p-4 text-left shadow-card transition-colors hover:border-pine focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-pine sm:p-6";
+  "flex min-h-[44px] w-full flex-col items-start rounded-lg border-2 border-pine bg-white p-4 text-left shadow-card transition-colors hover:border-pine focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-pine sm:p-6";
 
 function CardText({ title, text }: { title: string; text: string }) {
   return (
@@ -42,6 +44,10 @@ export function HomePage() {
   useEffect(() => {
     if (hash === "#check-file") {
       setUploadOpen(true);
+      return;
+    }
+    if (hash === "#get-help") {
+      navigate("/help", { replace: true });
       return;
     }
     if (hash === "#file-where") {
@@ -94,17 +100,22 @@ export function HomePage() {
   }
 
   return (
-    <div className="grid gap-14">
+    <div className="grid gap-6 sm:gap-8">
       <header className="max-w-3xl">
-        <h1 className="text-2xl font-semibold leading-tight text-navy sm:text-4xl">
+        <h1 className="text-2xl font-semibold leading-tight text-navy sm:text-3xl xl:text-4xl">
           Check or fill out your Indiana petition for an order for protection.
         </h1>
-        <p className="mt-2 leading-snug sm:mt-4 sm:text-lg sm:leading-relaxed">
-          Petition Checker checks form PO-0100 before the court sees it and lists missing or unclear answers.
+        <p className="mt-2 leading-snug sm:mt-3 sm:text-lg">
+          Petition Checker checks form PO-0100 before the court sees it and lists missing or unclear answers. It can
+          also check a lawyer&apos;s draft for the items the form asks for.
         </p>
-        <p className="mt-2 font-semibold leading-snug sm:mt-3 sm:leading-relaxed">
-          Not an official court site. Legal information, not legal advice. We cannot say if a judge will sign an
-          order. You turn it in yourself.
+        <p className="mt-2 text-sm font-semibold leading-snug sm:text-base" data-testid="official-note">
+          Not an official court site or the court&apos;s filing tool. Legal information, not legal advice. You turn it in
+          yourself, at the clerk or through{" "}
+          <a className="text-pine underline" href={EFILING_URL}>
+            Indiana&apos;s protection order e-filing
+          </a>
+          .
         </p>
       </header>
 
@@ -132,24 +143,11 @@ export function HomePage() {
           </HeadingScope>
         </section>
       ) : (
-        <section aria-labelledby="choose-heading" className="-mt-4 min-w-0 sm:-mt-6">
+        <section aria-labelledby="choose-heading" className="min-w-0">
           <h2 id="choose-heading" className="text-xl font-semibold text-navy sm:text-2xl">
             Pick one way to start
           </h2>
-          <div className="mt-1 grid gap-1 text-sm leading-snug text-[#3d4551]">
-            <p data-testid="safety-note">
-              <strong className="text-navy">Safety:</strong> use a safe device. Quick exit leaves fast.{" "}
-              <Link className="font-semibold text-pine underline" to="/#get-help" replace>
-                Get help
-              </Link>
-              .
-            </p>
-            <p data-testid="privacy-note">
-              <strong className="text-navy">Private:</strong> no account. Your PDF stays on this device. A redacted copy goes to
-              the AI review, which may keep it.
-            </p>
-          </div>
-          <div className="mt-3 grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr] md:gap-4">
+          <div className="mt-3 grid max-w-4xl items-stretch gap-2 md:grid-cols-[1fr_auto_1fr] md:gap-4">
             <button
               ref={uploadCard}
               type="button"
@@ -182,14 +180,21 @@ export function HomePage() {
               />
             </Link>
           </div>
+          <div className="mt-3 grid max-w-4xl gap-1 text-sm leading-snug text-[#3d4551]">
+            <p data-testid="safety-note">
+              <strong className="text-navy">Safety:</strong> use a safe device. Quick exit or Esc leaves fast.{" "}
+              <Link className="font-semibold text-pine underline" to="/help" replace>
+                Get help
+              </Link>
+              .
+            </p>
+            <p data-testid="privacy-note">
+              <strong className="text-navy">Private:</strong> no account. Your PDF stays on this device. A redacted copy goes to
+              the AI review, which may keep it.
+            </p>
+          </div>
         </section>
       )}
-
-      <section id="get-help" className="scroll-mt-32 max-w-3xl rounded-lg bg-[#e8eef5] p-6 sm:p-8">
-        <HeadingScope level={2}>
-          <HelpPage embedded />
-        </HeadingScope>
-      </section>
     </div>
   );
 }

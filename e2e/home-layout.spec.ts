@@ -2,7 +2,7 @@ import { expect, test } from "./test";
 
 const PREVIOUS = "https://previous.example/";
 
-test("the home page is a short page: chooser first, then Get help", async ({ page }) => {
+test("the home page is a short page: intro, the two choices, and Get help in the header", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
@@ -13,12 +13,8 @@ test("the home page is a short page: chooser first, then Get help", async ({ pag
   for (const id of ["word-list", "about", "resource-map"]) {
     await expect(page.locator(`#${id}`)).toHaveCount(0);
   }
-  const tops = await page.evaluate(() => {
-    const choose = document.getElementById("choose-heading")!.getBoundingClientRect().top;
-    const help = document.getElementById("get-help")!.getBoundingClientRect().top;
-    return { choose, help };
-  });
-  expect(tops.choose).toBeLessThan(tops.help);
+  await expect(page.locator("#get-help")).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Get help" })).toHaveAttribute("href", "/help");
 });
 
 test("section anchors and routes land on the right page", async ({ page }) => {
@@ -32,7 +28,7 @@ test("section anchors and routes land on the right page", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
   }
   await page.goto("/help");
-  await expect(page).toHaveURL(/#get-help$/);
+  await expect(page).toHaveURL(/\/help$/);
   await expect(page.locator("#get-help")).toBeInViewport();
   await expect(page.getByRole("heading", { name: "Get help from a person", exact: true })).toBeVisible();
   await page.goto("/upload");

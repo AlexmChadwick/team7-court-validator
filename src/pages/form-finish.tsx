@@ -11,6 +11,7 @@ import { PUBLIC_REMINDER, nextSteps, type NextStep } from "../form/next-steps";
 import type { FillResult } from "../form/po0100-fill";
 import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { AiSummary } from "./ai-summary";
+import { GroupedFindings } from "./finding-groups";
 import { FlagCard } from "./finding-card";
 import { SeverityLegend } from "./severity-legend";
 import { severityLabel } from "../domain/labels";
@@ -136,7 +137,24 @@ export function CheckStep({
         <h2 id="all-checks-heading" className="text-xl font-semibold text-navy">
           Everything the check found
         </h2>
-        {flags.length === 0 ? <p>The check found nothing to look at.</p> : <FindingList flags={flags} onGoToQuestion={onGoToQuestion} />}
+        {flags.length === 0 ? (
+          <p>The check found nothing to look at.</p>
+        ) : (
+          <GroupedFindings
+            flags={flags}
+            renderCard={(flag) => (
+              <FlagCard
+                key={flag.id}
+                flag={flag}
+                problem={flag.plainLanguage}
+                change={flag.whatYouCanAdd}
+                hidden={false}
+                headingLevel={4}
+                question={questionLink(flag, onGoToQuestion)}
+              />
+            )}
+          />
+        )}
       </section>
       <section className="grid max-w-3xl gap-3 rounded-lg bg-white p-5 shadow-card" aria-labelledby="ai-heading">
         <h2 id="ai-heading" className="text-xl font-semibold text-navy">

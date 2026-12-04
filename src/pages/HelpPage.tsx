@@ -9,7 +9,7 @@ export function HelpPage({ embedded = false }: { embedded?: boolean }) {
   usePageTitle("Get help", !embedded);
   const { quickExit } = usePetition();
   return (
-    <article className="grid max-w-3xl gap-6">
+    <article id="get-help" className="grid max-w-3xl gap-6">
       <header>
         <H className="text-3xl font-semibold text-navy">Get help from a person</H>
         <p className="mt-3 leading-relaxed">
