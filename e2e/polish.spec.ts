@@ -64,7 +64,7 @@ test.describe("upload drop zone", () => {
 });
 
 test.describe("sample PDFs are test fixtures only", () => {
-  test("the site does not serve them and does not link to them", async ({ page, request }) => {
+  test("the site does not serve them; only Upload links the one made-up sample", async ({ page, request }) => {
     for (const name of ["riley.pdf", "dana.pdf", "dana-scan.pdf"]) {
       const response = await request.get(`/samples/${name}`);
       expect(response.headers()["content-type"] ?? "").not.toContain("application/pdf");
@@ -73,7 +73,14 @@ test.describe("sample PDFs are test fixtures only", () => {
     for (const route of ["/", "/upload", "/about"]) {
       await page.goto(route);
       await expect(page.locator("main h1").first()).toBeVisible();
-      await expect(page.locator('a[href*="/samples/"]')).toHaveCount(0);
+      const sampleLinks = page.locator('a[href*="/samples/"]');
+      if (route === "/upload") {
+        await expect(sampleLinks).toHaveCount(1);
+        await expect(sampleLinks).toHaveAttribute("href", "/samples/sample-petition-casey.pdf");
+        await expect(sampleLinks).toHaveText("Download a sample petition (made-up details)");
+      } else {
+        await expect(sampleLinks).toHaveCount(0);
+      }
       await expect(page.getByText("Try a sample PDF")).toHaveCount(0);
     }
   });
