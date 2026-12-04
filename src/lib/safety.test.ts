@@ -29,6 +29,15 @@ describe("quick exit", () => {
     expect(shouldTriggerQuickExitOnKeydown({ key: "Enter" }, root)).toBe(false);
   });
 
+  it("ignores Escape during composition, when held, or when another handler used it", () => {
+    const root = { querySelector: () => null };
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape", isComposing: true }, root)).toBe(false);
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape", keyCode: 229 }, root)).toBe(false);
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape", defaultPrevented: true }, root)).toBe(false);
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape", repeat: true }, root)).toBe(false);
+    expect(shouldTriggerQuickExitOnKeydown({ key: "Escape", keyCode: 27, isComposing: false }, root)).toBe(true);
+  });
+
   it("does not trigger on Escape when a dialog is open", () => {
     const dialog = {} as Element;
     const root = {

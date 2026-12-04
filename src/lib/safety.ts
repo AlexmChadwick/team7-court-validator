@@ -120,10 +120,15 @@ export function isQuickExitBlockedByDialog(root?: QuickExitDialogRoot | null): b
 }
 
 export function shouldTriggerQuickExitOnKeydown(
-  event: { key: string },
+  event: { key: string; isComposing?: boolean; keyCode?: number; defaultPrevented?: boolean; repeat?: boolean },
   root?: QuickExitDialogRoot | null,
 ): boolean {
   if (!isQuickExitEscapeKey(event.key)) {
+    return false;
+  }
+  // Esc that ends an IME or dead-key composition, a held key, or a key another handler already used is not a
+  // deliberate press. A single plain press leaves, everywhere else on the site.
+  if (event.isComposing || event.keyCode === 229 || event.defaultPrevented || event.repeat) {
     return false;
   }
   return !isQuickExitBlockedByDialog(root);

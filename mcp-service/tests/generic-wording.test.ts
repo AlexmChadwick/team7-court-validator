@@ -15,9 +15,19 @@ describe("check_petition: generic wording and repeated text (1.1.9)", () => {
 
   it("leaves a label and filler alone when the incident already says what was done", async () => {
     const answers = fictionalAnswers();
-    answers.petition.incidents[0].description += " Needless to say, he is a narcissist.";
+    answers.petition.incidents[0].description += " He is a narcissist. He is violent.";
     const result = await executeCheckPetition({ ...answers, detail: "full" });
     expect(result.findings?.map((item) => item.ruleId)).not.toContain("generic-wording");
+  });
+
+  it("still names filler next to an act, and reads a present-tense act as an act", async () => {
+    const answers = fictionalAnswers();
+    answers.petition.incidents[0].description = "He chokes me and kicks me in the stomach. Needless to say, I was scared.";
+    const result = await executeCheckPetition({ ...answers, detail: "full" });
+    const ids = result.findings?.map((item) => item.ruleId) ?? [];
+    expect(ids).toContain("generic-wording");
+    expect(ids).not.toContain("vague-acts");
+    expect(ids).not.toContain("thin-acts");
   });
 
   it("names a sentence pasted twice into one incident, and not a threat said in two incidents", async () => {

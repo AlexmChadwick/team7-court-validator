@@ -61,7 +61,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
       </a>
       {/* Stays at the top so Quick exit is always in reach, including on a phone held sideways. */}
       <header className="exit-bar no-print sticky top-0 z-30 border-b border-ink/10 bg-white">
-        <div className={`${frame} flex items-center justify-between gap-x-3 py-2 sm:gap-x-4 sm:py-3`}>
+        <div className={`${frame} flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 sm:gap-x-4 sm:py-3`}>
           <Link
             to="/"
             replace
@@ -87,7 +87,14 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
             <span>Petition Checker</span>
           </Link>
           <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-            <Link to="/help" replace className="inline-flex min-h-11 items-center font-semibold text-pine underline">
+            {/* Replaces the history entry like every in-app link, so Back after Quick exit never reaches the petition.
+                The page it came from rides along so /help can offer a way back. */}
+            <Link
+              to="/help"
+              replace
+              state={{ from: `${location.pathname}${location.search}` }}
+              className="inline-flex min-h-11 items-center font-semibold text-pine underline"
+            >
               Get help
             </Link>
             {/* Esc is Quick exit everywhere, including inside text fields: leaving fast matters more than the typed text. */}
@@ -98,6 +105,11 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
         </div>
       </header>
       <main id="main" tabIndex={-1} className={`${frame} ${location.pathname === "/" && !location.hash ? "pb-6 pt-5 sm:pt-8" : "pb-16 pt-8 sm:pt-12"} focus:outline-none`}>
+        {location.pathname === "/check" || location.pathname === "/results" ? (
+          <p className="no-print mb-4 text-sm text-[#3d3832]" data-testid="exit-note">
+            Quick exit and Esc clear your answers on this device.
+          </p>
+        ) : null}
         <PageErrorBoundary resetKey={`${location.pathname}${location.hash}`}>
           <Suspense fallback={<p role="status" className="min-h-6 text-sm font-semibold text-navy">Loading...</p>}>
             <Outlet context={noticeOpen} />

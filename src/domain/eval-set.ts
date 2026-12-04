@@ -264,7 +264,7 @@ export const EVAL_CASES: EvalCase[] = [
     note: "A label next to a described act is the filer's own words, not a gap",
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0
-        ? { ...incident, description: `${incident.description} It is important to note that he is so toxic. He is violent.` }
+        ? { ...incident, description: `${incident.description} He is so toxic. He is violent.` }
         : incident,
     ),
     excludes: ["generic-wording"],

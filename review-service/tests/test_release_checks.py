@@ -127,6 +127,20 @@ class PublicRoutes(unittest.TestCase):
         self.assertEqual([item["incident"] for item in body["suggestions"]], [2])
         self.assertIn("he is toxic", body["suggestions"][0]["why"])
 
+    def test_flags_a_quote_handles_apostrophes_unclosed_quotes_and_plain_citations(self):
+        def item(why):
+            return {"category": "vague", "issue": "x", "why": why, "question_to_ask_yourself": "y"}
+        drafts = [
+            ("He yelled 'don't you dare leave, you psycho' at me.", "\"you psycho\" is a label."),
+            ("He yelled \u2018don\u2019t you dare leave, you psycho\u2019 at me.", "\"you psycho\" is a label."),
+            ('He texted "you are crazy, my wife is psycho, I will end you', "\"my wife is psycho\" is a label."),
+            ('He texted "you are crazy, my wife is psycho', "The words my wife is psycho are a label."),
+        ]
+        for draft, why in drafts:
+            self.assertTrue(server.flags_a_quote(item(why), draft), draft)
+        self.assertFalse(server.flags_a_quote(item("The words my wife is psycho are a label."), "She is a psycho and my wife is psycho."))
+        self.assertFalse(server.flags_a_quote(item("He is 5'10 and hit me."), "He is 5'10 and hit me."))
+
     def test_flags_a_quote_keeps_a_phrase_also_written_outside_quotes(self):
         draft = 'He is toxic. He yelled "he is toxic" at me.'
         item = {"category": "vague", "issue": "x", "why": "\"he is toxic\" is a label.", "question_to_ask_yourself": "y"}

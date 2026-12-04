@@ -20,7 +20,7 @@ export const SLOP_FIXES: Readonly<Record<SlopKind, string>> = {
   frequency:
     "Pick one time you remember well and give its date, place, and what happened. Add other times as their own incidents only if they really happened.",
   filler: "You can cut it. The facts around it stay.",
-  template: "This looks like a blank from a template. Put in the real detail, or delete it. If you left a name out on purpose, that is fine.",
+  template: "This looks like a blank from a template. Put in the real detail, or delete it.",
   "no-act": "This is long but does not say what the person did. Name the act: what was done or said, and what happened next.",
 };
 
@@ -54,15 +54,25 @@ const FILLER =
 
 /**
  * Blanks left from a template, a sample, or a draft. Only real placeholders match: "[insert ...]",
- * "[fill in ...]", "[describe ...]", or a bare "[date]". A bracketed note such as "[Respondent]" or
- * "[her name is withheld for safety]" is the filer's own choice and is never flagged.
+ * "[fill in ...]", "[describe ...]", or a bare "[date]", "[time]" or "[place]". A bracketed note such
+ * as "[Respondent]", "[name]", "[address]", "[location]" or "[her name is withheld for safety]" is
+ * how a filer hides a detail on purpose, so it is never flagged.
  */
 const TEMPLATE =
-  /(?:\[\s*(?:insert|fill in|describe|enter)\b[^\]]{0,40}\]|\[\s*(?:date|time|place|name|location|address)\s*\]|<\s*(?:insert|fill in|describe|enter)\b[^>]{0,40}>|<\s*(?:date|time|place|name|location)\s*>|\{\s*(?:insert|fill in|describe|enter)\b[^}]{0,40}\}|\{\s*(?:date|time|place|name|location)\s*\}|\b(?:xx\/xx(?:\/xx(?:xx)?)?|lorem ipsum|tbd|to be determined|fill in (?:here|later|the date|the place)|describe (?:what happened|the incident) here|insert (?:date|name|place|details?) here|enter (?:date|details?) here)\b)/gi;
+  /(?:\[\s*(?:insert|fill in|describe|enter)\b[^\]]{0,40}\]|\[\s*(?:date|time|place)\s*\]|<\s*(?:insert|fill in|describe|enter)\b[^>]{0,40}>|<\s*(?:date|time|place)\s*>|\{\s*(?:insert|fill in|describe|enter)\b[^}]{0,40}\}|\{\s*(?:date|time|place)\s*\}|\b(?:xx\/xx(?:\/xx(?:xx)?)?|lorem ipsum|tbd|to be determined|fill in (?:here|later|the date|the place)|describe (?:what happened|the incident) here|insert (?:date|name|place|details?) here|enter (?:date|details?) here)\b)/gi;
 
-/** Everyday action verbs. A long description with any of these is describing something, so "no-act" stays quiet. */
+/**
+ * Everyday action verbs, past, present and base forms. A description with any of these says what was
+ * done, so labels and summaries are left alone and "no-act" stays quiet. Tested on accent-folded text
+ * (see `fold`), because a JavaScript \\b does not see an accented letter as a word letter.
+ */
 const ACTION =
-  /\b(?:said|says|saying|told|tells|telling|grab|grabs|punch|punched|kick|kicked|slap|slapped|choke|choked|strangle|strangled|beat|push|hit|hits|kill|shoved|bit|spit|spat|threatened|threatens|threaten|locked|showed|asked|asks|wrote|writes|sent|sends|took|takes|came|comes|went|goes|walked|ran|run|waited|waiting|stood|standing|sat|left|leaves|entered|opened|closed|locked|stole|took|damaged|destroyed|tore|cut|burned|recorded|filmed|photographed|pictures|photos|video|showed|tried|refused|put|grabbed|threw|hit|followed|called|texted|messaged|posted|yelled|screamed|cursed|swore|pointed|aimed|held|pulled|pushed|kept|took|drove|arrived|knocked|broke|entered|watched|tracked|dijo|vino|fue|llego|lleg[oó]|tom[oó]|mand[oó]|escribi[oó])\b/i;
+  /\b(?:said|says|say|saying|told|tells|tell|telling|asked|asks|ask|wrote|writes|write|sent|sends|send|took|takes|came|comes|went|goes|walked|walks|ran|runs|waited|waits|waiting|stood|stands|standing|sat|sits|left|leaves|entered|enters|opened|opens|closed|closes|locked|locks|stole|steals|steal|damaged|damages|destroyed|destroys|tore|tears|cut|cuts|burned|burns|burn|recorded|records|filmed|films|photographed|showed|shows|tried|tries|refused|refuses|put|puts|grabbed|grabs|grab|threw|throws|throw|hit|hits|followed|follows|follow|called|calls|call|texted|texts|text|messaged|messages|message|posted|posts|yelled|yells|yell|screamed|screams|scream|cursed|curses|swore|swears|swear|pointed|points|aimed|aims|held|holds|pulled|pulls|pull|pushed|pushes|push|kept|keeps|drove|drives|drive|arrived|arrives|knocked|knocks|broke|breaks|break|watched|watches|tracked|tracks|punch|punched|punches|kick|kicked|kicks|slap|slapped|slaps|choke|choked|chokes|strangle|strangled|strangles|beat|beats|kill|kills|shoved|shoves|shove|bit|bites|bite|spit|spat|spits|threatened|threatens|threaten|slammed|slams|slam|dragged|drags|drag|pinned|pins|pin|squeezed|squeezes|squeeze|shook|shakes|shake|twisted|twists|twist|stalked|stalks|stalk|hurt|hurts|attacked|attacks|stabbed|stabs|shot|shoots|dijo|dice|decia|vino|viene|fue|llego|llega|tomo|toma|mando|manda|mandaba|escribio|escribe|escribia|grito|grita|gritaba|amenazo|amenaza|amenazaba|golpeo|golpea|pego|pega|empujo|empuja|agarro|agarra|persiguio|sigue|siguio|rompio|rompe|saco|saca|encerro|encierra)\b/;
+
+/** Lower-case text with accents removed, so \\b and the word lists above read Spanish verbs correctly. */
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
 
 const blank = (quoted: string) => " ".repeat(quoted.length);
 
@@ -76,7 +86,8 @@ export function withoutQuotes(text: string): string {
   return text
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/"[^"\n]{0,400}"|“[^”\n]{0,400}”|«[^»\n]{0,400}»/g, blank)
-    .replace(/(^|[\s:(])('[^'\n]{1,400}')(?=[\s.,;:!?)]|$)/g, (_all, lead: string, quoted: string) => lead + blank(quoted))
+    // An apostrophe between letters ("don't") stays inside a single-quoted span.
+    .replace(/(^|[\s:(])('(?:[^'\n]|'(?=\p{L})){1,400}')(?=[\s.,;:!?)]|$)/gu, (_all, lead: string, quoted: string) => lead + blank(quoted))
     .replace(/["“][^.!?\n]*[.!?]?/g, blank);
 }
 
@@ -120,13 +131,14 @@ export function findSlop(description: string, options: SlopOptions): SlopHit[] {
   const seen = new Set<string>();
   collect(TEMPLATE, text, "template", hits, seen);
   // A description that already says what was done keeps the filer's own words around it.
-  const namesAct = options.hasAct || ACTION.test(raw);
+  const namesAct = options.hasAct || ACTION.test(fold(raw));
   if (!namesAct) {
     collect(LABEL, text, "label", hits, seen);
     collect(LABEL_STANDALONE, text, "label", hits, seen);
     collect(FREQUENCY, text, "frequency", hits, seen);
-    collect(FILLER, text, "filler", hits, seen);
   }
+  // Filler is never testimony, so it is flagged next to an act too.
+  collect(FILLER, text, "filler", hits, seen);
   const words = raw.split(" ").length;
   if (!namesAct && words >= 40) hits.push({ kind: "no-act", phrase: "", fix: SLOP_FIXES["no-act"] });
   return hits;
@@ -150,7 +162,7 @@ export interface RepeatedSentence {
 
 /** A sentence that reports what someone said or wrote. A threat said again is evidence, not filler. */
 const REPORTED_SPEECH =
-  /\b(?:said|says|saying|say|told|tells|telling|tell|texted|texts|texting|messaged|wrote|writes|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|threatened|threatens|threatening|called me|asked|dijo|dice|gritó|grito|escribió|escribio|amenazó|amenazo|me amenaza)\b/i;
+  /\b(?:said|says|saying|say|told|tells|telling|tell|texted|texts|texting|messaged|messages|message|wrote|writes|writing|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|shouting|threatened|threatens|threatening|swore|swears|swearing|sent me|called me|asked|emailed|posted|dijo|dice|decia|dijeron|grito|gritaba|gritando|escribio|escribia|amenazo|amenaza|amenazaba|amenazando|mando|mandaba|mensaje|juro|prometio)\b/;
 
 function wordCount(text: string): number {
   const key = sentenceKey(text);
@@ -170,7 +182,7 @@ export function repeatedSentences(descriptions: string[], skipWhole: (a: number,
   descriptions.forEach((description, index) => {
     const parts = withoutQuotes(description.replace(/\s+/g, " ")).match(/[^.!?]+[.!?]*/g) ?? [];
     for (const part of parts) {
-      if (REPORTED_SPEECH.test(part)) continue;
+      if (REPORTED_SPEECH.test(fold(part))) continue;
       const key = sentenceKey(part);
       if (!key || key.split(" ").length < 6) continue;
       const entry = found.get(key);
@@ -219,8 +231,9 @@ export function describeSlop(hits: SlopHit[]): string {
   const of = (kind: SlopKind) => hits.filter((hit) => hit.kind === kind).map((hit) => hit.phrase).slice(0, MAX_PHRASES);
   const template = of("template");
   if (template.length) {
+    const hidesDetail = template.some((phrase) => /name|address|location|street|home/i.test(phrase));
     parts.push(
-      `${quoteList(template)} ${template.length > 1 ? "look" : "looks"} like a blank from a template. Put in the real detail, or delete it. If you left a name out on purpose, that is fine.`,
+      `${quoteList(template)} ${template.length > 1 ? "look" : "looks"} like a blank from a template. Put in the real detail, or delete it.${hidesDetail ? " If you left a name or address out on purpose for safety, keep it out." : ""}`,
     );
   }
   const labels = of("label");

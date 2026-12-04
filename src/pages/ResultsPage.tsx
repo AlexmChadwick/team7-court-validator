@@ -193,8 +193,16 @@ export function ResultsPage() {
             {isUpload ? "Your petition check" : shownLabel()}
           </h1>
         </div>
+        {isUpload ? (
+          // One status node stays mounted from the wait to the answer, so a screen reader hears both.
+          <p role="status" aria-live="polite" className="sr-only" data-testid="results-status">
+            {waiting
+              ? "Checking your petition. This can take up to 3 minutes."
+              : `Results are ready: ${likely} listed denial ${likely === 1 ? "reason" : "reasons"}, ${check} worth checking, ${info} good to know.`}
+          </p>
+        ) : null}
         {waiting ? (
-          <section className="rounded-lg bg-white p-5 shadow-card" role="status" aria-live="polite" data-testid="results-loading">
+          <section className="rounded-lg bg-white p-5 shadow-card" data-testid="results-loading">
             <p className="flex items-center gap-2 text-lg font-semibold text-navy">
               <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" className="size-6 shrink-0 animate-spin">
                 <circle cx="12" cy="12" r="9" fill="none" stroke="#dfe1e2" strokeWidth="3" />
@@ -203,8 +211,8 @@ export function ResultsPage() {
               Checking your petition
             </p>
             <p className="mt-2 leading-relaxed text-[#3d4551]">
-              The rule checks are done. The AI review of a redacted copy can take up to 90 seconds. All results show
-              here together when it finishes.
+              The rule checks are done. The AI review of a redacted copy usually takes under a minute and can take up
+              to 3 minutes. All results show here together when it finishes.
             </p>
           </section>
         ) : null}
@@ -385,7 +393,7 @@ export function ResultsPage() {
                   </svg>
                   Checking the redacted text.
                 </p>
-                <p className="text-[#3d4551]">This can take up to 90 seconds. The rule checks are already done.</p>
+                <p className="text-[#3d4551]">This can take up to 3 minutes. The rule checks are already done.</p>
                 <div className="grid gap-2" aria-hidden="true">
                   <span className="block h-3 w-full animate-pulse rounded bg-sand" />
                   <span className="block h-3 w-5/6 animate-pulse rounded bg-sand" />

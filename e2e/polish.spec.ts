@@ -161,7 +161,7 @@ test.describe("results page", () => {
       const status = panel.getByRole("status");
       await expect(status).toHaveAttribute("aria-live", "polite");
       await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
-      await expect(status).toContainText("up to 90 seconds");
+      await expect(status).toContainText("up to 3 minutes");
       await expect(panel).toHaveAttribute("aria-busy", "true");
     } finally {
       if (held) await held.abort("blockedbyclient").catch(() => undefined);

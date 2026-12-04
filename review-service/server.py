@@ -488,7 +488,12 @@ def clean_str(v, n=500):
     v = chat.clean_output(v)
     return v[:n] if v else None
 
-_QUOTED_SPAN = re.compile(r'"[^"\n]{1,400}"|\u201c[^\u201d\n]{1,400}\u201d|\u00ab[^\u00bb\n]{1,400}\u00bb|(?:(?<=^)|(?<=[\s:(]))[\'\u2018][^\'\u2018\u2019\n]{1,400}[\'\u2019](?=[\s.,;:!?)]|$)')
+_QUOTED_SPAN = re.compile(
+    r'"[^"\n]{1,400}"|\u201c[^\u201d\n]{1,400}\u201d|\u00ab[^\u00bb\n]{1,400}\u00bb'
+    r"|(?:(?<=^)|(?<=[\s:(]))['\u2018](?:[^'\u2018\u2019\n]|['\u2019](?=\w)){1,400}['\u2019](?=[\s.,;:!?)]|$)"
+)
+# An opening double quote with no closing one runs to the end of its sentence.
+_UNCLOSED_QUOTE = re.compile(r'["\u201c][^"\u201c\u201d.!?\n]{2,400}')
 _CITED_PHRASE = re.compile(r'"([^"\n]{2,200})"|\u201c([^\u201d\n]{2,200})\u201d|\u2018([^\u2019\n]{2,200})\u2019')
 
 
@@ -496,19 +501,46 @@ def _fold(text):
     return re.sub(r"[^a-z0-9\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1\u00fc]+", " ", text.lower()).strip()
 
 
+def _quoted_inners(draft_text):
+    """Folded text of every quotation in the draft, with the draft that is left once they are removed."""
+    inners = []
+    rest = draft_text
+    for pattern in (_QUOTED_SPAN,):
+        for m in pattern.finditer(rest):
+            inners.append(_fold(m.group(0)))
+        rest = pattern.sub(" ", rest)
+    for m in _UNCLOSED_QUOTE.finditer(rest):
+        inners.append(_fold(m.group(0)))
+    rest = _UNCLOSED_QUOTE.sub(" ", rest)
+    return [q for q in inners if q], _fold(rest)
+
+
 def flags_a_quote(item, draft_text):
-    """True when a vague finding cites a phrase that appears in the draft only inside quotation marks."""
+    """True when a vague finding cites words that appear in the draft only inside quotation marks.
+
+    The citation can be in quote marks, or plain words: any 3 words in a row (or a whole short quote) taken from
+    a quotation and not written anywhere outside quotation marks counts."""
     if item.get("category") != "vague" or not draft_text:
         return False
-    quoted = [_fold(m.group(0)) for m in _QUOTED_SPAN.finditer(draft_text)]
+    quoted, outside = _quoted_inners(draft_text)
     if not quoted:
         return False
-    outside = _fold(_QUOTED_SPAN.sub(" ", draft_text))
     for field in ("issue", "why", "question_to_ask_yourself"):
+        text = _fold(item.get(field, ""))
         for m in _CITED_PHRASE.finditer(item.get(field, "")):
             phrase = _fold(next(g for g in m.groups() if g))
             if phrase and any(phrase in q for q in quoted) and phrase not in outside:
                 return True
+        padded = f" {text} "
+        for q in quoted:
+            words = q.split()
+            size = min(3, len(words))
+            if size < 2:
+                continue
+            for i in range(len(words) - size + 1):
+                gram = " ".join(words[i:i + size])
+                if f" {gram} " in padded and f" {gram} " not in f" {outside} ":
+                    return True
     return False
 
 

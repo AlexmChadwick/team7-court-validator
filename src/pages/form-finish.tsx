@@ -165,7 +165,7 @@ export function CheckStep({
           missing details and unclear wording. The rule checks run on this device.
         </p>
         <div className="text-sm" role="status" aria-live="polite">
-          {clarity.status === "loading" ? <p>Checking the redacted text. This can take up to 90 seconds.</p> : null}
+          {clarity.status === "loading" ? <p>Checking the redacted text. This can take up to 3 minutes.</p> : null}
           {clarity.status === "unavailable" ? (
             <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
           ) : null}

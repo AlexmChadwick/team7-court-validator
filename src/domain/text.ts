@@ -124,6 +124,13 @@ const VAGUE_PHRASES = [
 const SPECIFIC_ACT =
   /\b(?:hit|hits|hitting|hiting|hitted|punch(?:ed|ing)?|punchd|slap(?:ped|ping)?|slap(?:ed|ing)|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|grab(?:ed|ing)|chok(?:e|ed|ing)|chock(?:ed|ing)?|strangl(?:e|ed|ing)|straggl(?:ed|ing)?|strag(?:g)?l(?:ed|ing|es)?|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|folow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|mesag(?:e|ed|es|ing)|broke|broken|smash(?:ed|ing)?|gun|knife|knif|weapon|wepon|pinned|blocked|trapped|spied|posted|drove|driving|yelled|yel(?:led|ing)?|screamed|screem(?:ed|ing)?|shouted|knocked|banged|slammed|beat|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|drag(?:ed|ing)|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|spat|spit|kill|tracked|tracker|tracking|parked|watched|golpe(?:[oó]|aron|ando|ar|es)?|pegu?[eéóo]|pegando|pegar|empuj(?:[oó]|aron|ando|ar|ones)?|agarr(?:[oó]|aron|ando|ar)?|ahorc(?:[oó]|aron|ando|ar)?|estrangul(?:[oó]|aron|ando|ar)?|pate(?:[oó]|aron|ando|ar|adas)?|abofete(?:[oó]|ar)?|bofetada|mordi(?:[oó]|eron|endo|er)?|amenaz(?:[oó]|aron|ando|ar|as)?|sigui(?:[oó]|eron|endo)?|seguir|persigui(?:[oó]|eron|endo)?|espi(?:[oó]|ar)?|vigil(?:[oó]|ando|ar)?|llam(?:[oó]|aron|ando|ar|adas)?|mensaj(?:es|e[oó]|ear)?|texte(?:[oó]|ar)?|grit(?:[oó]|aron|ando|ar|os)?|rompi(?:[oó]|eron|endo|er)?|pistola|cuchillo|navaja|arma|matar|matarme|jal(?:[oó]|ar)? (?:el )?pelo|jalone(?:[oó]|ar)?|escupi(?:[oó]|er)?|apareci(?:[oó]|eron)?|bloque(?:[oó]|ar)?)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close|threatened to|said (?:he|she|they) would|told me (?:he|she|they) would|drove by|pulled my hair|shook me|sat outside|broke into|amenaz(?:[oó]|ar)? con|dijo que (?:me )?(?:iba a|matar[ií]a)|se present(?:[oó]|aron)?|vino a mi)\b/i;
 
+/**
+ * Present-tense (-s, -es) and base forms of everyday acts, for accounts written as "he chokes me and
+ * kicks me". The list above has mostly past tense and -ing forms. Accents are already stripped.
+ */
+const SPECIFIC_ACT_PRESENT =
+  /\b(?:punch(?:es)?|kick(?:s)?|slap(?:s)?|push(?:es)?|shove(?:s)?|grab(?:s)?|chok(?:es)?|strangle(?:s)?|throw(?:s)?|break(?:s)?|smash(?:es)?|pin(?:s)?|spy|spies|drive(?:s)?|yell(?:s)?|scream(?:s)?|shout(?:s)?|knock(?:s)?|bang(?:s)?|slam(?:s)?|beat(?:s)?|bite(?:s)?|drag(?:s)?|stab(?:s)?|scratch(?:es)?|tackle(?:s)?|elbow(?:s)?|smother(?:s)?|headbutt(?:s)?|spit(?:s)?|kill(?:s)?|threaten(?:s)?|squeez(?:e|es|ed|ing)|shake(?:s)?|shook|pull(?:s|ed|ing)?|twist(?:s|ed|ing)?|burn(?:s|ed|ing)?|lock(?:s|ed|ing)?|restrain(?:s|ed|ing)?|rip(?:s|ped|ping)?|stalk(?:s|ed|ing)?|sw(?:ear|ears|ore|orn)|corner(?:s|ed)?|hurt(?:s|ing)?|rape(?:s|d)?|assaulted|attacked|attacks|tore)\b/i;
+
 const FEAR =
   /\b(?:frighten(?:ed|ing|d)?|frigtened|afraid|scared|scarry|skared|fearful|feared|fear|terrified|terified|terrifying|terrorized|terror|intimidat(?:ed|ing|d)?|intim[ia]dat(?:ed|ing|d)?|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe|miedo|temor|asustad[oa]|aterrorizad[oa]|intimidad[oa]|amenazad[oa]|insegur[oa]|p[aá]nico|tem[ií]a por|no me sent[ií]a segur[oa]|no me siento segur[oa])\b/i;
 
@@ -272,7 +279,8 @@ export function classifyPlace(raw: string): "missing" | "thin" | "ok" {
 }
 
 export function hasSpecificAct(description: string): boolean {
-  return SPECIFIC_ACT.test(plain(description));
+  const text = plain(description);
+  return SPECIFIC_ACT.test(text) || SPECIFIC_ACT_PRESENT.test(text);
 }
 
 export function hasFear(description: string): boolean {

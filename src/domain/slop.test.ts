@@ -19,7 +19,7 @@ describe("findSlop: wording a reader cannot check", () => {
     ["It was emotional abuse.", "label:emotional abuse"],
     ["There is a pattern of abuse.", "label:pattern of abuse"],
     ["He is around all the time.", "frequency:all the time"],
-    ["She shows up constantly.", "frequency:constantly"],
+    ["She is here constantly.", "frequency:constantly"],
     ["This has happened on multiple occasions.", "frequency:on multiple occasions"],
     ["It is important to note that I am scared.", "filler:it is important to note that"],
     ["Furthermore, I am scared.", "filler:furthermore"],
@@ -68,13 +68,20 @@ describe("findSlop: wording a reader cannot check", () => {
   it("flags only real template placeholders, never a name left out on purpose", () => {
     expect(kinds("[Respondent] is toxic.")).not.toContain("template:[respondent]");
     expect(kinds("He hit my sister [her name is withheld for safety] at the party.")).toEqual([]);
-    for (const blank of ["[insert date]", "[fill in the place]", "[date]", "[ place ]", "<insert name>", "{date}"]) {
+    expect(kinds("He found my new apartment at [address] and broke the front window.")).toEqual([]);
+    for (const hidden of ["[address]", "[location]", "[name]", "[Name]"]) {
+      expect(hasTemplateBlank(`He hit my sister ${hidden} at the party.`), hidden).toBe(false);
+    }
+    for (const blank of ["[insert date]", "[fill in the place]", "[date]", "[time]", "[ place ]", "<insert name>", "{date}"]) {
       expect(hasTemplateBlank(`On ${blank} it happened.`), blank).toBe(true);
     }
     for (const note of ["[Respondent]", "[his brother]", "[her name is withheld for safety]", "[sic]", "[the house on Elm]"]) {
       expect(hasTemplateBlank(`On it ${note} happened.`), note).toBe(false);
     }
-    expect(describeSlop(findSlop("On [insert date] it was bad.", { hasAct: false }))).toContain("If you left a name out on purpose, that is fine.");
+    const date = describeSlop(findSlop("On [insert date] it was bad.", { hasAct: false }));
+    expect(date).not.toContain("for safety");
+    const name = describeSlop(findSlop("My sister [insert name] saw it.", { hasAct: false }));
+    expect(name).toContain("If you left a name or address out on purpose for safety, keep it out.");
   });
 
   it("flags a long description that never says what was done", () => {
@@ -92,7 +99,7 @@ describe("findSlop: wording a reader cannot check", () => {
   });
 
   it("names each phrase once with its fix in plain words", () => {
-    const text = "He is toxic. He is toxic. It is important to note that he calls all the time.";
+    const text = "He is toxic. He is toxic. It is important to note that he is here all the time.";
     const message = describeSlop(findSlop(text, { hasAct: false }));
     expect(message).toContain("“He is toxic” is a label, not a fact.");
     expect(message).toContain("“all the time” sums up many times at once.");
@@ -165,8 +172,15 @@ describe("review: generic wording and repeated text", () => {
   });
 
   it("leaves labels and filler alone when the description already says what was done", () => {
-    const petition = withDescriptions([`${morganPetition.incidents[0].description} Needless to say, he is a narcissist.`]);
+    const petition = withDescriptions([`${morganPetition.incidents[0].description} He is a narcissist. He is violent.`]);
     expect(review(petition).map((flag) => flag.ruleId)).not.toContain("generic-wording");
+  });
+
+  it("still names filler next to a described act, since filler is never testimony", () => {
+    const petition = withDescriptions([`${morganPetition.incidents[0].description} Needless to say, I was scared.`]);
+    const card = review(petition).find((flag) => flag.ruleId === "generic-wording");
+    expect(card?.whatYouCanAdd).toContain("“Needless to say” adds words but no facts.");
+    expect(card?.whatYouCanAdd).not.toContain("label");
   });
 
   it("treats a template blank in the place or date line as missing, and names one in the people line", () => {
@@ -255,6 +269,9 @@ const ADVERSARIAL: { id: string; inc: { date: string; d: string }[] }[] = [
   { id: "all-the-time-undated", inc: [{ date: "2025", d: "He calls me all the time from different numbers and threatens to take the kids to Mexico." }] },
 ];
 
+// Filler is flagged next to an act too (QA-441 item 10). Nothing else is.
+const FILLER_ONLY = new Set(["furthermore-specific", "honest", "petition-is-to"]);
+
 describe("review: adversarial narratives stay silent", () => {
   const base = fictionalAnswers().petition;
   it.each(ADVERSARIAL.map((item) => [item.id, item] as const))("%s", (id, item) => {
@@ -268,8 +285,150 @@ describe("review: adversarial narratives stay silent", () => {
       expect(generic).toHaveLength(1);
       expect(generic[0].whatYouCanAdd).toContain("“[insert date]” looks like a blank");
       expect(generic[0].whatYouCanAdd).not.toContain("label");
+    } else if (FILLER_ONLY.has(id)) {
+      expect(generic).toHaveLength(1);
+      expect(generic[0].whatYouCanAdd).toContain("adds words but no facts.");
+      expect(generic[0].whatYouCanAdd).not.toMatch(/label|sums up/);
     } else {
       expect(generic.map((flag) => flag.whatYouCanAdd)).toEqual([]);
     }
+  });
+});
+
+// QA-20261119-441 narratives (all made up). The first group must get no generic-wording or repeated-text card.
+type I = { date?: string; place?: string; people?: string; d: string };
+const L = "In the living room of our house";
+const ADVERSARIAL_2: { id: string; inc: I[] }[] = [
+  // 1. labels next to acts that ACTION / SPECIFIC_ACT may miss (present tense, non-native, 40+ words so act check reads ok)
+  { id: "present-tense-acts-label-40w", inc: [{ d: "Every time he drinks he is violent and dangerous. He drags me by my hair across the floor, he slams my head on the counter, he pins me down on the bed and he punches my ribs where nobody can see the bruises, and the kids watch it." }] },
+  { id: "nonnative-present-label-40w", inc: [{ d: "He is very crazy man and abusive, he chokes me with his two hands on my neck in the kitchen in front of my daughter, she is 6 years, and I cannot breathe and I fall down, after he kicks me in my stomach many times and he laughs." }] },
+  { id: "toxic-with-strangles", inc: [{ d: "He is toxic and a narcissist. He strangles me until I pass out and when I wake up he is standing over me with his belt and he whips my legs and my back with the buckle side until they bleed, then he leaves for the bar." }] },
+  { id: "label-plus-thin-act", inc: [{ d: "He is abusive and controlling. He yells at me when I come home late from work." }] },
+  { id: "label-plus-thin-act-template", inc: [{ d: "He is abusive and controlling. He yells at me when I come home late from [insert place]." }] },
+  // 2. Spanish speech verbs, repeated threats
+  { id: "es-repeat-mando-mensaje", inc: [
+    { date: "3 de marzo de 2026", d: "Me mandó un mensaje por Facebook que me va a matar a mí y a mis hijos." },
+    { date: "9 de abril de 2026", d: "Me mandó un mensaje por Facebook que me va a matar a mí y a mis hijos. Estaba afuera de mi casa." } ] },
+  { id: "es-repeat-grito", inc: [
+    { date: "3 de marzo de 2026", d: "Me empujó. Me gritó que me va a quitar a los niños y que nunca los voy a ver." },
+    { date: "9 de abril de 2026", d: "Me jaló del brazo. Me gritó que me va a quitar a los niños y que nunca los voy a ver." } ] },
+  { id: "es-repeat-amenazaba", inc: [
+    { date: "3 de marzo de 2026", d: "Me amenazaba con la pistola en la mano y decía que me iba a matar esa misma noche." },
+    { date: "9 de abril de 2026", d: "Me amenazaba con la pistola en la mano y decía que me iba a matar esa misma noche." } ] },
+  { id: "en-repeat-sent-message", inc: [
+    { date: "March 3, 2026", d: "He sent me a Facebook message that he is going to kill me and my kids." },
+    { date: "April 9, 2026", d: "He sent me a Facebook message that he is going to kill me and my kids. He was parked outside." } ] },
+  { id: "en-repeat-act-same-each-time", inc: [
+    { date: "March 3, 2026", d: "He put his hands around my neck and squeezed until I almost passed out." },
+    { date: "April 9, 2026", d: "He put his hands around my neck and squeezed until I almost passed out." } ] },
+  { id: "en-repeat-same-date-diff-place", inc: [
+    { date: "March 3, 2026", place: "Our apartment", d: "He pointed his gun at my head and pulled the trigger but it was empty." },
+    { date: "March 3, 2026", place: "The Walmart parking lot", d: "He pointed his gun at my head and pulled the trigger but it was empty." } ] },
+  { id: "en-repeat-threat-same-date", inc: [
+    { date: "March 3, 2026", d: "He broke my phone. He swore on his mother that I would be dead by Friday." },
+    { date: "March 3, 2026", d: "Later at my sister's house he kicked the door in. He swore on his mother that I would be dead by Friday." } ] },
+  // 3. quotes with apostrophes, mixed styles, thin-act labels in quotes
+  { id: "single-quote-apostrophe-noact-40w", inc: [{ d: "Every night when the kids are asleep he stands in the bedroom doorway and goes 'you're a crazy psycho and nobody's going to believe a word you say' and he does this for hours and I cannot sleep and I am scared for my life." }] },
+  { id: "curly-mixed-quote", inc: [{ d: "He texts me at night “you’re a psycho and you're dead\" and I am scared to sleep in my own home with my kids, every night this week, and I have the screenshots saved on my sister's phone in case he takes mine again." }] },
+  { id: "dont-apostrophe-label", inc: [{ d: "I don't know why but he is toxic and abusive, he doesn't stop, he won't leave me alone, he's a narcissist, and I can't keep living like this with my kids being scared in their own home every single day and night." }] },
+  // 4. brackets: real placeholders vs safety redactions
+  { id: "bracket-name-bare", inc: [{ people: "My sister [name]", d: "He hit my sister [name] with a bottle at the party on Elm Street." }] },
+  { id: "bracket-address-bare-desc", inc: [{ d: "He found my new apartment at [address] and broke the front window with a rock at 2 am." }] },
+  { id: "bracket-address-place", inc: [{ place: "[address]", d: "He found my new apartment and broke the front window with a rock at 2 am." }] },
+  { id: "bracket-location-place", inc: [{ place: "[location]", d: "He found my new apartment and broke the front window with a rock at 2 am." }] },
+  { id: "bracket-address-withheld", inc: [{ place: "[address withheld for safety]", d: "He found my new apartment and broke the front window with a rock at 2 am." }] },
+  { id: "bracket-insert-place-field", inc: [{ place: "[insert place]", d: "He punched me in the face." }] },
+  { id: "template-date-field", inc: [{ date: "[date]", d: "He punched me in the face in the kitchen." }] },
+  { id: "people-template", inc: [{ people: "[insert names]", d: "He punched me in the face in the kitchen." }] },
+  { id: "tbd-word", inc: [{ d: "He punched me in the face. The court date is TBD." }] },
+  // 5. pure slop the trade lets through
+  { id: "pure-label-40w", inc: [{ d: "He is a toxic narcissist and he is abusive, controlling, manipulative and dangerous, he gaslights me and there is a pattern of abuse, coercive control, and I live in a living hell, he made my life miserable for years and years with no end." }] },
+  { id: "filler-thin", inc: [{ d: "It is important to note that he is abusive. Needless to say I am scared." }] },
+  { id: "freq-with-act", inc: [{ d: "He hits me constantly, on multiple occasions, all the time." }] },
+  { id: "ai-slop-with-act", inc: [{ d: "It is important to note that the respondent has engaged in a pattern of abuse. Furthermore, he pushed me. In conclusion, this petition is to protect me." }] },
+];
+const KEEPS_A_CARD = new Set([
+  "label-plus-thin-act-template",
+  "en-repeat-act-same-each-time",
+  "dont-apostrophe-label",
+  "people-template",
+  "tbd-word",
+  "pure-label-40w",
+  "ai-slop-with-act",
+]);
+
+describe("review: QA-441 narratives", () => {
+  const base = fictionalAnswers().petition;
+  const run = (item: { inc: I[] }) => {
+    const petition = structuredClone(base);
+    const template = petition.incidents[0];
+    petition.incidents = item.inc.map((incident, index) => ({
+      ...structuredClone(template),
+      id: `inc-${index}`,
+      date: incident.date ?? "March 3, 2026",
+      place: incident.place ?? L,
+      peoplePresent: incident.people ?? template.peoplePresent,
+      description: incident.d,
+    }));
+    return review(petition, { today: new Date("2026-12-03") });
+  };
+  it.each(ADVERSARIAL_2.map((item) => [item.id, item] as const))("%s", (id, item) => {
+    const flags = run(item);
+    const ids = flags.map((flag) => flag.ruleId);
+    if (!KEEPS_A_CARD.has(id)) {
+      expect(ids).not.toContain("generic-wording");
+      expect(ids).not.toContain("repeated-text");
+    }
+    if (id.startsWith("present-tense") || id.startsWith("nonnative-present") || id === "toxic-with-strangles") {
+      expect(ids).not.toContain("vague-acts");
+      expect(ids).not.toContain("thin-acts");
+    }
+    if (id.startsWith("bracket-address") || id.startsWith("bracket-location")) {
+      expect(ids).not.toContain("vague-place");
+    }
+    if (id === "bracket-insert-place-field") expect(ids).toContain("vague-place");
+    if (id === "bracket-address-place") expect(ids).toContain("thin-place");
+    const card = flags.find((flag) => flag.ruleId === "generic-wording");
+    if (card && id !== "people-template") expect(card.whatYouCanAdd).not.toContain("for safety, keep it out");
+    if (id === "people-template") expect(card?.whatYouCanAdd).toContain("for safety, keep it out");
+    if (id === "bracket-name-bare") expect(ids).not.toContain("generic-wording");
+    if (card) {
+      const phrases = [...card.whatYouCanAdd.matchAll(/“([^”]+)”/g)].map((match) => match[1].toLowerCase());
+      expect(new Set(phrases).size).toBe(phrases.length);
+    }
+  });
+
+  it.each([
+    "He chokes me and kicks me in the stomach.",
+    "He drags me by my hair.",
+    "He punches me and slams my head on the counter in the kitchen.",
+    "He grab my neck and squeeze, I cannot breath",
+    "He slaps me, pushes me, bites my arm, and threatens me with a knife.",
+    "She hits me and throws plates at the wall.",
+  ])("reads %j as an act", (text) => {
+    expect(hasSpecificAct(text)).toBe(true);
+    const petition = structuredClone(base);
+    petition.incidents = [{ ...petition.incidents[0], description: text }];
+    const ids = review(petition, { today: new Date("2026-12-03") }).map((flag) => flag.ruleId);
+    expect(ids).not.toContain("vague-acts");
+    expect(ids).not.toContain("thin-acts");
+  });
+
+  it("skips Spanish and English speech forms, with accents", () => {
+    for (const [a, b] of [
+      ["Me gritó que me va a quitar a los niños y que nunca los voy a ver.", "Me gritó que me va a quitar a los niños y que nunca los voy a ver."],
+      ["Me mandó un mensaje por Facebook que me va a matar a mí y a mis hijos.", "Me mandó un mensaje por Facebook que me va a matar a mí y a mis hijos."],
+      ["Me amenazaba con matarme si llamaba a la policía otra vez esa noche.", "Me amenazaba con matarme si llamaba a la policía otra vez esa noche."],
+      ["He swore on his mother that I would be dead by Friday.", "He swore on his mother that I would be dead by Friday."],
+      ["He sent me a Facebook message that he is going to kill me and my kids.", "He sent me a Facebook message that he is going to kill me and my kids."],
+    ]) {
+      expect(repeatedSentences([a, b])).toEqual([]);
+    }
+  });
+
+  it("keeps an apostrophe inside a single-quoted span", () => {
+    expect(withoutQuotes("He said 'don't you dare leave, you psycho' to me")).not.toContain("psycho");
+    expect(withoutQuotes("He said \u2018don\u2019t you ever leave\u2019 and he is a psycho")).not.toContain("leave");
+    expect(withoutQuotes("He said 'don't you ever leave' and he is a psycho")).toContain("psycho");
   });
 });

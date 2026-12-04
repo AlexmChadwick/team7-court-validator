@@ -25,8 +25,7 @@ export function NoticeDialog({ onContinue, onNavigate = onContinue }: { onContin
 
   function onKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {
-      // Esc never dismisses the notice.
-      event.preventDefault();
+      // Esc never dismisses the notice. It is left unhandled so the page-wide Quick exit key still sees it.
       return;
     }
     if (event.key !== "Tab") return;
