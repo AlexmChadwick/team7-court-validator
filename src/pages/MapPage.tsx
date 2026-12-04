@@ -301,7 +301,7 @@ export function MapPage({ embedded = false }: { embedded?: boolean }) {
           <H levelOffset={1} id="map-heading" className="text-xl font-semibold text-navy">
             Map
           </H>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <label htmlFor="map-filter" className="font-semibold">
               Show
             </label>
@@ -309,7 +309,7 @@ export function MapPage({ embedded = false }: { embedded?: boolean }) {
               id="map-filter"
               value={filter}
               onChange={(e) => setFilter(e.target.value as Category | "all")}
-              className="min-h-11 border border-ink/50 bg-white px-2"
+              className="min-h-11 min-w-0 max-w-full border border-ink/50 bg-white px-2"
             >
               <option value="all">All places</option>
               {CATEGORIES.map((c) => (

@@ -494,3 +494,99 @@ describe("classifyActs: vague stays vague, specific acts count", () => {
     expect(kinds("Furthermore, he took my car keys.")).toEqual(["filler:furthermore"]);
   });
 });
+
+// QA-20261119-443: a closed list of physical objects, body parts, and harm verbs. Figurative uses stay vague,
+// and real acts with common misspellings or Spanish present tense stay specific.
+const MUST_STAY_SPECIFIC = [
+  "He beats me.",
+  "He beats me every night.",
+  "He beats my son.",
+  "He hurts my kids with a belt.",
+  "He pushs me.",
+  "He hited me.",
+  "He trow a plate at me.",
+  "He trowed my phone.",
+  "He punsh me in the face.",
+  "He bited my arm.",
+  "He kickt me.",
+  "He schoved me.",
+  "He strangel me.",
+  "He stranggled me.",
+  "He spited on me.",
+  "He beatted me.",
+  "Me cachetea.",
+  "Me abofetea.",
+  "Me avienta contra la pared.",
+  "Me tira al suelo.",
+  "Me quema con cigarros.",
+  "Me jalonea.",
+  "Me rompe el celular.",
+  "Me jala del pelo.",
+  "Me jala el pelo.",
+  "Me grita.",
+  "Me grita todas las noches.",
+  "He locks me in the bathroom.",
+  "He locks me out of the house.",
+  "He breaks my phone.",
+  "He pulls my hair.",
+  "He pulls a knife on me.",
+  "He threatens to kill me.",
+  "He attacks me with a bottle.",
+  "He burns me with cigarettes.",
+  "He rips my shirt.",
+];
+const MUST_STAY_VAGUE = [
+  "He locks me out of his life.",
+  "He breaks my soul.",
+  "He breaks my confidence.",
+  "He breaks my mind.",
+  "He breaks the law.",
+  "He breaks the silence.",
+  "He pulls my strings.",
+  "He pulls my leg.",
+  "He rips my heart out.",
+  "He tore my heart apart.",
+  "He attacks me on social media.",
+  "He burns me with his words.",
+  "He threatens to leave.",
+  "Me rompe el corazón.",
+  "Me rompe el alma.",
+  "Me pega la tristeza.",
+  "Le pega al trago.",
+  "Me persigue el pasado.",
+  "Me grita la conciencia.",
+  "Me encierra en su mundo.",
+  "Él jala en una fábrica.",
+  "Mi carro no jala.",
+  "Esa canción se me pega.",
+  "Él agarra la onda.",
+  "He hurt me.",
+  "He hurts me.",
+  "He threatens me.",
+  "He beats me down with his words.",
+  "He drives me crazy.",
+  "He breaks my heart.",
+];
+
+describe("classifyActs: closed lists", () => {
+  it.each(MUST_STAY_SPECIFIC)("reads %j as an act", (text) => {
+    expect(hasSpecificAct(text)).toBe(true);
+    expect(classifyActs(text)).not.toBe("vague");
+  });
+  it.each(MUST_STAY_VAGUE)("keeps %j vague", (text) => {
+    expect(hasSpecificAct(text)).toBe(false);
+  });
+  it("a pure-label narrative keeps its label card next to any figurative line", () => {
+    const filler =
+      "He is toxic and abusive and manipulative, he gaslights me, there is a pattern of abuse and coercive control, and I live in a living hell with no end and nobody helps me or my kids at all.";
+    for (const line of MUST_STAY_VAGUE) expect(kinds(`${filler} ${line}`), line).toContain("label:he is toxic");
+  });
+  it("repeats of a present-tense speech verb are skipped", () => {
+    const a = "Me grita que me va a quitar a los niños y que nunca los voy a ver.";
+    for (const verb of ["grita", "gritan", "escribe", "manda", "amenazan"]) {
+      const line = `Me ${verb} que me va a quitar a los niños y que nunca los voy a ver.`;
+      expect(repeatedSentences([line, line]), verb).toEqual([]);
+    }
+    expect(repeatedSentences([a, a])).toEqual([]);
+  });
+});

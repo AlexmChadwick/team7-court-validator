@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fictionalAnswers } from "../form/fictional-answers";
 import { maskKnownNames } from "../redact/narrative";
-import { knownNames } from "./clarity-run";
+import { reviewStateCache } from "../clarity/review";
+import { cachedReviewState, knownNames, rememberReviewState } from "./clarity-run";
 
 describe("names masked before the AI review", () => {
   it("masks witness first names the person typed in the people present answer", () => {
@@ -18,5 +19,20 @@ describe("names masked before the AI review", () => {
     const names = knownNames(petition, extras);
     expect(names).toContain("Odalys Brandt");
     expect(names.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("the finished review a page remembers", () => {
+  it("keeps a ready review, and drops an unavailable one once its retry time has passed", () => {
+    reviewStateCache.clear();
+    rememberReviewState("ready", { status: "ready", suggestions: [], disclaimer: "x" }, 0);
+    rememberReviewState("busy", { status: "unavailable", retryAfterSeconds: 20 }, 0);
+    rememberReviewState("down", { status: "unavailable", retryAfterSeconds: null }, 0);
+    expect(cachedReviewState("ready", 10 * 60_000)?.status).toBe("ready");
+    expect(cachedReviewState("busy", 19_000)?.status).toBe("unavailable");
+    expect(cachedReviewState("busy", 20_000)).toBeUndefined();
+    expect(cachedReviewState("down", 29_000)?.status).toBe("unavailable");
+    expect(cachedReviewState("down", 30_000)).toBeUndefined();
+    reviewStateCache.clear();
   });
 });

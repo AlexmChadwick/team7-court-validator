@@ -6,9 +6,14 @@
   color-scheme: light;
 }
 
+/* At large text a long word or a phone number must wrap, not push the page sideways (WCAG 1.4.10). */
+body {
+  overflow-wrap: anywhere;
+}
+
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 6.5rem;
+  scroll-padding-top: var(--header-h, 6.5rem);
 }
 
 @media (prefers-reduced-motion: reduce) {

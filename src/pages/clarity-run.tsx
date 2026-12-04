@@ -10,7 +10,7 @@ import { MODEL_NOT_LOADED } from "./results-status";
 type ClarityState =
   | { status: "loading" }
   | { status: "ready"; suggestions: ClaritySuggestion[]; disclaimer: string }
-  | { status: "unavailable"; retryAfterSeconds: number | null }
+  | { status: "unavailable"; retryAfterSeconds: number | null; expiresAt?: number }
   | { status: "skipped"; message: string };
 
 const NOT_ENOUGH_TEXT = "Clarity review was not sent. There is not enough incident text to review.";
@@ -60,13 +60,34 @@ async function reviewIncidents(petition: Petition, extras: FormExtras, signal: A
     : { status: "unavailable", retryAfterSeconds: result.retryAfterSeconds };
 }
 
+/** A finished review is kept for good. An "unavailable" answer is kept only until its retry time (30s when none was given). */
+const UNAVAILABLE_KEEP_MS = 30_000;
+
+export function cachedReviewState(key: string, nowMs: number = Date.now()): ClarityState | undefined {
+  const cached = reviewStateCache.get(key) as ClarityState | undefined;
+  if (cached?.status === "unavailable" && cached.expiresAt !== undefined && cached.expiresAt <= nowMs) {
+    reviewStateCache.delete(key);
+    return undefined;
+  }
+  return cached;
+}
+
+export function rememberReviewState(key: string, state: ClarityState, nowMs: number = Date.now()): ClarityState {
+  const kept =
+    state.status === "unavailable"
+      ? { ...state, expiresAt: nowMs + (state.retryAfterSeconds === null ? UNAVAILABLE_KEEP_MS : state.retryAfterSeconds * 1000) }
+      : state;
+  reviewStateCache.set(key, kept);
+  return kept;
+}
+
 export function useClarityReview(petition: Petition, extras: FormExtras): ClarityState {
   const noticeOpen = useOutletContext<boolean | null>();
   const key = JSON.stringify([petition, extras]);
-  const [state, setState] = useState<ClarityState>(() => (reviewStateCache.get(key) as ClarityState | undefined) ?? { status: "loading" });
+  const [state, setState] = useState<ClarityState>(() => cachedReviewState(key) ?? { status: "loading" });
   useEffect(() => {
     if (noticeOpen) return;
-    const cached = reviewStateCache.get(key) as ClarityState | undefined;
+    const cached = cachedReviewState(key);
     if (cached) {
       setState(cached);
       return;
@@ -76,8 +97,7 @@ export function useClarityReview(petition: Petition, extras: FormExtras): Clarit
     setState({ status: "loading" });
     const finish = (result: ClarityState) => {
       if (signal.aborted) return;
-      reviewStateCache.set(key, result);
-      setState(result);
+      setState(rememberReviewState(key, result));
     };
     void reviewIncidents(petition, extras, signal).then(finish, () => finish({ status: "unavailable", retryAfterSeconds: null }));
     return () => controller.abort();

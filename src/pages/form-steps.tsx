@@ -465,7 +465,7 @@ export function IncidentsStep({ petition, updateIncident, addIncident, removeInc
       </Note>
       {petition.incidents.map((incident, index) => (
         <article key={incident.id} aria-labelledby={`${incident.id}-heading`} className="grid gap-4 rounded-lg bg-white p-5 shadow-card">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 id={`${incident.id}-heading`} className="text-xl font-semibold text-navy">Incident {index + 1}</h2>
             <Button variant="quiet" id={`remove-${incident.id}`} onClick={() => onRemove(incident.id)} aria-label={`Remove Incident ${index + 1}`}>
               Remove

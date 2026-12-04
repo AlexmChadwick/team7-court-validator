@@ -1,4 +1,4 @@
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { chatIsHidden } from "../chat/flag";
 import { focusForReader } from "../lib/a11y";
@@ -28,6 +28,39 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
   useQuickExitKeyboard(quickExit);
   const location = useLocation();
   const navigate = useNavigate();
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerPinned, setHeaderPinned] = useState(true);
+  // At large text the header can take half the screen. Over a quarter of the window it stops sticking, and
+  // scroll-padding follows the real height, so a focused control is never left under it.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const measure = () => {
+      const height = header.getBoundingClientRect().height;
+      const pinned = height <= window.innerHeight * 0.25;
+      setHeaderPinned(pinned);
+      document.documentElement.style.setProperty("--header-h", `${Math.ceil(pinned ? height : 0) + 16}px`);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(header);
+    window.addEventListener("resize", measure);
+    // A control already on screen but under the pinned header is not scrolled by the browser, so nudge it clear.
+    const keepFocusClear = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || header.contains(target) || target.id === "main") return;
+      if (getComputedStyle(header).position !== "sticky") return;
+      const gap = target.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+      if (gap < 0) window.scrollBy({ top: gap - 8, behavior: "instant" as ScrollBehavior });
+    };
+    document.addEventListener("focusin", keepFocusClear);
+    return () => {
+      document.removeEventListener("focusin", keepFocusClear);
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      document.documentElement.style.removeProperty("--header-h");
+    };
+  }, []);
   // In memory only: the notice shows on every full page load and nothing is written to the device.
   const [noticeOpen, setNoticeOpen] = useState(true);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -60,8 +93,9 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
         Skip to content
       </a>
       {/* Stays at the top so Quick exit is always in reach, including on a phone held sideways. */}
-      <header className="exit-bar no-print sticky top-0 z-30 border-b border-ink/10 bg-white">
+      <header ref={headerRef} className={`exit-bar no-print ${headerPinned ? "sticky top-0" : "relative"} z-30 border-b border-ink/10 bg-white`}>
         <div className={`${frame} flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 sm:gap-x-4 sm:py-3`}>
+          <div className="min-w-[4.5rem] flex-1 basis-0 min-[340px]:min-w-[5.5rem]">
           <Link
             to="/"
             replace
@@ -81,11 +115,12 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
                 navigate("/", { replace: true, state: { toStart: Date.now() } });
               }
             }}
-            className="flex min-h-11 min-w-[4.5rem] min-[340px]:min-w-[5.5rem] flex-1 basis-0 items-center gap-2 text-base font-semibold leading-tight text-navy no-underline sm:gap-2.5 sm:text-xl"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 text-base font-semibold leading-tight text-navy no-underline sm:gap-2.5 sm:text-xl"
           >
             <LogoMark className="size-7 shrink-0 max-[339px]:hidden sm:size-8" />
             <span className="min-w-0 break-words">Petition Checker</span>
           </Link>
+          </div>
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:gap-x-4">
             {/* Replaces the history entry like every in-app link, so Back after Quick exit never reaches the petition.
                 The page it came from rides along so /help can offer a way back. */}

@@ -333,7 +333,7 @@ export function ResultsPage() {
                   type="button"
                   aria-pressed={filter === item.id}
                   className={cn(
-                    "min-h-11 shrink-0 rounded-[1.5rem] border px-4 py-2 text-sm font-semibold",
+                    "min-h-11 max-w-full min-w-0 whitespace-normal rounded-[1.5rem] border px-4 py-2 text-sm font-semibold",
                     filter === item.id ? "border-navy bg-navy text-white" : "border-ink/25 bg-white text-ink hover:border-navy",
                   )}
                   onClick={() => {
