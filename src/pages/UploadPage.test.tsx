@@ -95,13 +95,13 @@ describe("sample PDFs are not offered on the site", () => {
     </MemoryRouter>,
   );
 
-  it("has no sample section or sample links", () => {
+  it("links one made-up sample petition for testers, and no sample section", () => {
     expect(html).not.toContain("Try a sample PDF");
-    expect(html).not.toContain("/samples/");
-    expect(html).not.toContain("download");
+    expect(html).toContain("Download a sample petition (made-up details)");
+    expect(html.match(/\/samples\/[^"]+/g)).toEqual(["/samples/sample-petition-casey.pdf"]);
   });
 
-  it("ships only the two fictional tester files in public/, linked from /test, not from Upload", () => {
+  it("ships only the two fictional tester files in public/", () => {
     const pdfs = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory() ? pdfs(join(dir, entry.name)) : entry.name.endsWith(".pdf") ? [join(dir, entry.name)] : [],

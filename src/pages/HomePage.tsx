@@ -19,7 +19,7 @@ function scrollToHash(hash: string) {
 export const EFILING_URL = "https://www.in.gov/courts/help/efiling/protection-orders/";
 
 const cardClass =
-  "flex min-h-[44px] w-full flex-col items-start rounded-lg border-2 border-pine bg-white p-4 text-left shadow-card transition-colors hover:border-pine focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-pine sm:p-6";
+  "flex min-h-[44px] w-full flex-col items-start justify-center md:min-h-[11rem] rounded-lg border-2 border-pine bg-white p-4 text-left shadow-card transition-colors hover:border-pine focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-pine sm:p-6";
 
 function CardText({ title, text }: { title: string; text: string }) {
   return (
