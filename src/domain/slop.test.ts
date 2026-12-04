@@ -3,7 +3,7 @@ import { review } from "./engine";
 import { SAMPLES, morganPetition } from "./samples";
 import { describeRepeats, describeSlop, findSlop, hasTemplateBlank, repeatedSentences, withoutQuotes } from "./slop";
 import { fictionalAnswers } from "../form/fictional-answers";
-import { hasSpecificAct } from "./text";
+import { classifyActs, hasSpecificAct } from "./text";
 import type { Petition } from "./types";
 
 const kinds = (text: string) =>
@@ -430,5 +430,67 @@ describe("review: QA-441 narratives", () => {
     expect(withoutQuotes("He said 'don't you dare leave, you psycho' to me")).not.toContain("psycho");
     expect(withoutQuotes("He said \u2018don\u2019t you ever leave\u2019 and he is a psycho")).not.toContain("leave");
     expect(withoutQuotes("He said 'don't you ever leave' and he is a psycho")).toContain("psycho");
+  });
+});
+
+// QA-20261119-442: wording that sounds like an act but names none stays vague, and common misspellings and
+// Spanish present tense of a real act count as acts.
+describe("classifyActs: vague stays vague, specific acts count", () => {
+  it.each([
+    "He hurt me.",
+    "He hurts me.",
+    "He hurt me emotionally.",
+    "He threatens me.",
+    "He threatened me.",
+    "He stalks me.",
+    "He stalked me.",
+    "He drives me crazy.",
+    "He breaks my heart.",
+    "He burns me out.",
+    "He beats me down with his words.",
+    "He pulls me into his drama.",
+    "He is toxic and he hurts me.",
+    "He attacked me.",
+    "He attacks me.",
+  ])("keeps %j vague", (text) => {
+    expect(hasSpecificAct(text)).toBe(false);
+    expect(classifyActs(text)).toBe("vague");
+  });
+
+  it.each([
+    "He threatens to kill me if I leave.",
+    "He pulls my hair and spits on me.",
+    "He breaks my phone every time we fight in the kitchen.",
+    "He locks me in the bathroom.",
+    "He takes my phone and breaks it.",
+    "He drives by my work every day.",
+    "He punchs me in my face.",
+    "He kiks me in the stomach.",
+    "He chockes me with his hands.",
+    "He throwed a plate to my head.",
+    "He beated me with a belt.",
+    "He stranguled me on the bed.",
+    "Me empuja contra la pared.",
+    "Me golpea en la cabeza.",
+    "Me ahorca con sus manos.",
+    "Me patea cuando estoy en el suelo.",
+    "Me jala del pelo en la cocina.",
+    "Me muerde el brazo.",
+    "Me agarra del cuello.",
+  ])("reads %j as an act", (text) => {
+    expect(hasSpecificAct(text)).toBe(true);
+    expect(classifyActs(text)).not.toBe("vague");
+  });
+
+  it("a long label narrative with vague verbs keeps its label card", () => {
+    const text =
+      "He is toxic and he hurts me and he drives me crazy and he breaks my heart. He is a narcissist and abusive and manipulative, he gaslights me every day and I live in a living hell with no end and nobody helps me.";
+    expect(kinds(text)).toContain("label:he is toxic");
+  });
+
+  it("filler inside a sentence that reports the respondent's words is left alone", () => {
+    expect(kinds("He texted me: needless to say you are dead. Then he slashed my tires.")).toEqual([]);
+    expect(kinds("He said to be honest you deserve it and then he punched me in the face.")).toEqual([]);
+    expect(kinds("Furthermore, he took my car keys.")).toEqual(["filler:furthermore"]);
   });
 });

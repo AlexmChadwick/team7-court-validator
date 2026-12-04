@@ -81,12 +81,12 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
                 navigate("/", { replace: true, state: { toStart: Date.now() } });
               }
             }}
-            className="flex min-h-11 min-w-0 items-center gap-2 text-base font-semibold leading-tight text-navy no-underline sm:gap-2.5 sm:text-xl"
+            className="flex min-h-11 min-w-[4.5rem] min-[340px]:min-w-[5.5rem] flex-1 basis-0 items-center gap-2 text-base font-semibold leading-tight text-navy no-underline sm:gap-2.5 sm:text-xl"
           >
-            <LogoMark className="size-7 shrink-0 sm:size-8" />
-            <span>Petition Checker</span>
+            <LogoMark className="size-7 shrink-0 max-[339px]:hidden sm:size-8" />
+            <span className="min-w-0 break-words">Petition Checker</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:gap-x-4">
             {/* Replaces the history entry like every in-app link, so Back after Quick exit never reaches the petition.
                 The page it came from rides along so /help can offer a way back. */}
             <Link

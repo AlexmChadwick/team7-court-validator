@@ -297,12 +297,18 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 const clarityCache = new Map<string, ClarityReviewResult>();
+/**
+ * The finished result a results page showed, keyed by the petition it was for. Leaving for another page and coming
+ * back to the same petition shows it at once instead of waiting and asking again. Cleared with the cache above.
+ */
+export const reviewStateCache = new Map<string, unknown>();
 let cacheGeneration = 0;
 const activeRequests = new Set<AbortController>();
 
 /** Drops cached reviews and cancels active browser requests when the petition is cleared or replaced. */
 export function clearClarityCache(): void {
   clarityCache.clear();
+  reviewStateCache.clear();
   cacheGeneration += 1;
   for (const controller of activeRequests) controller.abort();
 }

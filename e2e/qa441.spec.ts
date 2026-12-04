@@ -2,11 +2,8 @@ import { expect, test } from "./test";
 
 // QA-20261119-441: header wrap with large text, the Esc guards, the exit line, and a way back from Get help.
 
-test("the header wraps instead of overlapping at 390px with 150% text", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
-  const boxes = await page.evaluate(() => {
+async function headerBoxes(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
     const rect = (el: Element) => {
       const r = el.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
@@ -15,15 +12,47 @@ test("the header wraps instead of overlapping at 390px with 150% text", async ({
     const title = header.querySelector("a[href='/']")!;
     const help = header.querySelector("a[href='/help']")!;
     const exit = [...header.querySelectorAll("button")].find((b) => /Quick exit/.test(b.textContent ?? ""))!;
-    return { title: rect(title), help: rect(help), exit: rect(exit), width: document.documentElement.clientWidth };
+    return {
+      title: rect(title),
+      help: rect(help),
+      exit: rect(exit),
+      height: header.getBoundingClientRect().height,
+      width: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    };
   });
-  const overlap = (a: typeof boxes.title, b: typeof boxes.title) =>
-    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  expect(overlap(boxes.title, boxes.help)).toBe(false);
-  expect(overlap(boxes.title, boxes.exit)).toBe(false);
-  expect(overlap(boxes.help, boxes.exit)).toBe(false);
-  expect(boxes.exit.right).toBeLessThanOrEqual(boxes.width);
-});
+}
+
+const overlap = (a: { left: number; right: number; top: number; bottom: number }, b: typeof a) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+for (const [width, percent] of [[390, 150], [390, 200], [320, 150], [320, 200]] as const) {
+  test(`the header wraps with nothing clipped or overlapping at ${width}px with ${percent}% text`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of ["/", "/check"]) {
+      await page.goto(path);
+      await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` });
+      const boxes = await headerBoxes(page);
+      expect(overlap(boxes.title, boxes.help)).toBe(false);
+      expect(overlap(boxes.title, boxes.exit)).toBe(false);
+      expect(overlap(boxes.help, boxes.exit)).toBe(false);
+      expect(boxes.exit.left).toBeGreaterThanOrEqual(0);
+      expect(boxes.exit.right).toBeLessThanOrEqual(boxes.width);
+      expect(boxes.scrollWidth).toBeLessThanOrEqual(boxes.width);
+    }
+  });
+}
+
+for (const width of [320, 360, 375, 390]) {
+  test(`at default text the header stays one row at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const boxes = await headerBoxes(page);
+    expect(boxes.height).toBeLessThanOrEqual(75);
+    expect(overlap(boxes.title, boxes.help)).toBe(false);
+    expect(boxes.scrollWidth).toBeLessThanOrEqual(boxes.width);
+  });
+}
 
 test("Esc during composition, held down, or already handled does not leave; a plain press does", async ({ page, context }) => {
   await context.route("https://www.weather.gov/**", (route) =>
@@ -74,4 +103,22 @@ test("the upload status stays one mounted node from the wait to the answer", asy
   release();
   await expect(status).toContainText("Results are ready:", { timeout: 30_000 });
   expect(await status.evaluate((el) => (el as HTMLElement & { _kept?: boolean })._kept === true)).toBe(true);
+});
+
+test("Get help, then Back to your results, shows the finished review without waiting or asking again", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/review", (route) => {
+    calls += 1;
+    return route.fulfill({ json: { status: "ok", model: "m", suggestions: [], disclaimer: "These are AI suggestions about clarity from Petition Checker." } });
+  });
+  await page.goto("/upload");
+  await page.getByLabel("Petition file").setInputFiles("public/samples/sample-petition-casey.pdf");
+  await page.getByRole("button", { name: "Run the check" }).click({ timeout: 150_000 });
+  await expect(page.getByTestId("results-status")).toContainText("Results are ready:", { timeout: 30_000 });
+  const before = calls;
+  await page.getByRole("banner").getByRole("link", { name: "Get help" }).click();
+  await page.getByRole("link", { name: "Back to your results" }).click();
+  await expect(page.locator(".flag-card").first()).toBeVisible();
+  await expect(page.getByTestId("results-loading")).toHaveCount(0);
+  expect(calls).toBe(before);
 });

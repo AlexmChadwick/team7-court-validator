@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import type { FormExtras } from "../form/answers";
 import type { Petition } from "../domain/types";
-import { CLARITY_UNAVAILABLE, clarityRetryNote, requestClarityReview, type ClaritySuggestion } from "../clarity/review";
+import { CLARITY_UNAVAILABLE, clarityRetryNote, requestClarityReview, reviewStateCache, type ClaritySuggestion } from "../clarity/review";
 import { aiReviewText } from "../clarity/findings";
 import { maskKnownNames, scrubLeftovers } from "../redact/narrative";
 import { MODEL_NOT_LOADED } from "./results-status";
@@ -62,18 +62,26 @@ async function reviewIncidents(petition: Petition, extras: FormExtras, signal: A
 
 export function useClarityReview(petition: Petition, extras: FormExtras): ClarityState {
   const noticeOpen = useOutletContext<boolean | null>();
-  const [state, setState] = useState<ClarityState>({ status: "loading" });
+  const key = JSON.stringify([petition, extras]);
+  const [state, setState] = useState<ClarityState>(() => (reviewStateCache.get(key) as ClarityState | undefined) ?? { status: "loading" });
   useEffect(() => {
     if (noticeOpen) return;
+    const cached = reviewStateCache.get(key) as ClarityState | undefined;
+    if (cached) {
+      setState(cached);
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
     setState({ status: "loading" });
-    void reviewIncidents(petition, extras, signal).then(
-      (result) => { if (!signal.aborted) setState(result); },
-      () => { if (!signal.aborted) setState({ status: "unavailable", retryAfterSeconds: null }); },
-    );
+    const finish = (result: ClarityState) => {
+      if (signal.aborted) return;
+      reviewStateCache.set(key, result);
+      setState(result);
+    };
+    void reviewIncidents(petition, extras, signal).then(finish, () => finish({ status: "unavailable", retryAfterSeconds: null }));
     return () => controller.abort();
-  }, [noticeOpen, petition, extras]);
+  }, [noticeOpen, petition, extras, key]);
   return state;
 }
 

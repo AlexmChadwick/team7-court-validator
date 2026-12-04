@@ -67,7 +67,7 @@ const TEMPLATE =
  * (see `fold`), because a JavaScript \\b does not see an accented letter as a word letter.
  */
 const ACTION =
-  /\b(?:said|says|say|saying|told|tells|tell|telling|asked|asks|ask|wrote|writes|write|sent|sends|send|took|takes|came|comes|went|goes|walked|walks|ran|runs|waited|waits|waiting|stood|stands|standing|sat|sits|left|leaves|entered|enters|opened|opens|closed|closes|locked|locks|stole|steals|steal|damaged|damages|destroyed|destroys|tore|tears|cut|cuts|burned|burns|burn|recorded|records|filmed|films|photographed|showed|shows|tried|tries|refused|refuses|put|puts|grabbed|grabs|grab|threw|throws|throw|hit|hits|followed|follows|follow|called|calls|call|texted|texts|text|messaged|messages|message|posted|posts|yelled|yells|yell|screamed|screams|scream|cursed|curses|swore|swears|swear|pointed|points|aimed|aims|held|holds|pulled|pulls|pull|pushed|pushes|push|kept|keeps|drove|drives|drive|arrived|arrives|knocked|knocks|broke|breaks|break|watched|watches|tracked|tracks|punch|punched|punches|kick|kicked|kicks|slap|slapped|slaps|choke|choked|chokes|strangle|strangled|strangles|beat|beats|kill|kills|shoved|shoves|shove|bit|bites|bite|spit|spat|spits|threatened|threatens|threaten|slammed|slams|slam|dragged|drags|drag|pinned|pins|pin|squeezed|squeezes|squeeze|shook|shakes|shake|twisted|twists|twist|stalked|stalks|stalk|hurt|hurts|attacked|attacks|stabbed|stabs|shot|shoots|dijo|dice|decia|vino|viene|fue|llego|llega|tomo|toma|mando|manda|mandaba|escribio|escribe|escribia|grito|grita|gritaba|amenazo|amenaza|amenazaba|golpeo|golpea|pego|pega|empujo|empuja|agarro|agarra|persiguio|sigue|siguio|rompio|rompe|saco|saca|encerro|encierra)\b/;
+  /\b(?:said|says|say|saying|told|tells|tell|telling|asked|asks|ask|wrote|writes|write|sent|sends|send|took|takes|came|comes|went|goes|walked|walks|ran|runs|waited|waits|waiting|stood|stands|standing|sat|sits|left|leaves|entered|enters|opened|opens|closed|closes|locked|stole|steals|steal|damaged|damages|destroyed|destroys|tore|tears|cut|cuts|recorded|records|filmed|films|photographed|showed|shows|tried|tries|refused|refuses|put|puts|grabbed|grabs|grab|threw|throws|throw|hit|hits|followed|follows|follow|called|calls|call|texted|texts|text|messaged|messages|message|posted|posts|yelled|yells|yell|screamed|screams|scream|cursed|curses|swore|pointed|points|aimed|aims|held|holds|pulled|pushed|pushes|push|kept|keeps|drove|arrived|arrives|knocked|knocks|broke|watched|watches|tracked|tracks|punch|punched|punches|kick|kicked|kicks|slap|slapped|slaps|choke|choked|chokes|strangle|strangled|strangles|beat|kill|kills|shoved|shoves|shove|bit|bites|bite|spit|spat|spits|threatened|threatens|threaten|slammed|slams|slam|dragged|drags|drag|pinned|pins|pin|squeezed|squeezes|squeeze|shook|shakes|shake|twisted|twists|twist|stabbed|stabs|shot|shoots|dijo|dice|decia|vino|viene|fue|llego|llega|tomo|toma|mando|manda|mandaba|escribio|escribe|escribia|grito|grita|gritaba|amenazo|amenaza|amenazaba|golpeo|golpea|pego|pega|empujo|empuja|agarro|agarra|persiguio|sigue|siguio|rompio|rompe|saco|saca|encerro|encierra)\b/;
 
 /** Lower-case text with accents removed, so \\b and the word lists above read Spanish verbs correctly. */
 function fold(text: string): string {
@@ -137,8 +137,12 @@ export function findSlop(description: string, options: SlopOptions): SlopHit[] {
     collect(LABEL_STANDALONE, text, "label", hits, seen);
     collect(FREQUENCY, text, "frequency", hits, seen);
   }
-  // Filler is never testimony, so it is flagged next to an act too.
-  collect(FILLER, text, "filler", hits, seen);
+  // Filler is never the filer's testimony, so it is flagged next to an act too. A sentence that reports what the
+  // respondent said or wrote is testimony, so filler words inside it are left alone.
+  const plainSentences = (text.match(/[^.!?]+[.!?]*/g) ?? []).filter(
+    (sentence) => !REPORTED_SPEECH.test(fold(sentence.replace(FILLER, " "))),
+  );
+  collect(FILLER, plainSentences.join(" "), "filler", hits, seen);
   const words = raw.split(" ").length;
   if (!namesAct && words >= 40) hits.push({ kind: "no-act", phrase: "", fix: SLOP_FIXES["no-act"] });
   return hits;
