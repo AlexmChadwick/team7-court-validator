@@ -110,7 +110,7 @@ export function HomePage() {
           also check a lawyer&apos;s draft for the items the form asks for.
         </p>
         <p className="mt-2 leading-snug text-[#3d4551] sm:text-base" data-testid="home-summary">
-          In short: this tool helps people in Indiana check or fill out their protection order petition (form PO-0100)
+          In short: this tool helps people in Indiana check or fill out their protection order petition (<span className="whitespace-nowrap">form PO-0100</span>)
           before they file it. It flags missing or unclear details tied to published reasons petitions are denied. Your
           file is read on this device and nothing is saved to an account, and it is not legal advice or a court site.
         </p>
