@@ -1,0 +1,122 @@
+import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { cn } from "./cn";
+
+/**
+ * Every answer on the form is one of these: a label, optional help, the control, and a slot for its check.
+ * The check slot is a polite live region, so a check that appears while someone types is read out once,
+ * without moving focus.
+ */
+
+export type FieldTone = "problem" | "attention" | "ok";
+
+interface FieldParts {
+  label: ReactNode;
+  /** Shown between the label and the control. */
+  help?: ReactNode;
+  /** A CheckCard, CheckNote or CheckOk. */
+  check?: ReactNode;
+  /** Colors the control's border to match the check. Only "problem" marks the answer invalid. */
+  tone?: FieldTone;
+  /** The label is the screen's question: it becomes the page's h1. */
+  question?: boolean;
+  className?: string;
+}
+
+const CONTROL = "w-full rounded-field border-2 bg-surface-bright text-surface-on placeholder:text-surface-on-variant";
+const TONE: Record<FieldTone | "none", string> = {
+  none: "border-line",
+  problem: "border-danger",
+  attention: "border-primary-strong",
+  ok: "border-primary",
+};
+
+function useFieldIds(id: string | undefined, help: boolean, check: boolean) {
+  const auto = useId();
+  const control = id ?? `field${auto}`;
+  const helpId = `${control}-help`;
+  const checkId = `${control}-check`;
+  const describedBy = [help ? helpId : null, check ? checkId : null].filter(Boolean).join(" ") || undefined;
+  return { control, helpId, checkId, describedBy };
+}
+
+function FieldFrame({
+  parts,
+  ids,
+  children,
+}: {
+  parts: FieldParts;
+  ids: ReturnType<typeof useFieldIds>;
+  children: ReactNode;
+}) {
+  const { label, help, check, question, className } = parts;
+  const labelEl = (
+    <label
+      htmlFor={ids.control}
+      className={question ? "block text-headline" : "text-body font-bold"}
+    >
+      {label}
+    </label>
+  );
+  return (
+    <div className={cn("flex flex-col", question ? "gap-0" : "gap-2.5", className)}>
+      {question ? <h1 className="m-0 text-headline">{labelEl}</h1> : labelEl}
+      {help ? (
+        <div
+          id={ids.helpId}
+          className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 text-small text-surface-on-variant"}
+        >
+          {help}
+        </div>
+      ) : null}
+      <div className={question ? "mt-5" : undefined}>{children}</div>
+      <div id={ids.checkId} aria-live="polite" className={check ? (question ? "mt-3" : "mt-1") : undefined}>
+        {check}
+      </div>
+    </div>
+  );
+}
+
+export type TextFieldProps = FieldParts & Omit<ComponentPropsWithRef<"input">, keyof FieldParts | "aria-describedby"> & {
+  /** Width of the box: full by default; "short" for numbers and dates. */
+  width?: "full" | "short" | "medium";
+};
+
+export function TextField({ label, help, check, tone, question, className, width = "full", id, type = "text", ...input }: TextFieldProps) {
+  const ids = useFieldIds(id, Boolean(help), Boolean(check));
+  return (
+    <FieldFrame parts={{ label, help, check, question, className }} ids={ids}>
+      <input
+        id={ids.control}
+        type={type}
+        aria-describedby={ids.describedBy}
+        aria-invalid={tone === "problem" || undefined}
+        className={cn(
+          CONTROL,
+          TONE[tone ?? "none"],
+          "h-16 px-5 text-[1.3125rem]",
+          width === "short" && "max-w-40",
+          width === "medium" && "max-w-sm",
+        )}
+        {...input}
+      />
+    </FieldFrame>
+  );
+}
+
+export type TextAreaProps = FieldParts & Omit<ComponentPropsWithRef<"textarea">, keyof FieldParts | "aria-describedby">;
+
+export function TextArea({ label, help, check, tone, question, className, id, rows = 4, ...textarea }: TextAreaProps) {
+  const ids = useFieldIds(id, Boolean(help), Boolean(check));
+  return (
+    <FieldFrame parts={{ label, help, check, question, className }} ids={ids}>
+      <textarea
+        id={ids.control}
+        rows={rows}
+        aria-describedby={ids.describedBy}
+        aria-invalid={tone === "problem" || undefined}
+        className={cn(CONTROL, TONE[tone ?? "none"], "block min-h-[150px] resize-y px-[1.375rem] py-5 text-body-lg leading-relaxed")}
+        {...textarea}
+      />
+    </FieldFrame>
+  );
+}

@@ -26,6 +26,7 @@ Direct dependencies:
 | class-variance-authority | 0.7.1 | Apache-2.0 |
 | clsx | 2.1.1 | MIT |
 | tailwind-merge | 3.7.0 | MIT |
+| @fontsource-variable/atkinson-hyperlegible-next (the Atkinson Hyperlegible Next font) | 5.3.0 | OFL-1.1 |
 
 Their production dependencies as installed (`npm ls --omit=dev --all`). Some of these are used only when a
 library runs under Node, not in the browser, and so may not end up in `dist/`:
