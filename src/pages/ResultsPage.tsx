@@ -11,7 +11,8 @@ import { mergeAiFindings } from "../clarity/findings";
 import { maskKnownNames } from "../redact/narrative";
 import type { RedactionMode } from "../redact/client";
 import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
-import { FORM_STEPS, fieldForFinding, stepsForFinding } from "../form/steps";
+import { placeCheck } from "../form/placement";
+import { buildFlow, screenForAnswer, screenPath } from "../app/fill/flow";
 import { UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiSummary } from "./ai-summary";
@@ -46,27 +47,28 @@ function safeLabel(masked: string, original: string): string {
 
 export function ResultsPage() {
   usePageTitle("Results");
-  const { petition, extras, setStep, startFresh, importReport } = usePetition();
+  const { petition, extras, startFresh, importReport } = usePetition();
   const location = useLocation();
   const guidedResults = location.state?.guidedResults === true;
   const [clarityTouched, setClarityTouched] = useState(false);
   const corrected = readWasCorrected(petition);
   const showMisread = importReport !== null && readMayBeWrong(importReport) && !corrected;
-  const fixRead = () => setStep(0);
   const navigate = useNavigate();
-  /** Opens the form at the step and question a finding is about. The form then focuses that question. */
+  /** Fixing what was read happens in the fill-out flow; FixReadLink opens it. */
+  const fixRead = () => undefined;
+  /** Opens the fill-out screen that asks the answer a finding is about. */
   const questionFor = (flag: Flag) => {
-    const stepId = stepsForFinding(flag.ruleId, flag.formSection)[0];
-    const target = FORM_STEPS.findIndex((item) => item.id === stepId);
-    if (target < 0) return undefined;
-    const focusField = fieldForFinding(flag) ?? null;
-    return {
-      href: "/check",
-      go: () => {
-        setStep(target);
-        navigate("/check", { replace: true, state: { focusField, focusStep: target } });
-      },
-    };
+    let place: ReturnType<typeof placeCheck>;
+    try {
+      place = placeCheck(flag);
+    } catch {
+      return undefined;
+    }
+    if (!place.answer) return undefined;
+    const screen = screenForAnswer(buildFlow({ petition, extras }), place.answer, place.incidentId);
+    if (!screen) return undefined;
+    const href = screenPath(screen);
+    return { href, go: () => navigate(href, { replace: true }) };
   };
   const headingRef = useFocusHeading(petition.practiceLabel, true);
   const flags = useMemo(
@@ -313,7 +315,7 @@ export function ResultsPage() {
             Make a private copy for an advocate
           </Button>
           <div className="flex flex-wrap gap-x-2">
-            <Link to="/check" replace className={quietLink} onClick={() => setStep(guidedResults ? FORM_STEPS.findIndex(({ id }) => id === "check") : 0)}>
+            <Link to="/fill/check" replace className={quietLink}>
               Edit answers
             </Link>
             {/* Help reads this state to offer "Back to your results" and to restore the results the filer came from. */}

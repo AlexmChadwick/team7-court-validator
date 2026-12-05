@@ -28,7 +28,7 @@ interface FixLinkProps {
 
 export function FixReadLink({ onFix, primary = false, className }: FixLinkProps) {
   return (
-    <Link to="/check" replace className={cn(primary ? primaryLink : secondaryLink, className)} onClick={onFix}>
+    <Link to="/fill" replace className={cn(primary ? primaryLink : secondaryLink, className)} onClick={onFix}>
       {FIX_READ_LABEL}
     </Link>
   );

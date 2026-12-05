@@ -3,10 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { CLARITY_NOTICE } from "./clarity/review";
-import { AboutPage } from "./pages/AboutPage";
-import { HomePage } from "./pages/HomePage";
 import { ResultsPage } from "./pages/ResultsPage";
-import { UploadPage } from "./pages/UploadPage";
 import { PetitionProvider } from "./state/store";
 import { About } from "./app/screens/About";
 import { Help } from "./app/screens/Help";
@@ -38,9 +35,6 @@ function split(html: string): { outside: string; mcp: string } {
 }
 
 const pages: [string, string][] = [
-  ["Home", page(createElement(HomePage))],
-  ["About", page(createElement(AboutPage), "/about")],
-  ["Upload", page(createElement(UploadPage))],
   ["Results (sample)", page(createElement(ResultsPage), "/results?sample=dana")],
   ["Clarity notice", CLARITY_NOTICE],
   ["Redesign: About", page(createElement(About), "/about")],
@@ -62,7 +56,7 @@ describe("no AI vendor names in user copy", () => {
   }
 
   it("the MCP setup section may name only the four client apps", () => {
-    for (const about of [pages[1][1], pages.find(([name]) => name === "Redesign: About")![1]]) {
+    for (const about of [pages.find(([name]) => name === "Redesign: About")![1]]) {
       const mcp = split(about).mcp;
       expect(mcp).not.toBe("");
       // Whatever the section holds, once the four app names are removed no vendor name may remain.

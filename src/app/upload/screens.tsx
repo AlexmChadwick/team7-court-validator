@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { TRUTH_NOTE } from "../../domain/catalog";
 import { FORM_SECTIONS, needsCheck } from "../../import/confirm";
 import type { ReadField } from "../../import/fields";
+import { HANDWRITING_READER_ON } from "../../import/handwritingFlag";
 import {
   HANDWRITING_ACCEPT,
   HANDWRITING_CANCEL,
@@ -185,9 +186,17 @@ export function ChooseFileScreen() {
           We read your form in this browser. If we can’t read an answer clearly, we’ll show it to you and ask.
         </IconItem>
         <IconItem icon={<ShieldIcon size={22} />}>
-          Only what you wrote about what happened is checked by AI, after names, addresses and phone numbers are taken out.
+          {HANDWRITING_READER_ON
+            ? "If your form is handwritten, you can choose to have AI read the pictures of its pages, with any names and addresses on them. Otherwise only what you wrote about what happened is checked by AI, after names, addresses and phone numbers are taken out."
+            : "Only what you wrote about what happened is checked by AI, after names, addresses and phone numbers are taken out."}
         </IconItem>
       </ul>
+      <p className="m-0 mt-6 text-small text-surface-on-variant">
+        Want to try it first?{" "}
+        <a href="/samples/sample-petition-casey.pdf" download data-testid="sample-download" className="font-bold">
+          Download a sample petition with made-up details
+        </a>
+      </p>
       {/* On a phone the drop zone sits here, before Back. From 1024px it fills the right half instead. */}
       <div className="mt-8 flex min-h-[22rem] lg:hidden">
         <DropZone phone />

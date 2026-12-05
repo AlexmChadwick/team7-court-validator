@@ -14,14 +14,13 @@ export function AppShell() {
   const { quickExit } = usePetition();
   useQuickExitKeyboard(quickExit);
   const location = useLocation();
-  const firstScreen = useRef(true);
+  const shownPath = useRef(location.pathname);
 
   useEffect(() => {
-    // On the first load the browser starts at the top of the page, which is where a reader should start.
-    if (firstScreen.current) {
-      firstScreen.current = false;
-      return;
-    }
+    // Only after moving to another screen. On a page load the browser starts at the top, where a reader should
+    // start. Comparing paths, not counting runs, also holds when React runs the effect twice in development.
+    if (shownPath.current === location.pathname) return;
+    shownPath.current = location.pathname;
     window.scrollTo({ top: 0 });
     const main = document.getElementById("main");
     const heading = main?.querySelector<HTMLElement>("h1");

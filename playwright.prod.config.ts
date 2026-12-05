@@ -11,7 +11,6 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: ["**/confirm-read.spec.ts", "**/handwriting-off.spec.ts"],
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   timeout: 180_000,

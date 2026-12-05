@@ -32,9 +32,9 @@ interface StoreValue {
   addIncident: () => void;
   removeIncident: (id: string) => void;
   openSample: (id: string, dest: "check" | "results") => void;
-  /** Erases every answer and opens a blank form: the old guided form unless a path is given. */
+  /** Erases every answer and opens a blank form at the fill-out flow, or at the path given. */
   startFresh: (path?: string) => void;
-  /** Keeps the answers read from a file and opens the results: the old page unless a path is given. */
+  /** Keeps the answers read from a file and opens the upload results, or the path given. */
   acceptUpload: (petition: Petition, report: ImportReport, path?: string) => void;
   quickExit: () => void;
   importReport: ImportReport | null;
@@ -139,13 +139,13 @@ export function PetitionProvider({
         setStepState(0);
         navigate(
           {
-            pathname: dest === "results" ? "/results" : "/check",
+            pathname: dest === "results" ? "/results" : "/fill/check",
             search: `?sample=${id}`,
           },
           IN_APP_NAVIGATE_OPTIONS,
         );
       },
-      startFresh: (path = "/check") => {
+      startFresh: (path = "/fill") => {
         clearClarityCache();
         setPetition(emptyPetition());
         setExtras(emptyExtras());
@@ -153,7 +153,7 @@ export function PetitionProvider({
         setStepState(0);
         navigate({ pathname: path, search: "" }, { ...IN_APP_NAVIGATE_OPTIONS, state: { formStep: 0 } });
       },
-      acceptUpload: (next, report, path = "/results") => {
+      acceptUpload: (next, report, path = "/upload/results") => {
         abortHandwritingReads();
         clearClarityCache();
         setPetition(next);

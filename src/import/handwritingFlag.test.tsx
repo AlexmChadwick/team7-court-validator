@@ -1,16 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handwritingReaderOn } from "./handwritingFlag";
 
 async function uploadHtml(): Promise<string> {
   vi.resetModules();
   const { PetitionProvider } = await import("../state/store");
-  const { UploadPage } = await import("../pages/UploadPage");
+  const { UploadFlow } = await import("../app/upload/UploadFlow");
   return renderToStaticMarkup(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/upload"]}>
       <PetitionProvider>
-        <UploadPage />
+        <Routes>
+          <Route path="upload/*" element={<UploadFlow />} />
+        </Routes>
       </PetitionProvider>
     </MemoryRouter>,
   );
@@ -36,16 +38,15 @@ describe("VITE_HANDWRITING_READER", () => {
   it("off: the upload page says nothing about the handwriting option or an AI model", async () => {
     vi.stubEnv("VITE_HANDWRITING_READER", "");
     const html = await uploadHtml();
-    expect(html).toContain("Your file is read on this device");
-    expect(html).toContain("you can check what we read, then run the check.");
-    expect(html).not.toContain("handwriting");
-    expect(html).not.toContain("sent to an AI model");
+    expect(html).toContain("We read your form in this browser");
+    expect(html).not.toMatch(/handwrit/i);
+    expect(html).not.toContain("pictures of its pages");
   });
 
   it("on: the upload page keeps the handwriting disclosure", async () => {
     vi.stubEnv("VITE_HANDWRITING_READER", "1");
     const html = await uploadHtml();
-    expect(html).toContain("unless you later choose the handwriting option");
-    expect(html).toContain("sent to an outside AI service");
+    expect(html).toContain("If your form is handwritten, you can choose to have AI read the pictures of its pages");
+    expect(html).toContain("names and addresses on them");
   });
 });

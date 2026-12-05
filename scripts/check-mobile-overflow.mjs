@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 
 const suppliedBase = process.argv[2];
 let base = suppliedBase?.replace(/\/$/, "") ?? "";
-const routes = ["/", "/upload", "/check", "/results", "/help", "/map", "/words", "/about"];
+const routes = ["/welcome", "/welcome/safety", "/welcome/start", "/", "/fill/court", "/fill/names", "/fill/relationship", "/fill/incident/inc-1/what", "/fill/safety", "/fill/check", "/fill/download", "/upload", "/results", "/help", "/map", "/words", "/about"];
 const sizes = [
   [360, 740],
   [390, 844],

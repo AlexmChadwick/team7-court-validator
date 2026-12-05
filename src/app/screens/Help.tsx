@@ -28,7 +28,7 @@ function useCameFrom(): { to: string; state: unknown; label: string } | null {
   const from = state?.from;
   if (!from || from.startsWith(PATHS.help)) return null;
   const label =
-    from === "/check" || from.startsWith("/check?")
+    from.startsWith("/fill")
       ? "Back to your petition"
       : from.startsWith("/results")
         ? "Back to your results"

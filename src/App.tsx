@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./app/AppShell";
+import { LegacyPage } from "./app/LegacyPage";
 import { FillFlow } from "./app/fill/FillFlow";
 import { UploadFlow } from "./app/upload/UploadFlow";
 import { About } from "./app/screens/About";
@@ -9,8 +10,6 @@ import { HomeOrIntro } from "./app/screens/Home";
 import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./app/screens/Welcome";
 import { Words } from "./app/screens/Words";
 import { LazyPage } from "./components/LazyPage";
-import { Shell } from "./components/Shell";
-import { FormPage } from "./pages/FormPage";
 import { ResultsPage } from "./pages/ResultsPage";
 import { TestPage } from "./pages/TestPage";
 import { PetitionProvider } from "./state/store";
@@ -46,13 +45,11 @@ export function App() {
             <Route path="about" element={<About />} />
             <Route path="fill/*" element={<FillFlow />} />
             <Route path="upload/*" element={<UploadFlow />} />
-          </Route>
-          {/* Old pages still in use: printable results (linked from upload results and About), the old guided form it links to, and the map. */}
-          <Route element={<Shell />}>
-            <Route path="check" element={<FormPage />} />
-            <Route path="results" element={<ResultsPage />} />
-            <Route path="map" element={<LazyPage load={loadMap} />} />
-            <Route path="test" element={<TestPage />} />
+            {/* Not redesigned yet: printable results (with hiding personal details), the map, and the testers' page. */}
+            <Route path="results" element={<LegacyPage><ResultsPage /></LegacyPage>} />
+            <Route path="map" element={<LegacyPage><LazyPage load={loadMap} /></LegacyPage>} />
+            <Route path="test" element={<LegacyPage><TestPage /></LegacyPage>} />
+            <Route path="check" element={<Navigate to="/fill" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

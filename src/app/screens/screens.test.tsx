@@ -75,7 +75,7 @@ describe("Help", () => {
 
   it("offers a way back to the petition when opened from it", () => {
     const markup = renderToStaticMarkup(
-      <MemoryRouter initialEntries={[{ pathname: "/help", state: { from: "/check", returnState: null } }]}>
+      <MemoryRouter initialEntries={[{ pathname: "/help", state: { from: "/fill/names", returnState: null } }]}>
         <PetitionProvider>
           <Help />
         </PetitionProvider>

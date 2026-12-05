@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TRUTH_NOTE } from "../../domain/catalog";
 import { danaPetition } from "../../domain/samples";
@@ -86,5 +88,24 @@ describe("read answers", () => {
     expect(wordsFor({ name: "Inc2Date", label: "Date of Incident 2" })).toBe("the date of incident 2");
     expect(wordsFor({ name: "RespondentName", label: "Respondent (Person to be Restrained)" })).toBe("their name");
     expect(wordsFor({ name: "ReliefRent", label: "Request rent" })).toBe("Request rent");
+  });
+});
+
+describe("sample files", () => {
+  it("links one sample petition with made-up details, for people who want to try it first", () => {
+    const markup = html(flow);
+    expect(markup.match(/\/samples\/[^"]+/g)).toEqual(["/samples/sample-petition-casey.pdf"]);
+  });
+
+  it("ships only the two fictional tester files in public/", () => {
+    const pdfs = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? pdfs(join(dir, entry.name)) : entry.name.endsWith(".pdf") ? [join(dir, entry.name)] : [],
+      );
+    expect(existsSync("public/samples")).toBe(true);
+    expect(pdfs("public").sort()).toEqual([
+      join("public", "samples", "sample-petition-casey.pdf"),
+      join("public", "samples", "wrong-document-garden-flyer.pdf"),
+    ]);
   });
 });

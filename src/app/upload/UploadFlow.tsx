@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { attachBoxes } from "../../import/boxes";
-import { flaggedNames } from "../../import/confirm";
+import { flaggedNames, petitionFromConfirm } from "../../import/confirm";
 import { applyFieldEdits, keyFieldCount, missingCoreLabels, recordFromReadings, type ReadField } from "../../import/fields";
 import {
   HANDWRITING_DOWN,
@@ -14,7 +14,6 @@ import { HANDWRITING_READER_ON } from "../../import/handwritingFlag";
 import type { ImportResult, ImportSuccess } from "../../import/ingest";
 import { READER_NOT_LOADED_MESSAGE, limitMessage } from "../../import/limits";
 import { isOlderBrowser } from "../../lib/compat";
-import { petitionFromConfirm } from "../../pages/ConfirmRead";
 import { usePetition } from "../../state/store";
 import { AllAnswersScreen, ChooseFileScreen, ConfirmScreen, UploadResultsScreen } from "./screens";
 
