@@ -9,7 +9,8 @@ import { ExternalIcon } from "./icons";
  * inverse is reserved for Quick exit, so the only dark button on any screen is the way out.
  */
 export const buttonStyles = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2.5 rounded-pill font-bold no-underline transition-colors duration-150 " +
+  // max-w-full: a long label wraps inside the pill on a narrow phone instead of widening the page.
+  "inline-flex max-w-full shrink-0 items-center justify-center gap-2.5 rounded-pill text-center font-bold no-underline transition-colors duration-150 " +
     "disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {

@@ -6,7 +6,7 @@ test.describe("filling out a petition", () => {
     await fillCompletePetition(page);
     await expect(page.getByRole("heading", { level: 1, name: "Nothing to fix before you print" })).toBeVisible();
     for (const section of ["Court and names", "Why you’re asking", "How you know them", "What happened", "What you’re asking for"]) {
-      await expect(page.getByRole("navigation", { name: "Your petition" }).getByRole("link", { name: new RegExp(`${section}.*done`) })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Your petition" }).getByRole("button", { name: new RegExp(`${section}.*Done`) })).toBeVisible();
     }
     await next(page);
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
@@ -82,6 +82,21 @@ test.describe("filling out a petition", () => {
     await page.getByLabel("We have children together").check();
     await next(page);
     await expect(page.getByLabel("Pay child support")).not.toBeChecked();
+  });
+
+  test("the section list shows each step, folds incidents, and jumps to any step", async ({ page }) => {
+    await openPastIntro(page, "/fill/names");
+    const nav = page.getByRole("navigation", { name: "Your petition" });
+    await expect(nav.getByRole("button", { name: "Who it’s about" })).toHaveAttribute("aria-current", "step");
+    await expect(page.getByRole("button", { name: /^Next: Mailing address/ })).toBeVisible();
+    await nav.getByRole("button", { name: /Mailing address/ }).click();
+    await expect(page).toHaveURL(/\/fill\/address$/);
+    await nav.getByRole("button", { name: /What happened/ }).click();
+    await nav.getByRole("button", { name: /Incident 1/ }).click();
+    await nav.getByRole("button", { name: /Who was there/ }).click();
+    await expect(page).toHaveURL(/\/fill\/incident\/inc-1\/who$/);
+    await expect(nav.getByRole("button", { name: "Who was there" })).toHaveAttribute("aria-current", "step");
+    await expect(page.getByRole("button", { name: /^Next: How you know/ })).toBeVisible();
   });
 
   test("adding an incident opens its first screen", async ({ page }) => {

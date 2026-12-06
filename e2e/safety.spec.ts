@@ -74,7 +74,7 @@ test.describe("Quick exit", () => {
   test("the first Esc closes an open window, the next one leaves", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openPastIntro(page, "/fill/names");
-    await page.getByRole("button", { name: /All sections/ }).click();
+    await page.getByRole("button", { name: /All steps/ }).click();
     await expect(page.getByRole("dialog", { name: "Your petition" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Your petition" })).toBeHidden();

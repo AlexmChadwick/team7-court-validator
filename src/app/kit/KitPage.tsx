@@ -9,7 +9,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { TextArea, TextField } from "../ui/Field";
 import { ClockIcon, DocumentCheckIcon, PencilIcon, PersonIcon, ShieldIcon, TabIcon } from "../ui/icons";
 import { ActionBar, FormLayout, IconItem, ScreenIntro, SplitLayout } from "../ui/Layouts";
-import { SectionNav, type SectionItem } from "../ui/SectionNav";
+import { SectionNav, type NavSection } from "../ui/SectionNav";
 import { StepProgress } from "../ui/StepProgress";
 import { CheckTile, ChoiceTile } from "../ui/Tiles";
 
@@ -19,13 +19,31 @@ import { CheckTile, ChoiceTile } from "../ui/Tiles";
  * Answers here are sample text, kept in component state only.
  */
 
-const SECTIONS: SectionItem[] = [
-  { id: "court", label: "Court and names", to: "/kit/form", status: "done" },
-  { id: "why", label: "Why you’re asking", to: "/kit/form", status: "done" },
-  { id: "how", label: "How you know them", to: "/kit/form", status: "fix", fixCount: 1 },
-  { id: "what", label: "What happened", to: "/kit/form", status: "current", detail: "Incident 1 of 1" },
-  { id: "ask", label: "What you’re asking for", to: "/kit/form", status: "todo" },
-  { id: "print", label: "Check and print", to: "/kit/form", status: "todo" },
+const step = (key: string, label: string, status: NavSection["status"]) => ({ key, label, status, onSelect: () => undefined });
+
+const SECTIONS: NavSection[] = [
+  { id: "court", label: "Court and names", status: "done", meta: "Done", entries: [step("court", "Court", "done"), step("names", "Who it’s about", "done")] },
+  { id: "why", label: "Why you’re asking", status: "done", meta: "Done", entries: [step("reasons", "Reasons", "done")] },
+  { id: "how", label: "How you know them", status: "fix", meta: "1 to fix", entries: [step("relationship", "Relationship", "fix")] },
+  {
+    id: "what",
+    label: "What happened",
+    status: "current",
+    meta: "Step 3 of 5",
+    entries: [
+      step("overview", "All incidents", "done"),
+      {
+        key: "inc-1",
+        label: "Incident 1",
+        status: "current",
+        note: "",
+        parts: [step("when", "When and where", "done"), step("what", "What they did or said", "current"), step("who", "Who was there", "todo")],
+      },
+      step("knowledge", "How you know", "todo"),
+    ],
+  },
+  { id: "ask", label: "What you’re asking for", status: "todo", meta: "3 steps", entries: [step("safety", "Safety orders", "todo")] },
+  { id: "print", label: "Check and print", status: "todo", meta: "3 steps", entries: [step("sign", "How you’ll sign", "todo")] },
 ];
 
 const VAGUE_WHY = {
@@ -191,7 +209,7 @@ function Pieces() {
         <p className="m-0 max-w-measure text-body text-surface-on-variant">
           A sidebar from 1024 px up. Narrower, a bar that opens the list in a sheet. With the sheet open, the first Esc closes it.
         </p>
-        <SectionNav items={SECTIONS} className="lg:w-[19rem]" />
+        <SectionNav sections={SECTIONS} className="lg:w-[20rem]" />
       </Block>
     </div>
   );
@@ -201,7 +219,7 @@ function FormSample() {
   const [story, setStory] = useState("He was mean and scary. He threatened me.");
   const vague = story.trim().split(/\s+/).filter(Boolean).length < 18;
   return (
-    <FormLayout nav={<SectionNav items={SECTIONS} />}>
+    <FormLayout nav={<SectionNav sections={SECTIONS} />}>
       <p className="m-0 mb-5 text-small text-surface-on-variant">Incident 1, part 2 of 3</p>
       <TextArea
         question

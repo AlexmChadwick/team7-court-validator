@@ -37,6 +37,8 @@ export interface FillScreen {
   key: string;
   kind: ScreenKind;
   section: SectionId;
+  /** Its short name in the section list and on "Next:", such as "Mailing address". */
+  label: string;
   /** The answers asked on this screen, so a check can link straight to it. */
   answers: readonly AnswerId[];
   incidentId?: string;
@@ -62,41 +64,51 @@ export function sectionLabel(id: SectionId): string {
   return SECTIONS.find((section) => section.id === id)?.label ?? "";
 }
 
-function screen(key: string, kind: ScreenKind, section: SectionId, answers: AnswerId[] = [], extra: Partial<FillScreen> = {}): FillScreen {
-  return { key, kind, section, answers, ...extra };
+function screen(key: string, kind: ScreenKind, section: SectionId, label: string, answers: AnswerId[] = [], extra: Partial<FillScreen> = {}): FillScreen {
+  return { key, kind, section, label, answers, ...extra };
 }
+
+const TOPIC_LABELS: Record<ReliefTopicId, string> = {
+  home: "Your home",
+  children: "Your children",
+  animals: "Pets and animals",
+  weapons: "Their weapons",
+  things: "Your car and things",
+  money: "Costs",
+  phone: "Phone plan",
+};
 
 export function buildFlow({ petition, extras }: FormAnswers): FillScreen[] {
   const incidents = petition.incidents.flatMap((incident) => [
-    screen(`incident/${incident.id}/when`, "incident-when", "happened", ["incident.date", "incident.time", "incident.place"], { incidentId: incident.id }),
-    screen(`incident/${incident.id}/what`, "incident-what", "happened", ["incident.description"], { incidentId: incident.id }),
-    screen(`incident/${incident.id}/who`, "incident-who", "happened", ["incident.people"], { incidentId: incident.id }),
+    screen(`incident/${incident.id}/when`, "incident-when", "happened", "When and where", ["incident.date", "incident.time", "incident.place"], { incidentId: incident.id }),
+    screen(`incident/${incident.id}/what`, "incident-what", "happened", "What they did or said", ["incident.description"], { incidentId: incident.id }),
+    screen(`incident/${incident.id}/who`, "incident-who", "happened", "Who was there", ["incident.people"], { incidentId: incident.id }),
   ]);
   const chosen = new Set(extras.reliefTopics);
   const topics = RELIEF_TOPICS.filter((topic) => chosen.has(topic.id)).map((topic) =>
-    screen(`topic/${topic.id}`, "topic", "asking", ["reliefDetails"], { topic: topic.id }),
+    screen(`topic/${topic.id}`, "topic", "asking", TOPIC_LABELS[topic.id], ["reliefDetails"], { topic: topic.id }),
   );
   return [
-    screen("court", "court", "court", ["county", "courtName"]),
-    screen("county-reason", "county-reason", "court", ["venue"]),
-    screen("names", "names", "court", ["petitionerName", "respondentName", "respondentAge"]),
-    screen("address", "address", "court", ["publicAddress"]),
-    screen("other-cases", "other-cases", "court", ["otherCases"]),
-    screen("school", "school", "court", ["school"]),
-    screen("reasons", "reasons", "why", ["grounds"]),
-    screen("acts", "acts", "why", ["acts"]),
-    screen("relationship", "relationship", "how", ["relationship", "relationshipDetail"]),
-    screen("offense", "offense", "how", ["offense"]),
-    screen("incidents", "incidents", "happened", ["incidents"]),
+    screen("court", "court", "court", "Court", ["county", "courtName"]),
+    screen("county-reason", "county-reason", "court", "Why this county", ["venue"]),
+    screen("names", "names", "court", "Who it’s about", ["petitionerName", "respondentName", "respondentAge"]),
+    screen("address", "address", "court", "Mailing address", ["publicAddress"]),
+    screen("other-cases", "other-cases", "court", "Other court cases", ["otherCases"]),
+    screen("school", "school", "court", "School", ["school"]),
+    screen("reasons", "reasons", "why", "Reasons", ["grounds"]),
+    screen("acts", "acts", "why", "What they did", ["acts"]),
+    screen("relationship", "relationship", "how", "Relationship", ["relationship", "relationshipDetail"]),
+    screen("offense", "offense", "how", "Lifetime offense", ["offense"]),
+    screen("incidents", "incidents", "happened", "All incidents", ["incidents"]),
     ...incidents,
-    screen("knowledge", "knowledge", "happened", ["knowledge"]),
-    screen("safety", "safety", "asking", ["relief", "reliefDetails"]),
-    screen("family", "family", "asking", ["protectedPeople"]),
-    screen("topics", "topics", "asking"),
+    screen("knowledge", "knowledge", "happened", "How you know", ["knowledge"]),
+    screen("safety", "safety", "asking", "Safety orders", ["relief", "reliefDetails"]),
+    screen("family", "family", "asking", "Family and household", ["protectedPeople"]),
+    screen("topics", "topics", "asking", "What applies to you"),
     ...topics,
-    screen("sign", "sign", "print", ["signName"]),
-    screen("check", "check", "print"),
-    screen("download", "download", "print"),
+    screen("sign", "sign", "print", "How you’ll sign", ["signName"]),
+    screen("check", "check", "print", "Check"),
+    screen("download", "download", "print", "Download"),
   ];
 }
 
@@ -113,4 +125,14 @@ export function progressLabel(flow: readonly FillScreen[], current: FillScreen, 
   }
   const inSection = flow.filter((item) => item.section === current.section && !item.incidentId);
   return `${sectionLabel(current.section)}, part ${inSection.indexOf(current) + 1} of ${inSection.length}`;
+}
+
+/** What Continue says: the next screen's name, or the next section's at the end of one. */
+export function nextLabel(flow: readonly FillScreen[], index: number, incidentNumber: (id: string) => number): string {
+  const current = flow[index];
+  const next = flow[index + 1];
+  if (!current || !next) return "";
+  if (next.section !== current.section) return sectionLabel(next.section);
+  if (next.incidentId && next.incidentId !== current.incidentId) return `Incident ${incidentNumber(next.incidentId)}`;
+  return next.label;
 }

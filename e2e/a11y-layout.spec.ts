@@ -75,7 +75,7 @@ test.describe("accessibility", () => {
 
   test("each new screen moves focus to its heading, without a ring after a click", async ({ page }) => {
     await openPastIntro(page, "/fill/court");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeFocused();
     expect(await heading.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("none");

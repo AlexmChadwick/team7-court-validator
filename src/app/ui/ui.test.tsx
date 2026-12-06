@@ -7,7 +7,7 @@ import { Button, ExternalButton } from "./Button";
 import { CheckCard, CheckNote } from "./Check";
 import { cn } from "./cn";
 import { TextArea, TextField } from "./Field";
-import { SectionNav, type SectionItem } from "./SectionNav";
+import { SectionNav, stepsOf, type NavSection } from "./SectionNav";
 import { CheckTile } from "./Tiles";
 
 function html(element: ReactElement): string {
@@ -115,23 +115,48 @@ describe("Quick exit", () => {
 });
 
 describe("SectionNav", () => {
-  const items: SectionItem[] = [
-    { id: "a", label: "Court and names", to: "/fill/court", status: "done" },
-    { id: "b", label: "How you know them", to: "/fill/how", status: "fix", fixCount: 2 },
-    { id: "c", label: "What happened", to: "/fill/what", status: "current", detail: "Incident 1 of 2" },
-    { id: "d", label: "Check and print", to: "/fill/check", status: "todo" },
+  const step = (key: string, label: string, status: NavSection["status"]) => ({ key, label, status, onSelect: () => undefined });
+  const sections: NavSection[] = [
+    { id: "a", label: "Court and names", status: "done", meta: "Done", entries: [step("court", "Court", "done")] },
+    { id: "b", label: "How you know them", status: "fix", meta: "2 to fix", entries: [step("rel", "Relationship", "fix")] },
+    {
+      id: "c",
+      label: "What happened",
+      status: "current",
+      meta: "Step 2 of 5",
+      entries: [
+        step("all", "All incidents", "done"),
+        { key: "inc-1", label: "Incident 1", status: "current", note: "", parts: [step("when", "When and where", "current"), step("what", "What they did or said", "todo")] },
+        { key: "inc-2", label: "Incident 2", status: "todo", note: "3 parts", parts: [step("when2", "When and where", "todo")] },
+      ],
+    },
+    { id: "d", label: "Check and print", status: "todo", meta: "3 steps", entries: [step("sign", "How you’ll sign", "todo")] },
   ];
-  const markup = html(<SectionNav items={items} />);
+  const markup = html(<SectionNav sections={sections} />);
 
-  it("marks the current section as the current step, in the sidebar and the sheet", () => {
+  it("opens the current section to its steps, and the incident it is on to its parts", () => {
+    expect(markup).toContain("All incidents");
+    expect(markup).toContain("What they did or said");
+    expect(markup).not.toContain("How you’ll sign");
+  });
+
+  it("marks the current step, in the sidebar and the sheet", () => {
     expect(markup.match(/aria-current="step"/g)).toHaveLength(2);
-    expect(markup).toContain("Incident 1 of 2");
+  });
+
+  it("folds another incident with a short note", () => {
+    expect(markup).toContain("3 parts");
+    expect(markup).not.toContain("when2");
   });
 
   it("says each status in words, not only with an icon", () => {
     expect(markup).toContain("(done)");
     expect(markup).toContain("2 to fix");
-    expect(markup).toContain("(not started)");
+    expect(markup).toContain("Step 2 of 5");
+  });
+
+  it("lists a section's steps in order, sets opened out, for the phone's segments", () => {
+    expect(stepsOf(sections[2]!).map((item) => item.key)).toEqual(["all", "when", "what", "when2"]);
   });
 
   it("names where you are on a narrow screen", () => {

@@ -97,7 +97,6 @@ export function CheckScreen() {
           ? "That doesn’t promise the judge will grant it. Read it through once more before you sign."
           : "You can print now if you want. Fixing these first gives the judge what they need to decide."
       }
-      continueLabel="Continue to download"
     >
       {toFix.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">

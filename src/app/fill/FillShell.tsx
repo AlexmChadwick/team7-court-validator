@@ -2,14 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import type { Incident, Petition } from "../../domain/types";
 import type { FormAnswers, FormExtras } from "../../form/answers";
-import { checksForFilling, toFixBySection, type PlacedCheck } from "../../form/placement";
+import { checksForFilling, type PlacedCheck } from "../../form/placement";
 import { usePageTitle } from "../../lib/a11y";
 import { noteStepPush, stepOfEntry } from "../../lib/step-history";
 import { usePetition } from "../../state/store";
 import { ActionBar, FormLayout } from "../ui/Layouts";
-import { SectionNav, type SectionItem } from "../ui/SectionNav";
+import { SectionNav, type NavEntry, type NavSection, type StepStatus } from "../ui/SectionNav";
+import { ArrowIcon } from "../ui/icons";
 import { Button } from "../ui/Button";
-import { SECTIONS, buildFlow, progressLabel, screenPath, type FillScreen, type ScreenKind, FILL_BASE } from "./flow";
+import { SECTIONS, buildFlow, nextLabel, progressLabel, screenPath, type FillScreen, type ScreenKind, FILL_BASE } from "./flow";
 
 export interface FillValue {
   answers: FormAnswers;
@@ -32,6 +33,8 @@ export interface FillValue {
   next: () => void;
   back: () => void;
   progress: string;
+  /** The next screen's name, for "Next: Mailing address". Empty on the last screen. */
+  nextLabel: string;
   /** Erases every answer, after the person confirms, and opens the first screen. */
   startOver: () => void;
   /** 1-based, for "Incident 2". */
@@ -50,23 +53,57 @@ export function useFill(): FillValue {
   return value;
 }
 
-function sectionItems(flow: readonly FillScreen[], current: FillScreen, visited: ReadonlySet<string>, toFix: Record<string, number>, detail: string): SectionItem[] {
+/** Whether the person has been to a screen, is on it, or left something there to fix. */
+function stepStatus(screen: FillScreen, current: FillScreen, visited: ReadonlySet<string>, checks: readonly PlacedCheck[]): StepStatus {
+  if (screen.key === current.key) return "current";
+  if (!visited.has(screen.key)) return "todo";
+  const toFix = checks.some(
+    (check) =>
+      check.answer !== null &&
+      check.display !== "review" &&
+      screen.answers.includes(check.answer) &&
+      (screen.incidentId === undefined || check.incidentId === screen.incidentId),
+  );
+  return toFix ? "fix" : "done";
+}
+
+/** The section list: each section's screens, an incident's three screens folded under its name. */
+function navSections(
+  flow: readonly FillScreen[],
+  current: FillScreen,
+  visited: ReadonlySet<string>,
+  checks: readonly PlacedCheck[],
+  incidentNumber: (id: string) => number,
+  go: (target: FillScreen) => void,
+): NavSection[] {
   return SECTIONS.map((section) => {
     const screens = flow.filter((item) => item.section === section.id);
-    const first = screens[0];
-    const seen = screens.some((item) => visited.has(item.key));
-    let status: SectionItem["status"] = "todo";
-    if (section.id === current.section) status = "current";
-    else if (seen && toFix[section.id] > 0) status = "fix";
-    else if (screens.every((item) => visited.has(item.key))) status = "done";
-    return {
-      id: section.id,
-      label: section.label,
-      to: first ? screenPath(first) : FILL_BASE,
-      status,
-      fixCount: toFix[section.id],
-      detail: status === "current" ? detail : undefined,
-    };
+    const steps = screens.map((item) => ({ screen: item, step: { key: item.key, label: item.label, status: stepStatus(item, current, visited, checks), onSelect: () => go(item) } }));
+    const entries: NavEntry[] = [];
+    for (const { screen, step } of steps) {
+      if (!screen.incidentId) {
+        entries.push(step);
+        continue;
+      }
+      const last = entries[entries.length - 1];
+      if (last && "parts" in last && last.key === screen.incidentId) last.parts.push(step);
+      else entries.push({ key: screen.incidentId, label: `Incident ${incidentNumber(screen.incidentId)}`, status: "todo", note: "", parts: [step] });
+    }
+    for (const entry of entries) {
+      if (!("parts" in entry)) continue;
+      const statuses = entry.parts.map((part) => part.status);
+      const done = statuses.filter((status) => status === "done").length;
+      const fixes = statuses.filter((status) => status === "fix").length;
+      entry.status = statuses.includes("current") ? "current" : fixes ? "fix" : done === statuses.length ? "done" : "todo";
+      entry.note = fixes ? `${fixes} to fix` : done === statuses.length ? "Done" : done ? `${done} of ${statuses.length} done` : `${statuses.length} parts`;
+    }
+    const statuses = steps.map(({ step }) => step.status);
+    const fixes = statuses.filter((status) => status === "fix").length;
+    const at = statuses.indexOf("current");
+    const status: StepStatus = at >= 0 ? "current" : fixes ? "fix" : statuses.every((item) => item === "done") ? "done" : "todo";
+    const meta =
+      status === "current" ? `Step ${at + 1} of ${steps.length}` : fixes ? `${fixes} to fix` : status === "done" ? "Done" : `${steps.length} ${steps.length === 1 ? "step" : "steps"}`;
+    return { id: section.id, label: section.label, status, meta, entries };
   });
 }
 
@@ -133,6 +170,7 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
         if (previous) go(previous);
       },
       progress: progressLabel(flow, screen, screen.incidentId ? incidentNumber(screen.incidentId) : undefined),
+      nextLabel: nextLabel(flow, index, incidentNumber),
       incidentNumber,
       startOver: () => {
         if (!window.confirm("Erase all of your answers and start over?")) return;
@@ -148,22 +186,12 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
   if (index < 0) return <Navigate to={screenPath(flow[0])} replace />;
 
   const Screen = screens[screen.kind];
-  const toFix = toFixBySection(checks);
-  const detail = screen.incidentId
-    ? `Incident ${value.incidentNumber(screen.incidentId)} of ${petition.incidents.length}`
-    : value.progress.replace(/^.*, part/, "Part");
 
   return (
     <FillContext.Provider value={value}>
       <FormLayout
         nav={
-          <SectionNav
-            items={sectionItems(flow, screen, visited, toFix, detail)}
-            onNavigate={(item) => {
-              const first = flow.find((candidate) => candidate.section === item.id);
-              if (first) go(first);
-            }}
-          />
+          <SectionNav sections={navSections(flow, screen, visited, checks, value.incidentNumber, (target) => go(target))} />
         }
       >
         <Screen key={screen.key} />
@@ -181,7 +209,7 @@ export function FillScreenFrame({
   title,
   lead,
   children,
-  continueLabel = "Continue",
+  continueLabel,
   onContinue,
   endExtra,
   startExtra,
@@ -193,6 +221,7 @@ export function FillScreenFrame({
   title?: ReactNode;
   lead?: ReactNode;
   children: ReactNode;
+  /** Replaces "Next: <the next screen>". */
   continueLabel?: string;
   /** Replaces moving to the next screen. Pass null to hide Continue. */
   onContinue?: (() => void) | null;
@@ -202,7 +231,8 @@ export function FillScreenFrame({
   endExtra?: ReactNode;
   hideBack?: boolean;
 }) {
-  const { progress, next, back, index } = useFill();
+  const { progress, next, back, index, nextLabel: following } = useFill();
+  const label = continueLabel ?? (following ? `Next: ${following}` : "Continue");
   usePageTitle(`${pageTitle} · Fill out your petition`);
   return (
     <>
@@ -224,7 +254,12 @@ export function FillScreenFrame({
         end={
           <>
             {endExtra}
-            {onContinue === null ? null : <Button onClick={onContinue ?? next}>{continueLabel}</Button>}
+            {onContinue === null ? null : (
+              <Button onClick={onContinue ?? next} className="pr-7">
+                {label}
+                <ArrowIcon size={20} />
+              </Button>
+            )}
           </>
         }
       />

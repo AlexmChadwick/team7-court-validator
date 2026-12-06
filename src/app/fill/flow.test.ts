@@ -4,7 +4,7 @@ import { emptyExtras, type FormAnswers } from "../../form/answers";
 import { fictionalAnswers } from "../../form/fictional-answers";
 import { ANSWER_SECTION, type AnswerId } from "../../form/placement";
 import { RELIEF_TOPICS } from "../../form/relief-topics";
-import { SECTIONS, buildFlow, progressLabel, screenForAnswer, screenPath } from "./flow";
+import { SECTIONS, buildFlow, nextLabel, progressLabel, screenForAnswer, screenPath } from "./flow";
 
 function withEverything(): FormAnswers {
   const answers = fictionalAnswers();
@@ -79,5 +79,32 @@ describe("where you are", () => {
     const flow = buildFlow({ petition: emptyPetition(), extras: emptyExtras() });
     const what = flow.find((item) => item.kind === "incident-what")!;
     expect(progressLabel(flow, what, 1)).toBe("Incident 1, part 2 of 3");
+  });
+});
+
+describe("Next", () => {
+  const answers = withEverything();
+  const flow = buildFlow(answers);
+  const number = (id: string) => answers.petition.incidents.findIndex((incident) => incident.id === id) + 1;
+  const at = (key: string) => flow.findIndex((item) => item.key === key);
+
+  it("names the next screen", () => {
+    expect(nextLabel(flow, at("names"), number)).toBe("Mailing address");
+  });
+
+  it("names the next section at the end of one", () => {
+    expect(nextLabel(flow, at("school"), number)).toBe("Why you’re asking");
+  });
+
+  it("names the incident when the next screen starts one", () => {
+    expect(nextLabel(flow, at("incidents"), number)).toBe("Incident 1");
+  });
+
+  it("is empty on the last screen", () => {
+    expect(nextLabel(flow, flow.length - 1, number)).toBe("");
+  });
+
+  it("gives every screen a short name", () => {
+    for (const item of flow) expect(item.label.length, item.key).toBeGreaterThan(2);
   });
 });
