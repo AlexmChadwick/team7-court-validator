@@ -1,3 +1,4 @@
+import { checkTitle } from "../../domain/wording";
 import { useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { TRUTH_NOTE } from "../../domain/catalog";
@@ -536,7 +537,7 @@ function ResultItem({ check, where }: { check: PlacedCheck; where: string }) {
       <AlertIcon tone={card ? "problem" : "attention"} className="mt-0.5 shrink-0" />
       <div className="flex min-w-0 flex-col gap-1.5">
         {where ? <p className={cn("m-0 text-caption", card ? "text-danger-meta" : "text-surface-on-variant")}>{where}</p> : null}
-        <p className="m-0 text-body font-bold">{check.flag.title}</p>
+        <p className="m-0 text-body font-bold">{checkTitle(check.flag, "upload")}</p>
         <p className="m-0 text-label">{check.flag.plainLanguage}</p>
         <p className={cn("m-0 text-label", card ? "text-danger-meta" : "text-surface-on-variant")}>
           <strong>To fix it:</strong> {howToFix(check.flag.whatYouCanAdd)}
@@ -590,7 +591,7 @@ export function UploadResultsScreen() {
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
                 {notes.map(({ flag }) => (
                   <li key={flag.id} className="flex flex-col gap-1">
-                    <p className="m-0 font-bold">{flag.title}</p>
+                    <p className="m-0 font-bold">{checkTitle(flag, "upload")}</p>
                     <p className="m-0">{flag.plainLanguage}</p>
                   </li>
                 ))}

@@ -1,14 +1,21 @@
 import type { ReactNode } from "react";
 import type { Flag } from "../../domain/types";
+import { checkFix, checkTitle } from "../../domain/wording";
 import { checksAt, type AnswerId, type PlacedCheck } from "../../form/placement";
 import { CheckCard, CheckNote, type CheckSource } from "../ui/Check";
 import type { FieldTone } from "../ui/Field";
 import { useFill } from "./FillShell";
 
+/** Behind "Why this matters": what this check found, the rule behind it, and the court's own words. */
 export function whyOf(flag: Flag): CheckSource {
   const source = flag.citations[0];
   return {
-    explanation: flag.indianaRule,
+    explanation: (
+      <div className="flex flex-col gap-2">
+        <p className="m-0">{flag.plainLanguage}</p>
+        <p className="m-0">{flag.indianaRule}</p>
+      </div>
+    ),
     quote: source?.quote,
     source: source ? `${source.document}, ${source.location}` : undefined,
   };
@@ -20,12 +27,12 @@ export function CheckStack({ checks }: { checks: readonly PlacedCheck[] }) {
     <div className="flex flex-col gap-2.5">
       {checks.map(({ flag, display }) =>
         display === "card" ? (
-          <CheckCard key={flag.id} title={flag.title} why={flag.citations.length ? whyOf(flag) : undefined}>
-            {flag.plainLanguage}
+          <CheckCard key={flag.id} title={checkTitle(flag, "fill")} why={whyOf(flag)}>
+            {checkFix(flag)}
           </CheckCard>
         ) : (
-          <CheckNote key={flag.id} title={flag.title}>
-            {flag.question}
+          <CheckNote key={flag.id} title={checkTitle(flag, "fill")}>
+            {checkFix(flag)}
           </CheckNote>
         ),
       )}

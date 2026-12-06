@@ -1,3 +1,4 @@
+import { checkFix, checkTitle } from "../../domain/wording";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { signNameOf } from "../../form/answers";
 import { DOWNLOAD_NAME, FILL_FAILED_MESSAGES, loadBlankPo0100, saveFile } from "../../form/download";
@@ -58,8 +59,8 @@ function FixItem({ check, onFix, where }: { check: PlacedCheck; onFix: () => voi
       <AlertIcon tone={card ? "problem" : "attention"} className="mt-0.5 shrink-0" />
       <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1.5">
         <p className={cn("m-0 text-caption", card ? "text-danger-meta" : "text-surface-on-variant")}>{where}</p>
-        <p className="m-0 text-body font-bold">{check.flag.title}</p>
-        <p className={cn("m-0 text-label", !card && "text-surface-on-variant")}>{card ? check.flag.plainLanguage : check.flag.question}</p>
+        <p className="m-0 text-body font-bold">{checkTitle(check.flag, "fill")}</p>
+        <p className={cn("m-0 text-label", !card && "text-surface-on-variant")}>{checkFix(check.flag)}</p>
       </div>
       <Button variant={card ? "danger" : "tonal"} size="md" className="self-center" onClick={onFix}>
         Fix this
@@ -117,8 +118,8 @@ export function CheckScreen() {
           <ul className="m-0 flex list-none flex-col gap-4 p-0">
             {notes.map(({ flag }) => (
               <li key={flag.id} className="flex flex-col gap-1">
-                <p className="m-0 font-bold">{flag.title}</p>
-                <p className="m-0">{flag.plainLanguage}</p>
+                <p className="m-0 font-bold">{checkTitle(flag, "fill")}</p>
+                <p className="m-0">{checkFix(flag)}</p>
               </li>
             ))}
           </ul>

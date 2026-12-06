@@ -22,7 +22,7 @@ test.describe("filling out a petition", () => {
     await expect(page.getByText("is blank")).toHaveCount(0);
     await page.getByLabel("Their full legal name").focus();
     await page.getByLabel("Their age").focus();
-    await expect(page.getByText("The respondent’s name is blank")).toBeVisible();
+    await expect(page.getByText("Add their name", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Their full legal name")).not.toHaveAttribute("aria-invalid", "true");
   });
 
@@ -46,11 +46,11 @@ test.describe("filling out a petition", () => {
     await page.goto("/fill/names");
     await page.getByLabel("Their age").fill("");
     await page.goto("/fill/check");
-    const item = page.getByRole("listitem").filter({ hasText: "age is blank" });
+    const item = page.getByRole("listitem").filter({ hasText: "Add their age" });
     await item.getByRole("button", { name: "Fix this" }).click();
     await expect(page).toHaveURL(/\/fill\/names$/);
     await expect(page.getByRole("heading", { level: 1, name: "Who is this petition about?" })).toBeFocused();
-    await expect(page.getByText("The respondent’s age is blank")).toBeVisible();
+    await expect(page.getByText("Add their age, if you know it")).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/fill\/check$/);
   });
