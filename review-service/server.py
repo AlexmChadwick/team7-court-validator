@@ -72,7 +72,8 @@ ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in os.environ.get(
     "ALLOWED_ORIGIN", "http://127.0.0.1:4179,http://localhost:4179").split(",") if o.strip()}
 TRUSTED_PROXY_NETWORKS = trusted_proxy_networks(os.environ.get("TRUSTED_PROXY_NETWORKS", ""))
 PORT = positive_int("PORT", 8080, maximum=65535)
-# Chat assistant (POST /api/chat). Separate counters from the clarity review.
+# Chat assistant (POST /api/chat). DEPRECATED: the site removed the chat widget, so nothing calls this route.
+# It still works until it is removed in its own change; see chat.py. Separate counters from the clarity review.
 CHAT_MODEL = os.environ.get("CHAT_MODEL", MODEL)
 CHAT_PER_IP_PER_HOUR = positive_int("CHAT_PER_IP_PER_HOUR", 30)
 CHAT_DAILY_CAP = positive_int("CHAT_DAILY_CAP", 400)
@@ -1094,6 +1095,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0].rstrip("/")
+        # DEPRECATED: no page calls /api/chat since the chat widget was removed. Remove the route in its own change.
         if path == "/api/chat":
             return self.post_chat()
         if path != "/api/review":

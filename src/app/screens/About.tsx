@@ -83,6 +83,10 @@ export function About() {
           when you close the tab, press Quick exit or Esc, or go 30 minutes without a change. The filled-out PDF is made in your browser
           and isn’t uploaded.
         </p>
+        {/* DEMO PROTOTYPE: this privacy line says the AI service keeps nothing, which is the team's policy. The
+          review service as deployed signs in with a subscription login, so Anthropic's standard data retention
+          applies (see README.md and review-service/README.md). Before real use, either move the service to an API
+          key under a zero-data-retention agreement or change this wording. The same claim is in Welcome.tsx. */}
         <p className="m-0">
           What you write about what happened is checked by an AI service, to see whether it’s clear enough for the court. Before it’s
           sent, your browser takes out names, addresses, phone numbers and other personal details, and the AI service doesn’t keep what

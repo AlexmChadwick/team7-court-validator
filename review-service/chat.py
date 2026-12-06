@@ -1,4 +1,8 @@
 """Chat assistant logic for po-review: prompt, source allowlist, input scrub, output checks.
+
+DEPRECATED (Dec 2026): the site no longer has a chat widget, so nothing calls POST /api/chat. The route still
+works and should be removed in its own change. This module stays either way: server.py uses its scrub, name
+and output checks for the AI review too.
 Pure functions only (no network, no subprocess), so they can be unit tested.
 Message content is never logged."""
 import re
