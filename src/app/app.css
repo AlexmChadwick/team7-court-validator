@@ -1,6 +1,28 @@
 /* Base styles for the redesigned app (src/app). Scoped to [data-ui="v2"] while the old pages still exist, so
    neither look leaks into the other. Colors, type sizes and corner radii live in tailwind.config.js. */
 
+/* Motion settings, after Material 3's easing and duration tokens. Motion answers something the person did and
+   shows what changed; nothing moves on its own. Calm curves, no overshoot, nothing longer than 350ms. With reduced
+   motion every duration is 0, so things still change, just without moving (src/app/ui/motion.ts reads these too). */
+:root {
+  /* Most changes on the screen: things that open, close, fill or move. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Something arriving: starts quickly, settles gently (M3 emphasized decelerate). */
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  /* Something leaving: starts gently, ends quickly (M3 emphasized accelerate). */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --dur-short: 150ms;
+  --dur-medium: 250ms;
+  --dur-long: 350ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-short: 0ms;
+    --dur-medium: 0ms;
+    --dur-long: 0ms;
+  }
+}
+
 [data-ui="v2"] {
   background: #f6fafb;
   color: #161d1f;
@@ -57,19 +79,76 @@
   padding: 0;
   background: #f6fafb;
   color: #161d1f;
+  /* Slides up when it opens, and down when it closes in Chromium; Firefox and Safari can't keep a closed dialog on
+     screen yet, so there it closes at once. Fixed, because a closing dialog loses the browser's own fixed position
+     and would jump on a scrolled page. Not clickable while it slides away. */
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  transform: translateY(100%);
+  /* Leaving: quicker, and speeds up as it goes. */
+  transition:
+    transform var(--dur-medium) var(--ease-exit),
+    display var(--dur-medium) allow-discrete,
+    overlay var(--dur-medium) allow-discrete;
+}
+[data-ui="v2"] dialog.sheet:not([open]) {
+  pointer-events: none;
+}
+[data-ui="v2"] dialog.sheet[open] {
+  transform: none;
+  transition:
+    transform var(--dur-long) var(--ease-enter),
+    display var(--dur-long) allow-discrete,
+    overlay var(--dur-long) allow-discrete;
+}
+@starting-style {
+  [data-ui="v2"] dialog.sheet[open] {
+    transform: translateY(100%);
+  }
 }
 dialog.sheet::backdrop {
+  background: rgb(22 29 31 / 0);
+  transition:
+    background-color var(--dur-medium) var(--ease-standard),
+    display var(--dur-medium) allow-discrete,
+    overlay var(--dur-medium) allow-discrete;
+}
+dialog.sheet[open]::backdrop {
   background: rgb(22 29 31 / 0.4);
 }
+@starting-style {
+  dialog.sheet[open]::backdrop {
+    background: rgb(22 29 31 / 0);
+  }
+}
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-ui="v2"] .motion-fade {
-    animation: v2-fade 160ms ease-out;
-  }
+/* Expand and collapse (Collapse in src/app/ui/Collapse.tsx). The panel grows from no height to its own, with its
+   content fading in, so what's below moves down instead of jumping. Clipped only while it moves, so focus rings on
+   fields inside show once it is open. */
+.v2-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--dur-medium) var(--ease-standard),
+    opacity var(--dur-medium) var(--ease-standard);
 }
-@keyframes v2-fade {
-  from {
+.v2-collapse > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.v2-collapse[data-phase="open"] > div {
+  overflow: visible;
+}
+.v2-collapse[data-phase="closing"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+@starting-style {
+  .v2-collapse[data-phase="entering"] {
+    grid-template-rows: 0fr;
     opacity: 0;
-    transform: translateY(4px);
   }
 }
+

@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { Link, type LinkProps } from "react-router-dom";
 import { cn } from "./cn";
+import { Collapse } from "./Collapse";
 import { ArrowIcon } from "./icons";
 
 /**
@@ -108,7 +109,11 @@ export function CheckTile({
           ) : null}
         </span>
       </label>
-      {checked && children ? <div className="flex flex-col gap-4 px-[1.375rem] pb-5 pl-[3.75rem]">{children}</div> : null}
+      {children ? (
+        <Collapse open={checked} className="flex flex-col gap-4 px-[1.375rem] pb-5 pl-[3.75rem]">
+          {children}
+        </Collapse>
+      ) : null}
     </div>
   );
 }

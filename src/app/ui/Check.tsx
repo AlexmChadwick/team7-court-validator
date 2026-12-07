@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "./cn";
+import { Collapse } from "./Collapse";
 import { AlertIcon, ChevronIcon, DoneIcon } from "./icons";
 
 /**
@@ -32,7 +33,7 @@ export function CheckCard({ title, children, why }: { title: string; children?: 
         </div>
       </div>
       {why ? (
-        <>
+        <div className="flex flex-col">
           <button
             type="button"
             aria-expanded={open}
@@ -40,20 +41,15 @@ export function CheckCard({ title, children, why }: { title: string; children?: 
             onClick={() => setOpen((value) => !value)}
             className="ml-6 inline-flex min-h-11 items-center gap-2 self-start rounded-pill px-3 text-small font-bold text-danger-strong hover:bg-danger-quote"
           >
-            <ChevronIcon size={18} className={cn("transition-transform duration-150", open && "rotate-90")} />
+            <ChevronIcon size={18} className={cn("transition-transform duration-medium ease-standard", open && "rotate-90")} />
             Why this matters
           </button>
-          {/* Rendered only when open: Tailwind's display classes would override the hidden attribute. */}
-          {open ? (
-            <div id={panelId} className="motion-fade ml-[2.375rem] flex flex-col gap-2.5 text-small leading-relaxed">
-              <div>{why.explanation}</div>
-              {why.quote ? (
-                <blockquote className="m-0 rounded-xl bg-danger-quote px-4 py-3">“{why.quote}”</blockquote>
-              ) : null}
-              {why.source ? <p className="m-0 text-caption text-danger-meta">{why.source}</p> : null}
-            </div>
-          ) : null}
-        </>
+          <Collapse open={open} id={panelId} className="ml-[2.375rem] flex flex-col gap-2.5 pt-2 text-small leading-relaxed">
+            <div>{why.explanation}</div>
+            {why.quote ? <blockquote className="m-0 rounded-xl bg-danger-quote px-4 py-3">“{why.quote}”</blockquote> : null}
+            {why.source ? <p className="m-0 text-caption text-danger-meta">{why.source}</p> : null}
+          </Collapse>
+        </div>
       ) : null}
     </div>
   );

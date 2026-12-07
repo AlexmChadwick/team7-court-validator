@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "./cn";
+import { Collapse } from "./Collapse";
 import { AlertIcon, ChevronIcon, CloseIcon, CurrentIcon, DoneIcon, ListIcon, TodoIcon } from "./icons";
 
 /**
@@ -63,7 +64,7 @@ function StatusIcon({ status, size }: { status: StepStatus; size: number }) {
   return <TodoIcon size={size} className="shrink-0" />;
 }
 
-const ROW = "flex w-full items-center gap-3 rounded-pill border-0 text-left";
+const ROW = "flex w-full items-center gap-3 rounded-pill border-0 text-left transition-colors duration-short ease-standard";
 
 function StepButton({ step, depth, onPicked }: { step: NavStep; depth: 0 | 1; onPicked?: () => void }) {
   const current = step.status === "current";
@@ -107,9 +108,9 @@ function GroupEntry({ group, onPicked }: { group: NavGroup; onPicked?: () => voi
         <StatusIcon status={group.status} size={18} />
         <span className="flex-1">{group.label}</span>
         {!holdsCurrent && group.note ? <span className="whitespace-nowrap text-[0.8125rem] font-normal text-surface-on-variant">{group.note}</span> : null}
-        <ChevronIcon size={18} className={cn("shrink-0 text-surface-on-variant transition-transform duration-150", open && "rotate-90")} />
+        <ChevronIcon size={18} className={cn("shrink-0 text-surface-on-variant transition-transform duration-medium ease-standard", open && "rotate-90")} />
       </button>
-      {open ? (
+      <Collapse open={open}>
         <ol className="m-0 mb-1.5 ml-[1.375rem] mt-0.5 flex list-none flex-col gap-0.5 border-0 border-l-2 border-solid border-[#D5DEE1] p-0 pl-2.5">
           {group.parts.map((part) => (
             <li key={part.key}>
@@ -117,7 +118,7 @@ function GroupEntry({ group, onPicked }: { group: NavGroup; onPicked?: () => voi
             </li>
           ))}
         </ol>
-      ) : null}
+      </Collapse>
     </>
   );
 }
@@ -145,9 +146,9 @@ function SectionList({ sections, onPicked }: { sections: NavSection[]; onPicked?
               <span className={cn("whitespace-nowrap text-[0.875rem]", section.status === "fix" ? "font-bold text-danger-strong" : "font-normal text-surface-on-variant")}>
                 {section.meta}
               </span>
-              <ChevronIcon size={18} className={cn("shrink-0 text-surface-on-variant transition-transform duration-150", open && "rotate-90")} />
+              <ChevronIcon size={18} className={cn("shrink-0 text-surface-on-variant transition-transform duration-medium ease-standard", open && "rotate-90")} />
             </button>
-            {open ? (
+            <Collapse open={open}>
               <ol className="m-0 mb-2.5 ml-[1.625rem] mt-0.5 flex list-none flex-col gap-0.5 border-0 border-l-2 border-solid border-[#D5DEE1] p-0 pl-3">
                 {section.entries.map((entry) => (
                   <li key={entry.key}>
@@ -155,7 +156,7 @@ function SectionList({ sections, onPicked }: { sections: NavSection[]; onPicked?
                   </li>
                 ))}
               </ol>
-            ) : null}
+            </Collapse>
           </li>
         );
       })}
@@ -163,12 +164,31 @@ function SectionList({ sections, onPicked }: { sections: NavSection[]; onPicked?
   );
 }
 
-const SEGMENT: Record<StepStatus, string> = {
-  done: "bg-primary",
-  current: "bg-primary outline outline-2 outline-offset-2 outline-primary",
-  fix: "bg-danger",
-  todo: "bg-line-soft",
+/** How each step's segment is filled. A step that is reached fills from the left, so moving on reads as progress. */
+const SEGMENT_FILL: Record<StepStatus, string> = {
+  done: "scale-x-100 bg-primary",
+  current: "scale-x-100 bg-primary",
+  fix: "scale-x-100 bg-danger",
+  todo: "scale-x-0 bg-primary",
 };
+
+function Segment({ status }: { status: StepStatus }) {
+  return (
+    <span
+      className={cn(
+        "relative h-1.5 flex-1 rounded-pill bg-line-soft outline-2 outline-offset-2 [outline-style:solid] transition-[outline-color] duration-long ease-standard",
+        status === "current" ? "outline-primary" : "outline-transparent",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute inset-0 origin-left rounded-pill transition-[transform,background-color] duration-long ease-standard",
+          SEGMENT_FILL[status],
+        )}
+      />
+    </span>
+  );
+}
 
 export function SectionNav({ sections, className }: { sections: NavSection[]; className?: string }) {
   const sheet = useRef<HTMLDialogElement>(null);
@@ -206,7 +226,7 @@ export function SectionNav({ sections, className }: { sections: NavSection[]; cl
           {current ? (
             <span aria-hidden="true" className="flex w-full gap-1.5">
               {stepsOf(current).map((step) => (
-                <span key={step.key} className={cn("h-1.5 flex-1 rounded-pill", SEGMENT[step.status])} />
+                <Segment key={step.key} status={step.status} />
               ))}
             </span>
           ) : null}

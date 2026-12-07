@@ -107,6 +107,17 @@ export default {
         panel: "40px",
         pill: "9999px",
       },
+      // Motion settings live in src/app/app.css, so CSS, these classes and src/app/ui/motion.ts share one set.
+      transitionTimingFunction: {
+        standard: "var(--ease-standard)",
+        enter: "var(--ease-enter)",
+        exit: "var(--ease-exit)",
+      },
+      transitionDuration: {
+        short: "var(--dur-short)",
+        medium: "var(--dur-medium)",
+        long: "var(--dur-long)",
+      },
       maxWidth: {
         measure: "36em",
         form: "1136px",
