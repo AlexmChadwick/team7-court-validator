@@ -37,6 +37,11 @@ function stepEntriesToUndo(): number {
   return Math.min(0, start - state.idx);
 }
 
+/** True while Quick exit walks back through the form's history entries, so nothing animates on the way out. */
+export function isLeaving(): boolean {
+  return leaving;
+}
+
 /** If popstate never arrives, leave after this wait so Quick exit cannot get stuck. */
 export const BACK_PAST_STEPS_FALLBACK_MS = 2000;
 

@@ -15,4 +15,18 @@ export const PATHS = {
   upload: "/upload",
 } as const;
 
+/** Checking a filled-out petition, in the order the screens come. */
+export const UPLOAD_PATHS = {
+  choose: "/upload",
+  confirm: "/upload/confirm",
+  all: "/upload/all",
+  results: "/upload/results",
+} as const;
+
+/** Screens that come in a fixed order, so moving along them slides (src/app/page-motion.ts). */
+export const SEQUENCES: readonly (readonly string[])[] = [
+  [PATHS.welcome, PATHS.welcomeSafety, PATHS.welcomeStart],
+  Object.values(UPLOAD_PATHS),
+];
+
 export const EFILING_URL = "https://www.in.gov/courts/help/efiling/protection-orders/";

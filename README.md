@@ -264,7 +264,7 @@ Rampart Edge: https://github.com/nationaldesignstudio/rampart-edge (CC0).
 
 ## Code layout
 
-- `src/app/`: the interface. The intro and reading pages are in `screens/`, the fill-out flow in `fill/` (screens, the flow in `flow.ts`), the upload flow in `upload/`, and shared pieces (buttons, fields, checks, layouts) in `ui/`. In development, `/kit` shows every shared piece.
+- `src/app/`: the interface. The intro and reading pages are in `screens/`, the fill-out flow in `fill/` (screens, the flow in `flow.ts`), the upload flow in `upload/`, and shared pieces (buttons, fields, checks, layouts) in `ui/`. In development, `/kit` shows every shared piece. Motion: the timings are in `app.css`; `MotionRouter.tsx` and `page-motion.ts` decide how a move between screens looks (slide for steps, fade otherwise), and `ui/PageMotion.tsx` marks what moves. With reduced motion turned on, nothing moves.
 - `src/domain/`, `src/form/`, `src/import/`, `src/clarity/`, `src/redact/`: the rule engine, PDF filling, file reading, AI review and redaction. `src/form/placement.ts` ties each check to the answer it is about; `src/form/relief-topics.ts` holds the "Do any of these apply?" topics. `src/domain/wording.ts` holds what each check says to the person: a title for the fill-out flow, a title for upload results, and one line on what to do; the catalog keeps the legal reasoning and quotes shown under "Why this matters".
 - `src/pages/`: older pages still in use inside the new frame: printable results with hidden personal details (`/results`), the resource map (`/map`) and the testers’ card (`/test`).
 - `src/state/`: the answers for the tab, and how they are kept in `sessionStorage`.

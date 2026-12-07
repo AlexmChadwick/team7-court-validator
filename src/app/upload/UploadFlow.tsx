@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { attachBoxes } from "../../import/boxes";
 import { flaggedNames, petitionFromConfirm } from "../../import/confirm";
 import { applyFieldEdits, keyFieldCount, missingCoreLabels, recordFromReadings, type ReadField } from "../../import/fields";
@@ -23,12 +23,10 @@ import { AllAnswersScreen, ChooseFileScreen, ConfirmScreen, UploadResultsScreen 
  * in-app link, so nothing from the file is left for Back to reopen.
  */
 
-export const UPLOAD_PATHS = {
-  choose: "/upload",
-  confirm: "/upload/confirm",
-  all: "/upload/all",
-  results: "/upload/results",
-} as const;
+import { UPLOAD_PATHS } from "../paths";
+import { PageMotion } from "../ui/PageMotion";
+
+export { UPLOAD_PATHS };
 
 export interface FileRead {
   result: ImportSuccess;
@@ -288,8 +286,10 @@ function NeedsRead({ children }: { children: ReactNode }) {
 
 /** The upload flow, at /upload/*. */
 export function UploadFlow() {
+  const location = useLocation();
   return (
     <UploadProvider>
+      <PageMotion kind="steps" key={location.pathname}>
       <Routes>
         <Route index element={<ChooseFileScreen />} />
         <Route
@@ -311,6 +311,7 @@ export function UploadFlow() {
         <Route path="results" element={<UploadResultsScreen />} />
         <Route path="*" element={<Navigate to={UPLOAD_PATHS.choose} replace />} />
       </Routes>
+      </PageMotion>
     </UploadProvider>
   );
 }

@@ -195,12 +195,21 @@ export function SectionNav({ sections, className }: { sections: NavSection[]; cl
   const index = Math.max(0, sections.findIndex((section) => section.status === "current"));
   const current = sections[index];
   const close = () => sheet.current?.close();
+  // Picking a step moves to another screen, which has its own motion; the sheet just gets out of the way.
+  const closeAtOnce = () => {
+    sheet.current?.setAttribute("data-instant", "");
+    close();
+  };
+  const open = () => {
+    sheet.current?.removeAttribute("data-instant");
+    sheet.current?.showModal();
+  };
 
   return (
     <>
       <nav
         aria-label="Your petition"
-        className={cn("hidden w-[20rem] shrink-0 self-start rounded-sheet bg-surface-low px-2.5 py-5 lg:block", className)}
+        className={cn("fill-nav hidden w-[20rem] shrink-0 self-start rounded-sheet bg-surface-low px-2.5 py-5 lg:block", className)}
       >
         <p className="m-0 mb-2.5 ml-[1.125rem] text-caption text-surface-on-variant">Your petition</p>
         <SectionList sections={sections} />
@@ -209,9 +218,9 @@ export function SectionNav({ sections, className }: { sections: NavSection[]; cl
       <div className="lg:hidden">
         <button
           type="button"
-          onClick={() => sheet.current?.showModal()}
+          onClick={open}
           aria-haspopup="dialog"
-          className="flex w-full flex-col gap-2.5 rounded-sheet bg-surface-low px-5 pb-3.5 pt-3 text-left hover:bg-surface-mid"
+          className="fill-bar flex w-full flex-col gap-2.5 rounded-sheet bg-surface-low px-5 pb-3.5 pt-3 text-left hover:bg-surface-mid"
         >
           <span className="flex w-full items-center gap-3">
             <ListIcon size={22} className="shrink-0 text-primary" />
@@ -247,7 +256,7 @@ export function SectionNav({ sections, className }: { sections: NavSection[]; cl
                 <span className="sr-only">Close</span>
               </button>
             </div>
-            <SectionList sections={sections} onPicked={close} />
+            <SectionList sections={sections} onPicked={closeAtOnce} />
           </div>
         </dialog>
       </div>

@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./app/AppShell";
 import { LegacyPage } from "./app/LegacyPage";
+import { MotionRouter } from "./app/MotionRouter";
 import { FillFlow } from "./app/fill/FillFlow";
 import { UploadFlow } from "./app/upload/UploadFlow";
 import { About } from "./app/screens/About";
@@ -21,7 +22,7 @@ const loadMap = () => import("./pages/MapPage").then((mod) => ({ default: () => 
 
 export function App() {
   return (
-    <BrowserRouter>
+    <MotionRouter>
       <PetitionProvider>
         <Routes>
           {KitPage ? (
@@ -54,6 +55,6 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </PetitionProvider>
-    </BrowserRouter>
+    </MotionRouter>
   );
 }

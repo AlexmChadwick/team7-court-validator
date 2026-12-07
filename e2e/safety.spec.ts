@@ -103,6 +103,16 @@ test.describe("Quick exit", () => {
     await page.mouse.wheel(0, 2000);
     await expect(page.getByRole("button", { name: /Quick exit/ }).last()).toBeInViewport();
   });
+
+  test("Quick exit appears when the text is made larger while the page is scrolled down", async ({ page }) => {
+    await openPastIntro(page, "/words");
+    // Both at once, so no scroll comes after the header stops sticking.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "300%";
+      window.scrollTo({ top: 2000, behavior: "instant" });
+    });
+    await expect(page.getByRole("button", { name: /Quick exit/ }).last()).toBeInViewport();
+  });
 });
 
 test.describe("answers in this tab", () => {

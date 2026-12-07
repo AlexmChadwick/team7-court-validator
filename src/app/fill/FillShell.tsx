@@ -7,6 +7,7 @@ import { usePageTitle } from "../../lib/a11y";
 import { noteStepPush, stepOfEntry } from "../../lib/step-history";
 import { usePetition } from "../../state/store";
 import { ActionBar, FormLayout } from "../ui/Layouts";
+import { PageMotion } from "../ui/PageMotion";
 import { SectionNav, type NavEntry, type NavSection, type StepStatus } from "../ui/SectionNav";
 import { ArrowIcon } from "../ui/icons";
 import { Button } from "../ui/Button";
@@ -194,7 +195,9 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
           <SectionNav sections={navSections(flow, screen, visited, checks, value.incidentNumber, (target) => go(target))} />
         }
       >
-        <Screen key={screen.key} />
+        <PageMotion kind="steps" key={screen.key}>
+          <Screen />
+        </PageMotion>
       </FormLayout>
     </FillContext.Provider>
   );

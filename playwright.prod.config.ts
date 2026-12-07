@@ -15,7 +15,8 @@ export default defineConfig({
   reporter: "list",
   timeout: 180_000,
   expect: { timeout: 20_000 },
-  use: { baseURL, trace: "retain-on-failure" },
+  // Motion off, as in playwright.config.ts; e2e/motion.spec.ts turns it back on.
+  use: { baseURL, trace: "retain-on-failure", contextOptions: { reducedMotion: "reduce" } },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `npm run build && npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,

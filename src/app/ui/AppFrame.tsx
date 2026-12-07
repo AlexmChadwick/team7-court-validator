@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "./cn";
 import { LogoMark } from "./icons";
@@ -43,6 +43,12 @@ function useHeaderFit(headerRef: RefObject<HTMLElement | null>) {
       document.documentElement.style.removeProperty("--header-h");
     };
   }, [headerRef]);
+  // Switching between pinned and scrolling moves the header's button without a scroll, for example when the text
+  // is made larger while the page is scrolled down. Check again once the switch is on the page.
+  useLayoutEffect(() => {
+    const button = headerRef.current?.querySelector<HTMLElement>("[data-quick-exit]");
+    setExitOffscreen(!pinned && !!button && button.getBoundingClientRect().bottom < 48);
+  }, [pinned, headerRef]);
   return { pinned, exitOffscreen };
 }
 
@@ -83,7 +89,7 @@ export function AppHeader({
 }) {
   const location = useLocation();
   return (
-    <header ref={headerRef} className={cn(pinned ? "sticky top-0" : "relative", "z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-surface px-4 py-3 sm:px-10 sm:py-5")}>
+    <header ref={headerRef} className={cn(pinned ? "sticky top-0" : "relative", "app-header z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-surface px-4 py-3 sm:px-10 sm:py-5")}>
       <Link replace to="/" className="flex items-center gap-3 text-[1.25rem] font-bold text-surface-on no-underline hover:text-surface-on">
         <LogoMark />
         {/* On a phone the mark alone, to leave room for Get help and Quick exit. */}
@@ -126,7 +132,7 @@ export function AppFrame({ children, onQuickExit, helpTo }: { children: ReactNod
       </a>
       <AppHeader onQuickExit={onQuickExit} helpTo={helpTo} headerRef={headerRef} pinned={pinned} />
       {exitOffscreen ? (
-        <QuickExitButton onExit={onQuickExit} className="fixed right-2 top-2 z-30 min-h-11 shadow-lg" />
+        <QuickExitButton onExit={onQuickExit} className="app-quick-exit fixed right-2 top-2 z-30 min-h-11 shadow-lg" />
       ) : null}
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
