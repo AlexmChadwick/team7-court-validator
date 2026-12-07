@@ -164,7 +164,7 @@ export function IncidentWhatScreen() {
         onChange={(event) => updateIncident(id, { description: event.target.value })}
         onBlur={what.onBlur}
         tone={what.tone ?? (clear ? "ok" : undefined)}
-        check={what.check ?? (clear ? <CheckOk>This says clearly what happened.</CheckOk> : undefined)}
+        check={what.check ?? (clear ? <CheckOk key="clear">This says clearly what happened.</CheckOk> : undefined)}
       />
       <p className="m-0 text-small text-surface-on-variant">
         Only write what really happened; you’ll sign this under oath. Before AI checks it, we take out names, addresses and phone numbers.

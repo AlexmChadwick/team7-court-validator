@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { EXIT_URL, expect, openPastIntro, test } from "./test";
+import { CLEAR_STORY, EXIT_URL, expect, next, openPastIntro, test } from "./test";
 
 // The rest of the suite runs with reduced motion (playwright.config.ts). These run with motion on.
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
@@ -40,6 +40,11 @@ async function recordPageMotion(page: Page) {
     requestAnimationFrame(look);
   });
   return () => page.evaluate(() => [...(window as unknown as { pageMotionSeen: Set<string> }).pageMotionSeen].filter((name) => name.startsWith("page-")).sort());
+}
+
+/** Makes panels and checks take 2 seconds to grow and shrink, so a test can look at them on the way. */
+async function slowPanels(page: Page) {
+  await page.evaluate(() => document.documentElement.style.setProperty("--dur-medium", "2000ms"));
 }
 
 /** Counts every view transition the page starts, from its first script on. Call before the page opens. */
@@ -159,6 +164,55 @@ test.describe("motion", () => {
   });
 });
 
+test.describe("checks", () => {
+  const checks = "[aria-live] .v2-collapse";
+
+  test("a check grows in when the person leaves the answer, and once it's fixed it shrinks away, out of reach as it goes", async ({ page }) => {
+    await openPastIntro(page, "/fill/names");
+    const name = page.getByLabel("Their full legal name");
+    const seen = await recordTransitions(page, checks);
+    await name.focus();
+    await page.getByLabel("Their age").focus();
+    await expect(page.getByText("Add their name", { exact: true })).toBeVisible();
+    await expect.poll(seen).toEqual(expect.arrayContaining(["grid-template-rows", "opacity"]));
+    await slowPanels(page);
+    await name.fill("Sam Patel");
+    const leaving = page.locator(`${checks}[data-phase="closing"]`).filter({ hasText: "Add their name" });
+    await expect(leaving).toHaveAttribute("aria-hidden", "true");
+    await expect(leaving).toHaveAttribute("inert", "");
+    expect(await name.getAttribute("aria-describedby")).not.toMatch(/-check/);
+    await expect(leaving).toHaveCount(0, { timeout: 5_000 });
+  });
+
+  test("a vague story's card shrinks away while the line saying it's clear grows in", async ({ page }) => {
+    await openPastIntro(page, "/fill/incidents");
+    await next(page);
+    await next(page);
+    const story = page.getByLabel("What did they do or say?");
+    await story.fill("He was mean and scary.");
+    await story.blur();
+    await expect(story).toHaveAttribute("aria-invalid", "true");
+    await slowPanels(page);
+    await story.fill(CLEAR_STORY);
+    await expect(page.locator(`${checks}[data-phase="closing"]`).first()).toContainText("Say exactly");
+    await expect(page.locator(`${checks}[data-phase="entering"]`)).toContainText("This says clearly what happened.");
+    await expect(page.locator(`${checks}[data-phase="closing"]`)).toHaveCount(0, { timeout: 5_000 });
+    await expect(page.locator(checks)).toHaveCount(1);
+  });
+
+  test("checks already there when a screen opens don't move, and the screen being left doesn't show its checks", async ({ page }) => {
+    await openPastIntro(page, "/fill/names");
+    await next(page);
+    await expect(page).toHaveURL(/\/fill\/address$/);
+    const seen = await recordTransitions(page, checks);
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByText("Add their name", { exact: true })).toBeVisible();
+    await expect(page.locator(checks).first()).toHaveAttribute("data-phase", "open");
+    await page.waitForTimeout(400);
+    expect(await seen()).toEqual([]);
+  });
+});
+
 test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -174,6 +228,22 @@ test.describe("reduced motion", () => {
       return document.querySelectorAll(".v2-collapse").length;
     });
     expect(left).toBe(0);
+  });
+
+  test("a fixed check goes at once", async ({ page }) => {
+    await openPastIntro(page, "/fill/names");
+    await page.getByLabel("Their full legal name").focus();
+    await page.getByLabel("Their age").focus();
+    await expect(page.getByText("Add their name", { exact: true })).toBeVisible();
+    const left = await page.evaluate(async () => {
+      const label = [...document.querySelectorAll("label")].find((l) => l.textContent === "Their full legal name")!;
+      const field = document.getElementById(label.htmlFor) as HTMLInputElement;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "Sam Patel");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return [...document.querySelectorAll("[aria-live] .v2-collapse")].map((el) => el.textContent).filter((text) => text?.includes("Add their name"));
+    });
+    expect(left).toEqual([]);
   });
 
   test("screens change without moving, and without starting a view transition", async ({ page }) => {

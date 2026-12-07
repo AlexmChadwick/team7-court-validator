@@ -21,9 +21,16 @@ export function motionMs(token: "--dur-short" | "--dur-medium" | "--dur-long"): 
  */
 export type Phase = "open" | "entering" | "closing" | "gone";
 
-/** Keeps something on the page while it closes, so it can close smoothly instead of disappearing. */
-export function usePresence(open: boolean, token: Parameters<typeof motionMs>[0] = "--dur-medium"): Phase {
-  const [phase, setPhase] = useState<Phase>(open ? "open" : "gone");
+/**
+ * Keeps something on the page while it closes, so it can close smoothly instead of disappearing. With `appear`,
+ * something that is open when it is first put on the page opens too, for things added after the page loaded.
+ */
+export function usePresence(
+  open: boolean,
+  token: Parameters<typeof motionMs>[0] = "--dur-medium",
+  { appear = false }: { appear?: boolean } = {},
+): Phase {
+  const [phase, setPhase] = useState<Phase>(open ? (appear ? "entering" : "open") : "gone");
   const [wasOpen, setWasOpen] = useState(open);
   // Changed during render, not in an effect, so aria-expanded and the panel never disagree for a frame.
   if (open !== wasOpen) {

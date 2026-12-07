@@ -122,6 +122,11 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
   const screen = flow[Math.max(index, 0)];
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
+  // A screen shows all its checks if it had been visited when it opened. Leaving it marks it visited, but that must
+  // not show its checks on the way out: when the screens slide, the screen being left is drawn once more first.
+  const [arrival, setArrival] = useState(() => ({ key: screen.key, visited: visited.has(screen.key) }));
+  if (arrival.key !== screen.key) setArrival({ key: screen.key, visited: visited.has(screen.key) });
+  const visitedOnArrival = arrival.key === screen.key ? arrival.visited : visited.has(screen.key);
 
   // Every screen's history entry is tagged, including one opened from a link or a reload, so Quick exit can
   // walk back past all of them (backPastSteps in src/lib/step-history.ts).
@@ -180,9 +185,9 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
         store.startFresh(screenPath(flow[0]));
       },
       touch: (answerKey) => setTouched((seen) => (seen.has(answerKey) ? seen : new Set(seen).add(answerKey))),
-      ready: (answerKey) => visited.has(screen.key) || touched.has(answerKey),
+      ready: (answerKey) => visitedOnArrival || touched.has(answerKey),
     };
-  }, [answers, petition, extras, store, flow, screen, index, checks, go, visited, touched]);
+  }, [answers, petition, extras, store, flow, screen, index, checks, go, visited, visitedOnArrival, touched]);
 
   if (index < 0) return <Navigate to={screenPath(flow[0])} replace />;
 

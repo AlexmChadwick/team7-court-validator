@@ -4,6 +4,7 @@ import { checkFix, checkTitle } from "../../domain/wording";
 import { checksAt, type AnswerId, type PlacedCheck } from "../../form/placement";
 import { CheckCard, CheckNote, type CheckSource } from "../ui/Check";
 import type { FieldTone } from "../ui/Field";
+import { PresenceList } from "../ui/Presence";
 import { useFill } from "./FillShell";
 
 /** Behind "Why this matters": what this check found, the rule behind it, and the court's own words. */
@@ -21,21 +22,27 @@ export function whyOf(flag: Flag): CheckSource {
   };
 }
 
-/** A card for what a judge may deny, then one line for each thing worth a look. */
+/**
+ * A card for what a judge may deny, then one line for each thing worth a look. Each grows in and shrinks away on
+ * its own as the answer changes. The room between them is above each one, so it moves with it.
+ */
 export function CheckStack({ checks }: { checks: readonly PlacedCheck[] }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      {checks.map(({ flag, display }) =>
-        display === "card" ? (
-          <CheckCard key={flag.id} title={checkTitle(flag, "fill")} why={whyOf(flag)}>
-            {checkFix(flag)}
-          </CheckCard>
-        ) : (
-          <CheckNote key={flag.id} title={checkTitle(flag, "fill")}>
-            {checkFix(flag)}
-          </CheckNote>
-        ),
-      )}
+    <div className="-mt-2.5 flex flex-col">
+      <PresenceList
+        itemClassName="pt-2.5"
+        items={checks.map(({ flag, display }) => ({
+          key: flag.id,
+          node:
+            display === "card" ? (
+              <CheckCard title={checkTitle(flag, "fill")} why={whyOf(flag)}>
+                {checkFix(flag)}
+              </CheckCard>
+            ) : (
+              <CheckNote title={checkTitle(flag, "fill")}>{checkFix(flag)}</CheckNote>
+            ),
+        }))}
+      />
     </div>
   );
 }

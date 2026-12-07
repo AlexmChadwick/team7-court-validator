@@ -1,10 +1,12 @@
-import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { isValidElement, useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cn } from "./cn";
+import { PresenceList, type PresenceItem } from "./Presence";
 
 /**
  * Every answer on the form is one of these: a label, optional help, the control, and a slot for its check.
  * The check slot is a polite live region, so a check that appears while someone types is read out once,
- * without moving focus.
+ * without moving focus. A check grows in and shrinks away (src/app/ui/Presence.tsx); give it a key when another
+ * kind of check can take its place, so one shrinks away while the other grows in.
  */
 
 export type FieldTone = "problem" | "attention" | "ok";
@@ -22,7 +24,14 @@ interface FieldParts {
   className?: string;
 }
 
-const CONTROL = "w-full rounded-field border-2 bg-surface-bright text-surface-on placeholder:text-surface-on-variant";
+/** The check in a field's check slot, as a PresenceList, with the room above it inside it so that room moves too. */
+function checkItems(check: ReactNode): PresenceItem[] {
+  if (!check) return [];
+  return [{ key: isValidElement(check) && check.key != null ? String(check.key) : "check", node: check }];
+}
+
+/** The border changes color with the check under it. */
+const CONTROL = "w-full rounded-field border-2 bg-surface-bright transition-[border-color] duration-medium ease-standard text-surface-on placeholder:text-surface-on-variant";
 const TONE: Record<FieldTone | "none", string> = {
   none: "border-line",
   problem: "border-danger",
@@ -69,8 +78,8 @@ function FieldFrame({
         </div>
       ) : null}
       <div className={question ? "mt-5" : undefined}>{children}</div>
-      <div id={ids.checkId} aria-live="polite" className={check ? (question ? "mt-3" : "mt-1") : undefined}>
-        {check}
+      <div id={ids.checkId} aria-live="polite">
+        <PresenceList items={checkItems(check)} itemClassName={question ? "pt-3" : "pt-1"} />
       </div>
     </div>
   );
@@ -191,8 +200,8 @@ export function ChoiceGroup({
       >
         {children}
       </div>
-      <div id={ids.checkId} aria-live="polite" className={check ? "mt-3" : undefined}>
-        {check}
+      <div id={ids.checkId} aria-live="polite">
+        <PresenceList items={checkItems(check)} itemClassName="pt-3" />
       </div>
     </fieldset>
   );
