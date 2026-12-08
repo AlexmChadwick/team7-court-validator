@@ -207,13 +207,17 @@ export function SectionNav({ sections, className }: { sections: NavSection[]; cl
 
   return (
     <>
-      <nav
-        aria-label="Your petition"
-        className={cn("fill-nav hidden w-[20rem] shrink-0 self-start rounded-sheet bg-surface-low px-2.5 py-5 lg:block", className)}
-      >
-        <p className="m-0 mb-2.5 ml-[1.125rem] text-caption text-surface-on-variant">Your petition</p>
-        <SectionList sections={sections} />
-      </nav>
+      {/* contain:size: the list never makes the screen taller. It takes the height the question beside it needs (all
+          of the window in the fixed frame) and scrolls inside that when a section is opened out. */}
+      <div className="hidden w-[20rem] shrink-0 lg:flex lg:min-h-0 lg:flex-col lg:[contain:size]">
+        <nav
+          aria-label="Your petition"
+          className={cn("fill-nav min-h-0 overflow-y-auto rounded-sheet bg-surface-low px-2.5 py-[clamp(0.75rem,2.2vh,1.25rem)]", className)}
+        >
+          <p className="m-0 mb-2.5 ml-[1.125rem] text-caption text-surface-on-variant">Your petition</p>
+          <SectionList sections={sections} />
+        </nav>
+      </div>
 
       <div className="lg:hidden">
         <button

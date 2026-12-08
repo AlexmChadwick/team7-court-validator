@@ -85,7 +85,7 @@ describe("read answers", () => {
   });
 
   it("are named in the person's words", () => {
-    expect(wordsFor({ name: "Inc2Date", label: "Date of Incident 2" })).toBe("the date of incident 2");
+    expect(wordsFor({ name: "Inc2Date", label: "Date of Incident 2" })).toBe("the date for incident 2");
     expect(wordsFor({ name: "RespondentName", label: "Respondent (Person to be Restrained)" })).toBe("their name");
     expect(wordsFor({ name: "ReliefRent", label: "Request rent" })).toBe("Request rent");
   });

@@ -29,7 +29,7 @@ export function ChoiceTile({
       replace
       className={cn(
         "group flex flex-col justify-between rounded-panel bg-primary-container text-primary-on-container no-underline transition-colors duration-150 hover:bg-primary-container-hover hover:text-primary-on-container",
-        size === "large" ? "min-h-[22.5rem] gap-10 p-8 sm:p-12" : "gap-8 p-8 sm:p-10",
+        size === "large" ? "min-h-[22.5rem] gap-10 p-8 sm:p-12" : "gap-[var(--space-m)] p-[clamp(1.5rem,3.5vh,2.5rem)]",
         className,
       )}
       {...link}
@@ -90,7 +90,7 @@ export function CheckTile({
         className,
       )}
     >
-      <label htmlFor={id} className={cn("flex cursor-pointer items-center gap-4 px-[1.375rem]", compact ? "min-h-14 py-2" : "min-h-[4.25rem] py-3")}>
+      <label htmlFor={id} className={cn("flex cursor-pointer items-center gap-4 px-[1.375rem]", compact ? "min-h-[clamp(3rem,6.5vh,3.5rem)] py-2" : "min-h-[clamp(3.25rem,8vh,4.25rem)] py-2.5")}>
         <input
           id={id}
           type={type}
@@ -98,7 +98,7 @@ export function CheckTile({
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
           aria-describedby={description ? descId : undefined}
-          className="size-[1.375rem] shrink-0 accent-primary"
+          className="size-6 shrink-0 accent-primary"
         />
         <span className="flex flex-col gap-0.5">
           <span className={cn(compact ? "text-label" : "text-body", checked && "font-bold")}>{label}</span>

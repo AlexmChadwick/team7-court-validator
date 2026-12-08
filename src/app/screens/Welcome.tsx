@@ -5,7 +5,7 @@ import { EFILING_URL, PATHS } from "../paths";
 import { Button, ButtonLink, ExternalButton } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
 import { DocumentCheckIcon, PencilIcon } from "../ui/icons";
-import { ActionBar, ScreenIntro, SplitLayout } from "../ui/Layouts";
+import { ActionBar, ScreenBody, ScreenIntro, SplitLayout } from "../ui/Layouts";
 import { StepProgress } from "../ui/StepProgress";
 import { ChoiceTile } from "../ui/Tiles";
 
@@ -34,7 +34,7 @@ function SkipIntro() {
 /** A petition page with one answer flagged: what the app does, in one picture. */
 function PetitionPicture() {
   return (
-    <div className="flex flex-1 items-center justify-center p-10">
+    <div className="flex flex-1 items-center justify-center p-6">
       <div className="relative h-[27.5rem] w-[21.25rem] -rotate-[4deg]">
         <div className="absolute inset-0 flex flex-col gap-4 rounded-card bg-white px-8 py-9 shadow-[0_24px_48px_rgba(14,63,76,0.14)]">
           <div className="text-caption font-bold text-surface-on-variant">PO-0100</div>
@@ -73,13 +73,14 @@ export function WelcomeWhat() {
   usePageTitle("Welcome");
   return (
     <SplitLayout decorative aside={<PetitionPicture />}>
+      <ScreenBody>
       <ScreenIntro
         size="display"
         progress={<StepProgress current={1} total={STEPS} />}
         title="Get your protection order petition ready to file"
         lead="Fill out Indiana’s form PO-0100 one question at a time, or check one you already filled out. You’ll see what’s missing or unclear before the judge reads it."
       />
-      <div className="mt-4 flex max-w-[35rem] flex-col gap-2 rounded-sheet bg-surface-mid px-7 py-2">
+      <div className="mt-[var(--space-s)] flex max-w-[35rem] flex-col gap-[var(--space-xs)] rounded-sheet bg-surface-mid px-7 py-3">
         <h2 className="m-0 text-body font-bold">This doesn’t file your petition, and it isn’t run by the court</h2>
         <p className="m-0 text-label text-surface-on-variant">
           When it’s ready, you turn it in yourself at your county clerk’s office or through Indiana’s e-filing service.
@@ -89,6 +90,7 @@ export function WelcomeWhat() {
         </ExternalButton>
         <p className="m-0 text-label">Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.</p>
       </div>
+      </ScreenBody>
       <ActionBar compact start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>} />
     </SplitLayout>
   );
@@ -123,20 +125,22 @@ export function WelcomeStart() {
   usePageTitle("Where to start");
   return (
     <SplitLayout asideTone="plain" wideOnly aside={<StartChoices />}>
+      <ScreenBody>
       <ScreenIntro
         size="display"
         progress={<StepProgress current={2} total={STEPS} />}
         title="Have you already filled out your petition?"
         lead="It’s the form called Petition for an Order for Protection, PO-0100."
       />
-      <Disclosure label="I’m not sure" className="mt-7">
+      <Disclosure label="I’m not sure" className="mt-[var(--space-m)]">
         If you wrote your answers on the court’s form, on paper or on a computer, choose <strong>Yes</strong>. A photo of the
         paper form works. If you haven’t started yet, choose <strong>No</strong>.
       </Disclosure>
       {/* On a phone the choices sit here, before Back and Skip. From 1024px they fill the right half instead. */}
-      <div className="mt-8 flex lg:hidden">
+      <div className="mt-[var(--space-m)] flex lg:hidden">
         <StartChoices />
       </div>
+      </ScreenBody>
       <ActionBar
         start={<SkipIntro />}
         end={

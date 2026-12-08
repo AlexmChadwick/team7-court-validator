@@ -181,7 +181,9 @@ export function PetitionProvider({
           setStepState(0);
         });
         clearClarityCache();
-        // Step entries in history would let Back return to an app page, so go back past them first.
+        // Entries this page pushed would let Back return to an app page, so go back past them first, to the entry the
+        // site was opened on (markEntry in src/lib/step-history.ts). Replacing that one leaves the page the person came
+        // from right behind the exit site.
         backPastSteps(() =>
           void executeQuickExit({
             clearStorage: () =>

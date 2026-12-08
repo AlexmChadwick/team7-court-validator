@@ -185,6 +185,12 @@ export function DownloadScreen() {
           Start over
         </Button>
       }
+      // In the action bar, where Next is on the other screens, so it stays on screen when the notes above need a scroll.
+      endExtra={
+        <Button onClick={() => void download()} disabled={state.status === "working"}>
+          {state.status === "done" ? "Download again" : "Download PDF"}
+        </Button>
+      }
     >
       <section aria-labelledby="public-heading" className="flex flex-col gap-3 rounded-sheet bg-surface-mid px-7 py-6">
         <h2 id="public-heading" className="m-0 text-body font-bold">
@@ -211,9 +217,6 @@ export function DownloadScreen() {
       ) : null}
 
       <div className="flex flex-col items-start gap-4">
-        <Button onClick={() => void download()} disabled={state.status === "working"}>
-          {state.status === "done" ? "Download again" : "Download PDF"}
-        </Button>
         <div role="status" aria-live="polite" className="flex flex-col gap-2 text-label">
           {state.status === "working" ? <p className="m-0">Filling out your form…</p> : null}
           {state.status === "failed" ? <p className="m-0 font-bold text-danger-strong">{FILL_FAILED_MESSAGES[state.reason]}</p> : null}
