@@ -43,7 +43,7 @@ describe("intro", () => {
   });
 
   it("tells people what the site and outside service may keep", () => {
-    expect(steps[0]).toContain("We don't save your answers. A copy with personal details removed is checked by an automated review, which may keep it.");
+    expect(steps[0]).toContain("save your answers or send them to the court. A copy with personal details removed goes to an outside review service, which may keep it.");
   });
 
   it("offers both ways in at the end", () => {
@@ -55,11 +55,16 @@ describe("intro", () => {
 describe("Home", () => {
   const markup = html(<Home />);
 
-  it("asks one question and offers both ways in", () => {
+  it("shows the blank form and offers check, fill and upload in order", () => {
     expect(h1Count(markup)).toBe(1);
     expect(markup).toContain("What do you want to do?");
-    expect(markup).toContain(`href="${PATHS.fill}"`);
-    expect(markup).toContain(`href="${PATHS.upload}"`);
+    expect(markup).toContain('alt="First page of the blank PO-0100 petition form"');
+    const links = Array.from(markup.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g));
+    expect(links.slice(0, 3).map(([, url, label]) => [url, label])).toEqual([
+      [PATHS.upload, "Check a petition you filled out"],
+      [PATHS.fill, "Fill out your petition"],
+      [PATHS.upload, "Upload"],
+    ]);
   });
 
   it("links to help, words, the intro and About", () => {

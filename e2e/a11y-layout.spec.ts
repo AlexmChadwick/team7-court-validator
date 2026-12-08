@@ -88,6 +88,7 @@ test.describe("accessibility", () => {
 
 test.describe("layout", () => {
   for (const [width, height] of [
+    [320, 740],
     [360, 740],
     [390, 844],
     [768, 1024],
