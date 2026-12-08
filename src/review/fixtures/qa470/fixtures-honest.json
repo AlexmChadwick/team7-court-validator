@@ -1,0 +1,2930 @@
+[
+ {
+  "id": "h01",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Carlos came home drunk and started yelling at me in the kitchen. He grabbed my wrist and twisted it until I fell. He said if I called the police he would take the kids and I would never see them again."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h02",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "He pushed me down the stairs while I was holding the baby. I hit my head on the railing and had a bruise for two weeks. My sister took me to the emergency room at Eskenazi Hospital."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h03",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "He sent me over 40 text messages in one night saying he would kill me if I left. He said he knows where I work and that he would wait for me in the parking lot."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h04",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "On Saturday he showed up at my job at Walmart and screamed at me in front of customers. My manager asked him to leave and he refused. Security walked him out and he said he would be back."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h05",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Carlos choked me with both hands until I could not breathe. I passed out for a few seconds. When I woke up he was standing over me laughing. Mia saw it from the hallway and was crying."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h06",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "He took my phone and my car keys so I could not leave the house. He locked me in the bedroom for the whole night. In the morning he said nobody would believe me."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h07",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "After I moved out he kept driving past my new apartment every night. I saw his truck outside at least five times last week. He left a note on my windshield that said I belong to him."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h08",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "He threw a glass at me and it cut my arm. I needed six stitches. The kids were in the living room watching TV and heard everything."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h09",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "He hit me in the face with his fist and broke my nose. He told the neighbors I fell. I went to urgent care the next day and they took pictures."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h10",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "He threatened me with a knife from the kitchen drawer. He held it to my throat and said this is what happens if you talk to anyone. Leo ran to his room and hid."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h11",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "My ex keeps posting my private photos on Facebook and sending them to my coworkers. He made fake accounts to message me after I blocked him. He says he will not stop until I come back."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h12",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "He punched a hole in the wall right next to my head. Then he grabbed me by the hair and dragged me to the door. He told me to get out and never come back but then would not let me leave."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h13",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Carlos llegó borracho y me empezó a gritar en la cocina. Me agarró del brazo y me lo torció hasta que me caí. Me dijo que si llamaba a la policía se iba a llevar a los niños."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h14",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Me empujó por las escaleras mientras yo cargaba al bebé. Me golpeé la cabeza y tuve un moretón por dos semanas. Mi hermana me llevó a la sala de emergencias."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h15",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Me mandó más de cuarenta mensajes en una noche diciendo que me iba a matar si lo dejaba. Dijo que sabe dónde trabajo y que me iba a esperar en el estacionamiento."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h16",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Me apretó el cuello con las dos manos hasta que no podía respirar. Me desmayé unos segundos. Cuando desperté él se estaba riendo. Mi hija vio todo desde el pasillo."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h17",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Me quitó el teléfono y las llaves del carro para que no pudiera salir. Me encerró en el cuarto toda la noche. En la mañana me dijo que nadie me iba a creer."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h18",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Después de que me mudé, pasaba por mi apartamento todas las noches. Vi su camioneta afuera por lo menos cinco veces la semana pasada. Me dejó una nota en el carro que decía que soy suya."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h19",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Me aventó un vaso y me cortó el brazo. Me pusieron seis puntadas. Los niños estaban en la sala viendo la tele y escucharon todo."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h20",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "our house",
+      "peoplePresent": "",
+      "description": "Me amenazó con un cuchillo de la cocina. Me lo puso en el cuello y me dijo que esto pasa si hablas con alguien. Mi hijo corrió a su cuarto y se escondió."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h21",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "nuestra casa",
+      "peoplePresent": "",
+      "description": "Carlos me pegó en la cara con el puño y me rompió la nariz. Les dijo a los vecinos que me caí. Fui a urgencias al otro día y me tomaron fotos."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h22",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "my mom's house",
+      "peoplePresent": "my mom, my brother",
+      "description": "He slapped me across the face at my mom's house on Thanksgiving. My mom and my brother saw it. He said he would burn the house down if I told anyone."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h23",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "Kroger parking lot",
+      "peoplePresent": "",
+      "description": "He followed me from Kroger to my friend's house afterward and sat outside in his car for two hours. My friend called 911 and the officer told him to leave."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ },
+ {
+  "id": "h24",
+  "secrets": [],
+  "mustKeep": [],
+  "saved": {
+   "v": 1,
+   "savedAt": 0,
+   "petition": {
+    "practiceLabel": "Your petition",
+    "petitionerName": "Dana Reyes",
+    "respondentName": "Carlos Mendoza",
+    "willUseCorrectLegalName": false,
+    "respondentAge": "36",
+    "publicAddressComfort": "",
+    "protectedPeopleCount": "",
+    "relationship": "spouse",
+    "relationshipDetail": "",
+    "grounds": [
+     "domestic"
+    ],
+    "acts": [],
+    "incidents": [
+     {
+      "id": "inc-1",
+      "presence": "",
+      "affidavit": false,
+      "date": "March 3, 2026",
+      "timeOfDay": "around 9pm",
+      "place": "la casa de mi mamá",
+      "peoplePresent": "mi mamá",
+      "description": "Mi esposo me jaló del pelo y me tiró al piso enfrente de mi mamá. Mi mamá le gritó que se fuera. Él dijo que nos iba a matar a las dos."
+     }
+    ],
+    "relief": [],
+    "indefiniteOrderReady": false,
+    "county": "Marion",
+    "venuePetitionerLives": false,
+    "venueRespondentLives": false,
+    "venueActHappened": false,
+    "venueUnsure": false,
+    "otherCase": "",
+    "otherCaseNote": "",
+    "sameSchool": "",
+    "knowledge": ""
+   },
+   "extras": {
+    "courtName": "",
+    "lifetimeOffense": false,
+    "offenseCauseNumber": "",
+    "offenseCourt": "",
+    "offenseState": "",
+    "offenseConvictionDate": "",
+    "notFamilyLine": "",
+    "cases": [
+     {
+      "name": "",
+      "number": "",
+      "countyState": ""
+     }
+    ],
+    "schoolName": "",
+    "publicAddress": "",
+    "publicAddressLine2": "",
+    "familyNames": "Mia Reyes, Leo Reyes",
+    "stayAwayPlaceType": "",
+    "stayAwayAddress": "",
+    "familyPlaces": "",
+    "residenceOwners": "",
+    "evictAddress": "",
+    "possessionHomeAddress": "",
+    "vehicle": "",
+    "personalItems": "",
+    "protectAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "exclusiveAnimals": [
+     {
+      "name": "",
+      "ageType": "",
+      "sizeBreed": "",
+      "color": ""
+     }
+    ],
+    "otherSafety": "",
+    "medical": {
+     "on": false,
+     "amount": ""
+    },
+    "counseling": {
+     "on": false,
+     "amount": ""
+    },
+    "shelter": {
+     "on": false,
+     "amount": ""
+    },
+    "repair": {
+     "on": false,
+     "amount": ""
+    },
+    "otherCostsAmount": "",
+    "weapons": [
+     ""
+    ],
+    "phones": [
+     {
+      "numberUser": "",
+      "provider": "",
+      "accountHolder": ""
+     }
+    ],
+    "ownPagesAttached": "",
+    "signName": null,
+    "reliefTopics": []
+   }
+  }
+ }
+]

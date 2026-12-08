@@ -1,0 +1,363 @@
+{
+ "accented-nfc-NFDall": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: 5 de abril de 2026\nTime: noche\nPlace: la casa\nDescription: [REDACTED] me golpeó. [REDACTED] gritó que [REDACTED] no vale nada. [REDACTED] e [REDACTED] lo vieron. [REDACTED] es la dueña. [REDACTED] lloró.\nPeople present: listed",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [
+   "É"
+  ],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "jose-nunez-garcia-NFDall": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: 1 de mayo de 2026\nTime: tarde\nPlace: afuera del trabajo\nDescription: [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] volvió al otro día. [REDACTED] me jaló del pelo. [REDACTED] y [REDACTED] son la misma persona. [REDACTED] soy yo.\nPeople present: listed",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-addr-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: He came to [REDACTED]. He lives at [REDACTED], [REDACTED]. He works in [REDACTED]. He knows my [REDACTED] and unit [REDACTED]. He waits on [REDACTED] [REDACTED] every night.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-addr-es-NFDall": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: Vive en [REDACTED]. Fue a la [REDACTED], [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. Me espera en la calle Morelos todas las noches.\nPeople present: blank",
+  "leaked": [
+   "Morelos"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-addr-es": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: Vive en [REDACTED]. Fue a la [REDACTED], [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. Me espera en la calle Morelos todas las noches.\nPeople present: blank",
+  "leaked": [
+   "Morelos"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-addr-lower": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: he came to col. del valle and then to colonia roma norte, [REDACTED]. he lives on [REDACTED].\nPeople present: blank",
+  "leaked": [
+   "del valle",
+   "valle",
+   "roma"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-arabic-desc-only": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] hit me. Fatima saw it and Youssef called 911. [REDACTED] was there too.\nPeople present: blank",
+  "leaked": [
+   "Fatima",
+   "Youssef"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-contact-dob-case": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: He called me from[REDACTED] and [REDACTED] and [REDACTED]. He emailed [REDACTED]. His DOB is [REDACTED]. He was born on [REDACTED]. Nació el [REDACTED]. Fecha de nacimiento: [REDACTED]. Case number [REDACTED]. Causa número [REDACTED].\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-desc-cap-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] pushed me into the door. [REDACTED] called the police. Kevin and Darnell laughed at me. [REDACTED] drove me home.\nPeople present: blank",
+  "leaked": [
+   "Kevin",
+   "Darnell"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-desc-cap-es-NFDall": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] me empujó contra la puerta. Luego [REDACTED] a la policía. Rosario y [REDACTED]ban [REDACTED]eron. [REDACTED] me llevó a casa.\nPeople present: blank",
+  "leaked": [
+   "Rosario"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-desc-cap-es": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] me empujó contra la puerta. Luego [REDACTED] a la policía. Rosario y [REDACTED]ban [REDACTED]eron. [REDACTED] me llevó a casa.\nPeople present: blank",
+  "leaked": [
+   "Rosario"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-desc-lower-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] pushed me into the door. then travis called the police. darnell laughed at me and shaniqua drove me home.\nPeople present: blank",
+  "leaked": [
+   "travis",
+   "darnell",
+   "shaniqua"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-desc-lower-es": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] me empujó contra la puerta. luego [REDACTED] a la policía. rosario se rió y guadalupe me llevó a casa.\nPeople present: blank",
+  "leaked": [
+   "rosario",
+   "guadalupe"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-desc-one-cap-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] hit me in the face with his fist. Jaylen saw the whole thing from the stairs.\nPeople present: blank",
+  "leaked": [
+   "Jaylen"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-desc-one-cap-es": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] me pegó en la cara con el puño. Yesenia vio todo desde la escalera.\nPeople present: blank",
+  "leaked": [
+   "Yesenia"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-family-field-roles": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] son screamed and my [REDACTED] ran outside. [REDACTED] [REDACTED] were asleep. [REDACTED] days later he came back. [REDACTED] then he broke the window.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [
+   "My son screamed",
+   "my daughter ran",
+   "My kids were asleep",
+   "Two days later",
+   "And then"
+  ],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-kin-en": {
+  "sent": false,
+  "note": "It didn’t run, because we couldn’t be sure every name and address was taken out of what you wrote. The other checks are complete.",
+  "text": "",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 0,
+  "otherRequests": []
+ },
+ "w-kin-es-NFDall": {
+  "sent": false,
+  "note": "It didn’t run, because we couldn’t be sure every name and address was taken out of what you wrote. The other checks are complete.",
+  "text": "",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 0,
+  "otherRequests": []
+ },
+ "w-kin-es": {
+  "sent": false,
+  "note": "It didn’t run, because we couldn’t be sure every name and address was taken out of what you wrote. The other checks are complete.",
+  "text": "",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 0,
+  "otherRequests": []
+ },
+ "w-mixed-cue-lower": {
+  "sent": false,
+  "note": "It didn’t run, because we couldn’t be sure every name and address was taken out of what you wrote. The other checks are complete.",
+  "text": "",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 0,
+  "otherRequests": []
+ },
+ "w-nicknames-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] goes by [REDACTED]. They call him [REDACTED] at work. His nickname is [REDACTED] [REDACTED]. Everyone calls him [REDACTED]. His friend [REDACTED] was with him.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-nicknames-es": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: A [REDACTED] le dicen [REDACTED] [REDACTED]. Su apodo es Chino. Lo conocen como Toro. Su amigo el Flaco estaba con él.\nPeople present: blank",
+  "leaked": [
+   "Chino",
+   "Toro",
+   "Flaco"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-plate-nocue": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: He followed me in a silver Honda, 8JKL221, and parked outside. Later his truck (ABC 1234) was at my work.\nPeople present: blank",
+  "leaked": [
+   "8JKL221",
+   "ABC 1234",
+   "1234"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-plates-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: He drives a black truck, plate number [REDACTED]. His plates are [REDACTED]. license plate [REDACTED]. tag # [REDACTED]. plates: [REDACTED]. The plate was 8KDF221.\nPeople present: blank",
+  "leaked": [
+   "8KDF221"
+  ],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-plates-es": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: Tiene una camioneta con placas [REDACTED]. Su placa es [REDACTED]. Placa: [REDACTED]. la placa [REDACTED]. número de placa [REDACTED]. las placas son [REDACTED].\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-roleword-cue-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: My friend [REDACTED] drove me to the hospital. Her daughter [REDACTED] cried. My neighbor [REDACTED] saw it. My son [REDACTED] called 911. His brother [REDACTED] held me down.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-roleword-fields-en": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] grabbed my arm. Then [REDACTED] said I would pay. [REDACTED] [REDACTED] saw it and [REDACTED] screamed. [REDACTED] [REDACTED] called 911.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-roleword-fields-es-NFDall": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] O me empujó. O me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [
+   "La"
+  ],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-roleword-fields-es": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] O me empujó. O me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [
+   "La"
+  ],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-viet-kor-arabic-NFDall": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] hit me with a belt. [REDACTED] said he would do it again. [REDACTED] cried in her room. [REDACTED] and [REDACTED] watched from the car. [REDACTED] called later.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ },
+ "w-viet-kor-arabic": {
+  "sent": true,
+  "note": null,
+  "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] hit me with a belt. [REDACTED] said he would do it again. [REDACTED] cried in her room. [REDACTED] and [REDACTED] watched from the car. [REDACTED] called later.\nPeople present: blank",
+  "leaked": [],
+  "leakedFoldedOrCaseOnly": [],
+  "meaningLost": [],
+  "requests": 1,
+  "otherRequests": []
+ }
+}
