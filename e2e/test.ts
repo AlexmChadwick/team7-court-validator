@@ -30,7 +30,7 @@ export async function openPastIntro(page: Page, path: string) {
 
 /** Moves on from a fill-out screen. */
 export async function next(page: Page) {
-  await page.getByRole("button", { name: /^(Next|Continue)/ }).click();
+  await page.getByRole("navigation", { name: "Step navigation", exact: true }).getByRole("button", { name: /^(Next|Continue)/ }).click();
 }
 
 /** Ten days ago, written out, so an incident is neither old nor in the future whenever the tests run. */

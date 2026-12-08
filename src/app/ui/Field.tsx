@@ -1,4 +1,4 @@
-import { isValidElement, useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { createContext, isValidElement, useContext, useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cn } from "./cn";
 import { PresenceList, type PresenceItem } from "./Presence";
 
@@ -8,6 +8,8 @@ import { PresenceList, type PresenceItem } from "./Presence";
  * without moving focus. A check grows in and shrinks away (src/app/ui/Presence.tsx); give it a key when another
  * kind of check can take its place, so one shrinks away while the other grows in.
  */
+
+export const QuestionNavigation = createContext<ReactNode>(null);
 
 export type FieldTone = "problem" | "attention" | "ok";
 
@@ -58,6 +60,7 @@ function FieldFrame({
   children: ReactNode;
 }) {
   const { label, help, check, question, className } = parts;
+  const navigation = useContext(QuestionNavigation);
   const labelEl = (
     <label
       htmlFor={ids.control}
@@ -77,6 +80,7 @@ function FieldFrame({
           {help}
         </div>
       ) : null}
+      {question ? navigation : null}
       <div className={question ? "mt-5" : undefined}>{children}</div>
       <div id={ids.checkId} aria-live="polite">
         <PresenceList items={checkItems(check)} itemClassName={question ? "pt-3" : "pt-1"} />
@@ -177,6 +181,7 @@ export function ChoiceGroup({
   columns?: 1 | 2 | "row";
   children: ReactNode;
 }) {
+  const navigation = useContext(QuestionNavigation);
   const ids = useFieldIds(undefined, Boolean(help), Boolean(check));
   return (
     <fieldset aria-describedby={ids.describedBy} className={cn("m-0 flex min-w-0 flex-col border-0 p-0", className)}>
@@ -192,6 +197,7 @@ export function ChoiceGroup({
           {help}
         </div>
       ) : null}
+      {question ? navigation : null}
       <div
         className={cn(
           question ? "mt-6" : undefined,

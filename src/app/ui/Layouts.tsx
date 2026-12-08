@@ -75,14 +75,15 @@ export function ScreenIntro({
 }
 
 /** A screen's actions, kept at the bottom of the window: going back on the left, going on at the right. */
-export function ActionBar({ start, end, className }: { start?: ReactNode; end?: ReactNode; className?: string }) {
+export function ActionBar({ start, end, className, label }: { start?: ReactNode; end?: ReactNode; className?: string; label?: string }) {
+  const Container = label ? "nav" : "div";
   return (
     <>
       <div className="min-h-6 flex-1" />
-      <div className={cn("flex flex-wrap items-center justify-between gap-4 pt-4", className)}>
+      <Container aria-label={label} className={cn("flex flex-wrap items-center justify-between gap-4 pt-4", className)}>
         <div className="flex flex-wrap gap-2">{start}</div>
-        <div className="flex flex-wrap gap-3">{end}</div>
-      </div>
+        <div className="flex min-w-0 max-w-full flex-wrap gap-3">{end}</div>
+      </Container>
     </>
   );
 }

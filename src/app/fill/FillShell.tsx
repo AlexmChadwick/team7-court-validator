@@ -7,6 +7,7 @@ import { usePageTitle } from "../../lib/a11y";
 import { noteStepPush, stepOfEntry } from "../../lib/step-history";
 import { usePetition } from "../../state/store";
 import { ActionBar, FormLayout } from "../ui/Layouts";
+import { QuestionNavigation } from "../ui/Field";
 import { PageMotion } from "../ui/PageMotion";
 import { SectionNav, type NavEntry, type NavSection, type StepStatus } from "../ui/SectionNav";
 import { ArrowIcon } from "../ui/icons";
@@ -242,34 +243,34 @@ export function FillScreenFrame({
   const { progress, next, back, index, nextLabel: following } = useFill();
   const label = continueLabel ?? (following ? `Next: ${following}` : "Continue");
   usePageTitle(`${pageTitle} · Fill out your petition`);
+  const backButton = hideBack || index === 0 ? null : (
+    <Button variant="text" onClick={back}>Back</Button>
+  );
+  const nextButton = onContinue === null ? null : (
+    <Button onClick={onContinue ?? next} className="pr-7">
+      <span className="min-w-0 break-words">{label}</span>
+      <ArrowIcon size={20} className="shrink-0" />
+    </Button>
+  );
+  const top = (
+    <nav aria-label="Step navigation, top" className="mt-4 flex min-w-0 flex-wrap items-center gap-3">
+      {backButton}
+      {nextButton}
+    </nav>
+  );
   return (
     <>
       <p className="m-0 mb-5 text-small text-surface-on-variant">{progress}</p>
       {title ? <h1 className="m-0 text-headline">{title}</h1> : null}
       {lead ? <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">{lead}</p> : null}
-      <div className={title ? "mt-8 flex flex-col gap-7" : "flex flex-col gap-7"}>{children}</div>
+      {title ? top : null}
+      <div className={title ? "mt-8 flex flex-col gap-7" : "flex flex-col gap-7"}>
+        <QuestionNavigation.Provider value={title ? null : top}>{children}</QuestionNavigation.Provider>
+      </div>
       <ActionBar
-        start={
-          <>
-            {hideBack || index === 0 ? null : (
-              <Button variant="text" onClick={back}>
-                Back
-              </Button>
-            )}
-            {startExtra}
-          </>
-        }
-        end={
-          <>
-            {endExtra}
-            {onContinue === null ? null : (
-              <Button onClick={onContinue ?? next} className="pr-7">
-                {label}
-                <ArrowIcon size={20} />
-              </Button>
-            )}
-          </>
-        }
+        label="Step navigation"
+        start={<>{backButton}{startExtra}</>}
+        end={<>{endExtra}{nextButton}</>}
       />
     </>
   );
