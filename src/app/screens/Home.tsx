@@ -19,7 +19,7 @@ export function HomeOrIntro() {
 export function Home() {
   usePageTitle("Home");
   return (
-    <div data-scroll-root className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col px-4 pb-[var(--space-m)] pt-[var(--space-m)] sm:px-10">
+    <div data-scroll-root tabIndex={-1} className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col px-4 pb-[var(--space-m)] pt-[var(--space-m)] sm:px-10">
       <div className="grid grid-cols-1 items-center gap-[var(--space-m)] md:grid-cols-2 md:gap-0">
         <div className="flex min-w-0 flex-col items-center gap-[var(--space-s)] text-center md:pr-8">
           {/* As tall as a short window allows, so the choices below stay on screen. */}
