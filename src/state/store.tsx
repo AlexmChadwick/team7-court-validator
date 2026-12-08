@@ -1,5 +1,6 @@
 import {
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useMemo,
@@ -19,11 +20,11 @@ import { clearClarityCache } from "../clarity/review";
 import { abortHandwritingReads } from "../import/handwriting";
 import { emptyExtras, type FormExtras } from "../form/answers";
 import { topicsFromRelief } from "../form/relief-topics";
-import { loadAnswers, saveAnswers, suspendSaving } from "./session-answers";
+import { loadAnswers, saveAnswers, scheduleAnswerExpiry, suspendSaving } from "./session-answers";
 
 interface StoreValue {
   petition: Petition;
-  /** Parts of the paper form the checks do not read on their own. Kept in memory only, like the petition. */
+  /** Parts of the paper form the checks do not read on their own. */
   extras: FormExtras;
   step: number;
   update: (patch: Partial<Petition>) => void;
@@ -51,7 +52,7 @@ function dropReadState(petition: Petition): Petition {
   return next;
 }
 
-function readInitial(): { petition: Petition; extras: FormExtras; step: number } {
+function readInitial(): { petition: Petition; extras: FormExtras; step: number; savedAt?: number } {
   if (typeof window === "undefined") {
     return { petition: emptyPetition(), extras: emptyExtras(), step: 0 };
   }
@@ -60,10 +61,15 @@ function readInitial(): { petition: Petition; extras: FormExtras; step: number }
   const requested = Number(params.get("step"));
   const step = Number.isInteger(requested) && params.has("step") ? requested : 0;
   const example = sample ? getSample(sample) : undefined;
-  if (example) return { petition: example, extras: emptyExtras(), step };
   // Answers saved earlier in this tab (src/state/session-answers.ts), so a reload does not lose them.
   const saved = loadAnswers();
-  return { petition: saved?.petition ?? emptyPetition(), extras: saved?.extras ?? emptyExtras(), step };
+  return {
+    petition: example ?? saved?.petition ?? emptyPetition(),
+    extras: example ? emptyExtras() : saved?.extras ?? emptyExtras(),
+    step,
+    // A sample view is not the saved answers, so their deadline must not clear it.
+    savedAt: example ? undefined : saved?.savedAt,
+  };
 }
 
 export function PetitionProvider({
@@ -75,26 +81,50 @@ export function PetitionProvider({
   initial?: { petition: Petition; extras: FormExtras };
 }) {
   const navigate = useNavigate();
-  const initial = useMemo(() => (given ? { ...given, step: 0 } : readInitial()), [given]);
-  const [petition, setPetition] = useState<Petition>(initial.petition);
-  const [extras, setExtras] = useState<FormExtras>(initial.extras);
-  const [step, setStepState] = useState(initial.step);
+  const lastAnswers = useRef<ReturnType<typeof readInitial> | null>(null);
+  if (lastAnswers.current === null) lastAnswers.current = given ? { ...given, step: 0 } : readInitial();
+  const [petition, setPetition] = useState(lastAnswers.current.petition);
+  const [extras, setExtras] = useState(lastAnswers.current.extras);
+  const [step, setStepState] = useState(lastAnswers.current.step);
   const [leaving, setLeaving] = useState(false);
+  const [answerSession, setAnswerSession] = useState(0);
   const exitStarted = useRef(false);
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
-
-  // Save after each change, but not on load: a visit where nothing is typed writes nothing to the device.
-  const loaded = useRef({ petition, extras });
-  useEffect(() => {
-    if (loaded.current.petition === petition && loaded.current.extras === extras) return;
-    saveAnswers(petition, extras);
-  }, [petition, extras]);
 
   function releaseReader() {
     setImportReport(null);
     abortHandwritingReads();
     void import("../redact/client").then((mod) => mod.releaseRedactor()).catch(() => undefined);
   }
+
+  function clearAnswers() {
+    const blank = { petition: emptyPetition(), extras: emptyExtras(), step: 0 };
+    lastAnswers.current = blank;
+    setPetition(blank.petition);
+    setExtras(blank.extras);
+    releaseReader();
+    clearClarityCache();
+  }
+
+  // A reload keeps the old deadline. Only an answer change writes a new copy and starts a new deadline.
+  useEffect(() => {
+    const previous = lastAnswers.current;
+    if (!previous || exitStarted.current) return;
+
+    let { savedAt } = previous;
+    if (previous.petition !== petition || previous.extras !== extras) {
+      savedAt = Date.now();
+      lastAnswers.current = { ...previous, petition, extras, savedAt };
+      saveAnswers(petition, extras, { now: savedAt });
+    }
+
+    if (savedAt === undefined) return;
+    return scheduleAnswerExpiry(savedAt, () => {
+      clearAnswers();
+      // Remount the screens so they release their own copies, such as the upload preview.
+      setAnswerSession((current) => current + 1);
+    });
+  }, [petition, extras]);
 
   const value = useMemo<StoreValue>(
     () => ({
@@ -175,12 +205,9 @@ export function PetitionProvider({
         // Unmount the screens so held page previews and in-flight reviews are released before navigation.
         flushSync(() => {
           setLeaving(true);
-          setPetition(emptyPetition());
-          setExtras(emptyExtras());
-          releaseReader();
+          clearAnswers();
           setStepState(0);
         });
-        clearClarityCache();
         // Entries this page pushed would let Back return to an app page, so go back past them first, to the entry the
         // site was opened on (markEntry in src/lib/step-history.ts). Replacing that one leaves the page the person came
         // from right behind the exit site.
@@ -204,7 +231,11 @@ export function PetitionProvider({
     [navigate, petition, extras, step, importReport],
   );
 
-  return <StoreContext.Provider value={value}>{leaving ? null : children}</StoreContext.Provider>;
+  return (
+    <StoreContext.Provider value={value}>
+      {leaving ? null : <Fragment key={answerSession}>{children}</Fragment>}
+    </StoreContext.Provider>
+  );
 }
 
 export function usePetition(): StoreValue {

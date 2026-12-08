@@ -3,12 +3,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { PetitionProvider } from "../../state/store";
+import KitPage from "../kit/KitPage";
 import { EFILING_URL, PATHS } from "../paths";
 import { About } from "./About";
 import { Help } from "./Help";
 import { Home } from "./Home";
-import { WelcomeStart, WelcomeWhat } from "./Welcome";
+import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./Welcome";
 import { Words } from "./Words";
+
+const PRIVACY_COPY = "Your answers stay in this browser tab until you press Quick exit or Esc, or until 20 minutes pass without a change. A copy of what you wrote about what happened, with names, addresses and other details we can find taken out, goes to an automated review, which may keep it. If we can't be sure the details are out, nothing is sent.";
 
 function html(element: ReactElement, path = "/"): string {
   return renderToStaticMarkup(
@@ -23,10 +26,10 @@ function h1Count(markup: string) {
 }
 
 describe("intro", () => {
-  const steps = [html(<WelcomeWhat />), html(<WelcomeStart />)];
+  const steps = [html(<WelcomeWhat />), html(<WelcomeSafety />, "/welcome/safety"), html(<WelcomeStart />)];
 
-  it("numbers its two steps in words", () => {
-    steps.forEach((markup, index) => expect(markup).toContain(`Step ${index + 1} of 2`));
+  it("numbers its three steps in words", () => {
+    steps.forEach((markup, index) => expect(markup).toContain(`Step ${index + 1} of 3`));
   });
 
   it("has one heading per step and a way to skip on every step", () => {
@@ -42,13 +45,9 @@ describe("intro", () => {
     expect(steps[0]).toContain('target="_blank"');
   });
 
-  it("tells people what the site and outside service may keep", () => {
-    expect(steps[0]).toContain("Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.");
-  });
-
   it("offers both ways in at the end", () => {
-    expect(steps[1]).toContain(`href="${PATHS.upload}"`);
-    expect(steps[1]).toContain(`href="${PATHS.fill}"`);
+    expect(steps[2]).toContain(`href="${PATHS.upload}"`);
+    expect(steps[2]).toContain(`href="${PATHS.fill}"`);
   });
 });
 
@@ -67,17 +66,28 @@ describe("Home", () => {
     expect(links.filter(([, url]) => url === PATHS.upload)).toHaveLength(1);
   });
 
-  it("keeps the summary of the form checks and automated review beside the site disclaimer", () => {
+  it("keeps the form introduction and privacy notice beside the site disclaimer", () => {
     const summary = markup.match(/<p data-testid="home-summary"[^>]*>([^<]+)<\/p>/)?.[1];
-    expect(summary).toContain("in Indiana, use this tool to check or fill out form PO-0100 before you turn it in");
-    expect(summary).toContain("missing or unclear details tied to published reasons petitions are denied.");
-    expect(summary).toContain("Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.");
-    expect(summary?.match(/\./g)).toHaveLength(4);
+    expect(summary?.replaceAll("&#x27;", "'")).toBe(
+      `If you’re in Indiana, use this tool to check or fill out form PO-0100 before you turn it in. ${PRIVACY_COPY}`,
+    );
     expect(markup).toMatch(/<\/p><p[^>]*>It does not give legal advice and is not a court site.<\/p>/);
   });
 
   it("links to help, words, the intro and About", () => {
     for (const path of [PATHS.help, PATHS.words, PATHS.welcome, PATHS.about]) expect(markup).toContain(`href="${path}"`);
+  });
+});
+
+describe("privacy notice", () => {
+  it.each([
+    ["Home", <Home />, "/"],
+    ["About", <About />, "/about"],
+    ["Kit", <KitPage />, "/split"],
+  ] as const)("appears exactly once on %s", (_screen, element, path) => {
+    const markup = html(element, path).replaceAll("&#x27;", "'");
+    expect(markup.split(PRIVACY_COPY)).toHaveLength(2);
+    expect(markup.match(/may keep/g)).toHaveLength(1);
   });
 });
 

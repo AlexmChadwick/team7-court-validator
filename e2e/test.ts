@@ -17,7 +17,7 @@ export const test = base.extend({
   context: async ({ context }, use) => {
     await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
     await context.route(`${QUICK_EXIT_URL}**`, (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Google</title><p>Google</p>" }),
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>weather.gov</title><p>weather.gov</p>" }),
     );
     await use(context);
   },

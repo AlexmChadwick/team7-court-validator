@@ -8,12 +8,13 @@ import { emptyExtras, type FormExtras } from "../form/answers";
  * key on this origin (clearOwnedStorage in src/lib/safety.ts).
  *
  * A browser can bring a closed tab back with its sessionStorage ("Reopen closed tab"). So saved answers also
- * expire after IDLE_LIMIT_MS without a change, and an expired copy is deleted the moment it is read.
+ * expire after IDLE_LIMIT_MS without a change. The open page schedules deletion, and a reload discards
+ * any copy that expired while the page was closed.
  */
 
 export const ANSWERS_KEY = "po-checker:answers";
 export const INTRO_KEY = "po-checker:intro";
-export const IDLE_LIMIT_MS = 30 * 60 * 1000;
+export const IDLE_LIMIT_MS = 20 * 60 * 1000;
 const VERSION = 1;
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -36,9 +37,45 @@ function session(): StorageLike | null {
 
 /** Set by Quick exit so a last render cannot write answers back after storage is cleared. */
 let suspended = false;
+let cancelExpiry: (() => void) | undefined;
 
-export function suspendSaving(): void {
+export function suspendSaving(storage = session()): void {
   suspended = true;
+  cancelExpiry?.();
+  removeAnswers(storage);
+}
+
+function removeAnswers(storage: StorageLike | null): void {
+  try {
+    storage?.removeItem(ANSWERS_KEY);
+  } catch {
+    // Storage is blocked. The in-memory answers can still be cleared.
+  }
+}
+
+/** Uses the last change time, including when resuming saved answers after a reload. */
+export function scheduleAnswerExpiry(savedAt: number, onExpire: () => void, storage = session()): () => void {
+  cancelExpiry?.();
+  if (suspended) return () => undefined;
+
+  const deadline = savedAt + IDLE_LIMIT_MS;
+  const expireIfDue = () => {
+    // Browsers slow timers in a hidden tab, so the deadline is checked again when the tab is shown.
+    if (Date.now() < deadline) return;
+    cancel();
+    removeAnswers(storage);
+    onExpire();
+  };
+  const timer = setTimeout(expireIfDue, Math.max(0, deadline - Date.now()));
+  const hasDocument = typeof document !== "undefined";
+  if (hasDocument) document.addEventListener("visibilitychange", expireIfDue);
+  const cancel = () => {
+    clearTimeout(timer);
+    if (hasDocument) document.removeEventListener("visibilitychange", expireIfDue);
+    if (cancelExpiry === cancel) cancelExpiry = undefined;
+  };
+  cancelExpiry = cancel;
+  return cancel;
 }
 
 export function saveAnswers(
@@ -58,7 +95,7 @@ export function saveAnswers(
 export function loadAnswers({
   storage = session(),
   now = Date.now(),
-}: { storage?: StorageLike | null; now?: number } = {}): { petition: Petition; extras: FormExtras } | null {
+}: { storage?: StorageLike | null; now?: number } = {}): Omit<SavedAnswers, "v"> | null {
   if (!storage) return null;
   let raw: string | null = null;
   try {
@@ -68,11 +105,7 @@ export function loadAnswers({
   }
   if (!raw) return null;
   const drop = () => {
-    try {
-      storage.removeItem(ANSWERS_KEY);
-    } catch {
-      // nothing more to do
-    }
+    removeAnswers(storage);
     return null;
   };
   let saved: Partial<SavedAnswers>;
@@ -85,7 +118,8 @@ export function loadAnswers({
     !saved ||
     saved.v !== VERSION ||
     typeof saved.savedAt !== "number" ||
-    now - saved.savedAt > IDLE_LIMIT_MS ||
+    !Number.isFinite(saved.savedAt) ||
+    now - saved.savedAt >= IDLE_LIMIT_MS ||
     now < saved.savedAt ||
     typeof saved.petition !== "object" ||
     saved.petition === null
@@ -96,7 +130,7 @@ export function loadAnswers({
   const petition = { ...emptyPetition(), ...saved.petition };
   if (!Array.isArray(petition.incidents) || petition.incidents.length === 0) petition.incidents = emptyPetition().incidents;
   const extras = { ...emptyExtras(), ...(typeof saved.extras === "object" && saved.extras ? saved.extras : {}) };
-  return { petition, extras };
+  return { petition, extras, savedAt: saved.savedAt };
 }
 
 /** Whether the intro was finished or skipped in this tab. */

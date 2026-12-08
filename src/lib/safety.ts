@@ -1,4 +1,4 @@
-export const QUICK_EXIT_URL = "https://www.google.com/";
+export const QUICK_EXIT_URL = "https://www.weather.gov/";
 
 export const IN_APP_NAVIGATE_OPTIONS = { replace: true } as const;
 

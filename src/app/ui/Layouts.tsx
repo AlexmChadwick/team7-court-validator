@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "./cn";
 
 /**
@@ -12,15 +12,24 @@ export function SplitLayout({
   asideTone = "panel",
   decorative = false,
   wideOnly = decorative,
+  asideGrow,
 }: {
   children: ReactNode;
   aside: ReactNode;
   asideTone?: "panel" | "dark" | "plain";
   decorative?: boolean;
   wideOnly?: boolean;
+  /** lg and up: the aside's share of the row, as a flex-grow value against the content's 1. */
+  asideGrow?: number;
 }) {
+  // The split is set in app.css (`[data-split]`), which is specific enough to beat the fixed-frame flex rule.
+  const split = asideGrow !== undefined;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 px-4 pb-[var(--space-m)] pt-2 sm:px-10 lg:flex-row">
+    <div
+      data-split={split ? "" : undefined}
+      style={split ? ({ "--aside-grow": String(asideGrow) } as CSSProperties) : undefined}
+      className="flex min-h-0 flex-1 flex-col gap-6 px-4 pb-[var(--space-m)] pt-2 sm:px-10 lg:flex-row"
+    >
       <section className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-[1_1_32rem] px-2 pt-[var(--space-s)] sm:pl-6 sm:pr-10 sm:pt-[var(--space-m)]">{children}</section>
       <div
         aria-hidden={decorative || undefined}

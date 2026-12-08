@@ -81,13 +81,10 @@ export function About() {
 
       <ReadingSection title="Privacy">
         <p className="m-0">
-          There’s no account, no cookies and no analytics. Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it. A file you upload stays in this browser tab too. The filled-out PDF is made in your browser
-          and isn’t uploaded.
+          There’s no account, no cookies and no analytics. A file you upload stays in this browser tab. The filled-out PDF is made in your browser and isn’t uploaded.
         </p>
         <p className="m-0">
-          What you write about what happened is checked by an outside AI service, to see whether it’s clear enough for the court. Before it’s
-          sent, your browser takes out names, addresses, phone numbers and other personal details. The service may keep the redacted copy under its terms. Taking out details works on common patterns, so it can miss an unusual one. The AI check isn’t legal advice. If it’s
-          not working, the other checks still run.
+          Your answers stay in this browser tab until you press Quick exit or Esc, or until 20 minutes pass without a change. A copy of what you wrote about what happened, with names, addresses and other details we can find taken out, goes to an automated review, which may keep it. If we can't be sure the details are out, nothing is sent.
         </p>
       </ReadingSection>
 

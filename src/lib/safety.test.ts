@@ -10,7 +10,7 @@ import {
 } from "./safety";
 
 describe("quick exit", () => {
-  it("replaces the location with the Google URL", async () => {
+  it("replaces the location with the weather.gov URL", async () => {
     const replaceLocation = vi.fn();
     await executeQuickExit({
       clearBody: vi.fn(),

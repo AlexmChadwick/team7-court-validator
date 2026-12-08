@@ -1,14 +1,18 @@
 import { EXIT_URL, expect, fillCompletePetition, next, openPastIntro, test } from "./test";
 
 test.describe("the intro", () => {
-  test("opens on the first visit, takes two steps, and lands on Home", async ({ page }) => {
+  test("opens on the first visit, takes three steps, and lands on Home", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/welcome$/);
-    await expect(page.getByText("Step 1 of 2")).toBeVisible();
+    await expect(page.getByText("Step 1 of 3")).toBeVisible();
     await expect(page.getByRole("link", { name: /Go to Indiana e-filing/ })).toHaveAttribute("target", "_blank");
     await page.getByRole("link", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/welcome\/safety$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Press Esc to leave right away" })).toBeFocused();
+    await expect(page.getByText("Step 2 of 3")).toBeVisible();
+    await page.getByRole("link", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Have you already filled out your petition?" })).toBeFocused();
-    await expect(page.getByText("Step 2 of 2")).toBeVisible();
+    await expect(page.getByText("Step 3 of 3")).toBeVisible();
     await page.getByRole("button", { name: "Skip intro" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "What do you want to do?" })).toBeVisible();
     await page.reload();
@@ -29,7 +33,7 @@ test.describe("the intro", () => {
 });
 
 test.describe("Quick exit", () => {
-  test("Esc leaves for Google and deletes every kind of storage on this site", async ({ page }) => {
+  test("Esc leaves for weather.gov and deletes every kind of storage on this site", async ({ page }) => {
     await openPastIntro(page, "/fill/names");
     await page.getByLabel("Your full name").fill("Jordan Ellis");
     await page.evaluate(async () => {
@@ -55,7 +59,7 @@ test.describe("Quick exit", () => {
     expect(left).toEqual({ local: [], session: [], databases: [], caches: [] });
   });
 
-  test("after several screens, Back from Google never reaches the petition", async ({ page }) => {
+  test("after several screens, Back from weather.gov never reaches the petition", async ({ page }) => {
     await page.route("https://example.org/**", (route) => route.fulfill({ contentType: "text/html", body: "<p>before</p>" }));
     await page.goto("https://example.org/");
     await openPastIntro(page, "/fill");
@@ -70,12 +74,14 @@ test.describe("Quick exit", () => {
     await expect(page.getByText("Jordan Ellis")).toHaveCount(0);
   });
 
-  test("Back from Google goes to the site you came from", async ({ page }) => {
+  test("Back from weather.gov goes to the site you came from", async ({ page }) => {
     await page.route("https://example.org/**", (route) => route.fulfill({ contentType: "text/html", body: "<p>before</p>" }));
     await page.goto("https://example.org/");
     // Opened once, then moved through only inside the site: the intro, a step that pushes its own entry, and help.
     await page.goto("/");
     await expect(page).toHaveURL(/\/welcome$/);
+    await page.getByRole("link", { name: "Continue", exact: true }).click();
+    await expect(page).toHaveURL(/\/welcome\/safety$/);
     await page.getByRole("link", { name: "Continue", exact: true }).click();
     await expect(page).toHaveURL(/\/welcome\/start$/);
     await page.getByRole("link", { name: /No, help me fill it out/ }).click();

@@ -34,8 +34,8 @@ export function Home() {
         </div>
         <div className="min-w-0 md:border-l md:border-line-soft md:py-[var(--space-m)] md:pl-8">
           <p data-testid="home-summary" className="m-0 max-w-measure text-body text-surface-on-variant">
-            If you’re in Indiana, use this tool to check or fill out form PO-0100 before you turn it in. It finds missing or unclear details tied to published reasons petitions are denied.
-            Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.
+            If you’re in Indiana, use this tool to check or fill out form PO-0100 before you turn it in.
+            Your answers stay in this browser tab until you press Quick exit or Esc, or until 20 minutes pass without a change. A copy of what you wrote about what happened, with names, addresses and other details we can find taken out, goes to an automated review, which may keep it. If we can't be sure the details are out, nothing is sent.
           </p>
           <p className="m-0 mt-[var(--space-s)] text-body text-surface-on-variant">
             It does not give legal advice and is not a court site.

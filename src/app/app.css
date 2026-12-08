@@ -80,6 +80,16 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* Intro step 2 in the 3-step intro: from lg the dark Esc panel is as wide as the words beside it. These
+   selectors outrank the fixed-frame rule above, which sets `flex` on the column that holds the actions. */
+@media (min-width: 1024px) {
+  [data-ui="v2"][data-fit] [data-split] > section {
+    flex: 1 1 0%;
+  }
+  [data-ui="v2"][data-fit] [data-split] > [aria-hidden="true"] {
+    flex: var(--aside-grow, 1) 1 0%;
+  }
+}
 [data-ui="v2"][data-fit] [data-screen-body] {
   display: flex;
   flex-direction: column;

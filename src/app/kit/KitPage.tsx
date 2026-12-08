@@ -7,7 +7,7 @@ import { Button, ButtonLink, ExternalButton } from "../ui/Button";
 import { CheckCard, CheckNote, CheckOk } from "../ui/Check";
 import { Disclosure } from "../ui/Disclosure";
 import { TextArea, TextField } from "../ui/Field";
-import { ClockIcon, DocumentCheckIcon, PencilIcon, PersonIcon, ShieldIcon, TabIcon } from "../ui/icons";
+import { ClockIcon, DocumentCheckIcon, PencilIcon, PersonIcon, TabIcon } from "../ui/icons";
 import { ActionBar, FormLayout, IconItem, ScreenIntro, SplitLayout } from "../ui/Layouts";
 import { SectionNav, type NavSection } from "../ui/SectionNav";
 import { StepProgress } from "../ui/StepProgress";
@@ -273,13 +273,11 @@ function SplitSample() {
         size="display"
         progress={<StepProgress current={2} total={3} />}
         title="Press Esc to leave right away"
-        lead="You’ll go straight to Google, and your answers are cleared from this tab. The Quick exit button is in the top corner of every screen too."
+        lead="You’ll go straight to weather.gov, and your answers are cleared from this tab. The Quick exit button is in the top corner of every screen too."
       />
       <ul className="m-0 mt-8 flex max-w-[35rem] list-none flex-col gap-5 p-0">
-        <IconItem icon={<TabIcon size={22} />}>Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.</IconItem>
-        <IconItem icon={<ShieldIcon size={22} />}>
-          What you write about what happened is checked by AI. We take out names, addresses and phone numbers first, and the AI service
-          may keep a copy.
+        <IconItem icon={<TabIcon size={22} />}>
+          Your answers stay in this browser tab until you press Quick exit or Esc, or until 20 minutes pass without a change. A copy of what you wrote about what happened, with names, addresses and other details we can find taken out, goes to an automated review, which may keep it. If we can't be sure the details are out, nothing is sent.
         </IconItem>
         <IconItem icon={<ClockIcon size={22} />}>
           Your browser history will still show this site. If someone checks your device, use one you trust or a private window.

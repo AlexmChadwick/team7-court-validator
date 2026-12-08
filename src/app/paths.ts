@@ -2,6 +2,7 @@
 export const PATHS = {
   home: "/",
   welcome: "/welcome",
+  welcomeSafety: "/welcome/safety",
   welcomeStart: "/welcome/start",
   help: "/help",
   words: "/words",
@@ -24,7 +25,7 @@ export const UPLOAD_PATHS = {
 
 /** Screens that come in a fixed order, so moving along them slides (src/app/page-motion.ts). */
 export const SEQUENCES: readonly (readonly string[])[] = [
-  [PATHS.welcome, PATHS.welcomeStart],
+  [PATHS.welcome, PATHS.welcomeSafety, PATHS.welcomeStart],
   Object.values(UPLOAD_PATHS),
 ];
 

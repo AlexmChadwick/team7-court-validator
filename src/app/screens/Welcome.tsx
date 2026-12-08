@@ -1,19 +1,20 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../lib/a11y";
 import { markIntroSeen } from "../../state/session-answers";
 import { EFILING_URL, PATHS } from "../paths";
 import { Button, ButtonLink, ExternalButton } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
-import { DocumentCheckIcon, PencilIcon } from "../ui/icons";
-import { ActionBar, ScreenBody, ScreenIntro, SplitLayout } from "../ui/Layouts";
+import { ArrowIcon, ClockIcon, DocumentCheckIcon, PencilIcon, PersonIcon, ShieldIcon, TabIcon } from "../ui/icons";
+import { ActionBar, IconItem, ScreenBody, ScreenIntro, SplitLayout } from "../ui/Layouts";
 import { StepProgress } from "../ui/StepProgress";
 import { ChoiceTile } from "../ui/Tiles";
 
 /**
- * The two-step intro shown on the first visit in a tab.
+ * The intro, shown on the first visit in a tab. Three steps: what this is, leaving fast and what happens to
+ * your answers, and where to start. Every step can be skipped to Home.
  */
 
-const STEPS = 2;
+const STEPS = 3;
 
 function SkipIntro() {
   const navigate = useNavigate();
@@ -34,7 +35,7 @@ function SkipIntro() {
 /** A petition page with one answer flagged: what the app does, in one picture. */
 function PetitionPicture() {
   return (
-    <div className="flex flex-1 items-center justify-center p-6">
+    <div className="flex flex-1 items-center justify-center p-10">
       <div className="relative h-[27.5rem] w-[21.25rem] -rotate-[4deg]">
         <div className="absolute inset-0 flex flex-col gap-4 rounded-card bg-white px-8 py-9 shadow-[0_24px_48px_rgba(14,63,76,0.14)]">
           <div className="text-caption font-bold text-surface-on-variant">PO-0100</div>
@@ -80,7 +81,7 @@ export function WelcomeWhat() {
         title="Get your protection order petition ready to file"
         lead="Fill out Indiana’s form PO-0100 one question at a time, or check one you already filled out. You’ll see what’s missing or unclear before the judge reads it."
       />
-      <div className="mt-[var(--space-s)] flex max-w-[35rem] flex-col gap-[var(--space-xs)] rounded-sheet bg-surface-mid px-7 py-3">
+      <div className="mt-8 flex max-w-[35rem] flex-col gap-3.5 rounded-sheet bg-surface-mid px-7 py-6">
         <h2 className="m-0 text-body font-bold">This doesn’t file your petition, and it isn’t run by the court</h2>
         <p className="m-0 text-label text-surface-on-variant">
           When it’s ready, you turn it in yourself at your county clerk’s office or through Indiana’s e-filing service.
@@ -88,10 +89,69 @@ export function WelcomeWhat() {
         <ExternalButton variant="tonal" size="md" href={EFILING_URL} className="self-start">
           Go to Indiana e-filing
         </ExternalButton>
-        <p className="m-0 text-label">Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.</p>
       </div>
       </ScreenBody>
-      <ActionBar compact start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>} />
+      <ActionBar start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeSafety}>Continue</ButtonLink>} />
+    </SplitLayout>
+  );
+}
+
+/** The Esc key, drawn large, and where it goes. */
+function EscPicture() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-10">
+      <div className="flex h-[9.25rem] w-[9.875rem] items-start rounded-[1.75rem] bg-inverse-hover px-7 py-6 shadow-[inset_0_-9px_0_#11171A,0_20px_38px_rgba(0,0,0,0.45)]">
+        <span className="text-[2.9rem] font-extrabold leading-none tracking-tight">Esc</span>
+      </div>
+      <div className="flex items-center gap-2.5 text-label text-inverse-on-variant">
+        <ArrowIcon size={18} className="text-inverse-accent" />
+        weather.gov
+      </div>
+    </div>
+  );
+}
+
+export function WelcomeSafety() {
+  usePageTitle("Leaving fast");
+  return (
+    <SplitLayout decorative asideTone="dark" asideGrow={1.0} aside={<EscPicture />}>
+      <ScreenBody>
+      <ScreenIntro
+        size="display"
+        progress={<StepProgress current={2} total={STEPS} />}
+        title="Press Esc to leave right away"
+        lead="You’ll go straight to a weather website, and your answers are cleared. If a window is open, the first Esc closes it and the next one leaves."
+      />
+      <ul className="m-0 mt-8 flex max-w-[35rem] list-none flex-col gap-5 p-0">
+        <IconItem icon={<TabIcon size={22} />}>
+          Your answers stay in this browser tab. They’re deleted when you close it or leave them for 20 minutes.
+        </IconItem>
+        <IconItem icon={<ShieldIcon size={22} />}>
+          What you write about what happened is checked by AI. We take out names, addresses and phone numbers first, and the AI
+          service doesn’t keep it.
+        </IconItem>
+        <IconItem icon={<ClockIcon size={22} />}>
+          Your browser history will still show this site. If someone checks your device, use one you trust or a private window.
+        </IconItem>
+        <IconItem icon={<PersonIcon size={22} />}>
+          You can talk with an advocate at any point. It’s free, and what you tell them stays private.{" "}
+          <Link replace to={PATHS.help} className="font-bold">
+            Find an advocate
+          </Link>
+        </IconItem>
+      </ul>
+      </ScreenBody>
+      <ActionBar
+        start={<SkipIntro />}
+        end={
+          <>
+            <ButtonLink to={PATHS.welcome} variant="text">
+              Back
+            </ButtonLink>
+            <ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>
+          </>
+        }
+      />
     </SplitLayout>
   );
 }
@@ -128,23 +188,23 @@ export function WelcomeStart() {
       <ScreenBody>
       <ScreenIntro
         size="display"
-        progress={<StepProgress current={2} total={STEPS} />}
+        progress={<StepProgress current={3} total={STEPS} />}
         title="Have you already filled out your petition?"
         lead="It’s the form called Petition for an Order for Protection, PO-0100."
       />
-      <Disclosure label="I’m not sure" className="mt-[var(--space-m)]">
+      <Disclosure label="I’m not sure" className="mt-7">
         If you wrote your answers on the court’s form, on paper or on a computer, choose <strong>Yes</strong>. A photo of the
         paper form works. If you haven’t started yet, choose <strong>No</strong>.
       </Disclosure>
       {/* On a phone the choices sit here, before Back and Skip. From 1024px they fill the right half instead. */}
-      <div className="mt-[var(--space-m)] flex lg:hidden">
+      <div className="mt-8 flex lg:hidden">
         <StartChoices />
       </div>
       </ScreenBody>
       <ActionBar
         start={<SkipIntro />}
         end={
-          <ButtonLink to={PATHS.welcome} variant="text">
+          <ButtonLink to={PATHS.welcomeSafety} variant="text">
             Back
           </ButtonLink>
         }
