@@ -45,6 +45,11 @@ function useHeaderFit(
       if (!(target instanceof HTMLElement) || !target.isConnected || target !== document.activeElement) return;
       if (header.contains(target) || target.id === "main" || target.matches('a[href="#main"]') || target === fixedExitRef.current) return;
       const box = target.getBoundingClientRect();
+      const main = document.getElementById("main");
+      if (main && main.contains(target) && main.closest("[data-fit]")) {
+        keepInFrame(main, target, box);
+        return;
+      }
       const pinned = getComputedStyle(header).position === "sticky";
       const exit = fixedExitRef.current?.getBoundingClientRect();
       const overlaid = exit && box.right > exit.left && box.left < exit.right;
@@ -72,6 +77,17 @@ function useHeaderFit(
     setExitOffscreen(!pinned && !!button && button.getBoundingClientRect().bottom < 48);
   }, [pinned, headerRef]);
   return { pinned, exitOffscreen };
+}
+
+/**
+ * In the fixed frame the header sits above the scrolling area instead of over it, and the actions sit under it, so
+ * nothing covers a control. Scrolls the area that holds the control just enough to show it.
+ */
+function keepInFrame(main: HTMLElement, target: HTMLElement, box: DOMRect) {
+  const scroller = target.closest<HTMLElement>("[data-screen-body]") ?? main;
+  const area = scroller.getBoundingClientRect();
+  if (box.top < area.top) scroller.scrollBy({ top: box.top - area.top - 8, behavior: "instant" });
+  else if (box.bottom > area.bottom) scroller.scrollBy({ top: box.bottom - area.bottom + 8, behavior: "instant" });
 }
 
 /** The way out. The only dark button in the app, on every screen, in the same place. */
@@ -120,7 +136,7 @@ export function AppHeader({
 }) {
   const location = useLocation();
   return (
-    <header ref={headerRef} className={cn(pinned ? "sticky top-0" : "relative", "app-header z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-surface px-4 py-3 sm:px-10 sm:py-5")}>
+    <header ref={headerRef} className={cn(pinned ? "sticky top-0" : "relative", "app-header z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-surface px-4 py-2 sm:px-10 sm:py-[clamp(0.5rem,1.6vh,1.25rem)]")}>
       <Link replace to="/" className="flex items-center gap-3 text-[1.25rem] font-bold text-surface-on no-underline hover:text-surface-on">
         <LogoMark />
         {/* On a phone the mark alone, to leave room for Get help and Quick exit. */}
@@ -152,16 +168,22 @@ export function AppHeader({
   );
 }
 
+/** The pages from before the redesign scroll as a page (src/app/LegacyPage.tsx). */
+const PAGE_SCROLLS = new Set(["results", "map", "test"]);
+
 /**
  * The page around every screen: skip link, header, and a main area that fills the rest of the window, so a
- * screen's actions can sit at the bottom without the page scrolling.
+ * screen's actions can sit at the bottom without the page scrolling. While the header is pinned the frame is exactly
+ * the window and only the main area can scroll (data-fit, src/app/app.css). With a header too tall to pin, the page
+ * scrolls as a whole, as before.
  */
 export function AppFrame({ children, onQuickExit, helpTo }: { children: ReactNode; onQuickExit: () => void; helpTo?: string }) {
   const headerRef = useRef<HTMLElement>(null);
   const fixedExitRef = useRef<HTMLButtonElement>(null);
   const { pinned, exitOffscreen } = useHeaderFit(headerRef, fixedExitRef);
+  const fit = pinned && !PAGE_SCROLLS.has(useLocation().pathname.split("/")[1]);
   return (
-    <div data-ui="v2" className="flex min-h-dvh flex-col font-ui">
+    <div data-ui="v2" data-fit={fit ? "" : undefined} className="flex min-h-dvh flex-col font-ui">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-30 focus:rounded-pill focus:bg-primary focus:px-5 focus:py-3 focus:text-primary-on"
@@ -172,12 +194,14 @@ export function AppFrame({ children, onQuickExit, helpTo }: { children: ReactNod
       {exitOffscreen ? (
         <QuickExitButton onExit={onQuickExit} buttonRef={fixedExitRef} className="app-quick-exit fixed right-2 top-2 z-30 min-h-11 shadow-lg" />
       ) : null}
-      <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+      {/* In the fixed frame main is the scrolling area, so keyboard users must be able to focus it to scroll it
+          (axe scrollable-region-focusable, QA run on the fit work). */}
+      <main id="main" tabIndex={fit ? 0 : -1} className="flex flex-1 flex-col outline-none">
         {children}
       </main>
       <footer className="no-print border-t border-surface-hover px-4 text-caption text-surface-on-variant sm:px-10">
         <details>
-          <summary className="min-h-[44px] cursor-pointer py-3 font-bold">Sources we quote</summary>
+          <summary className="min-h-[44px] cursor-pointer py-2.5 font-bold">Sources we quote</summary>
           <SourceList />
         </details>
       </footer>

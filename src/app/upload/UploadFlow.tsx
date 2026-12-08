@@ -71,6 +71,11 @@ export function useUpload(): UploadValue {
   return value;
 }
 
+/** Like useUpload, but null outside the upload flow (unit tests render one screen on its own). */
+export function useUploadIfAny(): UploadValue | null {
+  return useContext(UploadContext);
+}
+
 function UploadProvider({ children }: { children: ReactNode }) {
   const { acceptUpload } = usePetition();
   const navigate = useNavigate();
@@ -285,6 +290,19 @@ function NeedsRead({ children }: { children: ReactNode }) {
 /** The upload flow, at /upload/*. */
 export function UploadFlow() {
   const location = useLocation();
+  // A file dropped outside the drop zone must not open in the tab and lose the page (77d69c5 had this guard;
+  // QA-464 finding 10). The drop zone handles its own drop before this runs.
+  useEffect(() => {
+    const stop = (event: globalThis.DragEvent) => {
+      if (event.dataTransfer && Array.from(event.dataTransfer.types).includes("Files")) event.preventDefault();
+    };
+    window.addEventListener("dragover", stop);
+    window.addEventListener("drop", stop);
+    return () => {
+      window.removeEventListener("dragover", stop);
+      window.removeEventListener("drop", stop);
+    };
+  }, []);
   return (
     <UploadProvider>
       <PageMotion kind="steps" key={location.pathname}>

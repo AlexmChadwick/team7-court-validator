@@ -20,6 +20,15 @@ describe("names masked before the AI review", () => {
     expect(names).toContain("Odalys Brandt");
     expect(names.length).toBeGreaterThanOrEqual(2);
   });
+
+  it("includes the residence owners, the school and the signing name (QA-464 finding 3)", () => {
+    const { petition, extras } = fictionalAnswers();
+    extras.residenceOwners = "Patricia Okafor";
+    extras.schoolName = "Lawrence North High School";
+    extras.signName = "Dana Whitcomb";
+    const names = knownNames(petition, extras);
+    expect(names).toEqual(expect.arrayContaining(["Patricia Okafor", "Lawrence North High School", "Dana Whitcomb"]));
+  });
 });
 
 describe("the finished review a page remembers", () => {

@@ -26,9 +26,11 @@ export function AppShell() {
     shownPath.current = location.pathname;
     // Instant: index.css asks for smooth scrolling, which is for links within a page, not for a new screen.
     window.scrollTo({ top: 0, behavior: "instant" });
+    const main = document.getElementById("main");
+    // In the fixed frame (AppFrame) the screen scrolls inside main instead of the page.
+    if (main) main.scrollTop = 0;
     const returnFocus = location.state?.returnFocus;
     if (location.pathname === "/results" && (returnFocus === "header-help" || returnFocus === "results-advocate")) return;
-    const main = document.getElementById("main");
     const heading = main?.querySelector<HTMLElement>("h1");
     if (heading && !heading.hasAttribute("tabindex")) heading.tabIndex = -1;
     focusForReader(heading ?? main);

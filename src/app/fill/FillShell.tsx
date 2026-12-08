@@ -6,12 +6,13 @@ import { checksForFilling, type PlacedCheck } from "../../form/placement";
 import { usePageTitle } from "../../lib/a11y";
 import { noteStepPush, stepOfEntry } from "../../lib/step-history";
 import { usePetition } from "../../state/store";
-import { ActionBar, FormLayout } from "../ui/Layouts";
+import { ActionBar, FormLayout, ScreenBody } from "../ui/Layouts";
 import { QuestionNavigation } from "../ui/Field";
 import { PageMotion } from "../ui/PageMotion";
 import { SectionNav, type NavEntry, type NavSection, type StepStatus } from "../ui/SectionNav";
 import { ArrowIcon } from "../ui/icons";
 import { Button } from "../ui/Button";
+import { cn } from "../ui/cn";
 import { SECTIONS, buildFlow, nextLabel, progressLabel, screenPath, type FillScreen, type ScreenKind, FILL_BASE } from "./flow";
 
 export interface FillValue {
@@ -265,7 +266,8 @@ export function FillScreenFrame({
   );
   return (
     <>
-      <p className="m-0 mb-2 text-small text-surface-on-variant">{progress}</p>
+      <ScreenBody>
+      <p className="m-0 mb-[var(--space-xs)] text-small text-surface-on-variant">{progress}</p>
       {title ? (
         <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
           <h1 className="m-0 min-w-0 text-headline">{title}</h1>
@@ -273,9 +275,10 @@ export function FillScreenFrame({
         </div>
       ) : null}
       {lead ? <p className="m-0 mt-2 max-w-measure text-body-lg text-surface-on-variant">{lead}</p> : null}
-      <div className={title ? "mt-4 flex flex-col gap-5" : "flex flex-col gap-5"}>
+      <div className={cn("flex flex-col gap-[var(--space-m)]", title && "mt-[var(--space-s)]")}>
         <QuestionNavigation.Provider value={title ? null : top}>{children}</QuestionNavigation.Provider>
       </div>
+      </ScreenBody>
       <ActionBar
         label="Step navigation"
         compact

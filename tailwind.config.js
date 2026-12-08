@@ -78,12 +78,14 @@ export default {
         ],
       },
       fontSize: {
-        // Redesign type scale. Headings shrink with the window so a phone never needs to scroll sideways.
-        display: ["clamp(2.5rem, 1.6rem + 3.2vw, 4rem)", { lineHeight: "1.06", letterSpacing: "-0.02em", fontWeight: "800" }],
-        headline: ["clamp(2.125rem, 1.6rem + 1.9vw, 3rem)", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "800" }],
+        // Redesign type scale. Headings shrink with the window's width so a phone never needs to scroll sideways, and
+        // with its height so a short laptop (720 or 768 tall) fits a screen without scrolling. vh, not dvh, so a
+        // browser without dvh still gets a size.
+        display: ["clamp(2rem, min(1.6rem + 3.2vw, 0.5rem + 6vh), 4rem)", { lineHeight: "1.06", letterSpacing: "-0.02em", fontWeight: "800" }],
+        headline: ["clamp(1.875rem, min(1.6rem + 1.9vw, 0.75rem + 4.2vh), 3rem)", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "800" }],
         "title-lg": ["clamp(1.75rem, 1.4rem + 1.2vw, 2.75rem)", { lineHeight: "1.12", letterSpacing: "-0.01em", fontWeight: "800" }],
         title: ["clamp(1.5rem, 1.3rem + 0.6vw, 2rem)", { lineHeight: "1.15", fontWeight: "800" }],
-        lead: ["1.3125rem", { lineHeight: "1.5" }],
+        lead: ["clamp(1.125rem, 0.4rem + 1.9vh, 1.3125rem)", { lineHeight: "1.5" }],
         "body-lg": ["1.1875rem", { lineHeight: "1.5" }],
         body: ["1.125rem", { lineHeight: "1.5" }],
         label: ["1.0625rem", { lineHeight: "1.4" }],

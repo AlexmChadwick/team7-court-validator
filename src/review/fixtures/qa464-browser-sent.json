@@ -1,0 +1,42 @@
+{
+  "en-basic": {
+    "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 3\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED] Apt 5, Indianapolis\nDescription: [REDACTED] showed up at [REDACTED] Apt 5 and banged on my door. He yelled that he would kill me. My [REDACTED] [REDACTED] [REDACTED] heard it and called 911. [REDACTED] texted me from [REDACTED] and [REDACTED] and[REDACTED] and[REDACTED] all night.\nPeople present: listed\n\nIncident 2\nDate: 03/10/2026\nTime: noon\nPlace: Kroger on 86th\nDescription: [REDACTED] followed me to work at [REDACTED] and Company and told my boss [REDACTED] knew where I live. he emailed me at [REDACTED][REDACTED] and wrote to my sister [REDACTED]. His DOB is [REDACTED] and he drives a silver Honda with plate ABC1234 (Indiana plate 123ABC). His SSN is [REDACTED].\nPeople present: listed\n\nIncident 3\nDate: March 12, 2026\nTime: night\nPlace: my house\nDescription: He came to [REDACTED] [REDACTED] where my [REDACTED] Tyler goes and grabbed Tyler by the arm. Case [REDACTED]is already open and cause no. [REDACTED]too. Respondent: [REDACTED] [REDACTED]. My mail goes to [REDACTED]. Born on [REDACTED]. He is 34 years old. They call him [REDACTED].\nPeople present: listed",
+    "leaked": [
+      "ABC1234",
+      "123ABC",
+      "Tyler"
+    ],
+    "otherRequests": []
+  },
+  "es-basic": {
+    "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 2\n\nIncident 1\nDate: 12 de marzo de 2026\nTime: en la noche\nPlace: Calle [REDACTED] Mayo 123, Lafayette\nDescription: [REDACTED] a Calle 5 de Mayo 123 borracho y me empujó contra la pared. Ñúñez-[REDACTED] me dijo que me iba a matar. Mi [REDACTED] [REDACTED] lo vio todo. Me llamó al[REDACTED] y al [REDACTED]. Su correo es [REDACTED].\nPeople present: listed\n\nIncident 2\nDate: 15/03/2026\nTime: mañana\nPlace: el trabajo\nDescription: [REDACTED] mi trabajo en [REDACTED]. Él nació el [REDACTED] y tiene 40 años. Mi [REDACTED] [REDACTED] [REDACTED] llamó a la policía. Su placa es XYZ 789. Fecha de nacimiento: [REDACTED]. Vivo en [REDACTED].\nPeople present: listed",
+    "leaked": [
+      "Ñúñez",
+      "Calle 5 de Mayo 123",
+      "5 de Mayo",
+      "XYZ 789"
+    ],
+    "otherRequests": []
+  },
+  "en-short-names-nicknames": {
+    "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 2\n\nIncident 1\nDate: February 2, 2026\nTime: 8 pm\nPlace: our apartment at [REDACTED]\nDescription: Bo pushed me down the stairs. li said I deserved it. Ty saw it and Jo was crying. He goes by Bobby and his friends call him [REDACTED] calls me at [REDACTED].\nPeople present: listed\n\nIncident 2\nDate: Feb 5, 2026\nTime: afternoon\nPlace: Speedway gas station\nDescription: bobby threatened me with a knife at the Speedway on 38th. [REDACTED] from his work at Amazon warehouse saw it. Bo was [REDACTED].\nPeople present: listed",
+    "leaked": [
+      "Bo",
+      "li",
+      "Ty",
+      "Jo",
+      "Bobby",
+      "bobby"
+    ],
+    "otherRequests": []
+  },
+  "en-names-only-in-description": {
+    "text": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: January 20, 2026\nTime: 7:30 pm\nPlace: Applebee's, Carmel\nDescription: [REDACTED]'s brother darnell [REDACTED] and his girlfriend Shaniqua threatened me at dinner. [REDACTED] took a report. my [REDACTED] [REDACTED] was with me. [REDACTED]'s mom, Mrs. Brenda [REDACTED], said she would hurt my kids. I live at [REDACTED] Call me on[REDACTED]. [REDACTED]. He also contacted my lawyer at [REDACTED].\nPeople present: listed",
+    "leaked": [
+      "darnell",
+      "Shaniqua",
+      "Brenda"
+    ],
+    "otherRequests": []
+  }
+}

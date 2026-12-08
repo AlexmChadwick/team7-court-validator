@@ -80,12 +80,12 @@ function FieldFrame({
       {help ? (
         <div
           id={ids.helpId}
-          className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 text-small text-surface-on-variant"}
+          className={question ? "mt-[var(--space-xs)] max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 text-small text-surface-on-variant"}
         >
           {help}
         </div>
       ) : null}
-      <div className={question ? "mt-4" : undefined}>{children}</div>
+      <div className={question ? "mt-[var(--space-s)]" : undefined}>{children}</div>
       <div id={ids.checkId} aria-live="polite">
         <PresenceList items={checkItems(check)} itemClassName={question ? "pt-3" : "pt-1"} />
       </div>
@@ -110,7 +110,7 @@ export function TextField({ label, help, check, tone, question, className, width
         className={cn(
           CONTROL,
           TONE[tone ?? "none"],
-          "h-16 px-5 text-[1.3125rem]",
+          "h-[clamp(3rem,7vh,4rem)] px-5 text-[1.3125rem]",
           width === "short" && "max-w-40",
           width === "medium" && "max-w-sm",
         )}
@@ -131,7 +131,7 @@ export function TextArea({ label, help, check, tone, question, className, id, ro
         rows={rows}
         aria-describedby={ids.describedBy}
         aria-invalid={tone === "problem" || undefined}
-        className={cn(CONTROL, TONE[tone ?? "none"], "block min-h-[150px] resize-y px-[1.375rem] py-5 text-body-lg leading-relaxed")}
+        className={cn(CONTROL, TONE[tone ?? "none"], "block min-h-[clamp(6rem,18vh,150px)] resize-y px-[1.375rem] py-[clamp(0.625rem,1.8vh,1.25rem)] text-body-lg leading-relaxed")}
         {...textarea}
       />
     </FieldFrame>
@@ -153,7 +153,7 @@ export function SelectField({ label, help, check, tone, question, className, id,
         id={ids.control}
         aria-describedby={ids.describedBy}
         aria-invalid={tone === "problem" || undefined}
-        className={cn(CONTROL, TONE[tone ?? "none"], "h-16 max-w-md px-5 text-[1.3125rem]")}
+        className={cn(CONTROL, TONE[tone ?? "none"], "h-[clamp(3rem,7vh,4rem)] max-w-md px-5 text-[1.3125rem]")}
         {...select}
       >
         <option value="">{placeholder}</option>
@@ -206,13 +206,13 @@ export function ChoiceGroup({
       )}
       {showNavigation ? <div className="mt-2 min-w-0 lg:mt-0">{navigation}</div> : null}
       {help ? (
-        <div id={ids.helpId} className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant lg:col-span-2" : "-mt-1 mb-2.5 text-small text-surface-on-variant"}>
+        <div id={ids.helpId} className={question ? "mt-[var(--space-xs)] max-w-measure text-body-lg text-surface-on-variant lg:col-span-2" : "-mt-1 mb-2.5 text-small text-surface-on-variant"}>
           {help}
         </div>
       ) : null}
       <div
         className={cn(
-          question ? "mt-4 lg:col-span-2" : undefined,
+          question ? "mt-[var(--space-s)] lg:col-span-2" : undefined,
           columns === 2 ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : columns === "row" ? "flex flex-wrap gap-3 [&>*]:min-w-[9rem]" : "flex flex-col gap-2.5",
         )}
       >

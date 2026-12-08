@@ -7,6 +7,10 @@ import "./index.css";
 // After index.css: the redesign's base rules must follow Tailwind's reset, and stay below its utilities in weight.
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./app/app.css";
+import { markEntry } from "./lib/step-history";
+
+// Before the router reads history: the extra entry Quick exit leaves from (src/lib/step-history.ts).
+markEntry();
 
 const root = document.getElementById("root");
 if (!root) {

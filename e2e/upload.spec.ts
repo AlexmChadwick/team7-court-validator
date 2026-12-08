@@ -80,3 +80,22 @@ test.describe("checking a petition you filled out", () => {
     await expect(page.getByText(/Read it with AI/)).toHaveCount(0);
   });
 });
+
+test.describe("a file dropped outside the drop zone", () => {
+  // Restored from polish.spec.ts at 77d69c5 (QA-464 finding 10): the redesign dropped the window drag guard.
+  test("does not open in the tab", async ({ page }) => {
+    await openPastIntro(page, "/upload");
+    await expect(page.getByTestId("drop-zone").locator("visible=true").first()).toBeVisible();
+    const prevented = await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.items.add(new File(["x"], "x.pdf", { type: "application/pdf" }));
+      const target = document.querySelector("header") ?? document.body;
+      const over = new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true });
+      target.dispatchEvent(over);
+      const drop = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true });
+      target.dispatchEvent(drop);
+      return over.defaultPrevented && drop.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+  });
+});

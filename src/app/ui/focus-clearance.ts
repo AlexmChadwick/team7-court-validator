@@ -4,9 +4,11 @@ export function watchFocusClearance(check: (target: EventTarget | null) => void)
   const hasScrollEnd = "onscrollend" in document;
   let frame = 0;
   let target: EventTarget | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const release = () => {
     cancelAnimationFrame(frame);
+    clearTimeout(timer);
     target = null;
   };
   // One correction per focus: the scroll that focus caused ends, the control is checked once, and later scrolling
@@ -59,6 +61,14 @@ export function watchFocusClearance(check: (target: EventTarget | null) => void)
       else frame = requestAnimationFrame(checkFrame);
     };
     frame = requestAnimationFrame(checkFrame);
+    // Firefox can skip scrollend when a correction cuts its own focus scroll short, which left a control below the
+    // window (QA-443 Shift+Tab). If none comes, check as if it had.
+    if (hasScrollEnd) {
+      const focused = event.target;
+      timer = setTimeout(() => {
+        if (target === focused) onScrollEnd();
+      }, 400);
+    }
   };
 
   document.addEventListener("focusin", onFocus);

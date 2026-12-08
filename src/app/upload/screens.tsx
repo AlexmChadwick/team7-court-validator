@@ -1,7 +1,8 @@
 import { checkTitle } from "../../domain/wording";
-import { useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { TRUTH_NOTE } from "../../domain/catalog";
+import { focusForReader } from "../../lib/a11y";
 import { FORM_SECTIONS, needsCheck, pendingCheckCount } from "../../import/confirm";
 import type { ReadField } from "../../import/fields";
 import { HANDWRITING_READER_ON } from "../../import/handwritingFlag";
@@ -23,9 +24,9 @@ import { cn } from "../ui/cn";
 import { Disclosure } from "../ui/Disclosure";
 import { ChoiceGroup, TextArea, TextField } from "../ui/Field";
 import { AlertIcon, DoneIcon, DocumentCheckIcon, ShieldIcon, UploadIcon } from "../ui/icons";
-import { ActionBar, IconItem, ScreenIntro, SplitLayout } from "../ui/Layouts";
+import { ActionBar, IconItem, ScreenBody, ScreenIntro, SplitLayout } from "../ui/Layouts";
 import { CheckTile } from "../ui/Tiles";
-import { UPLOAD_PATHS, useUpload } from "./UploadFlow";
+import { UPLOAD_PATHS, useUpload, useUploadIfAny } from "./UploadFlow";
 
 const ACCEPT = "application/pdf,.pdf,image/png,image/jpeg,.jpg,.jpeg";
 
@@ -132,7 +133,7 @@ function DropZone({ phone = false }: { phone?: boolean }) {
     >
       <div
         className={cn(
-          "flex flex-1 flex-col items-center justify-center gap-5 rounded-sheet border-[3px] border-dashed p-8 text-center transition-colors sm:p-10",
+          "flex flex-1 flex-col items-center justify-center gap-[var(--space-s)] rounded-sheet border-[3px] border-dashed p-[clamp(1.25rem,3.5vh,2.5rem)] text-center transition-colors",
           dragging ? "border-primary bg-primary-container" : "border-[#6FA7B8]",
         )}
       >
@@ -177,12 +178,13 @@ export function ChooseFileScreen() {
   usePageTitle("Check a petition you filled out");
   return (
     <SplitLayout asideTone="plain" wideOnly aside={<DropZone />}>
+      <ScreenBody>
       <ScreenIntro
         size="display"
         title="Upload the petition you filled out"
         lead="A PDF works best. You can also take a clear photo of a page, flat and in good light."
       />
-      <ul className="m-0 mt-8 flex max-w-[34rem] list-none flex-col gap-5 p-0">
+      <ul className="m-0 mt-[var(--space-l)] flex max-w-[34rem] list-none flex-col gap-[var(--space-m)] p-0">
         <IconItem icon={<DocumentCheckIcon size={22} />}>
           We read your form in this browser. If we can’t read an answer clearly, we’ll show it to you and ask.
         </IconItem>
@@ -192,16 +194,17 @@ export function ChooseFileScreen() {
             : "Only what you wrote about what happened is checked by AI, after names, addresses and phone numbers are taken out."}
         </IconItem>
       </ul>
-      <p className="m-0 mt-6 text-small text-surface-on-variant">
+      <p className="m-0 mt-[var(--space-m)] text-small text-surface-on-variant">
         Want to try it first?{" "}
         <a href="/samples/sample-petition-casey.pdf" download data-testid="sample-download" className="font-bold">
           Download a sample petition (made-up details)
         </a>
       </p>
       {/* On a phone the drop zone sits here, before Back. From 1024px it fills the right half instead. */}
-      <div className="mt-8 flex min-h-[22rem] lg:hidden">
+      <div className="mt-[var(--space-m)] flex min-h-[min(22rem,45vh)] lg:hidden">
         <DropZone phone />
       </div>
+      </ScreenBody>
       <ActionBar
         start={
           <ButtonLink to={PATHS.home} variant="text">
@@ -236,7 +239,8 @@ export function wordsFor(field: Pick<ReadField, "name" | "label">): string {
     const part = { Date: "the date", Time: "the time", Place: "the place", What: "what happened", People: "who was there", Presence: "whether you saw it", Affidavit: "the sworn statement box" }[
       incident[2] as "Date"
     ];
-    return `${part} of incident ${incident[1]}`;
+    const joiner = incident[2] === "What" ? "in" : "for";
+    return `${part} ${joiner} incident ${incident[1]}`;
   }
   return FIELD_WORDS[field.name] ?? field.label;
 }
@@ -313,9 +317,11 @@ function PagePicture({ pages, field }: { pages: string[]; field?: ReadField }) {
   const index = Math.min(Math.max(box?.page ?? 0, 0), Math.max(pages.length - 1, 0));
   const src = pages[index];
   return (
-    <figure className="m-0 flex min-h-[26rem] min-w-0 flex-[1_1_28rem] flex-col items-center justify-center gap-5 rounded-panel bg-surface-high p-6 sm:p-8">
+    <figure className="m-0 flex min-h-[min(12rem,22vh)] min-w-0 flex-[0_1_auto] flex-col lg:min-h-[min(26rem,50vh)] lg:flex-[1_1_28rem] items-center justify-center gap-[var(--space-s)] rounded-panel bg-surface-high p-[clamp(1rem,2.5vh,2rem)]">
       {src ? (
-        <div className="relative w-full max-w-[27.5rem] overflow-hidden rounded-xl bg-white shadow-[0_20px_40px_rgba(14,63,76,0.16)]">
+        // Never wider than a page as tall as the window leaves room for (a page is 816 by 1056), so the whole page
+        // shows beside the question without scrolling.
+        <div className="relative w-full max-w-[min(27.5rem,max(12rem,calc((100vh-18rem)*0.77)))] overflow-hidden rounded-xl bg-white shadow-[0_20px_40px_rgba(14,63,76,0.16)]">
           <img src={src} alt={`Page ${index + 1} of your petition${box ? ", with this answer outlined" : ""}`} className="block h-auto w-full" />
           {box ? (
             <div
@@ -357,17 +363,36 @@ export function ConfirmScreen() {
   const words = field ? wordsFor(field) : "";
   // A file that doesn't look like PO-0100 gets one question first, before any answer is checked.
   const [goOn, setGoOn] = useState(read_.result.report.recognized);
+  const panel = useRef<HTMLElement>(null);
+  const shown = useRef<string | null>(null);
+  // Each new question, the done state and the first "not your petition" question move focus to their H1, so a
+  // screen reader reads the new heading instead of staying on the button that was pressed (QA-464 finding 6).
+  const step = !goOn ? "unrecognized" : done ? "done" : `item-${position}`;
+  useEffect(() => {
+    if (shown.current === null) {
+      shown.current = step;
+      return;
+    }
+    if (shown.current === step) return;
+    shown.current = step;
+    const heading = panel.current?.querySelector<HTMLElement>("h1");
+    if (!heading) return;
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    focusForReader(heading);
+  }, [step]);
 
   if (!goOn) {
     return (
-      <div className="flex flex-1 flex-wrap gap-6 px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 px-4 pb-[var(--space-m)] pt-2 sm:px-10 lg:flex-row">
         <PagePicture pages={read_.pages} />
-        <section className="flex min-w-0 flex-[1_1_32rem] flex-col px-2 pt-4 sm:px-6 sm:pt-6">
-          <AlertIcon size={56} className="mb-7" />
-          <ScreenIntro
-            title="This may not be your petition"
-            lead="We couldn’t find form PO-0100 in this file, or the copy is too hard to read. Check that you chose the right file."
-          />
+        <section ref={panel} className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-[1_1_32rem] px-2 pt-[var(--space-s)] sm:px-6 sm:pt-[var(--space-m)]">
+          <ScreenBody>
+            <AlertIcon size={56} className="mb-[var(--space-m)]" />
+            <ScreenIntro
+              title="This may not be your petition"
+              lead="We couldn’t find form PO-0100 in this file, or the copy is too hard to read. Check that you chose the right file."
+            />
+          </ScreenBody>
           <ActionBar
             start={
               <Button variant="text" onClick={() => setGoOn(true)}>
@@ -382,14 +407,15 @@ export function ConfirmScreen() {
   }
 
   return (
-    <div className="flex flex-1 flex-wrap gap-6 px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 px-4 pb-[var(--space-m)] pt-2 sm:px-10 lg:flex-row">
       <PagePicture pages={read_.pages} field={done ? undefined : field} />
-      <section className="flex min-w-0 flex-[1_1_32rem] flex-col px-2 pt-4 sm:px-6 sm:pt-6">
+      <section ref={panel} className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-[1_1_32rem] px-2 pt-[var(--space-s)] sm:px-6 sm:pt-[var(--space-m)]">
         {done ? (
           <>
+            <ScreenBody>
             <DoneIcon size={64} />
-            <h1 className="m-0 mt-7 text-headline">{flagged.length > 0 ? "That’s everything we weren’t sure about" : "We read your petition clearly"}</h1>
-            <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">
+            <h1 className="m-0 mt-[var(--space-m)] text-headline">{flagged.length > 0 ? "That’s everything we weren’t sure about" : "We read your petition clearly"}</h1>
+            <p className="m-0 mt-[var(--space-s)] max-w-measure text-body-lg text-surface-on-variant">
               {`We read ${readCount} ${readCount === 1 ? "answer" : "answers"}. Look over the answers before we check your petition.`}
             </p>
             {read_.notice ? <p className="m-0 mt-4 max-w-measure rounded-card bg-surface-mid px-5 py-4 text-label">{read_.notice}</p> : null}
@@ -398,6 +424,7 @@ export function ConfirmScreen() {
                 This may not be form PO-0100, or the copy is hard to read. Check that you chose your petition.
               </p>
             )}
+            </ScreenBody>
             <ActionBar
               start={
                 <>
@@ -411,7 +438,8 @@ export function ConfirmScreen() {
           </>
         ) : field ? (
           <>
-            <div className="mb-7 flex items-center gap-4">
+            <ScreenBody>
+            <div className="mb-[var(--space-m)] flex items-center gap-4">
               <div className="flex flex-wrap gap-1.5" aria-hidden="true">
                 {flagged.map((item, index) => (
                   <span key={item} className={cn("h-1.5 w-10 rounded-pill", index <= position ? "bg-primary" : "bg-line-soft")} />
@@ -439,9 +467,10 @@ export function ConfirmScreen() {
                     : "It was hard to read. Compare it with your form."
               }
             />
-            <div className="mt-8 max-w-[33rem]">
+            <div className="mt-[var(--space-m)] max-w-[33rem]">
               <FieldInput field={field} label={capitalize(kindOf(field.name).kind === "box" ? field.label : words)} />
             </div>
+            </ScreenBody>
             <ActionBar
               start={
                 <Button variant="text" onClick={() => (position > 0 ? setPosition(position - 1) : chooseAnother())}>
@@ -479,14 +508,15 @@ export function AllAnswersScreen() {
   const pending = pendingCheckCount(original, confirmed);
   const byName = new Map(readings.map((field) => [field.name, field]));
   return (
-    <div className="flex flex-1 justify-center px-4 pb-16 pt-4 sm:px-10 sm:pt-8">
-      <div className="flex w-full max-w-[47.5rem] flex-col">
+    <div className="flex min-h-0 flex-1 justify-center px-4 pb-[var(--space-m)] pt-[var(--space-m)] sm:px-10">
+      <div className="flex min-h-0 w-full max-w-[47.5rem] flex-col">
+        <ScreenBody>
         <h1 className="m-0 text-headline">All the answers we read</h1>
-        <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">
+        <p className="m-0 mt-[var(--space-s)] max-w-measure text-body-lg text-surface-on-variant">
           Compare them with your form and fix anything we got wrong. What you change here is only used for the check.
         </p>
         {pending > 0 ? <p className="mt-4 text-label">{pending} {pending === 1 ? "answer still needs" : "answers still need"} a closer look.</p> : null}
-        <div className="mt-10 flex flex-col gap-4">
+        <div className="mt-[var(--space-l)] flex flex-col gap-[var(--space-s)]">
           {FORM_SECTIONS.map((section) => {
             const fields = section.names.map((name) => byName.get(name)).filter((field): field is ReadField => Boolean(field));
             if (fields.length === 0) return null;
@@ -511,6 +541,7 @@ export function AllAnswersScreen() {
             );
           })}
         </div>
+        </ScreenBody>
         <ActionBar
           start={
             <Button variant="text" onClick={() => go(UPLOAD_PATHS.confirm)}>
@@ -548,12 +579,27 @@ function ResultItem({ check, where }: { check: PlacedCheck; where: string }) {
   );
 }
 
+function listWords(words: string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+}
+
 export function UploadResultsScreen() {
   usePageTitle("Your petition’s checks");
   const { petition, extras } = usePetition();
   const navigate = useNavigate();
+  const upload = useUploadIfAny();
   const checks = useMemo(() => checksForUpload(petition), [petition]);
   const toFix = checks.filter((check) => check.display !== "review").sort((a, b) => (a.display === b.display ? 0 : a.display === "card" ? -1 : 1));
+  // A file we could not recognize, or a petition whose core answers are blank, is never "Nothing to fix" (QA-464 finding 7).
+  const notRecognized = upload?.read ? !upload.read.result.report.recognized : false;
+  const blankCore = [
+    !petition.petitionerName.trim() ? "your name" : "",
+    !petition.respondentName.trim() ? "the other person's name" : "",
+    !petition.county.trim() ? "the county" : "",
+    petition.incidents.every((incident) => !incident.description.trim()) ? "what happened" : "",
+  ].filter(Boolean);
+  const unreadable = toFix.length === 0 && (notRecognized || blankCore.length > 0);
   const notes = checks.filter((check) => check.display === "review");
   const count = (n: number) => `${NUMBER_WORDS[n] ?? n} ${n === 1 ? "thing" : "things"}`;
   const whereOf = (check: PlacedCheck) => {
@@ -565,21 +611,36 @@ export function UploadResultsScreen() {
   };
 
   return (
-    <div className="flex flex-1 justify-center px-4 pb-16 pt-4 sm:px-10 sm:pt-8">
-      <div className="flex w-full max-w-[47.5rem] flex-col">
-        <h1 className="m-0 text-headline">{toFix.length === 0 ? "Nothing to fix in your petition" : `${count(toFix.length)} to look at in your petition`}</h1>
-        <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">
-          {toFix.length === 0
-            ? "That doesn’t promise the judge will grant it. Read it through once more before you file."
+    <div className="flex min-h-0 flex-1 justify-center px-4 pb-[var(--space-m)] pt-[var(--space-m)] sm:px-10">
+      <div className="flex min-h-0 w-full max-w-[47.5rem] flex-col">
+        <ScreenBody>
+        <h1 className="m-0 text-headline">
+          {unreadable
+            ? "We couldn’t read enough of your petition to check it"
+            : toFix.length === 0
+              ? "Nothing to fix in your petition"
+              : `${count(toFix.length)} to look at in your petition`}
+        </h1>
+        <p className="m-0 mt-[var(--space-s)] max-w-measure text-body-lg text-surface-on-variant">
+          {unreadable
+            ? `${notRecognized ? "This file may not be form PO-0100, or the copy is too hard to read. " : ""}${
+                blankCore.length > 0 ? `We couldn’t find ${listWords(blankCore)}. ` : ""
+              }Check these on your form, or fill out the petition here.`
+            : toFix.length === 0
+              ? "That doesn’t promise the judge will grant it. Read it through once more before you file."
             : "Change these on your form before you file it. Or fix them here and download a new copy."}
         </p>
-        <div className="mt-8 flex flex-col gap-7">
+        <div className="mt-[var(--space-l)] flex flex-col gap-[var(--space-m)]">
           {toFix.length > 0 ? (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {toFix.map((check) => (
                 <ResultItem key={check.flag.id} check={check} where={whereOf(check)} />
               ))}
             </ul>
+          ) : unreadable ? (
+            <p role="status" className="m-0 flex items-center gap-3 text-body">
+              We couldn’t check every answer. Look over your form before you turn it in.
+            </p>
           ) : (
             <p className="m-0 flex items-center gap-3 text-body text-primary-on-container">
               <DoneIcon /> Every answer we checked is filled out.
@@ -600,6 +661,7 @@ export function UploadResultsScreen() {
             </Disclosure>
           ) : null}
         </div>
+        </ScreenBody>
         <ActionBar
           start={
             <>

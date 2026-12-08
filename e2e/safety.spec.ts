@@ -70,6 +70,28 @@ test.describe("Quick exit", () => {
     await expect(page.getByText("Jordan Ellis")).toHaveCount(0);
   });
 
+  test("Back from Google goes to the site you came from", async ({ page }) => {
+    await page.route("https://example.org/**", (route) => route.fulfill({ contentType: "text/html", body: "<p>before</p>" }));
+    await page.goto("https://example.org/");
+    // Opened once, then moved through only inside the site: the intro, a step that pushes its own entry, and help.
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/welcome$/);
+    await page.getByRole("link", { name: "Continue", exact: true }).click();
+    await expect(page).toHaveURL(/\/welcome\/start$/);
+    await page.getByRole("link", { name: /No, help me fill it out/ }).click();
+    await expect(page).toHaveURL(/\/fill\/court$/);
+    await page.getByLabel("County").selectOption("Monroe");
+    await next(page);
+    await expect(page).toHaveURL(/\/fill\/county-reason$/);
+    await page.getByRole("banner").getByRole("link", { name: "Get help" }).click();
+    await expect(page).toHaveURL(/\/help$/);
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(EXIT_URL);
+    await page.goBack();
+    await expect(page).toHaveURL("https://example.org/");
+    await expect(page.getByText("before")).toBeVisible();
+  });
+
   test("the first Esc closes an open window, the next one leaves", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openPastIntro(page, "/fill/names");
