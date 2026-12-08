@@ -88,7 +88,7 @@ export function WelcomeWhat() {
           Go to Indiana e-filing
         </ExternalButton>
       </div>
-      <p className="mt-6 max-w-measure text-label">Nothing you enter is kept by this site or sent to the court. A redacted copy goes to an outside review service, which may keep it.</p>
+      <p className="mt-6 max-w-measure text-label">We don&apos;t save your answers. A copy with personal details removed is checked by an automated review, which may keep it.</p>
       <ActionBar start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>} />
     </SplitLayout>
   );

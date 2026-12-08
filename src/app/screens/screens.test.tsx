@@ -43,7 +43,7 @@ describe("intro", () => {
   });
 
   it("tells people what the site and outside service may keep", () => {
-    expect(steps[0]).toContain("Nothing you enter is kept by this site or sent to the court. A redacted copy goes to an outside review service, which may keep it.");
+    expect(steps[0]).toContain("We don't save your answers. A copy with personal details removed is checked by an automated review, which may keep it.");
   });
 
   it("offers both ways in at the end", () => {
