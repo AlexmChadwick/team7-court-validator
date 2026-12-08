@@ -72,7 +72,7 @@ const ABBREVIATIONS = new Set(split(`
   num ac sms gps dvd cd usa us uk mx pdf url www com org net gov edu
 `));
 const PLACE_PREPS = new Set(split("in at near from to of by outside inside around toward towards into out en a de desde hacia cerca place lugar"));
-const PLACE_NEXT = new Set(split("county city township park hospital school road street st ave avenue blvd drive dr indiana in condado ciudad"));
+const PLACE_NEXT = new Set(split("county city township park hospital school indiana in condado ciudad"));
 const DATE_PREPS = new Set(split("in on of since until by during last this next every early late mid before after en de desde hasta para el mes"));
 const NICK_SAFE = new Set(split(`
   a an the that this these those his her him them me us it its my our your their every each all again back twice once
@@ -264,6 +264,11 @@ export function unsafeTokens(rawText: string, env: GateEnv): string[] {
     }
   });
 
+  // Digit groups side by side ("317 555 0199", "(317) 555-0199") are a phone number or an id, not a count.
+  for (const match of text.matchAll(/\d+(?:[ \-.)(]{1,2}\d+)+/gu)) {
+    if (DATE_SHAPE.test(match[0]) || /^\d{1,2}[:.]\d{2}/u.test(match[0])) continue;
+    if ((match[0].match(/\d/gu)?.length ?? 0) >= 7) bad.add(match[0]);
+  }
   const lower = fold(text);
   const lowerAccented = text.normalize("NFC").toLowerCase();
   // Nickname cues: the word after "aka", "known as", "le dicen" and so on, in any case, is held.

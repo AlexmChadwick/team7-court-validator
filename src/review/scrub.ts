@@ -366,7 +366,7 @@ const KINSHIP = `(?:${ROLES_ES.join("|")})`;
 const NICKNAME = String.raw`(?:goes by|go by|call(?:s|ed)? (?:him|her|them)|known as|nickname is|named|nombrad[oa]|llamad[oa]|apodad[oa]|(?:su|mi)\s+apodo\s+es|(?:lo|la|le)\s+(?:conocen|dicen)\s+como|(?:lo|la)\s+llaman|le\s+dicen)`;
 const MASKED_ROLE = `(?:my|mi)[ \\t]+${MASK}`;
 const CUE = new RegExp(
-  `${LEFT_EDGE}(?:(${NICKNAME})(?:[ \\t]+(?:el|la))?|(${KINSHIP_EN})|${KINSHIP}|${TITLE}|${MASKED_ROLE})(['’]s)?[ \\t,]+(${TITLE}[ \\t,]+)?(?=(${MASK}|${NAME_TOKEN})${RIGHT_EDGE})`,
+  `${LEFT_EDGE}(?:(${NICKNAME})(?:[ \\t]+(?:el|la))?|(${KINSHIP_EN})|${KINSHIP}|${TITLE}|${MASKED_ROLE})(['’]s)?(?=[ \\t,]+(${TITLE}[ \\t,]+)?(${MASK}|${NAME_TOKEN})${RIGHT_EDGE})`,
   "giu",
 );
 const ROLE_WITH_ARTICLE = new RegExp(
@@ -379,7 +379,12 @@ function cueNames(text: string): string[] {
   const found: string[] = [];
   for (const pattern of [CUE, ROLE_WITH_ARTICLE]) {
     for (const cue of text.matchAll(pattern)) {
-      UPPER_RUN.lastIndex = cue.index + cue[0].length;
+      // The cue stops before its separator, so adjacent cues can still match ("amigo le dicen toro"); skip it here.
+      const gap = /[ \t,]+/uy;
+      const cueEnd = cue.index + cue[0].length;
+      gap.lastIndex = cueEnd;
+      const skipped = pattern === CUE && gap.exec(text) ? gap.lastIndex - cueEnd + (cue[5]?.length ?? 0) : 0;
+      UPPER_RUN.lastIndex = cueEnd + skipped;
       const run = UPPER_RUN.exec(text)?.[0];
       if (run) found.push(run.replaceAll(REDACTED, " "));
     }
