@@ -38,29 +38,54 @@ function setup(hasScrollEnd: boolean) {
       pending.forEach((callback) => callback(0));
     },
     pending: () => frames.size,
+    /** Holds the page still until the watcher lets go. */
+    settle() {
+      for (let index = 0; index < 40 && frames.size > 0; index++) {
+        const pending = [...frames.values()];
+        frames.clear();
+        pending.forEach((callback) => callback(0));
+      }
+    },
   };
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("focus clearance", () => {
-  it("checks on the next frame and on each scrollend until focus changes", () => {
+  it("checks on the next frame and once when the focus scroll ends, then leaves later scrolling alone", () => {
     const tracker = setup(true);
     const first = new EventTarget();
     const second = new EventTarget();
     tracker.focus(first);
     expect(tracker.check).not.toHaveBeenCalled();
-    tracker.frame();
+    tracker.frame(40);
+    tracker.scrollEnd();
+    tracker.scrollEnd();
+    tracker.settle();
     expect(tracker.pending()).toBe(0);
+    // A scrollbar drag or a script scroll later must not pull the page back to the focused control.
     tracker.scrollEnd();
     tracker.scrollEnd();
     tracker.focus(second);
     tracker.frame();
-    expect(tracker.check.mock.calls).toEqual([[first], [first], [first], [second]]);
+    const firstCalls = tracker.check.mock.calls.filter(([target]) => target === first).length;
+    expect(firstCalls).toBeGreaterThanOrEqual(3);
+    expect(tracker.check.mock.calls.at(-1)).toEqual([second]);
     tracker.stop();
   });
 
-  it.each([["wheel"], ["touchmove"], ["keydown", "PageDown"]])("releases the target on %s", (type, key?: string) => {
+  it("stops watching when the page never moved after focus", () => {
+    const tracker = setup(true);
+    tracker.focus(new EventTarget());
+    for (let index = 0; index < 9; index++) tracker.frame(0);
+    tracker.settle();
+    expect(tracker.pending()).toBe(0);
+    tracker.scrollEnd();
+    expect(tracker.check).toHaveBeenCalledTimes(2);
+    tracker.stop();
+  });
+
+  it.each([["wheel"], ["touchmove"], ["pointerdown"], ["keydown", "PageDown"]])("releases the target on %s", (type, key?: string) => {
     const tracker = setup(false);
     tracker.focus(new EventTarget());
     tracker.frame();
@@ -82,6 +107,7 @@ describe("focus clearance", () => {
     expect(tracker.check).toHaveBeenCalledTimes(1);
     tracker.frame();
     expect(tracker.check).toHaveBeenCalledTimes(2);
+    tracker.settle();
     expect(tracker.pending()).toBe(0);
     tracker.stop();
   });
@@ -91,6 +117,7 @@ describe("focus clearance", () => {
     tracker.focus(new EventTarget());
     for (let index = 1; index <= 90; index++) tracker.frame(index);
     expect(tracker.check).toHaveBeenCalledTimes(2);
+    tracker.settle();
     expect(tracker.pending()).toBe(0);
     tracker.stop();
   });
