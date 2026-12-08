@@ -6,10 +6,11 @@ const FLYER = "public/samples/wrong-document-garden-flyer.pdf";
 /** Confirms every answer the reader was unsure of, as read, and opens the results. */
 async function confirmAndCheck(page: import("@playwright/test").Page) {
   for (let i = 0; i < 40; i += 1) {
-    const done = page.getByRole("button", { name: "Check my petition" });
+    const done = page.getByRole("button", { name: "Look over all the answers" });
     if (await done.isVisible()) break;
     await page.getByRole("button", { name: "Skip for now" }).click();
   }
+  await page.getByRole("button", { name: "Look over all the answers" }).click();
   await page.getByRole("button", { name: "Check my petition" }).click();
   await expect(page).toHaveURL(/\/upload\/results$/);
 }
@@ -19,6 +20,7 @@ test.describe("checking a petition you filled out", () => {
     await openPastIntro(page, "/upload");
     await uploadFile(page, CASEY);
     await expect(page.getByRole("img", { name: /Page \d+ of your petition/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Page \d+ of your petition/ })).toHaveAttribute("src", /^data:image\//);
     await confirmAndCheck(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("in your petition");
     await expect(page.getByText("To fix it:").first()).toBeVisible();

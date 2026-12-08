@@ -57,11 +57,12 @@ test("an upload announces its finished check in one live region, and filtering o
   );
   await page.goto("/upload");
   await uploadFile(page, "public/samples/sample-petition-casey.pdf");
-  const check = page.getByRole("button", { name: "Check my petition" });
+  const check = page.getByRole("button", { name: "Look over all the answers" });
   for (let i = 0; i < 40 && !(await check.isVisible()); i += 1) {
     await page.getByRole("button", { name: "Skip for now" }).click();
   }
   await check.click();
+  await page.getByRole("button", { name: "Check my petition" }).click();
   await expect(page).toHaveURL(/\/upload\/results$/);
   await expect(page.getByRole("status")).toHaveCount(1);
   await page.getByRole("link", { name: "Print or share with an advocate" }).click();

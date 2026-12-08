@@ -1,8 +1,8 @@
 import { checkTitle } from "../../domain/wording";
 import { useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { TRUTH_NOTE } from "../../domain/catalog";
-import { FORM_SECTIONS, needsCheck } from "../../import/confirm";
+import { FORM_SECTIONS, needsCheck, pendingCheckCount } from "../../import/confirm";
 import type { ReadField } from "../../import/fields";
 import { HANDWRITING_READER_ON } from "../../import/handwritingFlag";
 import {
@@ -343,8 +343,9 @@ function PagePicture({ pages, field }: { pages: string[]; field?: ReadField }) {
 
 export function ConfirmScreen() {
   usePageTitle("Check what we read");
-  const { read, readings, flagged, position, setPosition, confirm, checkPetition, chooseAnother, go } = useUpload();
+  const { read, readings, flagged, position, setPosition, confirm, confirmed, chooseAnother, go } = useUpload();
   const original = read?.result.report.readings ?? [];
+  const pending = pendingCheckCount(original, confirmed);
   const done = position >= flagged.length;
   const name = flagged[Math.min(position, flagged.length - 1)];
   const field = readings.find((item) => item.name === name);
@@ -389,7 +390,7 @@ export function ConfirmScreen() {
             <DoneIcon size={64} />
             <h1 className="m-0 mt-7 text-headline">{flagged.length > 0 ? "That’s everything we weren’t sure about" : "We read your petition clearly"}</h1>
             <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">
-              {`We read ${readCount} ${readCount === 1 ? "answer" : "answers"}. Next, we’ll check your petition against the court’s instructions.`}
+              {`We read ${readCount} ${readCount === 1 ? "answer" : "answers"}. Look over the answers before we check your petition.`}
             </p>
             {read_.notice ? <p className="m-0 mt-4 max-w-measure rounded-card bg-surface-mid px-5 py-4 text-label">{read_.notice}</p> : null}
             {read_.result.report.recognized ? null : (
@@ -400,27 +401,24 @@ export function ConfirmScreen() {
             <ActionBar
               start={
                 <>
-                  <Button variant="text" onClick={() => go(UPLOAD_PATHS.all)}>
-                    Look over all the answers
-                  </Button>
                   <Button variant="text" onClick={chooseAnother}>
                     Choose another file
                   </Button>
                 </>
               }
-              end={<Button onClick={checkPetition}>Check my petition</Button>}
+              end={<Button onClick={() => go(UPLOAD_PATHS.all)}>Look over all the answers</Button>}
             />
           </>
         ) : field ? (
           <>
             <div className="mb-7 flex items-center gap-4">
-              <div className="flex gap-1.5" aria-hidden="true">
+              <div className="flex flex-wrap gap-1.5" aria-hidden="true">
                 {flagged.map((item, index) => (
                   <span key={item} className={cn("h-1.5 w-10 rounded-pill", index <= position ? "bg-primary" : "bg-line-soft")} />
                 ))}
               </div>
               <p className="m-0 text-small text-surface-on-variant">
-                {position + 1} of {flagged.length} to check
+                {position + 1} of {flagged.length} · {pending} left to confirm
               </p>
             </div>
             <ScreenIntro
@@ -475,8 +473,10 @@ export function ConfirmScreen() {
 
 export function AllAnswersScreen() {
   usePageTitle("All the answers we read");
-  const { readings, read, checkPetition, go } = useUpload();
+  const { readings, read, checkPetition, go, position, flagged, confirmed } = useUpload();
   const original = read?.result.report.readings ?? [];
+  if (position < flagged.length) return <Navigate to={UPLOAD_PATHS.confirm} replace />;
+  const pending = pendingCheckCount(original, confirmed);
   const byName = new Map(readings.map((field) => [field.name, field]));
   return (
     <div className="flex flex-1 justify-center px-4 pb-16 pt-4 sm:px-10 sm:pt-8">
@@ -485,11 +485,12 @@ export function AllAnswersScreen() {
         <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">
           Compare them with your form and fix anything we got wrong. What you change here is only used for the check.
         </p>
+        {pending > 0 ? <p className="mt-4 text-label">{pending} {pending === 1 ? "answer still needs" : "answers still need"} a closer look.</p> : null}
         <div className="mt-10 flex flex-col gap-4">
           {FORM_SECTIONS.map((section) => {
             const fields = section.names.map((name) => byName.get(name)).filter((field): field is ReadField => Boolean(field));
             if (fields.length === 0) return null;
-            const hard = fields.filter((field) => needsCheck(original.find((item) => item.name === field.name) ?? field)).length;
+            const hard = fields.filter((field) => !confirmed.has(field.name) && needsCheck(original.find((item) => item.name === field.name) ?? field)).length;
             return (
               <Disclosure
                 key={section.id}
@@ -498,7 +499,7 @@ export function AllAnswersScreen() {
                 panelClassName="flex w-full flex-col gap-6 px-1 pb-6 pt-2"
               >
                 {fields.map((field) => {
-                  const flagged = needsCheck(original.find((item) => item.name === field.name) ?? field);
+                  const flagged = !confirmed.has(field.name) && needsCheck(original.find((item) => item.name === field.name) ?? field);
                   return (
                     <div key={field.name} className={cn(flagged && "rounded-card bg-surface-mid p-4")}>
                       {flagged ? <p className="m-0 mb-2 text-caption font-bold text-primary-strong">Hard to read or missing</p> : null}
