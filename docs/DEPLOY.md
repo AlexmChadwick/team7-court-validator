@@ -21,7 +21,7 @@ npm ci
 npx tsc --noEmit && npx vitest run
 npm run build        # writes dist/
 ```
-Build with `VITE_HANDWRITING_READER` unset. Leave `VITE_HIDE_CHAT` unset to hide the chat (README.md). Dockerfile builds and copies dist into nginx-unprivileged on port 8080.
+Build with `VITE_HANDWRITING_READER` unset. Dockerfile builds and copies dist into nginx-unprivileged on port 8080.
 
 ## Deploy the site
 

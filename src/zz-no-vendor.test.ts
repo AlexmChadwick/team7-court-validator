@@ -2,14 +2,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { CHAT_NOTICE } from "./chat/chat";
 import { CLARITY_NOTICE } from "./clarity/review";
-import { NoticeDialog } from "./components/NoticeDialog";
-import { AboutPage } from "./pages/AboutPage";
-import { HomePage } from "./pages/HomePage";
 import { ResultsPage } from "./pages/ResultsPage";
-import { UploadPage } from "./pages/UploadPage";
 import { PetitionProvider } from "./state/store";
+import { About } from "./app/screens/About";
+import { Help } from "./app/screens/Help";
+import { Home } from "./app/screens/Home";
+import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./app/screens/Welcome";
+import { Words } from "./app/screens/Words";
+import { UploadResultsScreen } from "./app/upload/screens";
+import { UploadFlow } from "./app/upload/UploadFlow";
+import { Route, Routes } from "react-router-dom";
 
 // No AI vendor, product or model name in anything a visitor sees. The one narrow exception (Alex, 3:51 PM ET
 // Dec 1, 2026): the About MCP setup section (id="mcp") may name four client apps. Nothing else is allowed there.
@@ -32,13 +35,17 @@ function split(html: string): { outside: string; mcp: string } {
 }
 
 const pages: [string, string][] = [
-  ["Home", page(createElement(HomePage))],
-  ["About", page(createElement(AboutPage), "/about")],
-  ["Upload", page(createElement(UploadPage))],
   ["Results (sample)", page(createElement(ResultsPage), "/results?sample=dana")],
-  ["Notice", page(createElement(NoticeDialog, { onContinue: () => undefined }))],
-  ["Chat notice", CHAT_NOTICE],
   ["Clarity notice", CLARITY_NOTICE],
+  ["Redesign: About", page(createElement(About), "/about")],
+  ["Redesign: Home", page(createElement(Home))],
+  ["Redesign: Help", page(createElement(Help), "/help")],
+  ["Redesign: Words", page(createElement(Words), "/words")],
+  ["Redesign: intro, what this is", page(createElement(WelcomeWhat), "/welcome")],
+  ["Redesign: intro, leaving fast", page(createElement(WelcomeSafety), "/welcome/safety")],
+  ["Redesign: intro, where to start", page(createElement(WelcomeStart), "/welcome/start")],
+  ["Redesign: upload, choose a file", page(createElement(Routes, null, createElement(Route, { path: "upload/*", element: createElement(UploadFlow) })), "/upload")],
+  ["Redesign: upload results", page(createElement(UploadResultsScreen), "/upload/results")],
 ];
 
 describe("no AI vendor names in user copy", () => {
@@ -49,10 +56,13 @@ describe("no AI vendor names in user copy", () => {
   }
 
   it("the MCP setup section may name only the four client apps", () => {
-    const mcp = split(pages[1][1]).mcp;
-    // Task 5 adds the section. Whatever it holds, once the four app names are removed no vendor name may remain.
-    expect(mcp.replace(CLIENT_APPS, "")).not.toMatch(VENDOR);
-    expect(mcp).not.toMatch(ALWAYS_FORBIDDEN);
+    for (const about of [pages.find(([name]) => name === "Redesign: About")![1]]) {
+      const mcp = split(about).mcp;
+      expect(mcp).not.toBe("");
+      // Whatever the section holds, once the four app names are removed no vendor name may remain.
+      expect(mcp.replace(CLIENT_APPS, "")).not.toMatch(VENDOR);
+      expect(mcp).not.toMatch(ALWAYS_FORBIDDEN);
+    }
   });
 
   it("the rule itself catches names outside the allowlist", () => {

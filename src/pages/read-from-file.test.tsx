@@ -72,7 +72,7 @@ describe("ReadFromFilePanel", () => {
 
   it("keeps a secondary Fix what we read link to the question form for a fillable PDF", () => {
     const html = render(<ReadFromFilePanel report={report()} corrected={false} onFix={noop} />);
-    expect(html).toMatch(/<a class="[^"]*underline[^"]*" href="\/check"[^>]*>Fix what we read<\/a>/);
+    expect(html).toMatch(/<a class="[^"]*underline[^"]*" href="\/fill"[^>]*>Fix what we read<\/a>/);
   });
 
   it("says when the check uses the person's corrections", () => {
@@ -96,7 +96,7 @@ describe("MisreadNote", () => {
     expect(html).not.toContain("changes your file");
     expect(html).toContain("This file was read as a picture, from a scan or a photo.");
     expect(html).toContain("Check what we read before you change your PDF.");
-    expect(html).toMatch(/<a class="[^"]*min-h-11[^"]*bg-pine[^"]*" href="\/check"[^>]*>Fix what we read<\/a>/);
+    expect(html).toMatch(/<a class="[^"]*min-h-11[^"]*bg-pine[^"]*" href="\/fill"[^>]*>Fix what we read<\/a>/);
     expect(html).toContain(">Fix what we read</a>");
     expect(html).not.toContain("Answer the questions instead");
   });

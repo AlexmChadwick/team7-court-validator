@@ -1,7 +1,9 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,6 +17,8 @@ import { backPastSteps } from "../lib/step-history";
 import { clearClarityCache } from "../clarity/review";
 import { abortHandwritingReads } from "../import/handwriting";
 import { emptyExtras, type FormExtras } from "../form/answers";
+import { topicsFromRelief } from "../form/relief-topics";
+import { loadAnswers, saveAnswers, suspendSaving } from "./session-answers";
 
 interface StoreValue {
   petition: Petition;
@@ -28,8 +32,10 @@ interface StoreValue {
   addIncident: () => void;
   removeIncident: (id: string) => void;
   openSample: (id: string, dest: "check" | "results") => void;
-  startFresh: () => void;
-  acceptUpload: (petition: Petition, report: ImportReport) => void;
+  /** Erases every answer and opens a blank form at the fill-out flow, or at the path given. */
+  startFresh: (path?: string) => void;
+  /** Keeps the answers read from a file and opens the upload results, or the path given. */
+  acceptUpload: (petition: Petition, report: ImportReport, path?: string) => void;
   quickExit: () => void;
   importReport: ImportReport | null;
 }
@@ -44,25 +50,42 @@ function dropReadState(petition: Petition): Petition {
   return next;
 }
 
-function readInitial(): { petition: Petition; step: number } {
+function readInitial(): { petition: Petition; extras: FormExtras; step: number } {
   if (typeof window === "undefined") {
-    return { petition: emptyPetition(), step: 0 };
+    return { petition: emptyPetition(), extras: emptyExtras(), step: 0 };
   }
   const params = new URLSearchParams(window.location.search);
   const sample = params.get("sample");
-  const petition = (sample && getSample(sample)) || emptyPetition();
   const requested = Number(params.get("step"));
   const step = Number.isInteger(requested) && params.has("step") ? requested : 0;
-  return { petition, step };
+  const example = sample ? getSample(sample) : undefined;
+  if (example) return { petition: example, extras: emptyExtras(), step };
+  // Answers saved earlier in this tab (src/state/session-answers.ts), so a reload does not lose them.
+  const saved = loadAnswers();
+  return { petition: saved?.petition ?? emptyPetition(), extras: saved?.extras ?? emptyExtras(), step };
 }
 
-export function PetitionProvider({ children }: { children: ReactNode }) {
+export function PetitionProvider({
+  children,
+  initial: given,
+}: {
+  children: ReactNode;
+  /** Starting answers, for tests. The app reads them from the address and this tab's saved answers. */
+  initial?: { petition: Petition; extras: FormExtras };
+}) {
   const navigate = useNavigate();
-  const initial = useMemo(readInitial, []);
+  const initial = useMemo(() => (given ? { ...given, step: 0 } : readInitial()), [given]);
   const [petition, setPetition] = useState<Petition>(initial.petition);
-  const [extras, setExtras] = useState<FormExtras>(emptyExtras);
+  const [extras, setExtras] = useState<FormExtras>(initial.extras);
   const [step, setStepState] = useState(initial.step);
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
+
+  // Save after each change, but not on load: a visit where nothing is typed writes nothing to the device.
+  const loaded = useRef({ petition, extras });
+  useEffect(() => {
+    if (loaded.current.petition === petition && loaded.current.extras === extras) return;
+    saveAnswers(petition, extras);
+  }, [petition, extras]);
 
   function releaseReader() {
     setImportReport(null);
@@ -116,32 +139,35 @@ export function PetitionProvider({ children }: { children: ReactNode }) {
         setStepState(0);
         navigate(
           {
-            pathname: dest === "results" ? "/results" : "/check",
+            pathname: dest === "results" ? "/results" : "/fill/check",
             search: `?sample=${id}`,
           },
           IN_APP_NAVIGATE_OPTIONS,
         );
       },
-      startFresh: () => {
+      startFresh: (path = "/fill") => {
         clearClarityCache();
         setPetition(emptyPetition());
         setExtras(emptyExtras());
         releaseReader();
         setStepState(0);
-        navigate({ pathname: "/check", search: "" }, { ...IN_APP_NAVIGATE_OPTIONS, state: { formStep: 0 } });
+        navigate({ pathname: path, search: "" }, { ...IN_APP_NAVIGATE_OPTIONS, state: { formStep: 0 } });
       },
-      acceptUpload: (next, report) => {
+      acceptUpload: (next, report, path = "/upload/results") => {
         abortHandwritingReads();
         clearClarityCache();
         setPetition(next);
-        setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "" });
+        // Topics the requests already imply, so the fill-out flow shows every request read from the file.
+        setExtras({ ...emptyExtras(), courtName: next.formDetails?.courtName ?? "", reliefTopics: topicsFromRelief(next.relief) });
         setImportReport(report);
         // The person will fix the PDF itself, so the check runs on the read answers right away.
         // The results page links back to the question form to fix a misread.
         setStepState(0);
-        navigate({ pathname: "/results", search: "" }, IN_APP_NAVIGATE_OPTIONS);
+        navigate({ pathname: path, search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
+        // Before anything else, so no render can write answers back after storage is cleared.
+        suspendSaving();
         clearClarityCache();
         setPetition(emptyPetition());
         setExtras(emptyExtras());

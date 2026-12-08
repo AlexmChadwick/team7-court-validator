@@ -171,37 +171,6 @@ html {
   }
 }
 
-/* Chat panel: a full-screen sheet on phones and on short landscape screens. */
-@media (max-width: 639px), (max-height: 500px) and (max-width: 1100px) {
-  .chat-sheet {
-    position: fixed;
-    z-index: 50;
-    left: 0;
-    right: 0;
-    top: var(--chat-top, 0px);
-    height: var(--chat-height, 100dvh);
-    width: auto;
-    border-width: 0;
-    box-shadow: none;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
-    overscroll-behavior: contain;
-  }
-  .chat-launch[data-open="true"] .chat-toggle {
-    display: none;
-  }
-}
-/* The sheet covers the page header, so it carries its own Quick exit. The floating panel does not. */
-.chat-sheet .chat-sheet-exit {
-  display: none;
-}
-@media (max-width: 639px), (max-height: 500px) and (max-width: 1100px) {
-  .chat-sheet .chat-sheet-exit {
-    display: inline-flex;
-  }
-}
 /* A phone held sideways is wider than 640px but has no Esc key, so drop the Esc hint to save height.
    The header sticks while it is short (Shell.tsx); when large text makes it tall, a small fixed Quick exit
    button takes over. The element selectors outrank Tailwind's sm: variants. */
@@ -213,36 +182,6 @@ html {
     display: none;
   }
 }
-.chat-launch {
-  margin-bottom: env(safe-area-inset-bottom);
-  margin-right: env(safe-area-inset-right);
-}
-/* The page uses the full width, so a closed chat button cannot float over the text.
-   It sits in normal flow under the footer. Opening it uses the fixed panel again. */
-.chat-launch[data-open="false"]:not(.map-chat-launch) {
-  position: static;
-  z-index: auto;
-  right: auto;
-  bottom: auto;
-  margin-left: auto;
-  margin-right: auto;
-  width: 100%;
-  max-width: 88rem;
-  padding: 0.75rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
-}
-/* A 600-character word or link must wrap, not widen the sheet. break-word covers Safari 15.0-15.3. */
-.chat-bubble {
-  min-width: 0;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
-.chat-launch.map-chat-launch {
-  right: auto;
-  left: max(1rem, env(safe-area-inset-left));
-  align-items: flex-start;
-  margin-right: 0;
-}
-
 /* Resource map pins: plain divs, so the page needs no marker images and no inline styles. */
 .po-pin {
   box-sizing: border-box;
@@ -304,13 +243,3 @@ html {
   filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff);
 }
 
-/* Tablets and touch laptops: keep chat controls finger-sized when the panel floats. */
-@media (pointer: coarse), (max-width: 1023px) {
-  .chat-sheet button,
-  .chat-sheet a {
-    min-height: 44px;
-  }
-  .chat-sheet textarea {
-    font-size: 16px;
-  }
-}

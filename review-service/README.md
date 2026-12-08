@@ -70,6 +70,8 @@ How the output stays safe:
 
 ## The assistant: `POST /api/chat`
 
+**Deprecated.** The site removed its chat widget, so nothing calls this route. It still works until it is removed in its own change. `chat.py` stays because the review route uses its scrub and output checks.
+
 The window at the bottom right of every page calls this route.
 
 Request: `{"messages": [{"role": "user", "content": "..."}, ...]}`. Up to 8 messages, 600 characters each, 3,000 in total, ending with a user message.

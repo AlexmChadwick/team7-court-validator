@@ -1,15 +1,17 @@
-import { expect, test } from "./test";
+import { expect, openPastIntro, test } from "./test";
 
 // QA-20261119-443: nothing scrolls sideways at large text, and a tall header never hides a focused control.
 
-const PAGES = ["/", "/check?step=1", "/check?step=3", "/check?step=5", "/check?step=7", "/check?step=10", "/results?sample=riley", "/help", "/map"];
+const PAGES = ["/", "/fill/court", "/fill/names", "/fill/reasons", "/fill/incident/inc-1/what", "/fill/safety", "/results?sample=riley", "/help", "/map"];
 
 for (const [width, height, percent] of [[320, 568, 200], [320, 568, 150], [360, 640, 200], [390, 844, 200]] as const) {
   test(`no page scrolls sideways at ${width}x${height} with ${percent}% text`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await openPastIntro(page, "/");
     for (const path of PAGES) {
       await page.goto(path);
       await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` });
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       const sizes = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
       expect(sizes.sw, `${path} scrolls sideways`).toBeLessThanOrEqual(sizes.cw);
     }
@@ -18,30 +20,41 @@ for (const [width, height, percent] of [[320, 568, 200], [320, 568, 150], [360, 
 
 test("a header taller than a quarter of the window stops sticking and scroll-padding follows it", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto("/check?step=1");
+  await page.goto("/fill/court");
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("header.exit-bar")!).position)).toBe("relative");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("header.app-header")!).position)).toBe("relative");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("header.exit-bar")!).position)).toBe("sticky");
-  const { header, padding } = await page.evaluate(() => ({
-    header: document.querySelector("header.exit-bar")!.getBoundingClientRect().height,
-    padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("header.app-header")!).position)).toBe("sticky");
+  const { header, padding, rootFont } = await page.evaluate(() => ({
+    header: document.querySelector("header.app-header")!.getBoundingClientRect().height,
+    padding: (() => {
+      const probe = document.createElement("div");
+      probe.style.height = getComputedStyle(document.documentElement).scrollPaddingTop;
+      document.body.append(probe);
+      const height = probe.getBoundingClientRect().height;
+      probe.remove();
+      return height;
+    })(),
+    rootFont: parseFloat(getComputedStyle(document.documentElement).fontSize),
   }));
   expect(padding).toBeGreaterThanOrEqual(header);
   expect(padding).toBeLessThanOrEqual(header + 24);
+  expect(padding).toBe(Math.ceil(header) + 8 + rootFont / 2);
 });
 
 for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [320, 568, 150], [844, 390, 100]] as const) {
   test(`Shift+Tab never leaves a focused control under the header at ${width}x${height} with ${percent}% text`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/check?step=7");
+    await page.goto("/results?sample=riley");
     await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` });
     await page.getByRole("heading", { level: 1 }).first().waitFor();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await page.locator("footer a").last().focus();
+    const start = page.getByText("Sources we quote", { exact: true });
+    await start.focus();
     let stops = 0;
     for (let i = 0; i < 80; i += 1) {
       await page.keyboard.press("Shift+Tab");
+      if (await start.evaluate((el) => el === document.activeElement)) break;
       // Smooth scrolling and the app's focus nudge run after the key press. Under a loaded parallel run two equal reads
       // 100ms apart can come before the nudge (QA-448 finding 10: top -20.5px once at 360x640 200%), so the position is
       // read until it holds still for 300ms, and the check then polls for up to 3s for the nudge to land.
@@ -56,8 +69,8 @@ for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [320, 
       const read = () =>
         page.evaluate(() => {
           const el = document.activeElement;
-          const header = document.querySelector("header.exit-bar")!;
-          if (!el || el === document.body || header.contains(el) || el.textContent === "Skip to content") return null;
+          const header = document.querySelector("header.app-header")!;
+          if (!el || el === document.body || header.contains(el) || el.matches('a[href="#main"]')) return null;
           const box = el.getBoundingClientRect();
           const style = getComputedStyle(header);
           const covered = style.position === "sticky" || style.position === "fixed" ? header.getBoundingClientRect().bottom : 0;
@@ -83,8 +96,9 @@ for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [320, 
 test("the title link is only as wide as its words, not the whole header", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Petition Checker" })).toBeVisible();
   const widths = await page.evaluate(() => {
-    const link = document.querySelector("header.exit-bar a[href='/']")!;
+    const link = document.querySelector("header.app-header a[href='/']")!;
     const kids = [...link.children].map((c) => c.getBoundingClientRect().width);
     return { link: link.getBoundingClientRect().width, content: kids.reduce((a, b) => a + b, 0) };
   });

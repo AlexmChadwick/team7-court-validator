@@ -13,7 +13,7 @@ type ClarityState =
   | { status: "unavailable"; retryAfterSeconds: number | null; expiresAt?: number }
   | { status: "skipped"; message: string };
 
-const NOT_ENOUGH_TEXT = "Clarity review was not sent. There is not enough incident text to review.";
+export const NOT_ENOUGH_TEXT = "Clarity review was not sent. There is not enough incident text to review.";
 
 /** Every name the form collected. They are masked on the device before the model sees the text. */
 export function knownNames(petition: Petition, extras: FormExtras): string[] {

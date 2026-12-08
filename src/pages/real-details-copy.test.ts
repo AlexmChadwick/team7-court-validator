@@ -5,12 +5,16 @@ import { describe, expect, it } from "vitest";
 const FILES = [
   "src/domain/engine.ts",
   "src/domain/catalog.ts",
-  "src/pages/form-steps.tsx",
-  "src/pages/form-finish.tsx",
-  "src/pages/AboutPage.tsx",
   "src/pages/ResultsPage.tsx",
-  "src/components/Shell.tsx",
-  "src/chat/faq.ts",
+  "src/app/screens/Welcome.tsx",
+  "src/app/screens/Home.tsx",
+  "src/app/screens/Help.tsx",
+  "src/app/screens/About.tsx",
+  "src/app/fill/screens-basics.tsx",
+  "src/app/fill/screens-incidents.tsx",
+  "src/app/fill/screens-asking.tsx",
+  "src/app/fill/screens-finish.tsx",
+  "src/app/upload/screens.tsx",
   "index.html",
   "README.md",
 ];
@@ -22,7 +26,8 @@ describe("real-details copy", () => {
       expect(text).not.toMatch(/practice (tool|check|petition|name|copy|screen|checklist)|made-up (name|example|stor)/i);
     });
   }
-  it("the footer still says this is not an official court site", () => {
-    expect(readFileSync("src/components/Shell.tsx", "utf8")).toContain("Not an official court site");
+  it("the intro and About still say this is not run by the court", () => {
+    expect(readFileSync("src/app/screens/Welcome.tsx", "utf8")).toContain("it isn’t run by the court");
+    expect(readFileSync("src/app/screens/About.tsx", "utf8")).toContain("It isn’t an official court site");
   });
 });

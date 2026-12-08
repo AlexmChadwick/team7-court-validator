@@ -6,16 +6,20 @@ import { expect, test } from "./test";
 
 const LONG_COURT = "Marion Superior Court Division 16 Civil and Criminal Joint Division of the County";
 
-async function goToStep(page: Page, name: RegExp) {
-  const folded = page.locator("details:not([open]) > summary").filter({ hasText: /^All steps/ });
-  if (await folded.isVisible()) await folded.click();
-  await page.getByRole("navigation", { name: "Form steps" }).getByRole("button", { name }).click();
+async function goToCheck(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const allSteps = page.getByRole("button", { name: /All steps/ });
+  const mobile = await allSteps.isVisible();
+  if (mobile) await allSteps.click();
+  const nav = page.getByRole(mobile ? "dialog" : "navigation", { name: "Your petition" });
+  await nav.getByRole("button", { name: /Check and print/ }).click();
+  await nav.getByRole("button", { name: /^Check(?: \(.*\))?$/ }).click();
 }
 
 async function openGuidedResults(page: Page) {
-  await page.goto("/check");
+  await page.goto("/fill/court");
   await page.getByLabel("Name of the court").fill(LONG_COURT);
-  await goToStep(page, /^13\. Review$/);
+  await goToCheck(page);
   await page.getByRole("link", { name: "Open the printable results" }).click();
   await expect(page).toHaveURL(/\/results$/);
   await expect(page.locator("#flag-court-name-overflow")).toBeVisible();

@@ -1,4 +1,4 @@
-import { CORE_FIELDS, type ReadField, type ReadSource } from "./fields";
+import { CORE_FIELDS, recordFromReadings, recordToPetition, type ReadField, type ReadSource } from "./fields";
 
 export const CHECK_FIRST_TITLE = "Check these first";
 export const RUN_CHECK_LABEL = "Run the check";
@@ -255,4 +255,9 @@ export function prefersReducedMotion(): boolean {
 
 export function fieldInputId(name: string): string {
   return `confirm-field-${name}`;
+}
+
+/** The petition the checks read, from the answers as the person confirmed them. */
+export function petitionFromConfirm(readings: ReadField[]) {
+  return recordToPetition(recordFromReadings(readings), "Uploaded petition", { trackReads: true });
 }

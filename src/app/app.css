@@ -1,0 +1,284 @@
+/* Base styles for the redesigned app (src/app). Scoped to [data-ui="v2"] while the old pages still exist, so
+   neither look leaks into the other. Colors, type sizes and corner radii live in tailwind.config.js. */
+
+/* Motion settings, after Material 3's easing and duration tokens. Motion answers something the person did and
+   shows what changed; nothing moves on its own. Calm curves, no overshoot, nothing longer than 350ms. With reduced
+   motion every duration is 0, so things still change, just without moving (src/app/ui/motion.ts reads these too). */
+:root {
+  /* Most changes on the screen: things that open, close, fill or move. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Something arriving: starts quickly, settles gently (M3 emphasized decelerate). */
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  /* Something leaving: starts gently, ends quickly (M3 emphasized accelerate). */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --dur-short: 150ms;
+  --dur-medium: 250ms;
+  --dur-long: 350ms;
+  /* Moving between screens (Material's medium 2). */
+  --dur-page: 300ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-short: 0ms;
+    --dur-medium: 0ms;
+    --dur-long: 0ms;
+    --dur-page: 0ms;
+  }
+}
+
+[data-ui="v2"] {
+  background: #f6fafb;
+  color: #161d1f;
+  font-family: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* :where() keeps plain links at element specificity, so a Tailwind text color on a link (buttons) wins. */
+:where([data-ui="v2"]) a {
+  color: #1a5566;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+:where([data-ui="v2"]) a:where(:hover) {
+  color: #0e3f4c;
+}
+
+/* One focus ring everywhere: thick, teal, and offset so it never hides a rounded edge. Replaces the old
+   site-wide black-and-gold ring from index.css, including its box-shadow, so components here show selected
+   and warning states with borders, never box-shadow. */
+[data-ui="v2"] :focus-visible {
+  outline: 3px solid #23667a;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+/* A heading focused by a script when a screen opens keeps focus for screen readers without a ring, unless the
+   person was using the keyboard (focusForReader in src/lib/a11y.ts). */
+[data-ui="v2"] [data-focus-quiet]:focus-visible {
+  outline: none;
+}
+/* On the dark Quick exit button and dark panels, the teal ring is too dark to see. */
+[data-ui="v2"] [data-on-dark]:focus-visible {
+  outline-color: #8dcfe6;
+}
+
+[data-ui="v2"] h1,
+[data-ui="v2"] h2,
+[data-ui="v2"] h3 {
+  text-wrap: balance;
+}
+[data-ui="v2"] p {
+  text-wrap: pretty;
+}
+
+/* A bottom sheet, used where the screen is too narrow for a sidebar. A native <dialog>, so the first Esc
+   closes it and only the next one means Quick exit (see isQuickExitBlockedByDialog in src/lib/safety.ts). */
+[data-ui="v2"] dialog.sheet {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  padding: 0;
+  background: #f6fafb;
+  color: #161d1f;
+  /* Slides up when it opens, and down when it closes in Chromium; Firefox and Safari can't keep a closed dialog on
+     screen yet, so there it closes at once. Fixed, because a closing dialog loses the browser's own fixed position
+     and would jump on a scrolled page. Not clickable while it slides away. */
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  transform: translateY(100%);
+  /* Leaving: quicker, and speeds up as it goes. */
+  transition:
+    transform var(--dur-medium) var(--ease-exit),
+    display var(--dur-medium) allow-discrete,
+    overlay var(--dur-medium) allow-discrete;
+}
+[data-ui="v2"] dialog.sheet:not([open]) {
+  pointer-events: none;
+}
+[data-ui="v2"] dialog.sheet[open] {
+  transform: none;
+  transition:
+    transform var(--dur-long) var(--ease-enter),
+    display var(--dur-long) allow-discrete,
+    overlay var(--dur-long) allow-discrete;
+}
+@starting-style {
+  [data-ui="v2"] dialog.sheet[open] {
+    transform: translateY(100%);
+  }
+}
+[data-ui="v2"] dialog.sheet[data-instant],
+dialog.sheet[data-instant]::backdrop {
+  transition: none;
+}
+dialog.sheet::backdrop {
+  background: rgb(22 29 31 / 0);
+  transition:
+    background-color var(--dur-medium) var(--ease-standard),
+    display var(--dur-medium) allow-discrete,
+    overlay var(--dur-medium) allow-discrete;
+}
+dialog.sheet[open]::backdrop {
+  background: rgb(22 29 31 / 0.4);
+}
+@starting-style {
+  dialog.sheet[open]::backdrop {
+    background: rgb(22 29 31 / 0);
+  }
+}
+
+/* Expand and collapse (Collapse in src/app/ui/Collapse.tsx). The panel grows from no height to its own, with its
+   content fading in, so what's below moves down instead of jumping. Clipped only while it moves, so focus rings on
+   fields inside show once it is open. */
+.v2-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--dur-medium) var(--ease-standard),
+    opacity var(--dur-medium) var(--ease-standard);
+}
+.v2-collapse > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.v2-collapse[data-phase="open"] > div {
+  overflow: visible;
+}
+.v2-collapse[data-phase="closing"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+@starting-style {
+  .v2-collapse[data-phase="entering"] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+
+/* Moving between screens (src/app/MotionRouter.tsx, src/app/ui/PageMotion.tsx). React runs these as view transitions:
+   the old screen leaves and the new one arrives, each from where it is.
+   - Steps of a sequence slide along one axis (Material's shared axis X): the old screen moves 30px and fades out
+     over the first third, the new one comes 30px from the other side and fades in over the rest.
+   - Unrelated screens fade through: the old fades out, then the new fades in while growing very slightly. */
+::view-transition-old(.page-forward) {
+  animation:
+    page-to-left var(--dur-page) var(--ease-standard) both,
+    page-fade-out calc(var(--dur-page) * 0.35) linear both;
+}
+::view-transition-new(.page-forward) {
+  animation:
+    page-from-right var(--dur-page) var(--ease-standard) both,
+    page-fade-in calc(var(--dur-page) * 0.65) linear calc(var(--dur-page) * 0.35) both;
+}
+::view-transition-old(.page-back) {
+  animation:
+    page-to-right var(--dur-page) var(--ease-standard) both,
+    page-fade-out calc(var(--dur-page) * 0.35) linear both;
+}
+::view-transition-new(.page-back) {
+  animation:
+    page-from-left var(--dur-page) var(--ease-standard) both,
+    page-fade-in calc(var(--dur-page) * 0.65) linear calc(var(--dur-page) * 0.35) both;
+}
+::view-transition-old(.page-fade) {
+  animation: page-fade-out calc(var(--dur-page) * 0.35) linear both;
+}
+::view-transition-new(.page-fade) {
+  transform-origin: 50% 0;
+  animation:
+    page-fade-in calc(var(--dur-page) * 0.65) linear calc(var(--dur-page) * 0.35) both,
+    page-grow calc(var(--dur-page) * 0.65) var(--ease-enter) calc(var(--dur-page) * 0.35) both;
+}
+@keyframes page-to-left {
+  to {
+    transform: translateX(-30px);
+  }
+}
+@keyframes page-to-right {
+  to {
+    transform: translateX(30px);
+  }
+}
+@keyframes page-from-right {
+  from {
+    transform: translateX(30px);
+  }
+}
+@keyframes page-from-left {
+  from {
+    transform: translateX(-30px);
+  }
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-grow {
+  from {
+    transform: scale(0.97);
+  }
+}
+
+/* Everything outside the screen (the header, the step list, the background) shows its new state straight away
+   instead of cross-fading; the step list has its own motion. */
+::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* The header and the floating Quick exit button stay put and on top: without their own layer a screen sliding
+   past would cover them for a moment. */
+[data-ui="v2"] .app-header {
+  view-transition-name: app-header;
+}
+[data-ui="v2"] .app-quick-exit {
+  view-transition-name: app-quick-exit;
+}
+/* Between steps, the step list (sidebar or phone bar) too: it stays, so the screen leaving from where it was
+   scrolled to passes under it instead of over it. Moving somewhere else, it leaves with its screen. */
+:root:active-view-transition-type(page-forward, page-back) [data-ui="v2"] .fill-nav {
+  view-transition-name: fill-nav;
+}
+:root:active-view-transition-type(page-forward, page-back) [data-ui="v2"] .fill-bar {
+  view-transition-name: fill-bar;
+}
+::view-transition-group(app-header),
+::view-transition-group(app-quick-exit),
+::view-transition-group(fill-nav),
+::view-transition-group(fill-bar) {
+  z-index: 10;
+  animation: none;
+}
+::view-transition-old(app-header),
+::view-transition-old(app-quick-exit),
+::view-transition-old(fill-nav),
+::view-transition-old(fill-bar) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(app-header),
+::view-transition-new(app-quick-exit),
+::view-transition-new(fill-nav),
+::view-transition-new(fill-bar) {
+  animation: none;
+}
+
+/* While a screen moves, clicks go to the page underneath, which is already the new screen. So Quick exit can be
+   clicked at any moment, not only after the motion ends. */
+::view-transition {
+  pointer-events: none;
+}
