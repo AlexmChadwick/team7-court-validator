@@ -1,0 +1,97 @@
+{
+  "held": {
+    "homonym-names-capitalised": [
+      "He came home. [REDACTED] and Wayne laughed at me. Grant called the police and Shelby cried.",
+      "[REDACTED] and Austin saw the bruise. Marion drove me home. Aurora stayed with the kids.",
+      "Virginia saw it from the hall and Georgia called 911. June and April were at school.",
+      "He pushed me and so did Clark and Morgan from next door.",
+      "[REDACTED] and Lane from his job came over and Church drove him away.",
+      "Will hit me in the face. Hope saw it. Luz called the police. Paz stayed with me."
+    ],
+    "lowercase-names": [
+      "marcus laughed and deshawn recorded it. keisha drove me home.",
+      "memo se rió y paco grabó todo. la chela me llevó a casa.",
+      "nguyen saw it and linh called the police. tuan drove me home.",
+      "abdi saw it and fadumo called the police. hodan was there too.",
+      "wiselande saw it and kervens called 911. jean-baptiste drove me home.",
+      "ahmed saw it and mohamed called 911. khadija cried.",
+      "o'shea saw it and d'andre called 911.",
+      "marcus😡 saw it and left."
+    ],
+    "lowercase-nicknames": [
+      "carlos aka smokey hit me. I was scared.",
+      "He hit me again. his street name is lil t. I was scared.",
+      "They know him as dre. He hit me.",
+      "el güero me amenazó y la morena lo vio. mi compa el chato me ayudó.",
+      "a su amigo le dicen toro y a su primo lo conocen como el pelón",
+      "mi amigo le dicen toro y me golpeó"
+    ],
+    "plates": [
+      "he followed me in his truck abc.1234 and her car xyz/889",
+      "he came in a gray van abc1234xy and left",
+      "he came in a black truck 482913 and left"
+    ],
+    "lowercase-streets": [
+      "he waits for me on maple street every night.",
+      "he parks on elm st and on walnut lane.",
+      "he lives off keystone ave by college blvd.",
+      "he was at the corner of 38th and meridian."
+    ],
+    "chase": [
+      "my brother chase saw it.",
+      "my friend chase called 911."
+    ]
+  },
+  "sent": [
+    "He grabbed my wrist and twisted it until I fell. He said if I called the police he would take the kids.",
+    "Me golpeó en la cocina y mi hija gritó. Mi mamá llamó a la policía.",
+    "My son screamed and my daughter ran outside. My kids were asleep. Two days later he came back.",
+    "He sent me more than 50 texts. My ex texted me 30 times.",
+    "Whenever he drinks he yells at me. Tonight he said he would hurt me.",
+    "En enero vi su camioneta afuera de mi casa. Guardé todas las capturas.",
+    "On March 3, 2026 at 9pm he shouted at me in the kitchen. It happened again in June.",
+    "He lives in Marion County and works in Indianapolis, Indiana."
+  ],
+  "honest": [
+    "He came home drunk and started screaming at me in the kitchen.",
+    "He grabbed my arm so hard that it left a bruise and I was afraid he would hit me again.",
+    "Last night he threatened to kill me if I called the police.",
+    "He has been following me to work every day this week and waits outside my building.",
+    "He sent me over 40 text messages and called my phone all night.",
+    "My daughter was in the room and she started crying when he threw the phone at the wall.",
+    "He broke my phone and took my car keys so I could not leave.",
+    "He showed up at my job and refused to leave until security came.",
+    "I am scared for my children because he said he knows where they go to school.",
+    "He pushed me down the stairs and I hurt my back. I went to the hospital the next morning.",
+    "He told me that he has a gun in the truck and that he is not afraid to use it.",
+    "We have been separated for two months, but he keeps coming to my apartment at night.",
+    "He posted pictures of me online and told everyone I was a liar.",
+    "He choked me until I almost passed out. My neighbor heard the noise and called 911.",
+    "On Friday around 10pm he kicked in the front door and yelled that he would burn the house down.",
+    "I went to my mother's house and he came there too, banging on the windows.",
+    "He hit me in the face with his fist and my lip started bleeding.",
+    "He took my paycheck and would not give me money for food or rent.",
+    "He comes to the park where my kids play and just stares at us.",
+    "Me golpeó en la cocina y mi hija empezó a llorar.",
+    "Me amenazó con matarme si llamaba a la policía.",
+    "Ayer por la noche llegó borracho y me empujó contra la pared.",
+    "Me sigue todos los días cuando salgo del trabajo y me espera afuera.",
+    "Rompió mi teléfono y no me dejó salir de la casa.",
+    "Tengo miedo por mis hijos porque él sabe dónde van a la escuela.",
+    "Me mandó más de 40 mensajes y me llamó toda la noche.",
+    "Mi mamá estaba en la casa cuando él entró gritando y rompió la puerta.",
+    "Me agarró del cuello y casi no podía respirar. Mi vecino llamó a la policía.",
+    "El viernes a las 10 de la noche llegó a mi casa y dijo que iba a quemarla.",
+    "Me quitó el dinero y no me dejó comprar comida para los niños.",
+    "He grabbed me by the hair, dragged me across the floor, and said I would never get away from him.",
+    "I was sitting in my car in the parking lot when he pulled up next to me and blocked me in.",
+    "He called my boss and said I was a thief so that I would lose my job.",
+    "My sister saw him outside my house at 3 in the morning, and she called me right away.",
+    "He has hit me five times this year. The last time was on March 3, 2026.",
+    "He threw a plate at my head and it hit the wall behind me.",
+    "He told me if I leave him he will find me and hurt my family.",
+    "I took pictures of the bruises on my arms and neck the same day.",
+    "He stood in the doorway and would not let me leave with the baby.",
+    "He drives past my house every night and honks the horn. Last Tuesday he stopped and watched my window."
+  ]
+}
