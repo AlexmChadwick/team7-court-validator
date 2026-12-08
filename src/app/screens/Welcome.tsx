@@ -123,13 +123,8 @@ export function WelcomeSafety() {
         <IconItem icon={<TabIcon size={22} />}>
           Your answers stay in this browser tab. They’re deleted when you close it or leave them for 30 minutes.
         </IconItem>
-        {/* DEMO PROTOTYPE: this privacy line says the AI service keeps nothing, which is the team's policy. The
-          review service as deployed signs in with a subscription login, so Anthropic's standard data retention
-          applies (see README.md and review-service/README.md). Before real use, either move the service to an API
-          key under a zero-data-retention agreement or change this wording. The same claim is in About.tsx. */}
         <IconItem icon={<ShieldIcon size={22} />}>
-          What you write about what happened is checked by AI. We take out names, addresses and phone numbers first, and the AI
-          service doesn’t keep it.
+          What you write about what happened is checked by an outside AI service. We take out names, addresses and phone numbers first. The service may keep the redacted copy under its terms.
         </IconItem>
         <IconItem icon={<ClockIcon size={22} />}>
           Your browser history will still show this site. If someone checks your device, use one you trust or a private window.

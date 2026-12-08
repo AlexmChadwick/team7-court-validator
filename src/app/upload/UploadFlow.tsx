@@ -13,6 +13,7 @@ import {
 import { HANDWRITING_READER_ON } from "../../import/handwritingFlag";
 import type { ImportResult, ImportSuccess } from "../../import/ingest";
 import { READER_NOT_LOADED_MESSAGE, limitMessage } from "../../import/limits";
+import { blobAsImageSrc } from "../../lib/image-src";
 import { isOlderBrowser } from "../../lib/compat";
 import { usePetition } from "../../state/store";
 import { AllAnswersScreen, ChooseFileScreen, ConfirmScreen, UploadResultsScreen } from "./screens";
@@ -70,15 +71,6 @@ export function useUpload(): UploadValue {
   return value;
 }
 
-async function asDataUrl(blob: Blob): Promise<string> {
-  return await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read the page image."));
-    reader.readAsDataURL(blob);
-  });
-}
-
 function UploadProvider({ children }: { children: ReactNode }) {
   const { acceptUpload } = usePetition();
   const navigate = useNavigate();
@@ -124,7 +116,7 @@ function UploadProvider({ children }: { children: ReactNode }) {
       const blobs = await rasterizePdf(result.pdfBytes, (page, total) => setStatus(`Getting page ${page} of ${total} ready.`));
       pages = blobs.map((blob) => ({ blob, words: [], fieldBoxes: result.fieldBoxes }));
     }
-    return Promise.all(pages.map((page) => asDataUrl(page.blob)));
+    return Promise.all(pages.map((page) => blobAsImageSrc(page.blob)));
   }
 
   async function finishRead(result: ImportSuccess, notice?: string, readings?: ReadField[], readyPages?: string[]) {

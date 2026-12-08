@@ -43,7 +43,7 @@ describe("intro", () => {
   });
 
   it("tells people what leaves the device and how long answers stay", () => {
-    expect(steps[1]).toContain("checked by AI");
+    expect(steps[1]).toContain("checked by an outside AI service");
     expect(steps[1]).toContain("30 minutes");
   });
 
