@@ -25,7 +25,7 @@ export function SplitLayout({
       <div
         aria-hidden={decorative || undefined}
         className={cn(
-          "min-w-0 flex-[0_1_auto] overflow-hidden lg:flex-[1_1_26rem]",
+          "min-w-0 flex-[0_1_auto] overflow-x-hidden overflow-y-auto lg:flex-[1_1_26rem]",
           wideOnly ? "hidden min-h-[22.5rem] lg:flex" : "flex",
           asideTone === "panel" && "rounded-panel bg-primary-panel",
           asideTone === "dark" && "rounded-panel bg-inverse text-white",

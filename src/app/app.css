@@ -73,6 +73,13 @@
   min-height: 0;
   overflow: hidden;
 }
+/* A screen with actions but no ScreenBody of its own (Home) scrolls as a whole when the window is too small, so no
+   words or links are cut off and the wheel and touch can reach every one. */
+[data-ui="v2"][data-fit] :has(> [data-action-bar])[data-scroll-root] {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 [data-ui="v2"][data-fit] [data-screen-body] {
   display: flex;
   flex-direction: column;

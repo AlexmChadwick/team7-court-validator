@@ -19,7 +19,7 @@ export function HomeOrIntro() {
 export function Home() {
   usePageTitle("Home");
   return (
-    <div className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col px-4 pb-[var(--space-m)] pt-[var(--space-m)] sm:px-10">
+    <div data-scroll-root className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col px-4 pb-[var(--space-m)] pt-[var(--space-m)] sm:px-10">
       <div className="grid grid-cols-1 items-center gap-[var(--space-m)] md:grid-cols-2 md:gap-0">
         <div className="flex min-w-0 flex-col items-center gap-[var(--space-s)] text-center md:pr-8">
           {/* As tall as a short window allows, so the choices below stay on screen. */}
@@ -42,7 +42,7 @@ export function Home() {
           </p>
         </div>
       </div>
-      {/* data-action-bar: on a phone, where the words above need a scroll, the two ways in stay at the bottom. */}
+      {/* data-action-bar marks the two ways in. This whole screen scrolls (data-scroll-root, app.css) when the window is too small for it, so nothing is cut off. */}
       <div data-action-bar className="mt-[var(--space-l)] flex flex-wrap justify-center gap-3 pt-2 sm:gap-6">
         <ButtonLink to={PATHS.upload}>Check a petition you filled out</ButtonLink>
         <ButtonLink to={PATHS.fill} variant="tonal">Fill out your petition</ButtonLink>
