@@ -1,20 +1,19 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../lib/a11y";
 import { markIntroSeen } from "../../state/session-answers";
 import { EFILING_URL, PATHS } from "../paths";
 import { Button, ButtonLink, ExternalButton } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
-import { ArrowIcon, ClockIcon, DocumentCheckIcon, PencilIcon, PersonIcon, ShieldIcon, TabIcon } from "../ui/icons";
-import { ActionBar, IconItem, ScreenIntro, SplitLayout } from "../ui/Layouts";
+import { DocumentCheckIcon, PencilIcon } from "../ui/icons";
+import { ActionBar, ScreenIntro, SplitLayout } from "../ui/Layouts";
 import { StepProgress } from "../ui/StepProgress";
 import { ChoiceTile } from "../ui/Tiles";
 
 /**
- * The intro, shown on the first visit in a tab. Three steps: what this is, leaving fast and what happens to
- * your answers, and where to start. Every step can be skipped to Home.
+ * The two-step intro shown on the first visit in a tab.
  */
 
-const STEPS = 3;
+const STEPS = 2;
 
 function SkipIntro() {
   const navigate = useNavigate();
@@ -89,64 +88,8 @@ export function WelcomeWhat() {
           Go to Indiana e-filing
         </ExternalButton>
       </div>
-      <ActionBar start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeSafety}>Continue</ButtonLink>} />
-    </SplitLayout>
-  );
-}
-
-/** The Esc key, drawn large, and where it goes. */
-function EscPicture() {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-10 p-10">
-      <div className="flex h-60 w-64 items-start rounded-[2.75rem] bg-inverse-hover px-11 py-10 shadow-[inset_0_-14px_0_#11171A,0_32px_60px_rgba(0,0,0,0.45)]">
-        <span className="text-[4.75rem] font-extrabold leading-none tracking-tight">Esc</span>
-      </div>
-      <div className="flex items-center gap-3.5 text-body text-inverse-on-variant">
-        <ArrowIcon size={28} className="text-inverse-accent" />
-        weather.gov
-      </div>
-    </div>
-  );
-}
-
-export function WelcomeSafety() {
-  usePageTitle("Leaving fast");
-  return (
-    <SplitLayout decorative asideTone="dark" aside={<EscPicture />}>
-      <ScreenIntro
-        size="display"
-        progress={<StepProgress current={2} total={STEPS} />}
-        title="Press Esc to leave right away"
-        lead="You’ll go straight to a weather website, and your answers are cleared. If a window is open, the first Esc closes it and the next one leaves."
-      />
-      <ul className="m-0 mt-8 flex max-w-[35rem] list-none flex-col gap-5 p-0">
-        <IconItem icon={<TabIcon size={22} />}>
-          Your answers stay in this browser tab. They’re deleted when you close it or leave them for 30 minutes.
-        </IconItem>
-        <IconItem icon={<ShieldIcon size={22} />}>
-          What you write about what happened is checked by an outside AI service. We take out names, addresses and phone numbers first. The service may keep the redacted copy under its terms.
-        </IconItem>
-        <IconItem icon={<ClockIcon size={22} />}>
-          Your browser history will still show this site. If someone checks your device, use one you trust or a private window.
-        </IconItem>
-        <IconItem icon={<PersonIcon size={22} />}>
-          You can talk with an advocate at any point. It’s free, and what you tell them stays private.{" "}
-          <Link replace to={PATHS.help} className="font-bold">
-            Find an advocate
-          </Link>
-        </IconItem>
-      </ul>
-      <ActionBar
-        start={<SkipIntro />}
-        end={
-          <>
-            <ButtonLink to={PATHS.welcome} variant="text">
-              Back
-            </ButtonLink>
-            <ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>
-          </>
-        }
-      />
+      <p className="mt-6 max-w-measure text-label">Nothing you enter is kept by this site or sent to the court. A redacted copy goes to an outside review service, which may keep it.</p>
+      <ActionBar start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>} />
     </SplitLayout>
   );
 }
@@ -182,7 +125,7 @@ export function WelcomeStart() {
     <SplitLayout asideTone="plain" wideOnly aside={<StartChoices />}>
       <ScreenIntro
         size="display"
-        progress={<StepProgress current={3} total={STEPS} />}
+        progress={<StepProgress current={2} total={STEPS} />}
         title="Have you already filled out your petition?"
         lead="It’s the form called Petition for an Order for Protection, PO-0100."
       />
@@ -197,7 +140,7 @@ export function WelcomeStart() {
       <ActionBar
         start={<SkipIntro />}
         end={
-          <ButtonLink to={PATHS.welcomeSafety} variant="text">
+          <ButtonLink to={PATHS.welcome} variant="text">
             Back
           </ButtonLink>
         }

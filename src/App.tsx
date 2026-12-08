@@ -8,7 +8,7 @@ import { UploadFlow } from "./app/upload/UploadFlow";
 import { About } from "./app/screens/About";
 import { Help } from "./app/screens/Help";
 import { HomeOrIntro } from "./app/screens/Home";
-import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./app/screens/Welcome";
+import { WelcomeStart, WelcomeWhat } from "./app/screens/Welcome";
 import { Words } from "./app/screens/Words";
 import { LazyPage } from "./components/LazyPage";
 import { ResultsPage } from "./pages/ResultsPage";
@@ -39,7 +39,7 @@ export function App() {
           <Route element={<AppShell />}>
             <Route index element={<HomeOrIntro />} />
             <Route path="welcome" element={<WelcomeWhat />} />
-            <Route path="welcome/safety" element={<WelcomeSafety />} />
+            <Route path="welcome/safety" element={<Navigate to="/welcome" replace />} />
             <Route path="welcome/start" element={<WelcomeStart />} />
             <Route path="help" element={<Help />} />
             <Route path="words" element={<Words />} />

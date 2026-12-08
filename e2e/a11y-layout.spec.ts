@@ -4,7 +4,6 @@ import { expect, openPastIntro, test } from "./test";
 /** Every redesigned screen a person can reach without a file. */
 const SCREENS = [
   "/welcome",
-  "/welcome/safety",
   "/welcome/start",
   "/",
   "/fill/court",
@@ -34,7 +33,6 @@ const SCREENS = [
 /** Screens meant to fit a laptop screen without scrolling. Lists, reading pages and Check and print may scroll. */
 const FULL_SCREEN = [
   "/welcome",
-  "/welcome/safety",
   "/welcome/start",
   "/",
   "/fill/court",

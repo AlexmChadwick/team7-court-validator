@@ -8,7 +8,7 @@ import { PetitionProvider } from "./state/store";
 import { About } from "./app/screens/About";
 import { Help } from "./app/screens/Help";
 import { Home } from "./app/screens/Home";
-import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./app/screens/Welcome";
+import { WelcomeStart, WelcomeWhat } from "./app/screens/Welcome";
 import { Words } from "./app/screens/Words";
 import { UploadResultsScreen } from "./app/upload/screens";
 import { UploadFlow } from "./app/upload/UploadFlow";
@@ -42,7 +42,6 @@ const pages: [string, string][] = [
   ["Redesign: Help", page(createElement(Help), "/help")],
   ["Redesign: Words", page(createElement(Words), "/words")],
   ["Redesign: intro, what this is", page(createElement(WelcomeWhat), "/welcome")],
-  ["Redesign: intro, leaving fast", page(createElement(WelcomeSafety), "/welcome/safety")],
   ["Redesign: intro, where to start", page(createElement(WelcomeStart), "/welcome/start")],
   ["Redesign: upload, choose a file", page(createElement(Routes, null, createElement(Route, { path: "upload/*", element: createElement(UploadFlow) })), "/upload")],
   ["Redesign: upload results", page(createElement(UploadResultsScreen), "/upload/results")],

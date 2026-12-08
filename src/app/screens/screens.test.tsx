@@ -7,7 +7,7 @@ import { EFILING_URL, PATHS } from "../paths";
 import { About } from "./About";
 import { Help } from "./Help";
 import { Home } from "./Home";
-import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./Welcome";
+import { WelcomeStart, WelcomeWhat } from "./Welcome";
 import { Words } from "./Words";
 
 function html(element: ReactElement, path = "/"): string {
@@ -23,10 +23,10 @@ function h1Count(markup: string) {
 }
 
 describe("intro", () => {
-  const steps = [html(<WelcomeWhat />), html(<WelcomeSafety />), html(<WelcomeStart />)];
+  const steps = [html(<WelcomeWhat />), html(<WelcomeStart />)];
 
-  it("numbers its three steps in words", () => {
-    steps.forEach((markup, index) => expect(markup).toContain(`Step ${index + 1} of 3`));
+  it("numbers its two steps in words", () => {
+    steps.forEach((markup, index) => expect(markup).toContain(`Step ${index + 1} of 2`));
   });
 
   it("has one heading per step and a way to skip on every step", () => {
@@ -42,14 +42,13 @@ describe("intro", () => {
     expect(steps[0]).toContain('target="_blank"');
   });
 
-  it("tells people what leaves the device and how long answers stay", () => {
-    expect(steps[1]).toContain("checked by an outside AI service");
-    expect(steps[1]).toContain("30 minutes");
+  it("tells people what the site and outside service may keep", () => {
+    expect(steps[0]).toContain("Nothing you enter is kept by this site or sent to the court. A redacted copy goes to an outside review service, which may keep it.");
   });
 
   it("offers both ways in at the end", () => {
-    expect(steps[2]).toContain(`href="${PATHS.upload}"`);
-    expect(steps[2]).toContain(`href="${PATHS.fill}"`);
+    expect(steps[1]).toContain(`href="${PATHS.upload}"`);
+    expect(steps[1]).toContain(`href="${PATHS.fill}"`);
   });
 });
 

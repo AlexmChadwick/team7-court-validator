@@ -1,15 +1,14 @@
 import { EXIT_URL, expect, fillCompletePetition, next, openPastIntro, test } from "./test";
 
 test.describe("the intro", () => {
-  test("opens on the first visit, takes three steps, and lands on Home", async ({ page }) => {
+  test("opens on the first visit, takes two steps, and lands on Home", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/welcome$/);
-    await expect(page.getByText("Step 1 of 3")).toBeVisible();
+    await expect(page.getByText("Step 1 of 2")).toBeVisible();
     await expect(page.getByRole("link", { name: /Go to Indiana e-filing/ })).toHaveAttribute("target", "_blank");
     await page.getByRole("link", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Press Esc to leave right away" })).toBeFocused();
-    await page.getByRole("link", { name: "Continue" }).click();
-    await expect(page.getByText("Step 3 of 3")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Have you already filled out your petition?" })).toBeFocused();
+    await expect(page.getByText("Step 2 of 2")).toBeVisible();
     await page.getByRole("button", { name: "Skip intro" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "What do you want to do?" })).toBeVisible();
     await page.reload();
