@@ -79,7 +79,7 @@ export function WelcomeWhat() {
         title="Get your protection order petition ready to file"
         lead="Fill out Indiana’s form PO-0100 one question at a time, or check one you already filled out. You’ll see what’s missing or unclear before the judge reads it."
       />
-      <div className="mt-8 flex max-w-[35rem] flex-col gap-3.5 rounded-sheet bg-surface-mid px-7 py-6">
+      <div className="mt-4 flex max-w-[35rem] flex-col gap-2 rounded-sheet bg-surface-mid px-7 py-3">
         <h2 className="m-0 text-body font-bold">This doesn’t file your petition, and it isn’t run by the court</h2>
         <p className="m-0 text-label text-surface-on-variant">
           When it’s ready, you turn it in yourself at your county clerk’s office or through Indiana’s e-filing service.
@@ -87,9 +87,9 @@ export function WelcomeWhat() {
         <ExternalButton variant="tonal" size="md" href={EFILING_URL} className="self-start">
           Go to Indiana e-filing
         </ExternalButton>
+        <p className="m-0 text-label">We don&apos;t save your answers or send them to the court. A copy with personal details removed goes to an outside review service, which may keep it.</p>
       </div>
-      <p className="mt-6 max-w-measure text-label">We don&apos;t save your answers or send them to the court. A copy with personal details removed goes to an outside review service, which may keep it.</p>
-      <ActionBar start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>} />
+      <ActionBar compact start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>} />
     </SplitLayout>
   );
 }

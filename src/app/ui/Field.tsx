@@ -71,7 +71,12 @@ function FieldFrame({
   );
   return (
     <div className={cn("flex flex-col", question ? "gap-0" : "gap-2.5", className)}>
-      {question ? <h1 className="m-0 text-headline">{labelEl}</h1> : labelEl}
+      {question ? (
+        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <h1 className="m-0 min-w-0 text-headline">{labelEl}</h1>
+          {navigation ? <div className="max-w-full lg:shrink-0">{navigation}</div> : null}
+        </div>
+      ) : labelEl}
       {help ? (
         <div
           id={ids.helpId}
@@ -80,8 +85,7 @@ function FieldFrame({
           {help}
         </div>
       ) : null}
-      {question ? navigation : null}
-      <div className={question ? "mt-5" : undefined}>{children}</div>
+      <div className={question ? "mt-4" : undefined}>{children}</div>
       <div id={ids.checkId} aria-live="polite">
         <PresenceList items={checkItems(check)} itemClassName={question ? "pt-3" : "pt-1"} />
       </div>
@@ -183,8 +187,16 @@ export function ChoiceGroup({
 }) {
   const navigation = useContext(QuestionNavigation);
   const ids = useFieldIds(undefined, Boolean(help), Boolean(check));
+  const showNavigation = question && navigation;
   return (
-    <fieldset aria-describedby={ids.describedBy} className={cn("m-0 flex min-w-0 flex-col border-0 p-0", className)}>
+    <fieldset
+      aria-describedby={ids.describedBy}
+      className={cn(
+        "m-0 flex min-w-0 flex-col border-0 p-0",
+        showNavigation && "lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4",
+        className,
+      )}
+    >
       {question ? (
         <legend className="contents">
           <h1 className="m-0 text-headline">{legend}</h1>
@@ -192,21 +204,21 @@ export function ChoiceGroup({
       ) : (
         <legend className="mb-2.5 p-0 text-body font-bold">{legend}</legend>
       )}
+      {showNavigation ? <div className="mt-2 min-w-0 lg:mt-0">{navigation}</div> : null}
       {help ? (
-        <div id={ids.helpId} className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 mb-2.5 text-small text-surface-on-variant"}>
+        <div id={ids.helpId} className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant lg:col-span-2" : "-mt-1 mb-2.5 text-small text-surface-on-variant"}>
           {help}
         </div>
       ) : null}
-      {question ? navigation : null}
       <div
         className={cn(
-          question ? "mt-6" : undefined,
+          question ? "mt-4 lg:col-span-2" : undefined,
           columns === 2 ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : columns === "row" ? "flex flex-wrap gap-3 [&>*]:min-w-[9rem]" : "flex flex-col gap-2.5",
         )}
       >
         {children}
       </div>
-      <div id={ids.checkId} aria-live="polite">
+      <div id={ids.checkId} aria-live="polite" className={question ? "lg:col-span-2" : undefined}>
         <PresenceList items={checkItems(check)} itemClassName="pt-3" />
       </div>
     </fieldset>

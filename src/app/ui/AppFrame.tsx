@@ -197,9 +197,9 @@ export function AppFrame({ children, onQuickExit, helpTo }: { children: ReactNod
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
       </main>
-      <footer className="no-print border-t border-surface-hover px-4 py-3 text-caption text-surface-on-variant sm:px-10">
+      <footer className="no-print border-t border-surface-hover px-4 text-caption text-surface-on-variant sm:px-10">
         <details>
-          <summary className="min-h-11 cursor-pointer py-2 font-bold">Sources we quote</summary>
+          <summary className="min-h-[44px] cursor-pointer py-3 font-bold">Sources we quote</summary>
           <SourceList />
         </details>
       </footer>
