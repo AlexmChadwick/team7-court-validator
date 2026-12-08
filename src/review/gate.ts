@@ -5,6 +5,11 @@ import { EN_CORE, EN_WORDS, ES_CORE, ES_WORDS } from "./wordlist-data";
  * QA-476: the pre-send gate is inverted. The review body is sent only when every token that survives the masking
  * is a common word (bundled EN and ES list, see wordlist-data.ts), a [REDACTED] marker, or a number shape that is
  * safe under the plate rules. Anything else holds the body back, so a name the code has never seen cannot get out.
+ *
+ * Known gaps (a word list cannot close them): a lowercase name that is also an ordinary word, in mid-sentence with no cue,
+ * no sentence start and no "and" before it ("he hit brook"); a capitalised name that is a place or a month used in a
+ * place or date context ("in Wayne"); and the function words Le, Do and Ama capitalised at a sentence start.
+ * Spelling mistakes are not words, so a narrative with typos is held back (over-blocking, not leaking).
  */
 const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[đøłßæς’]/gu, (c) => (({ đ: "d", ø: "o", ł: "l", ß: "ss", æ: "ae", ς: "σ", "’": "'" }) as Record<string, string>)[c]);
 const split = (list: string) => list.trim().split(/\s+/u);
@@ -18,6 +23,7 @@ const DICTIONARY = new Set([...EN_WORDS.split(" "), ...ES_WORDS.split(" ")]);
 const CORE = new Set([...EN_CORE.split(" "), ...ES_CORE.split(" "), ...split(`
   stalk stalks stalked stalking strangle strangled choked slapped shoved harassed harassing bruise bruises bruised
   threat threats afterward afterwards whenever tonight morning evening nobody everybody everyone nothing anything
+  yelled yells screamed shouted cursed honked honks honk stared stares knocked pounded banged banging slammed ripped
   manana ninos ninas
 `)]);
 const CONJUNCTIONS = new Set(split("and or with y o e ni con"));
