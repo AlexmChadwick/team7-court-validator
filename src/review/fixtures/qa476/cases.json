@@ -93,5 +93,25 @@
     "I took pictures of the bruises on my arms and neck the same day.",
     "He stood in the doorway and would not let me leave with the baby.",
     "He drives past my house every night and honks the horn. Last Tuesday he stopped and watched my window."
+  ],
+  "fields": [
+    {
+      "id": "de-la-o-lowercase",
+      "respondentName": "José De La O",
+      "description": "He pushed me again. de la o me empujó. luego o me dijo que se fuera de la casa.",
+      "secrets": [
+        "De La O"
+      ]
+    },
+    {
+      "id": "oneil-without-apostrophe",
+      "respondentName": "Jean-Pierre O'Neil",
+      "description": "He shouted at me in the kitchen. oneil called 911 and then he left.",
+      "secrets": [
+        "O'Neil",
+        "oneil",
+        "Jean-Pierre"
+      ]
+    }
   ]
 }

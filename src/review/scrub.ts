@@ -78,7 +78,7 @@ function nameKeys(names: readonly (string | null | undefined)[]): Set<string> {
   const keys = new Set<string>();
   for (const name of names) {
     for (const token of name?.matchAll(new RegExp(NAME_TOKEN, "gu")) ?? []) {
-      for (const part of [token[0], ...token[0].split(/['’-]/u)]) {
+      for (const part of [token[0], token[0].replace(/['’-]/gu, ""), ...token[0].split(/['’-]/u)]) {
         if (/\p{L}/u.test(part)) keys.add(foldForReview(part));
       }
     }
@@ -132,6 +132,34 @@ function replaceSpans(text: string, spans: Iterable<Span>, replacement: string):
 
 function maskFields(text: string, keys: ReadonlySet<string>): string {
   return replaceSpans(text, [...fieldMatches(text, keys)].filter((match) => !match.keepCommonWord), REDACTED);
+}
+
+/**
+ * A field name whose tail is made only of common words and one-letter parts ("José De La O") is not masked word by
+ * word, because "de", "la" and "o" are ordinary words. The tail as a whole phrase is a name in any case (QA-476).
+ */
+function commonTailPhrases(names: readonly (string | null | undefined)[]): string[] {
+  const phrases = new Set<string>();
+  for (const name of names) {
+    const tokens = [...(name ?? "").normalize("NFC").matchAll(new RegExp(NAME_TOKEN, "gu"))].map((match) => foldForReview(match[0]));
+    let start = tokens.length;
+    while (start > 0 && (COMMON_WORDS.has(tokens[start - 1]) || tokens[start - 1].length === 1)) start--;
+    const tail = tokens.slice(start);
+    if (tail.length >= 2 && (tail.length >= 3 || tail.some((token) => token.length === 1))) phrases.add(tail.join(" "));
+  }
+  return [...phrases];
+}
+
+function maskCommonTails(text: string, names: readonly (string | null | undefined)[]): string {
+  const phrases = commonTailPhrases(names);
+  if (!phrases.length) return text;
+  const { folded, offsets } = foldedWithOffsets(text);
+  const pattern = new RegExp(`${LEFT_EDGE}(${phrases.map((phrase) => phrase.split(" ").map(escapeRegExp).join("[ \\t]+")).join("|")})${RIGHT_EDGE}`, "gu");
+  const spans: Span[] = [];
+  for (const match of folded.matchAll(pattern)) {
+    spans.push({ start: offsets[match.index + match[1].length].start, end: offsets[match.index + match[0].length - 1].end });
+  }
+  return replaceSpans(text, spans, REDACTED);
 }
 
 export function maskFormNames(text: string, names: readonly (string | null | undefined)[]): string {
@@ -560,6 +588,7 @@ export function scrubBeforeSend(text: string, fields: ReviewFields | FieldValues
   text = text.normalize("NFC");
   const { fieldNames, peoplePresent = [], addresses = [], plates = [] } =
     "fieldNames" in fields ? fields : { fieldNames: fields };
+  text = maskCommonTails(text, fieldNames);
   const names = nameKeys([...fieldNames, ...withoutRoleWords(peoplePresent), ...cueNames(text)]);
   const locationKeys = new Set<string>();
   const streetEndings = new Set<string>();

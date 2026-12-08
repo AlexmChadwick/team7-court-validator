@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
 
 /**
- * QA-465 and QA-470: what reaches /api/review. Every case seeds saved answers, intercepts /api/review, and checks
+ * QA-465, QA-470 and QA-476: what reaches /api/review. Every case seeds saved answers, intercepts /api/review, and checks
  * two things against the frozen record in e2e/fixtures/review-bodies.json:
  *  - held-back cases make no request at all and show the note;
  *  - sent cases send exactly the frozen body, byte for byte, and no QA secret (names from fields or the
@@ -17,10 +17,37 @@ type Frozen = Record<string, { sent: false } | { sent: true; body: string }>;
 
 const root = process.cwd();
 const read = (file: string) => JSON.parse(readFileSync(join(root, file), "utf8"));
-const CASES: Case[] = [
+/**
+ * QA-476: the held-back groups, the sentences that must still be sent, and the field-name cases, all as saved answers
+ * built from the same base petition as "en-basic". Held cases freeze as "no request"; sent cases freeze their exact body.
+ */
+function qa476Cases(base: Case[]): Case[] {
+  const qa476 = read("src/review/fixtures/qa476/cases.json") as {
+    held: Record<string, string[]>;
+    sent: string[];
+    fields: { id: string; respondentName: string; description: string; secrets: string[] }[];
+  };
+  const template = base.find((item) => item.id === "en-basic")!.saved as any;
+  const build = (id: string, description: string, secrets: string[], respondentName?: string): Case => {
+    const saved = structuredClone(template);
+    saved.petition.incidents = [{ ...saved.petition.incidents[0], description, peoplePresent: "" }];
+    // Neutral names, so a name in a QA sentence is not masked by a form field and the gate itself is what holds it.
+    saved.petition.respondentName = respondentName ?? "Roy Gilbert";
+    saved.extras = { ...saved.extras, familyNames: "", residenceOwners: "", schoolName: "" };
+    return { id, secrets, saved };
+  };
+  return [
+    ...Object.entries(qa476.held).flatMap(([group, texts]) => texts.map((text, i) => build(`qa476-held-${group}-${i + 1}`, text, []))),
+    ...qa476.sent.map((text, i) => build(`qa476-sent-${i + 1}`, text, [])),
+    ...qa476.fields.map((item) => build(`qa476-field-${item.id}`, item.description, item.secrets, item.respondentName)),
+  ];
+}
+
+const BASE_CASES: Case[] = [
   ...(read("src/review/fixtures/qa465/cases.json") as Case[]),
   ...(read("src/review/fixtures/qa470/fixtures-wide.json") as Case[]),
 ];
+const CASES: Case[] = [...BASE_CASES, ...qa476Cases(BASE_CASES)];
 const FROZEN_FILE = join(root, "e2e/fixtures/review-bodies.json");
 const FREEZE = process.env.FREEZE_REVIEW_BODIES === "1";
 const frozen: Frozen = existsSync(FROZEN_FILE) ? JSON.parse(readFileSync(FROZEN_FILE, "utf8")) : {};

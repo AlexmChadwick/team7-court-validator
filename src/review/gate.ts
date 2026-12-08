@@ -1,5 +1,5 @@
 import { GIVEN_NAMES } from "./given-names";
-import { EN_WORDS, ES_WORDS } from "./wordlist-data";
+import { EN_CORE, EN_WORDS, ES_CORE, ES_WORDS } from "./wordlist-data";
 
 /**
  * QA-476: the pre-send gate is inverted. The review body is sent only when every token that survives the masking
@@ -10,6 +10,17 @@ const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").to
 const split = (list: string) => list.trim().split(/\s+/u);
 
 const DICTIONARY = new Set([...EN_WORDS.split(" "), ...ES_WORDS.split(" ")]);
+
+/**
+ * Core words: the commonest few thousand. A name stands at the start of a sentence or right after "and", "with", "y",
+ * so a word there must be core, not just somewhere in the full dictionary ("Ebony", "Nia", "Phoenix" are in it).
+ */
+const CORE = new Set([...EN_CORE.split(" "), ...ES_CORE.split(" "), ...split(`
+  stalk stalks stalked stalking strangle strangled choked slapped shoved harassed harassing bruise bruises bruised
+  threat threats afterward afterwards whenever tonight morning evening nobody everybody everyone nothing anything
+  manana ninos ninas
+`)]);
+const CONJUNCTIONS = new Set(split("and or with y o e ni con"));
 
 /** Forms the two source lists lack (accents are folded, so "mañana" is "manana"). */
 for (const word of split("manana ninos ninas exnovio exnovia expareja avento aventaron")) DICTIONARY.add(word);
@@ -42,7 +53,7 @@ export const HOMONYM_NAMES = new Set(split(`
   kelly lewis long marsh mills moore nash page price reed rivers rogers shaw stone summers tate wells west wood wright
   young church grant glen glenn grove heath hill lake lindsey lynn park brook ginger sunny penny candy cherry crystal
   destiny honey hazel holly jewel misty patience precious princess rain star trinity unique heaven chance justice
-  legend lucky major noble prince royal smoky smokey bishop pastor judge chief boss rick dick hal abe al ben tom sam dan don jim joe bud
+  legend lucky major noble phoenix prince royal smoky smokey bishop pastor judge chief boss rick dick hal abe al ben tom sam dan don jim joe bud
   toro flaco flaca chino china gordo gorda guero guera chato chata pelon pelona prieto chaparro chaparra moreno morena
   tia tio nena nene beba bebe mija mijo gato gata lobo oso conejo
 `).map(fold));
@@ -141,6 +152,11 @@ export function isSafeNumberRun(run: string): boolean {
   return parts.every((part) => NUM_PART_OK.some((ok) => ok.test(part)));
 }
 
+function isCoreWord(folded: string, env: GateEnv): boolean {
+  if (GIVEN_NAMES.has(folded) || EXTRA_NAMES.has(folded) || HOMONYM_NAMES.has(folded)) return false;
+  return CORE.has(folded) || env.extraWords.has(folded) || SINGLE_LETTERS.has(folded) || ABBREVIATIONS.has(folded);
+}
+
 function wordIsKnown(folded: string, env: GateEnv): boolean {
   if (GIVEN_NAMES.has(folded) || EXTRA_NAMES.has(folded)) return false;
   return DICTIONARY.has(folded) || env.extraWords.has(folded) || SINGLE_LETTERS.has(folded) || ABBREVIATIONS.has(folded);
@@ -207,7 +223,13 @@ export function unsafeTokens(rawText: string, env: GateEnv): string[] {
     const pieceWords = fold(core).split(/['\-./_·]/u).filter(Boolean);
 
     if (!capitalised) {
-      if (!lowercaseRunIsKnown(raw, env) || pieceWords.some((word) => EXTRA_NAMES.has(word))) bad.add(raw);
+      if (!lowercaseRunIsKnown(raw, env) || pieceWords.some((word) => EXTRA_NAMES.has(word))) {
+        bad.add(raw);
+      } else if ((index === 0 || isSentenceStart(text, piece.start) || CONJUNCTIONS.has(prevWord(index))) &&
+        !isCoreWord(fold(raw), env) && !isCoreWord(fold(raw).replace(/['\-./_·]/gu, ""), env) && !pieceWords.every((word) => isCoreWord(word, env) || CONTRACTION_TAIL.test(word)) &&
+        !isVerbWithClitics(fold(raw))) {
+        bad.add(raw);
+      }
       return;
     }
     // Capitalised or all caps. Hyphen and apostrophe forms are checked part by part.
@@ -235,9 +257,8 @@ export function unsafeTokens(rawText: string, env: GateEnv): string[] {
       }
       if (isHomonym) { bad.add(raw); continue; }
       if (env.safeCapitalised.has(word)) continue;
-      if (allCaps && DICTIONARY.has(word)) continue;
-      if (allCaps && ABBREVIATIONS.has(word.toLowerCase())) continue;
-      if (sentenceStart && wordIsKnown(word, env)) continue;
+      if (allCaps && isCoreWord(word, env)) continue;
+      if (sentenceStart && isCoreWord(word, env)) continue;
       if (word === "i" || word === "a") continue;
       bad.add(raw);
     }
