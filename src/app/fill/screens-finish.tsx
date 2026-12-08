@@ -99,36 +99,39 @@ export function CheckScreen() {
           : "You can print now if you want. Fixing these first gives the judge what they need to decide."
       }
     >
-      {toFix.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {toFix.map((check) => (
-            <FixItem key={check.flag.id} check={check} where={whereOf(check)} onFix={() => fix(check)} />
-          ))}
-        </ul>
-      ) : (
-        <p className="m-0 flex items-center gap-3 text-body text-primary-on-container">
-          <DoneIcon /> Every answer is filled out.
-        </p>
-      )}
+      <Button className="self-start" onClick={() => go("download")}>Download</Button>
+      <section aria-labelledby="rule-review-heading" className="flex flex-col gap-4">
+        <h2 id="rule-review-heading" className="m-0 text-body font-bold">Rule checks</h2>
+        {toFix.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {toFix.map((check) => (
+              <FixItem key={check.flag.id} check={check} where={whereOf(check)} onFix={() => fix(check)} />
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 flex items-center gap-3 text-body text-primary-on-container">
+            <DoneIcon /> Every answer is filled out.
+          </p>
+        )}
 
+        <AiCheck petition={petition} extras={extras} flags={checks.map((check) => check.flag)} onGoToIncident={(id) => go(`incident/${id}/what`)} />
+
+        {notes.length > 0 ? (
+          <Disclosure label={`${count(notes.length, "thing", "things")} to know before you file`}>
+            <ul className="m-0 flex list-none flex-col gap-4 p-0">
+              {notes.map(({ flag }) => (
+                <li key={flag.id} className="flex flex-col gap-1">
+                  <p className="m-0 font-bold">{checkTitle(flag, "fill")}</p>
+                  <p className="m-0">{checkFix(flag)}</p>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        ) : null}
+      </section>
       <ButtonLink to="/results" state={{ guidedResults: true }} variant="text" className="self-start">
         Open the printable results
       </ButtonLink>
-
-      <AiCheck petition={petition} extras={extras} flags={checks.map((check) => check.flag)} onGoToIncident={(id) => go(`incident/${id}/what`)} />
-
-      {notes.length > 0 ? (
-        <Disclosure label={`${count(notes.length, "thing", "things")} to know before you file`}>
-          <ul className="m-0 flex list-none flex-col gap-4 p-0">
-            {notes.map(({ flag }) => (
-              <li key={flag.id} className="flex flex-col gap-1">
-                <p className="m-0 font-bold">{checkTitle(flag, "fill")}</p>
-                <p className="m-0">{checkFix(flag)}</p>
-              </li>
-            ))}
-          </ul>
-        </Disclosure>
-      ) : null}
     </FillScreenFrame>
   );
 }
