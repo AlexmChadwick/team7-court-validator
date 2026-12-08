@@ -1,0 +1,154 @@
+{
+  "en-basic": {
+    "sent": false
+  },
+  "es-basic": {
+    "sent": false
+  },
+  "en-short-names-nicknames": {
+    "sent": false
+  },
+  "en-names-only-in-description": {
+    "sent": false
+  },
+  "short-names-every-field": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: April 2, 2026\nTime: 9 pm\nPlace: our home\nDescription: [REDACTED] hit me in the face. [REDACTED] laughed. [REDACTED] and [REDACTED] were scared. [REDACTED] owns the house and [REDACTED] saw the damage. [REDACTED] called 911. Later [REDACTED] texted me again. At [REDACTED] [REDACTED] he waited for [REDACTED].\nPeople present: listed"
+  },
+  "accented-hyphenated-nfd": {
+    "sent": false
+  },
+  "jose-nunez-garcia": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: 1 de mayo de 2026\nTime: tarde\nPlace: afuera del trabajo\nDescription: [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] volvió al otro día. [REDACTED] me jaló del pelo. [REDACTED] y [REDACTED] son la misma persona. [REDACTED] soy yo.\nPeople present: listed"
+  },
+  "nicknames-kinship-description-only": {
+    "sent": false
+  },
+  "addresses-en-es": {
+    "sent": false
+  },
+  "plates-phones-emails-dob-cases": {
+    "sent": false
+  },
+  "over-redaction-meaning": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: May 2, 2026\nTime: 8 pm\nPlace: our kitchen\nDescription: He said he will hunt me down and that he will kill me. My sister drove me to the hospital. My mother cried. My son screamed and my daughter ran outside. My neighbor heard it. The officer arrived late. Ellos son muy violentos. Mi hija gritó. I hope the court sees the mark on my arm.\nPeople present: listed"
+  },
+  "accented-nfc": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: 5 de abril de 2026\nTime: noche\nPlace: la casa\nDescription: [REDACTED] me golpeó. [REDACTED] gritó que [REDACTED] no vale nada. [REDACTED] e [REDACTED] lo vieron. [REDACTED] es la dueña. [REDACTED] lloró.\nPeople present: listed"
+  },
+  "vietnamese-korean-role-word-names": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: May 9, 2026\nTime: night\nPlace: the apartment\nDescription: [REDACTED] hit me with a pan. [REDACTED] said he would do it again. [REDACTED] [REDACTED] saw it. [REDACTED] [REDACTED] [REDACTED] called me after. [REDACTED] cried.\nPeople present: listed"
+  },
+  "w-desc-cap-en": {
+    "sent": false
+  },
+  "w-desc-lower-en": {
+    "sent": false
+  },
+  "w-desc-cap-es": {
+    "sent": false
+  },
+  "w-desc-lower-es": {
+    "sent": false
+  },
+  "w-desc-one-cap-en": {
+    "sent": false
+  },
+  "w-desc-one-cap-es": {
+    "sent": false
+  },
+  "w-nicknames-en": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] goes by [REDACTED]. They call him [REDACTED] at work. His nickname is [REDACTED] [REDACTED]. Everyone calls him [REDACTED]. His friend [REDACTED] was with him.\nPeople present: blank"
+  },
+  "w-nicknames-es": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: A [REDACTED] le dicen El [REDACTED]. Su apodo es [REDACTED]. Lo conocen como [REDACTED]. Su amigo el [REDACTED] estaba con él.\nPeople present: blank"
+  },
+  "w-kin-en": {
+    "sent": false
+  },
+  "w-kin-es": {
+    "sent": false
+  },
+  "w-roleword-cue-en": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: My friend [REDACTED] drove me to the hospital. Her daughter [REDACTED] cried. My neighbor [REDACTED] saw it. My son [REDACTED] called 911. His brother [REDACTED] held me down.\nPeople present: blank"
+  },
+  "w-roleword-fields-en": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] grabbed my arm. Then [REDACTED] said I would pay. [REDACTED] [REDACTED] saw it and [REDACTED] screamed. [REDACTED] [REDACTED] called 911.\nPeople present: blank"
+  },
+  "w-roleword-fields-es": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] [REDACTED] me empujó. [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank"
+  },
+  "w-viet-kor-arabic": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] hit me with a belt. [REDACTED] said he would do it again. [REDACTED] cried in her room. [REDACTED] and [REDACTED] watched from the car. [REDACTED] called later.\nPeople present: blank"
+  },
+  "w-arabic-desc-only": {
+    "sent": false
+  },
+  "w-plates-en": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: He drives a black truck, plate number [REDACTED]. His plates are [REDACTED]. license plate [REDACTED]. tag # [REDACTED]. plates: [REDACTED]. The plate was [REDACTED].\nPeople present: blank"
+  },
+  "w-plates-es": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: Tiene una camioneta con placas [REDACTED]. Su placa es [REDACTED]. Placa: [REDACTED]. la placa [REDACTED]. número de placa [REDACTED]. las placas son [REDACTED].\nPeople present: blank"
+  },
+  "w-plate-nocue": {
+    "sent": false
+  },
+  "w-addr-en": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: He came to [REDACTED]. He lives at [REDACTED], [REDACTED]. He works in [REDACTED]. He knows my [REDACTED] and unit [REDACTED]. He waits on [REDACTED] [REDACTED] every night.\nPeople present: blank"
+  },
+  "w-addr-es": {
+    "sent": false
+  },
+  "w-addr-lower": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: he came to [REDACTED] and then to [REDACTED], [REDACTED]. he lives on [REDACTED].\nPeople present: blank"
+  },
+  "w-contact-dob-case": {
+    "sent": false
+  },
+  "w-family-field-roles": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: My son screamed and my daughter ran outside. My kids were asleep. Two days later he came back. And then he broke the window.\nPeople present: blank"
+  },
+  "w-mixed-cue-lower": {
+    "sent": false
+  },
+  "w-desc-cap-es-NFDall": {
+    "sent": false
+  },
+  "w-kin-es-NFDall": {
+    "sent": false
+  },
+  "w-roleword-fields-es-NFDall": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] [REDACTED] me empujó. [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank"
+  },
+  "w-viet-kor-arabic-NFDall": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] hit me with a belt. [REDACTED] said he would do it again. [REDACTED] cried in her room. [REDACTED] and [REDACTED] watched from the car. [REDACTED] called later.\nPeople present: blank"
+  },
+  "w-addr-es-NFDall": {
+    "sent": false
+  },
+  "jose-nunez-garcia-NFDall": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: 1 de mayo de 2026\nTime: tarde\nPlace: afuera del trabajo\nDescription: [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] volvió al otro día. [REDACTED] me jaló del pelo. [REDACTED] y [REDACTED] son la misma persona. [REDACTED] soy yo.\nPeople present: listed"
+  },
+  "accented-nfc-NFDall": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: 5 de abril de 2026\nTime: noche\nPlace: la casa\nDescription: [REDACTED] me golpeó. [REDACTED] gritó que [REDACTED] no vale nada. [REDACTED] e [REDACTED] lo vieron. [REDACTED] es la dueña. [REDACTED] lloró.\nPeople present: listed"
+  }
+}

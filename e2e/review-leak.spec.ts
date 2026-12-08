@@ -1,63 +1,49 @@
-import { expect, test } from "./test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-
-const cases = JSON.parse(readFileSync(join(process.cwd(), "src/review/fixtures/qa465/cases.json"), "utf8")) as Array<{ id: string; saved: unknown }>;
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
 
 /**
- * QA-465: the review is sent only when nothing from a name, address, school or plate field is left in the text.
- * Each case seeds a saved petition, intercepts /api/review, and asserts on the exact body. When one would leak, no
- * request may be made at all and the "not sent" note must show.
+ * QA-465 and QA-470: what reaches /api/review. Every case seeds saved answers, intercepts /api/review, and checks
+ * two things against the frozen record in e2e/fixtures/review-bodies.json:
+ *  - held-back cases make no request at all and show the note;
+ *  - sent cases send exactly the frozen body, byte for byte, and no QA secret (names from fields or the
+ *    description, plates, address parts, phones) appears in it as a whole word, accent and case folded.
+ * Run with FREEZE_REVIEW_BODIES=1 to write the record after a reviewed change to the scrub. The record must be read
+ * and checked by hand before it is committed: it is the list of exact bytes the review may receive.
  */
-type Saved = { petition: Record<string, any>; extras?: Record<string, any> };
+type Case = { id: string; secrets: string[]; mustKeep?: string[]; saved: unknown };
+type Frozen = Record<string, { sent: false } | { sent: true; body: string }>;
 
-const fold = (value: string) =>
-  value.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").toLowerCase();
-const COMMON = new Set(["will", "hunt", "hope", "rose", "son", "an", "may", "mark", "la", "de", "del", "mi", "su", "o", "my", "the", "and", "none", "nobody", "nadie", "no", "one"]);
-
-/** Every name part from the fields that must never reach the review, folded; common words only count when capitalised. */
-function fieldTokens(saved: Saved): Array<{ raw: string; folded: string; common: boolean }> {
-  const p = saved.petition;
-  const x = saved.extras ?? {};
-  const values: string[] = [
-    p.petitionerName, p.respondentName, x.familyNames, x.residenceOwners, x.schoolName, x.signName,
-    ...(x.cases ?? []).map((c: any) => c.name),
-    ...(x.protectAnimals ?? []).map((a: any) => a.name),
-    ...(x.exclusiveAnimals ?? []).map((a: any) => a.name),
-    ...(x.phones ?? []).map((a: any) => a.accountHolder),
-  ].filter((value): value is string => typeof value === "string");
-  const out = new Map<string, { raw: string; folded: string; common: boolean }>();
-  for (const value of values) {
-    for (const raw of value.normalize("NFC").split(/[^\p{L}\p{M}]+/u)) {
-      const folded = fold(raw);
-      if (folded.length < 2) continue;
-      out.set(folded, { raw, folded, common: COMMON.has(folded) });
-    }
-  }
-  return [...out.values()];
-}
-
-function survivors(text: string, tokens: ReturnType<typeof fieldTokens>): string[] {
-  const words = [...text.normalize("NFC").matchAll(/[\p{L}\p{M}]+/gu)].map((match) => match[0]);
-  const left: string[] = [];
-  for (const token of tokens) {
-    const hit = words.some((word) => fold(word) === token.folded && (!token.common || /^\p{Lu}/u.test(word)));
-    if (hit) left.push(token.raw);
-  }
-  return left;
-}
-
-const CHOSEN = [
-  "en-short-names-nicknames",
-  "nicknames-kinship-description-only",
-  "addresses-en-es",
-  "plates-phones-emails-dob-cases",
-  "over-redaction-meaning",
-  "vietnamese-korean-role-word-names",
-  "accented-hyphenated-nfd",
+const root = process.cwd();
+const read = (file: string) => JSON.parse(readFileSync(join(root, file), "utf8"));
+const CASES: Case[] = [
+  ...(read("src/review/fixtures/qa465/cases.json") as Case[]),
+  ...(read("src/review/fixtures/qa470/fixtures-wide.json") as Case[]),
 ];
+const FROZEN_FILE = join(root, "e2e/fixtures/review-bodies.json");
+const FREEZE = process.env.FREEZE_REVIEW_BODIES === "1";
+const frozen: Frozen = existsSync(FROZEN_FILE) ? JSON.parse(readFileSync(FROZEN_FILE, "utf8")) : {};
 
-async function review(page: import("@playwright/test").Page, saved: unknown) {
+const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * Name parts that are also ordinary words ("will", "hope", "la", the conjunction "e") are kept in lowercase on
+ * purpose (QA-465 finding 6), so for them only the capitalised form counts as the name. Accents are still folded.
+ */
+const ORDINARY = new Set(["will", "hunt", "hope", "rose", "son", "an", "la", "las", "los", "el", "de", "del", "mi", "su", "o", "e", "y", "may", "mark", "grace", "faith", "joy"]);
+const unaccent = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "");
+
+/** A secret as a whole word or phrase, folded, so "Ángel" also catches "angel" and "ANGEL". */
+function present(body: string, secret: string): boolean {
+  const caseMatters = ORDINARY.has(fold(secret)) || [...secret].length === 1;
+  const [needle, hay] = caseMatters ? [unaccent(secret), unaccent(body)] : [fold(secret), fold(body)];
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escape(needle)}(?![\\p{L}\\p{N}])`, "u").test(hay);
+}
+
+const HELD_NOTE = /didn.t run, because we couldn.t be sure every name and address/;
+
+async function capture(page: Page, saved: unknown): Promise<{ bodies: string[]; held: boolean }> {
   const bodies: string[] = [];
   await page.route("**/api/review", (route) => {
     bodies.push(route.request().postData() ?? "");
@@ -69,39 +55,55 @@ async function review(page: import("@playwright/test").Page, saved: unknown) {
     sessionStorage.setItem("po-checker:answers", JSON.stringify({ ...(answers as object), savedAt: Date.now() }));
   }, saved);
   await page.goto("/fill/check");
-  const note = page.getByText(/didn.t run, because we couldn.t be sure every name and address/).first();
-  await expect.poll(async () => bodies.length > 0 || (await note.isVisible().catch(() => false)), { timeout: 200_000, intervals: [1000] }).toBe(true);
-  // A request made a moment after the note would still be a leak path; give it time.
-  await page.waitForTimeout(1500);
-  return bodies;
+  const note = page.getByText(HELD_NOTE).first();
+  await expect
+    .poll(async () => bodies.length > 0 || (await note.isVisible().catch(() => false)), { timeout: 200_000, intervals: [500] })
+    .toBe(true);
+  // A request a moment after the note would still be a leak path.
+  await page.waitForTimeout(1000);
+  return { bodies, held: await note.isVisible().catch(() => false) };
 }
 
-for (const id of CHOSEN) {
-  test(`review send: ${id} sends no field token, or sends nothing`, async ({ page }) => {
-    test.setTimeout(260_000);
-    const fixture = (cases as Array<{ id: string; saved: Saved }>).find((item) => item.id === id)!;
-    const bodies = await review(page, fixture.saved);
-    expect(bodies.length).toBeLessThanOrEqual(1);
-    if (bodies.length === 0) {
-      await expect(page.getByText(/didn.t run, because we couldn.t be sure every name and address/).first()).toBeVisible();
+const record: Frozen = {};
+
+for (const item of CASES) {
+  test(`review body: ${item.id}`, async ({ page }, info) => {
+    test.setTimeout(240_000);
+    const { bodies, held } = await capture(page, item.saved);
+    expect(bodies.length, "at most one request").toBeLessThanOrEqual(1);
+    const text = bodies.length ? (JSON.parse(bodies[0]).text as string) : null;
+    if (text !== null) {
+      const leaked = item.secrets.filter((secret) => present(text, secret));
+      expect(leaked, `secrets in the body:\n${text}`).toEqual([]);
+    } else {
+      expect(held, "no request, so the held-back note shows").toBe(true);
+    }
+    if (FREEZE) {
+      if (info.project.name === "chromium") record[item.id] = text === null ? { sent: false } : { sent: true, body: text };
       return;
     }
-    const text = JSON.parse(bodies[0]).text as string;
-    expect(survivors(text, fieldTokens(fixture.saved)), `field tokens left in the body:\n${text}`).toEqual([]);
+    const expected = frozen[item.id];
+    expect(expected, `no frozen record for ${item.id}`).toBeDefined();
+    if (expected.sent) expect(text).toBe(expected.body);
+    else expect(bodies).toEqual([]);
   });
 }
 
-test("review send: a description-only lowercase name after a cue makes no request", async ({ page }) => {
-  test.setTimeout(260_000);
-  const base = (cases as Array<{ id: string; saved: Saved }>).find((item) => item.id === "en-basic")!.saved;
-  const saved = structuredClone(base) as any;
+test("review body: a description-only lowercase name after a cue makes no request", async ({ page }) => {
+  test.setTimeout(240_000);
+  const base = CASES.find((item) => item.id === "en-basic")!.saved as any;
+  const saved = structuredClone(base);
   saved.petition.incidents = [
     { ...saved.petition.incidents[0], description: "He pushed me against the wall and screamed at me. His buddy rick drove away fast and my sister called the police." },
   ];
-  const bodies = await review(page, saved);
-  if (bodies.length === 0) {
-    await expect(page.getByText(/didn.t run, because we couldn.t be sure every name and address/).first()).toBeVisible();
-    return;
-  }
-  expect(JSON.parse(bodies[0]).text).not.toMatch(/\brick\b/i);
+  const { bodies, held } = await capture(page, saved);
+  expect(bodies).toEqual([]);
+  expect(held).toBe(true);
+});
+
+test.afterAll(() => {
+  if (!FREEZE || Object.keys(record).length === 0) return;
+  const merged = existsSync(FROZEN_FILE) ? { ...JSON.parse(readFileSync(FROZEN_FILE, "utf8")), ...record } : record;
+  const ordered = Object.fromEntries(CASES.map((item) => [item.id, merged[item.id]]).filter(([, value]) => value));
+  writeFileSync(FROZEN_FILE, `${JSON.stringify(ordered, null, 2)}\n`);
 });
