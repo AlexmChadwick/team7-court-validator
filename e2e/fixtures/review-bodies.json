@@ -85,7 +85,7 @@
   },
   "w-roleword-fields-es": {
     "sent": true,
-    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] [REDACTED] me empujó. [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank"
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] me empujó. [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank"
   },
   "w-viet-kor-arabic": {
     "sent": true,
@@ -110,7 +110,8 @@
     "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: He came to [REDACTED]. He lives at [REDACTED], [REDACTED]. He works in [REDACTED]. He knows my [REDACTED] and unit [REDACTED]. He waits on [REDACTED] [REDACTED] every night.\nPeople present: blank"
   },
   "w-addr-es": {
-    "sent": false
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: Vive en [REDACTED]. Fue a la [REDACTED], [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. Me espera en la [REDACTED] todas las noches.\nPeople present: blank"
   },
   "w-addr-lower": {
     "sent": true,
@@ -134,14 +135,15 @@
   },
   "w-roleword-fields-es-NFDall": {
     "sent": true,
-    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] [REDACTED] [REDACTED] me empujó. [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank"
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] me empujó. [REDACTED] me dijo que me iba a matar. [REDACTED] [REDACTED] lo vio. [REDACTED] [REDACTED] llamó a la policía. [REDACTED] [REDACTED] lloró.\nPeople present: blank"
   },
   "w-viet-kor-arabic-NFDall": {
     "sent": true,
     "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: [REDACTED] hit me with a belt. [REDACTED] said he would do it again. [REDACTED] cried in her room. [REDACTED] and [REDACTED] watched from the car. [REDACTED] called later.\nPeople present: blank"
   },
   "w-addr-es-NFDall": {
-    "sent": false
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: our house\nDescription: Vive en [REDACTED]. Fue a la [REDACTED], [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. [REDACTED]. Me espera en la [REDACTED] todas las noches.\nPeople present: blank"
   },
   "jose-nunez-garcia-NFDall": {
     "sent": true,
@@ -150,5 +152,144 @@
   "accented-nfc-NFDall": {
     "sent": true,
     "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: 5 de abril de 2026\nTime: noche\nPlace: la casa\nDescription: [REDACTED] me golpeó. [REDACTED] gritó que [REDACTED] no vale nada. [REDACTED] e [REDACTED] lo vieron. [REDACTED] es la dueña. [REDACTED] lloró.\nPeople present: listed"
+  },
+  "qa476-held-homonym-names-capitalised-1": {
+    "sent": false
+  },
+  "qa476-held-homonym-names-capitalised-2": {
+    "sent": false
+  },
+  "qa476-held-homonym-names-capitalised-3": {
+    "sent": false
+  },
+  "qa476-held-homonym-names-capitalised-4": {
+    "sent": false
+  },
+  "qa476-held-homonym-names-capitalised-5": {
+    "sent": false
+  },
+  "qa476-held-homonym-names-capitalised-6": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-1": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-2": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-3": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-4": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-5": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-6": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-7": {
+    "sent": false
+  },
+  "qa476-held-lowercase-names-8": {
+    "sent": false
+  },
+  "qa476-held-lowercase-nicknames-1": {
+    "sent": false
+  },
+  "qa476-held-lowercase-nicknames-2": {
+    "sent": false
+  },
+  "qa476-held-lowercase-nicknames-3": {
+    "sent": false
+  },
+  "qa476-held-lowercase-nicknames-4": {
+    "sent": false
+  },
+  "qa476-held-lowercase-nicknames-5": {
+    "sent": false
+  },
+  "qa476-held-lowercase-nicknames-6": {
+    "sent": false
+  },
+  "qa476-held-plates-1": {
+    "sent": false
+  },
+  "qa476-held-plates-2": {
+    "sent": false
+  },
+  "qa476-held-plates-3": {
+    "sent": false
+  },
+  "qa476-held-lowercase-streets-1": {
+    "sent": false
+  },
+  "qa476-held-lowercase-streets-2": {
+    "sent": false
+  },
+  "qa476-held-lowercase-streets-3": {
+    "sent": false
+  },
+  "qa476-held-lowercase-streets-4": {
+    "sent": false
+  },
+  "qa476-held-chase-1": {
+    "sent": false
+  },
+  "qa476-held-chase-2": {
+    "sent": false
+  },
+  "qa476-held-other-shapes-1": {
+    "sent": false
+  },
+  "qa476-held-other-shapes-2": {
+    "sent": false
+  },
+  "qa476-held-other-shapes-3": {
+    "sent": false
+  },
+  "qa476-held-other-shapes-4": {
+    "sent": false
+  },
+  "qa476-sent-1": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: He grabbed my wrist and twisted it until I fell. He said if I called the police he would take the kids.\nPeople present: blank"
+  },
+  "qa476-sent-2": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: Me golpeó en la cocina y mi hija gritó. Mi mamá llamó a la policía.\nPeople present: blank"
+  },
+  "qa476-sent-3": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: My son screamed and my daughter ran outside. My kids were asleep. Two days later he came back.\nPeople present: blank"
+  },
+  "qa476-sent-4": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: He sent me more than 50 texts. My ex texted me 30 times.\nPeople present: blank"
+  },
+  "qa476-sent-5": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: Whenever he drinks he yells at me. Tonight he said he would hurt me.\nPeople present: blank"
+  },
+  "qa476-sent-6": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: En enero vi su camioneta afuera de mi casa. Guardé todas las capturas.\nPeople present: blank"
+  },
+  "qa476-sent-7": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: On March 3, 2026 at 9pm he shouted at me in the kitchen. It happened again in June.\nPeople present: blank"
+  },
+  "qa476-sent-8": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: He lives in Marion County and works in Indianapolis, Indiana.\nPeople present: blank"
+  },
+  "qa476-field-de-la-o-lowercase": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: He pushed me again. [REDACTED] me empujó. luego o me dijo que se fuera de la casa.\nPeople present: blank"
+  },
+  "qa476-field-oneil-without-apostrophe": {
+    "sent": true,
+    "body": "Checked on the form:\n- Ground: Domestic or family violence\n- Relationship: The respondent is my spouse\nNumber of incidents listed: 1\n\nIncident 1\nDate: March 3, 2026\nTime: around 9pm\nPlace: [REDACTED], Indianapolis\nDescription: He shouted at me in the kitchen. [REDACTED] called 911 and then he left.\nPeople present: blank"
   }
 }

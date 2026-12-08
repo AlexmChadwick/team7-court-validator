@@ -123,8 +123,14 @@ describe("QA-470 scrub regressions", () => {
   });
 
   it("allows dates, times, ordinals and ordinary counts", () => {
-    const text = "Date: March 31, 2026\nTime: 10:30 p.m.\nPlace: 86th Street\nDescription: He waited for 40 minutes, until 11pm.";
+    // QA-476: "Place: 86th Street" used to be sent. A street name with no house number is still an address, so it now
+    // holds the body back (see the next test); the date, time, ordinal and count lines are unchanged.
+    const text = "Date: March 31, 2026\nTime: 10:30 p.m.\nPlace: our apartment on the 2nd floor\nDescription: He waited for 40 minutes, until 11pm.";
     expect(prepareReviewBody(text, noFields)).toEqual({ body: text, send: true });
+  });
+
+  it("holds back a named street without a house number (QA-476 changed this from sent)", () => {
+    expect(prepareReviewBody("Place: 86th Street\nDescription: He waited for me.", noFields).send).toBe(false);
   });
 
   it.each([

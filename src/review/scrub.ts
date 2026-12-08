@@ -1,6 +1,7 @@
 import { INDIANA_COUNTIES } from "../domain/counties";
 import { ACT_OPTIONS, GROUND_OPTIONS, RELATIONSHIP_OPTIONS, RELIEF_LABELS } from "../domain/labels";
-import { GIVEN_NAMES } from "./given-names";
+import { KNOWLEDGE_LABELS } from "../clarity/findings";
+import { type GateEnv, isDictionaryWord, isPlainWord, unsafeTokens } from "./gate";
 
 const REDACTED = "[REDACTED]";
 const MASK = "\\[REDACTED\\]";
@@ -77,7 +78,7 @@ function nameKeys(names: readonly (string | null | undefined)[]): Set<string> {
   const keys = new Set<string>();
   for (const name of names) {
     for (const token of name?.matchAll(new RegExp(NAME_TOKEN, "gu")) ?? []) {
-      for (const part of [token[0], ...token[0].split(/['’-]/u)]) {
+      for (const part of [token[0], token[0].replace(/['’-]/gu, ""), ...token[0].split(/['’-]/u)]) {
         if (/\p{L}/u.test(part)) keys.add(foldForReview(part));
       }
     }
@@ -131,6 +132,34 @@ function replaceSpans(text: string, spans: Iterable<Span>, replacement: string):
 
 function maskFields(text: string, keys: ReadonlySet<string>): string {
   return replaceSpans(text, [...fieldMatches(text, keys)].filter((match) => !match.keepCommonWord), REDACTED);
+}
+
+/**
+ * A field name whose tail is made only of common words and one-letter parts ("José De La O") is not masked word by
+ * word, because "de", "la" and "o" are ordinary words. The tail as a whole phrase is a name in any case (QA-476).
+ */
+function commonTailPhrases(names: readonly (string | null | undefined)[]): string[] {
+  const phrases = new Set<string>();
+  for (const name of names) {
+    const tokens = [...(name ?? "").normalize("NFC").matchAll(new RegExp(NAME_TOKEN, "gu"))].map((match) => foldForReview(match[0]));
+    let start = tokens.length;
+    while (start > 0 && (COMMON_WORDS.has(tokens[start - 1]) || tokens[start - 1].length === 1)) start--;
+    const tail = tokens.slice(start);
+    if (tail.length >= 2 && (tail.length >= 3 || tail.some((token) => token.length === 1))) phrases.add(tail.join(" "));
+  }
+  return [...phrases];
+}
+
+function maskCommonTails(text: string, names: readonly (string | null | undefined)[]): string {
+  const phrases = commonTailPhrases(names);
+  if (!phrases.length) return text;
+  const { folded, offsets } = foldedWithOffsets(text);
+  const pattern = new RegExp(`${LEFT_EDGE}(${phrases.map((phrase) => phrase.split(" ").map(escapeRegExp).join("[ \\t]+")).join("|")})${RIGHT_EDGE}`, "gu");
+  const spans: Span[] = [];
+  for (const match of folded.matchAll(pattern)) {
+    spans.push({ start: offsets[match.index + match[1].length].start, end: offsets[match.index + match[0].length - 1].end });
+  }
+  return replaceSpans(text, spans, REDACTED);
 }
 
 export function maskFormNames(text: string, names: readonly (string | null | undefined)[]): string {
@@ -207,7 +236,8 @@ function* platePairs(text: string) {
 function isOrdinaryPlateWord(word: string): boolean {
   const folded = foldForReview(word);
   return /^\p{L}[\p{L}\p{M}]*$/u.test(word) && (MONTHS.includes(folded) ||
-    (word !== word.toUpperCase() && (ALLOW.has(folded) || COMMON_EN.has(folded) || COMMON_ES.has(folded))));
+    (word !== word.toUpperCase() && (ALLOW.has(folded) || COMMON_EN.has(folded) || COMMON_ES.has(folded) ||
+      (folded.length >= 4 && isDictionaryWord(folded)))));
 }
 
 function hasUnmaskedPlate(text: string): boolean {
@@ -316,7 +346,7 @@ const CUE_VERBS = new Set([
   "shown", "shut", "sing", "sang", "sleep", "slept", "spend", "spent", "swear", "swore", "teach", "taught", "wake", "woke",
   "wear", "wore", "win", "won", "live", "lives", "calls", "cries", "wants", "tries", "looks", "stays", "works", "helps",
   "drives", "walks", "leaves", "gets", "hears", "knows", "asks", "answers", "needs", "waits", "shows", "brings", "gives",
-  "ask", "answer", "block", "call", "chase", "choke", "cry", "follow", "grab", "help", "insult", "kick", "knock", "laugh",
+  "ask", "answer", "block", "call", "choke", "cry", "follow", "grab", "help", "insult", "kick", "knock", "laugh",
   "look", "need", "open", "punch", "push", "refuse", "return", "scream", "shove", "slap", "stare", "stay", "stop",
   "text", "threaten", "touch", "try", "wait", "walk", "want", "watch", "work", "yell",
   "soy", "eres", "somos", "son", "era", "eran", "esta", "estaba", "estaban", "estan", "estuve", "estuvo", "estuvieron",
@@ -336,7 +366,7 @@ const KINSHIP = `(?:${ROLES_ES.join("|")})`;
 const NICKNAME = String.raw`(?:goes by|go by|call(?:s|ed)? (?:him|her|them)|known as|nickname is|named|nombrad[oa]|llamad[oa]|apodad[oa]|(?:su|mi)\s+apodo\s+es|(?:lo|la|le)\s+(?:conocen|dicen)\s+como|(?:lo|la)\s+llaman|le\s+dicen)`;
 const MASKED_ROLE = `(?:my|mi)[ \\t]+${MASK}`;
 const CUE = new RegExp(
-  `${LEFT_EDGE}(?:(${NICKNAME})(?:[ \\t]+(?:el|la))?|(${KINSHIP_EN})|${KINSHIP}|${TITLE}|${MASKED_ROLE})(['’]s)?[ \\t,]+(${TITLE}[ \\t,]+)?(?=(${MASK}|${NAME_TOKEN})${RIGHT_EDGE})`,
+  `${LEFT_EDGE}(?:(${NICKNAME})(?:[ \\t]+(?:el|la))?|(${KINSHIP_EN})|${KINSHIP}|${TITLE}|${MASKED_ROLE})(['’]s)?(?=[ \\t,]+(${TITLE}[ \\t,]+)?(${MASK}|${NAME_TOKEN})${RIGHT_EDGE})`,
   "giu",
 );
 const ROLE_WITH_ARTICLE = new RegExp(
@@ -349,7 +379,12 @@ function cueNames(text: string): string[] {
   const found: string[] = [];
   for (const pattern of [CUE, ROLE_WITH_ARTICLE]) {
     for (const cue of text.matchAll(pattern)) {
-      UPPER_RUN.lastIndex = cue.index + cue[0].length;
+      // The cue stops before its separator, so adjacent cues can still match ("amigo le dicen toro"); skip it here.
+      const gap = /[ \t,]+/uy;
+      const cueEnd = cue.index + cue[0].length;
+      gap.lastIndex = cueEnd;
+      const skipped = pattern === CUE && gap.exec(text) ? gap.lastIndex - cueEnd + (cue[5]?.length ?? 0) : 0;
+      UPPER_RUN.lastIndex = cueEnd + skipped;
       const run = UPPER_RUN.exec(text)?.[0];
       if (run) found.push(run.replaceAll(REDACTED, " "));
     }
@@ -373,6 +408,8 @@ function hasUncertainCue(text: string, known: ReadonlySet<string>): boolean {
     if (COMMON_WORDS.has(word) || AFTER_CUE_STOP.has(word) || CUE_VERBS.has(word)) continue;
     if (englishRole && !title && isEnglishPresent(word)) continue;
     if (/(?:ed|ing|ó|aron|ió)$/iu.test(token.normalize("NFC"))) continue;
+    // QA-476: the dictionary gate holds unknown words. An ordinary word that is not also a name passes here; a word ending in s still needs a verb stem ("reeves").
+    if (isPlainWord(word) && !/s$/u.test(word)) continue;
     return true;
   }
   return false;
@@ -487,6 +524,21 @@ const PLACE_PHRASES = new RegExp(
 );
 const WORD = new RegExp(`${LEFT_EDGE}(${NAME_TOKEN})${RIGHT_EDGE}`, "gu");
 
+const PLACE_WORDS = new Set(ALLOWED_PLACES.filter((place) => !/[ .]/u.test(place)).map(foldForReview));
+const LABEL_WORDS = new Set([
+  ...ACT_OPTIONS, ...GROUND_OPTIONS, ...RELATIONSHIP_OPTIONS,
+].map(({ label }) => label).concat(Object.values(RELIEF_LABELS), Object.values(KNOWLEDGE_LABELS))
+  .flatMap((label) => foldForReview(label).match(/\p{L}+(?:'\p{L}+)?/gu) ?? []));
+/** What the inverted gate (gate.ts) treats as safe beyond its bundled dictionary. Places stay out of the lowercase list. */
+const GATE_ENV: GateEnv = {
+  safeCapitalised: new Set([...ALLOW, ...LABEL_WORDS].filter((word) => !PLACE_WORDS.has(word))),
+  extraWords: new Set([...COMMON_EN, ...COMMON_ES, ...COMMON_WORDS, ...LABEL_WORDS, ...[...ALLOW].filter((word) => !PLACE_WORDS.has(word))]),
+  placeWords: PLACE_WORDS,
+  months: new Set(MONTHS),
+  placePhrases: PLACE_PHRASES,
+};
+
+
 export function unmaskedCapitalisedTokens(text: string): string[] {
   const found = new Set<string>();
   const withoutPlaces = text.replace(PLACE_PHRASES, (_whole, edge: string, place: string) => edge + " ".repeat(place.length));
@@ -506,14 +558,6 @@ export function unmaskedCapitalisedTokens(text: string): string[] {
     found.add(token);
   }
   return [...found];
-}
-
-function hasLowercaseGivenName(text: string): boolean {
-  for (const [, , token] of text.matchAll(WORD)) {
-    if (!CAPITALISED.test(token) && token === token.toLowerCase() &&
-      token.split(/[-'’]/u).some((part) => GIVEN_NAMES.has(foldForReview(part)))) return true;
-  }
-  return false;
 }
 
 type FieldValues = readonly (string | null | undefined)[];
@@ -541,12 +585,15 @@ export interface ScrubResult {
   /** An identifier survived masking or a potential identifier is unresolved. */
   holdBack: boolean;
   suspects: string[];
+  /** Tokens that are neither a common word, a [REDACTED] marker, nor a safe number (the QA-476 gate). */
+  unsafe: string[];
 }
 
 export function scrubBeforeSend(text: string, fields: ReviewFields | FieldValues, maxLength?: number): ScrubResult {
   text = text.normalize("NFC");
   const { fieldNames, peoplePresent = [], addresses = [], plates = [] } =
     "fieldNames" in fields ? fields : { fieldNames: fields };
+  text = maskCommonTails(text, fieldNames);
   const names = nameKeys([...fieldNames, ...withoutRoleWords(peoplePresent), ...cueNames(text)]);
   const locationKeys = new Set<string>();
   const streetEndings = new Set<string>();
@@ -595,9 +642,11 @@ export function scrubBeforeSend(text: string, fields: ReviewFields | FieldValues
   // Scan the actual outgoing body. The length limit can create a new word boundary.
   const survives = [...fieldMatches(out, keys)].some(shouldMask);
   const suspects = unmaskedCapitalisedTokens(out);
+  const unsafe = unsafeTokens(out, GATE_ENV);
   return {
     text: out,
-    holdBack: survives || suspects.length > 0 || hasLowercaseGivenName(out) || hasUnmaskedPlate(out) ||
+    unsafe,
+    holdBack: survives || unsafe.length > 0 || hasUnmaskedPlate(out) ||
       UNMASKED_ADDRESS.test(out) || hasUncertainCue(text, names) || hasUncertainCue(out, names),
     suspects,
   };

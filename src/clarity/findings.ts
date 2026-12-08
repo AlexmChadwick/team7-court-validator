@@ -6,7 +6,7 @@ import type { AiCategory, AiSource, ClaritySuggestion } from "./review";
 /** The review service rejects anything longer. */
 export const REVIEW_MAX_CHARS = 8000;
 
-const KNOWLEDGE_LABELS: Record<string, string> = {
+export const KNOWLEDGE_LABELS: Record<string, string> = {
   personal: "What I saw or heard myself",
   "information-belief": "What other people told me",
   both: "Both",
