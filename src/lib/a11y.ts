@@ -47,11 +47,11 @@ export function useFocusHeading(key: string, focusOnMount = false, active = true
     // Closing the first-load notice focuses main on the next frame, and WebKit can drop a
     // scripted heading focus during a heavy route paint. Re-apply once those have run.
     if (!focusOnMount) return;
-    const retry = window.setTimeout(() => {
+    const retry = window.requestAnimationFrame(() => {
       const el = ref.current;
       if (el && document.activeElement !== el) apply();
-    }, 0);
-    return () => window.clearTimeout(retry);
+    });
+    return () => window.cancelAnimationFrame(retry);
   }, [key, focusOnMount, active]);
   return ref;
 }

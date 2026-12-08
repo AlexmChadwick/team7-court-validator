@@ -2,14 +2,14 @@
 
 ## 1.1.12
 
-- Accepts the guided form's relief topics and applies the existing redaction and text limits.
+- The petition schema accepts the redesigned guided form's new answer keys, including relief topics, with the existing redaction and text limits.
+- Restores the 1.1.10 card logic and the QA-454 regression corpus, including the separate act and wording checks and the earlier People, Place, and speech attribution checks.
 
 ## 1.1.11
 
-- Vague-acts, thin-acts and generic label or summary advice share a clause check. A plausible action directed at the filer, their people or their things suppresses those nudges. A bare threat or other summary without an act detail can still get one nudge. Filler and template advice use their own checks.
-- People and Place accept any nonempty answer with real text. An empty or template-only witness line is eligible for guidance when it was read on upload and the incident gives no indication that a name was withheld. Explicit template instructions still count as blanks when they mention safety.
-- Filler and repeated-text use the same attribution check, with English and Spanish speaker and speech-complement cues. The check skips reported words in recognized constructions and allows ordinary text about things like clocks or error messages to repeat.
-- The 1.1.10 notes describe that release's intended behavior. QA found missed and overbroad act, attribution and withholding checks in that version, prompting the changes above.
+- Shipped the QA-459 clause analyzer for act and wording checks and replaced the act regression corpus with a smaller pair table. QA found that some concrete acts drew vague-acts cards and some label-only descriptions lost them.
+- Narrowed the Place check and stopped issuing thin-place and self-not-listed. Changed which People and Place templates were detected and allowed withholding language in the description to suppress the blank People card.
+- Changed speech attribution for filler and repeated text. QA found misses in both checks, including some attributed speech led by an adverb.
 
 ## 1.1.10
 

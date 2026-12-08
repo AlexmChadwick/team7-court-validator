@@ -168,7 +168,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-time",
     title: "An incident has no date",
     severity: "likely-denial",
-    when: "A described incident has a blank date, “unknown,” or words that are not a date, such as “several occasions,” “at least twelve times,” or “months before I filed.”",
+    when: "A counted incident has a template blank, an empty date, “unknown,” or words that are not a date, such as “several occasions,” “at least twelve times,” or “months before I filed.”",
     formSection: "Incidents",
     indianaRule:
       "The instructions list claims that lack a clear time as a common denial reason. The form’s blank is labeled “Date of Incident.”",
@@ -188,7 +188,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "invalid-date",
     title: "A date is not on the calendar",
     severity: "worth-checking",
-    when: "An incident has a numeric or written date whose month or day is not possible on the calendar.",
+    when: "A counted incident has a numeric or written date whose month or day is not possible on the calendar.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask about a date that does not exist on the calendar. The instructions say claims can be denied when they lack a clear and understandable time.",
@@ -198,7 +198,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "clock-time",
     title: "The time of day is blank",
     severity: "worth-checking",
-    when: "An incident has a specific date and no time of day, and neither the date nor the description mentions a time or a part of the day. On an upload this runs only when the file had its own time line, because the official PO-0100 has no separate time field.",
+    when: "An incident has a specific date and no time of day, and neither the date nor the description mentions a time or a part of the day. On an upload this runs only when the time line was read, because the official PO-0100 has no separate time field.",
     formSection: "Incidents",
     indianaRule:
       "The form blank asks for the date. The denial list also uses the word “time.” The court may ask what time of day it happened. A missing clock time is not, by itself, treated here as the listed denial reason when a date is present.",
@@ -208,7 +208,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-place",
     title: "An incident has no place",
     severity: "likely-denial",
-    when: "A described incident has a blank place, or a place like “around” or “somewhere.”",
+    when: "A counted incident has a blank, listed non-answer such as “unknown” or “somewhere,” or a recognized template blank for place. On an upload the place line must have been read.",
     formSection: "Incidents",
     indianaRule:
       "The instructions list claims that lack a clear place as a common denial reason. Paragraph 8 has a “Place of Incident” blank.",
@@ -218,7 +218,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-place",
     title: "A place is only a word like “home”",
     severity: "worth-checking",
-    when: "The place is only a general word or phrase, such as home, work, his house, or the parking lot. The list of general places is this tool’s own rough guide.",
+    when: "A counted incident gives only a general place such as home, work, or the parking lot, or uses recognized wording for a withheld place. The card asks for public context while keeping confidential details private.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask where it happened. A city, street, or landmark makes the place understandable. Do not write a confidential address on the public petition if you do not want the respondent to see it.",
@@ -228,7 +228,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-acts",
     title: "What happened is too vague",
     severity: "likely-denial",
-    when: "A description is empty, or it uses label words such as “abusive,” “was mean,” “threatened me,” or “me amenazó” and names no act, and it is under 12 words, or under 40 words with a phrase such as “was abusive” or “threatened me.” Any harm verb in any tense or spelling, even in a figure of speech, keeps this note away, and so does described conduct: force aimed at a body part, something thrown or driven at you, an injury, insults or swearing at you, or the words of a threat.",
+    when: "A counted incident has an empty description, or its description uses recognized label words, has no recognized act or harm wording, and is under 12 words (under 40 with a listed vague phrase). On an upload the description line must have been read. An unread line is reported as not read.",
     formSection: "Incidents",
     indianaRule:
       "The instructions list claims that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
@@ -238,7 +238,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-acts",
     title: "What happened could be more specific",
     severity: "worth-checking",
-    when: "One note for the whole petition when a description of 12 to 39 words uses label words, has none of the vague phrases that bring the stronger note, and names no act. A description with any harm verb or described conduct, or with no label words, is not flagged.",
+    when: "One note lists the counted incidents whose descriptions use recognized label words, have no recognized act or harm wording, and run 12 to 39 words without a listed vague phrase. Label, summary, filler, and template checks can still add their own card.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask what was said or done. The instructions say to be specific about the acts. This is one note for the petition, not a separate note for every incident.",
@@ -248,7 +248,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "generic-wording",
     title: "Some wording is general, not a fact",
     severity: "worth-checking",
-    when: "A description that names no act uses a label such as “he is toxic” or a summary such as “all the time.” Filler such as “it is important to note” and a template blank such as “[insert date]” or “[date]” are flagged next to an act too, and a blank is also named in the people line. Quoted words and words reported after said, told, warned, or “his exact words were” are skipped. Speech attributed with any verb (“he hissed that,” “he muttered:”, “me susurró que,” “..., he spat”) is skipped too. Only an act aimed at you, someone close to you, or your things turns off the label check; a chore, an errand, or a chance meeting (“hit the store for milk,” “called the grocery store,” “ran into me at the supermarket,” “cut my grass as a favor”) does not. A note that a detail is withheld, in brackets, in parentheses, or plain, in English or Spanish (“[name withheld for safety],” “Name left out for safety,” “Name intentionally omitted,” “Withheld,” “[nombre omitido por seguridad]”), is read before the template, witness, and place checks and is not flagged. A real blank such as “[insert name]” still is.",
+    when: "Recognized labels and frequency summaries can be flagged when the description gives no recognized specific act or action aimed at the filer, someone close to them, or their belongings. Filler and template blanks can be flagged even with an act. Supported quotation and speech patterns protect reported words from the filler check. When the description meets the vague-acts test, only template hits can add this card. Templates on the people line count too. Recognized withheld notes are skipped before template matching. Each kind and phrase is listed once per card, and incidents with the same normalized description and people line share a card.",
     formSection: "Incidents",
     indianaRule:
       "The instructions say to be specific and list a vague description of the acts as a common reason an ex parte order is denied. The phrase list is this tool's own guide, not a rule in the law.",
@@ -258,7 +258,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "repeated-text",
     title: "A sentence is repeated",
     severity: "worth-checking",
-    when: "A sentence of 6 or more words appears twice in one description, or two incident descriptions are mostly the same sentences. Quoted words and sentences with a common speech verb (said, told, texted, swore, sent me a message, dijo, gritó, mandó un mensaje and similar) are skipped, but a threat worded some other way can still be flagged.",
+    when: "A sentence of at least six words repeats within one description, or descriptions share mostly the same sentences. Recognized quotations and speech patterns are skipped. Matching descriptions with the same nonempty date are handled by the duplicate-incident check.",
     formSection: "Incidents",
     indianaRule:
       "The e-filing tutorial asks you to list each incident separately with what happened, when, and where. The court may ask whether a repeated sentence is one event or several.",
@@ -308,7 +308,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "witnesses-blank",
     title: "The witness line is blank",
     severity: "worth-checking",
-    when: "The “people who were present” line for an incident is empty. On an upload this runs only when that line was read.",
+    when: "The people line of a counted incident is empty after trimming spaces. On an upload the people line must have been read.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present, including your own name if you were there.",
@@ -318,7 +318,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "self-not-listed",
     title: "Your own name is not on the witness line",
     severity: "worth-checking",
-    when: "An incident says you were there, and its “people who were present” line has names but not your name, “me,” or “myself.” A line that says a name is left out on purpose, in brackets or plain, in English or Spanish (“[name withheld for safety],” “Name left out for safety,” “Name intentionally omitted,” “Withheld,” “Nombre omitido por seguridad”), is not flagged.",
+    when: "A counted incident says you were there, your petition name has at least two characters, and the nonblank people line contains neither a recognized way of listing you nor a recognized withheld note.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present and that you must include your own name if you were present. The e-filing tutorial says the same.",
@@ -338,7 +338,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "same-day-incidents",
     title: "Most incidents are on one date",
     severity: "worth-checking",
-    when: "At least two incidents have a date, and more than half of those dates are the same day.",
+    when: "At least two counted incidents have a specific date, and more than half of those dates are the same day.",
     formSection: "Incidents",
     indianaRule:
       "Paragraph 8 asks for the date of each incident. The deskbook says a course of conduct means 2 or more incidents. These sources do not say whether two events on one date count as one incident or as two. The court may ask which it is.",
@@ -418,7 +418,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "respondent-name-missing",
     title: "The respondent’s name is blank",
     severity: "worth-checking",
-    when: "The respondent name field is empty.",
+    when: "The respondent name has fewer than two characters after trimming spaces.",
     formSection: "People",
     indianaRule:
       "The instructions say a case needs the respondent’s correct name. Use the respondent’s legal name.",
@@ -428,7 +428,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "petitioner-name-missing",
     title: "Your name is blank",
     severity: "worth-checking",
-    when: "The petitioner name at the top is empty. On an upload this runs only when that line was read.",
+    when: "The petitioner name at the top has fewer than two characters after trimming spaces. On an upload this runs only when that line was read.",
     formSection: "People",
     indianaRule:
       "The instructions say to fill in your name and the respondent’s full name at the top of the petition.",
@@ -628,7 +628,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "relief-detail-unchecked",
     title: "A relief blank is filled in, and its line is not checked",
     severity: "worth-checking",
-    when: "An uploaded form has words written in the blank under a relief line (names, places, a vehicle, items, animals, weapons, a phone number, or other relief), and the line itself was read as unchecked.",
+    when: "An uploaded form has words written in the blank under a relief line (names, places, a vehicle, items, animals, weapons, a phone number, or other relief), and its relief line is unchecked.",
     formSection: "Relief",
     indianaRule:
       "Paragraph 9 asks you to check each request that applies. The e-filing tutorial says to select each relief you want the court to grant.",
@@ -638,7 +638,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "household-members",
     title: "Protected family members and paragraph 9 do not line up",
     severity: "worth-checking",
-    when: "A family or household relief line is checked and no other protected person is counted, or other protected people are counted and no family or household relief line is checked.",
+    when: "A family or household relief line is checked, the count of other protected people is zero, and the family names line is blank or missing. This also appears when the count is positive and no family or household relief line is checked. On an upload this second check needs the family protection line to have been read.",
     formSection: "Relief",
     indianaRule:
       "The instructions say that if you do not list other family or household members in paragraph 9, and also on the Confidential Form, you will be the only person protected. The e-filing tutorial asks for the names and information of household members.",
@@ -658,7 +658,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "sign-and-date",
     title: "The signature block looks incomplete",
     severity: "worth-checking",
-    when: "An uploaded form’s signature block was read, and the date has no calendar date or the printed name line is blank. A handwritten signature cannot be read, so this checks only the typed lines.",
+    when: "On an uploaded form, the date line was read and contains no digit, or the printed name line was read and is blank. This checks the typed lines.",
     formSection: "Filing",
     indianaRule:
       "The instructions say to sign and date the petition. When e-filing, the tutorial says an electronic signature is “/s/” followed by your typed name.",
@@ -688,7 +688,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "confidential-form",
     title: "Reminder: the Confidential Form and Notice of Exclusion",
     severity: "info",
-    when: "Shown for every recognized petition, as a filing reminder.",
+    when: "Shown when a recognized petition has a checked ground or a counted incident. An incident counts when it has at least three description words or a date or place that passes the basic missing-answer check.",
     formSection: "Filing",
     indianaRule:
       "The instructions say the Confidential Form must be submitted with the petition, and the Notice of Exclusion with the Confidential Form. They also say the respondent’s date of birth or Social Security number and a current address help with service and with the national registry. Those details go on the Confidential Form, not the public petition.",

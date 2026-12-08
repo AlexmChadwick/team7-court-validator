@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "./cn";
+import { watchFocusClearance } from "./focus-clearance";
 import { SourceList } from "./SourceList";
 import { LogoMark } from "./icons";
 
@@ -40,47 +41,24 @@ function useHeaderFit(
     observer?.observe(header);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", watchScroll, { passive: true });
-    let focusFrame = 0;
-    let settleTimer = 0;
-    let focusTarget: HTMLElement | null = null;
-    const keepFocusClear = (target: HTMLElement | null) => {
-      if (!target?.isConnected || target !== document.activeElement) return;
+    const stopCheckingFocus = watchFocusClearance((target) => {
+      if (!(target instanceof HTMLElement) || !target.isConnected || target !== document.activeElement) return;
+      if (header.contains(target) || target.id === "main" || target.matches('a[href="#main"]') || target === fixedExitRef.current) return;
       const box = target.getBoundingClientRect();
       const pinned = getComputedStyle(header).position === "sticky";
       const exit = fixedExitRef.current?.getBoundingClientRect();
-      const clearance = pinned ? header.getBoundingClientRect().bottom : exit?.bottom ?? PINNED_EXIT_SPACE + 8;
-      if (box.top < clearance && (pinned || !exit || box.right > exit.left)) {
-        target.scrollIntoView({ block: "start", behavior: "instant" });
+      const overlaid = exit && box.right > exit.left && box.left < exit.right;
+      const clearance = pinned ? header.getBoundingClientRect().bottom : overlaid ? exit.bottom : 0;
+      if (box.top < clearance) {
+        window.scrollBy({ top: box.top - clearance - 8, behavior: "instant" });
         return;
       }
-      // A focused control the browser left a fraction past the bottom edge moves up, unless that would push its top
-      // under the header or the fixed Quick exit button.
+      // Leave room for the top of the control when nudging its bottom into view.
       const below = box.bottom - window.innerHeight;
-      if (below > 0 && box.top - below - 8 >= clearance) window.scrollBy({ top: below + 8, behavior: "instant" as ScrollBehavior });
-    };
-    // Focus scrolling can be smooth and outlast the first check, so the focused control is checked again when the
-    // page settles, for a short window after focus. Later scrolling by the filer never moves the page back.
-    let releaseTimer = 0;
-    const onScrollEnd = () => keepFocusClear(focusTarget);
-    const onFocus = ({ target }: FocusEvent) => {
-      cancelAnimationFrame(focusFrame);
-      window.clearTimeout(settleTimer);
-      window.clearTimeout(releaseTimer);
-      focusTarget = null;
-      if (!(target instanceof HTMLElement) || header.contains(target) || target.id === "main" || target.matches('a[href="#main"]') || target === fixedExitRef.current) return;
-      focusTarget = target;
-      focusFrame = requestAnimationFrame(() => keepFocusClear(target));
-      settleTimer = window.setTimeout(onScrollEnd, 250);
-      releaseTimer = window.setTimeout(() => { focusTarget = null; }, 1500);
-    };
-    document.addEventListener("scrollend", onScrollEnd);
-    document.addEventListener("focusin", onFocus);
+      if (below > 0 && box.top - below - 8 >= clearance) window.scrollBy({ top: below + 8, behavior: "instant" });
+    });
     return () => {
-      document.removeEventListener("focusin", onFocus);
-      document.removeEventListener("scrollend", onScrollEnd);
-      cancelAnimationFrame(focusFrame);
-      window.clearTimeout(settleTimer);
-      window.clearTimeout(releaseTimer);
+      stopCheckingFocus();
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", watchScroll);
