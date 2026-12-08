@@ -87,7 +87,7 @@ export function WelcomeWhat() {
         <ExternalButton variant="tonal" size="md" href={EFILING_URL} className="self-start">
           Go to Indiana e-filing
         </ExternalButton>
-        <p className="m-0 text-label">We don&apos;t save your answers or send them to the court. A copy with personal details removed goes to an outside review service, which may keep it.</p>
+        <p className="m-0 text-label">We don&apos;t save your answers. A copy with personal details removed is checked by an automated review, which may keep it.</p>
       </div>
       <ActionBar compact start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeStart}>Continue</ButtonLink>} />
     </SplitLayout>
