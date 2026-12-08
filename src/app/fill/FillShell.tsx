@@ -259,7 +259,7 @@ export function FillScreenFrame({
       <ScreenBody>
       <p className="m-0 mb-[var(--space-xs)] text-small text-surface-on-variant">{progress}</p>
       {title ? (
-        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
           <h1 className="m-0 min-w-0 text-headline">{title}</h1>
           <div className="max-w-full lg:shrink-0">{top}</div>
         </div>

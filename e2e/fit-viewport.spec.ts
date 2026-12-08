@@ -155,11 +155,21 @@ test.describe("every screen fits the window", () => {
     await open(page, "/fill/names");
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     await expectFits(page, "/fill/names at 200% text", stepNext(page));
-    // The question scrolls inside the frame, under the header, and Next stays put.
+    // The question scrolls inside the frame, under the header. The only Back and Next pair is beside the heading
+    // (Charles's design has no bottom bar), so it scrolls with the question. It stays reachable: scrolling back to the
+    // top of the question brings it into view, and it comes before the answers in the tab order.
     const body = page.locator("[data-screen-body]");
     expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
     await page.getByLabel("Their age").focus();
     await expect(page.getByLabel("Their age")).toBeInViewport();
+    await body.evaluate((element) => {
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) node.scrollTop = 0;
+    });
     await expect(stepNext(page)).toBeInViewport();
+    await stepNext(page).focus();
+    await page.keyboard.press("Tab");
+    await expect(stepNext(page)).not.toBeFocused();
+    const afterNext = await page.evaluate(() => document.activeElement?.tagName ?? "");
+    expect(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"]).toContain(afterNext);
   });
 });

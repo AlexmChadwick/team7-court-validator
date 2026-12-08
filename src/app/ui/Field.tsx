@@ -72,7 +72,7 @@ function FieldFrame({
   return (
     <div className={cn("flex flex-col", question ? "gap-0" : "gap-2.5", className)}>
       {question ? (
-        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
           <h1 className="m-0 min-w-0 text-headline">{labelEl}</h1>
           {navigation ? <div className="max-w-full lg:shrink-0">{navigation}</div> : null}
         </div>
@@ -193,7 +193,7 @@ export function ChoiceGroup({
       aria-describedby={ids.describedBy}
       className={cn(
         "m-0 flex min-w-0 flex-col border-0 p-0",
-        showNavigation && "lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4",
+        showNavigation && "lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-4",
         className,
       )}
     >
