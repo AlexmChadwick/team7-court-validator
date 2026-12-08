@@ -71,20 +71,27 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
       const clearance = pinned ? header.getBoundingClientRect().bottom : exit?.bottom ?? PINNED_EXIT_SPACE + 8;
       if (box.top < clearance && box.bottom > 0 && (pinned || !exit || box.right > exit.left)) {
         target.scrollIntoView({ block: "start", behavior: "instant" });
+        return;
       }
+      // A focused control the browser left a fraction past the bottom edge moves up, unless that would push its top
+      // under the header or the fixed Quick exit button.
+      const below = box.bottom - window.innerHeight;
+      if (below > 0 && box.top - below - 8 >= clearance) window.scrollBy({ top: below + 8, behavior: "instant" as ScrollBehavior });
     };
-    const onScrollEnd = () => {
-      keepFocusClear(focusTarget);
-      focusTarget = null;
-    };
+    // Focus scrolling can be smooth and outlast the first check, so the focused control is checked again when the
+    // page settles, for a short window after focus. Later scrolling by the filer never moves the page back.
+    let releaseTimer = 0;
+    const onScrollEnd = () => keepFocusClear(focusTarget);
     const onFocus = ({ target }: FocusEvent) => {
       cancelAnimationFrame(focusFrame);
       window.clearTimeout(settleTimer);
+      window.clearTimeout(releaseTimer);
       focusTarget = null;
       if (!(target instanceof HTMLElement) || header.contains(target) || target.id === "main" || target === pinnedExitRef.current) return;
       focusTarget = target;
       focusFrame = requestAnimationFrame(() => keepFocusClear(target));
       settleTimer = window.setTimeout(onScrollEnd, 250);
+      releaseTimer = window.setTimeout(() => { focusTarget = null; }, 1500);
     };
     document.addEventListener("scrollend", onScrollEnd);
     document.addEventListener("focusin", onFocus);
@@ -93,6 +100,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
       document.removeEventListener("scrollend", onScrollEnd);
       cancelAnimationFrame(focusFrame);
       window.clearTimeout(settleTimer);
+      window.clearTimeout(releaseTimer);
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", watchScroll);

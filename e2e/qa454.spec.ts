@@ -37,10 +37,11 @@ for (const label of ["Get help", "Talk with an advocate"]) {
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     const filter = page.getByRole("button", { name: "Worth checking", exact: true });
     await filter.click();
+    await expect(filter).toHaveAttribute("aria-pressed", "true");
     const visible = page.locator(".flag-card:visible");
     const cards = await visible.evaluateAll((elements) => elements.map(({ id }) => id));
     const length = await page.evaluate(() => history.length);
-    const entry = page.getByRole("link", { name: label, exact: true });
+    const entry = label === "Get help" ? page.getByRole("banner").getByRole("link", { name: label, exact: true }) : page.getByRole("main").getByRole("link", { name: label, exact: true });
     await entry.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/help$/);

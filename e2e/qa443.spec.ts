@@ -61,7 +61,7 @@ for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [320, 
           const box = el.getBoundingClientRect();
           const style = getComputedStyle(header);
           const covered = style.position === "sticky" || style.position === "fixed" ? header.getBoundingClientRect().bottom : 0;
-          return { name: (el.textContent ?? el.getAttribute("aria-label") ?? el.tagName).trim().slice(0, 30), top: box.top, bottom: box.bottom, covered };
+          return { name: `${el.tagName}#${el.id} ${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30)} h=${Math.round(box.height)}`, top: box.top, bottom: box.bottom, covered };
         });
       const seen = await read();
       if (!seen) continue;
