@@ -1,6 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { H } from "../components/heading-level";
 import { usePageTitle } from "../lib/a11y";
 import {
   CATEGORIES,
@@ -114,8 +115,8 @@ function Field({
 
 const inputClass = "min-h-11 w-full border border-ink/50 bg-white px-3 py-2";
 
-export function MapPage() {
-  usePageTitle("Resource map");
+export function MapPage({ embedded = false }: { embedded?: boolean }) {
+  usePageTitle("Resource map", !embedded);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -284,7 +285,7 @@ export function MapPage() {
   return (
     <article className="grid gap-6">
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-semibold text-navy">Resource map</h1>
+        <H className="text-3xl font-semibold text-navy">Resource map</H>
         <p className="mt-3 leading-relaxed">
           Courts, clerks, legal aid, and advocacy groups in Indiana that can help with a protection order. Anyone can
           suggest a place. A person on the team reviews each suggestion before it shows up here.
@@ -297,10 +298,10 @@ export function MapPage() {
 
       <section aria-labelledby="map-heading" className="grid gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="map-heading" className="text-xl font-semibold text-navy">
+          <H levelOffset={1} id="map-heading" className="text-xl font-semibold text-navy">
             Map
-          </h2>
-          <div className="flex items-center gap-2">
+          </H>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <label htmlFor="map-filter" className="font-semibold">
               Show
             </label>
@@ -308,7 +309,7 @@ export function MapPage() {
               id="map-filter"
               value={filter}
               onChange={(e) => setFilter(e.target.value as Category | "all")}
-              className="min-h-11 border border-ink/50 bg-white px-2"
+              className="min-h-11 min-w-0 max-w-full border border-ink/50 bg-white px-2"
             >
               <option value="all">All places</option>
               {CATEGORIES.map((c) => (
@@ -377,9 +378,9 @@ export function MapPage() {
       </section>
 
       <section aria-labelledby="list-heading" className="grid gap-3">
-        <h2 id="list-heading" ref={listHeadingRef} tabIndex={-1} className="text-xl font-semibold text-navy">
+        <H levelOffset={1} id="list-heading" ref={listHeadingRef} tabIndex={-1} className="text-xl font-semibold text-navy">
           List of places{loading ? "" : ` (${shown.length})`}
-        </h2>
+        </H>
         <div className="grid max-w-md gap-1">
           <label htmlFor="map-search" className="font-semibold">
             Search the list
@@ -410,7 +411,7 @@ export function MapPage() {
         <ul className="grid gap-3 md:grid-cols-2">
           {shown.map((p) => (
             <li key={p.id} className="rounded-lg bg-white p-5 shadow-card">
-              <h3 className="text-lg font-semibold text-navy">{p.name}</h3>
+              <H levelOffset={2} className="text-lg font-semibold text-navy">{p.name}</H>
               <p className="text-sm text-[#3d3832]">{CATEGORY_LABELS[p.category]}</p>
               <p className="mt-1">{[p.address, p.city].filter(Boolean).join(", ")}</p>
               {p.phone ? (
@@ -444,9 +445,9 @@ export function MapPage() {
       </section>
 
       <section aria-labelledby="add-heading" className="max-w-3xl rounded-lg bg-white p-5 shadow-card">
-        <h2 id="add-heading" className="text-xl font-semibold text-navy">
+        <H levelOffset={1} id="add-heading" className="text-xl font-semibold text-navy">
           Suggest a place
-        </h2>
+        </H>
         <p className="mt-2 leading-relaxed">
           Do not include your own name, a home address, or a case number. Your suggestion is held for review and does not
           appear until a person approves it. We do not save your IP address.
@@ -498,7 +499,7 @@ export function MapPage() {
                 autoComplete="off"
               />
             </Field>
-            <Field id="m-web" label="Website (optional)" hint="Starts with https://" error={err("website")}>
+            <Field id="m-web" label="Website (optional: you can leave it blank)" hint="Starts with https://" error={err("website")}>
               <input
                 id="m-web"
                 className={inputClass}
@@ -511,7 +512,7 @@ export function MapPage() {
                 autoComplete="off"
               />
             </Field>
-            <Field id="m-phone" label="Office phone (optional)" error={err("phone")}>
+            <Field id="m-phone" label="Office phone (optional: you can leave it blank)" error={err("phone")}>
               <input
                 id="m-phone"
                 className={inputClass}
@@ -525,7 +526,7 @@ export function MapPage() {
               />
             </Field>
           </div>
-          <Field id="m-notes" label="What do they help with? (optional)" hint="Up to 240 characters. No links or emails." error={err("notes")}>
+          <Field id="m-notes" label="What do they help with? (optional: you can leave it blank)" hint="Up to 240 characters. No links or emails." error={err("notes")}>
             <textarea
               id="m-notes"
               className={inputClass}

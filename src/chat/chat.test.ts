@@ -169,14 +169,14 @@ function topic(q: string): string {
     ["confidential", /Confidential Form \(PO-0104\)/],
     ["privacy", /reads your file on your own device/],
     ["checker", /checks a finished PO-0100/],
-    ["cost", /no filing fee/],
+    ["cost", /There is no fee for this kind of case/],
     ["clerk", /Deskbook says the clerk/],
     ["in211", /Indiana 211/],
     ["legal", /I cannot give it either/],
     ["advocate", /advocate can help you find safe/],
     ["hearing", /ex parte/],
     ["who", /petitioner must have been a victim/],
-    ["efile", /can be filed online/],
+    ["efile", /can be turned in online/],
     ["forms", /publish the official protection order forms/],
     ["what", /A protection order is a court order/],
     ["default", /I am not sure about that one/],
@@ -187,7 +187,7 @@ function topic(q: string): string {
 describe("saved answers route each question to the right topic", () => {
   it.each([
     ["What is a protection order?", "what"],
-    ["How does filing a PO-0100 work?", "efile"],
+    ["How do I turn in a PO-0100?", "efile"],
     ["What does this checker do?", "checker"],
     ["Where can I get free legal help?", "legal"],
     ["What is Indiana 211?", "in211"],
@@ -249,7 +249,7 @@ describe("crisis wording", () => {
   it("sends questions about a free filing to the fee answer, and free legal help to the legal answer", () => {
     for (const q of ["Is it free to file?", "Is filing free?", "Is it free?", "How much does it cost?", "Are there filing fees?"]) {
       const a = faqAnswer(q);
-      expect(a.answer, q).toContain("no filing fee");
+      expect(a.answer, q).toContain("There is no fee for this kind of case");
       expect(a.answer, q).toContain("PO-0102");
       expect(a.answer, q).toContain("county clerk");
       expect(a.links).toContain(LINKS.forms);
@@ -267,6 +267,12 @@ describe("crisis wording", () => {
 
   it("does not alarm people asking calm questions", () => {
     for (const t of calm) expect(isCrisis(t), t).toBe(false);
+  });
+
+  it("checker FAQ mentions both filling out and checking a finished petition", () => {
+    const a = faqAnswer("what does this checker do");
+    expect(a.answer).toContain("fill out Indiana form PO-0100 step by step");
+    expect(a.answer).toContain("checks a finished PO-0100");
   });
 
   it("adds 988 to an AI answer for self-harm and marks it urgent", async () => {
@@ -302,7 +308,7 @@ describe("saved answers stay accurate to the sources", () => {
 
   it("states no unsourced county facts or outcome promises", () => {
     expect(text).not.toMatch(/Marion County|same day|no cost/i);
-    expect(text).not.toMatch(/—/);
+    expect(text).not.toMatch(/\u2014/);
     expect(text).not.toMatch(/you (will|would|'ll) (win|qualify|get)|likely (to be )?granted|strong case|guarantee/i);
   });
 
@@ -327,7 +333,7 @@ describe("identity details typed in lowercase", () => {
     ["respondent name: JOHN SMITH", ["JOHN", "SMITH"]],
     ["my dob is jan 2 1990", ["jan 2", "1990"]],
     ["I was born on 2 January 1990", ["2 January", "1990"]],
-    ["Respondent — john smith hit me", ["john", "smith"]],
+    ["Respondent \u2014 john smith hit me", ["john", "smith"]],
     ["Respondent\njohn smith hit me", ["john", "smith"]],
     ["witness #2: jane doe saw it", ["jane", "doe"]],
     ["Petitioner (name): ana lopez", ["ana", "lopez"]],

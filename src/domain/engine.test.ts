@@ -43,9 +43,10 @@ describe("classifiers", () => {
     expect(classifyDate("March 3, 2026")).toBe("specific");
   });
 
-  it("separates a missing place from a thin place", () => {
-    expect(classifyPlace("around")).toBe("missing");
-    expect(classifyPlace("home")).toBe("thin");
+  it("accepts nonempty places except for template blanks", () => {
+    expect(classifyPlace("[place]")).toBe("missing");
+    expect(classifyPlace("around")).toBe("ok");
+    expect(classifyPlace("home")).toBe("ok");
     expect(classifyPlace("Bus stop in front of the public library in Indianapolis")).toBe("ok");
   });
 
@@ -54,7 +55,7 @@ describe("classifiers", () => {
     expect(classifyActs("He hit me at the park.")).toBe("ok");
     expect(
       classifyActs(
-        "He kept coming around and making me feel bad about everything that had been going on between us lately.",
+        "The situation felt awful for a long time. I also felt unsafe and the whole situation was very difficult.",
       ),
     ).toBe("thin");
     expect(
@@ -126,14 +127,15 @@ describe("evaluation set", () => {
     },
   );
 
-  it("covers every catalog rule at least once", () => {
+  it("covers every active catalog rule at least once", () => {
     const seen = new Set<string>();
     for (const item of EVAL_CASES) {
       for (const ruleId of ruleIds(review(item.petition, { today: EVAL_TODAY }))) {
         seen.add(ruleId);
       }
     }
-    const missing = RULE_CATALOG.map((rule) => rule.ruleId).filter((ruleId) => !seen.has(ruleId));
+    const retired = new Set(["thin-place", "self-not-listed"]);
+    const missing = RULE_CATALOG.map((rule) => rule.ruleId).filter((ruleId) => !retired.has(ruleId) && !seen.has(ruleId));
     expect(missing).toEqual([]);
   });
 });
@@ -186,7 +188,7 @@ describe("thin acts", () => {
   it("uses one card when more than one incident is thin", () => {
     const petition = structuredClone(morganPetition);
     const thin =
-      "He kept coming around and making me feel bad about everything that had been going on between us lately.";
+      "The situation felt awful for a long time. I also felt unsafe and the whole situation was very difficult.";
     petition.incidents = petition.incidents.map((incident) => ({
       ...incident,
       description: thin,
@@ -201,7 +203,7 @@ describe("thin acts", () => {
 
 describe("checker copy", () => {
   it("does not use an em dash in rule titles, notes, or flag text", () => {
-    const dash = /[—–]/;
+    const dash = /[\u2014\u2013]/;
     for (const rule of RULE_CATALOG) {
       expect(rule.title).not.toMatch(dash);
       expect(rule.when).not.toMatch(dash);
@@ -238,7 +240,7 @@ describe("time of day in the text", () => {
 });
 
 describe("witness self-listing detection", () => {
-  it("flags self-not-listed when petitioner Ann only has Joanne on people-present line", () => {
+  it("accepts Joanne on the people-present line even when the petitioner is Ann", () => {
     const petition = {
       ...morganPetition,
       petitionerName: "Ann",
@@ -251,7 +253,7 @@ describe("witness self-listing detection", () => {
       ],
     };
     const flags = ruleIds(review(petition));
-    expect(flags).toContain("self-not-listed");
+    expect(flags).not.toContain("self-not-listed");
   });
 
   it("does not flag self-not-listed when petitioner Ann Lee has Ann or Ann Lee listed", () => {
@@ -282,4 +284,3 @@ describe("witness self-listing detection", () => {
     expect(ruleIds(review(petitionWithFullName))).not.toContain("self-not-listed");
   });
 });
-

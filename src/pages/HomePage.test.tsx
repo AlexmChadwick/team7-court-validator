@@ -13,25 +13,28 @@ describe("HomePage wording", () => {
     </MemoryRouter>,
   );
 
-  it("says who it is for in a plain line near the top", () => {
-    const line = "For people filing for a protective order in Indiana.";
-    expect(html).toContain(line);
-    expect(html.indexOf(line)).toBeLessThan(html.indexOf("Pick a way to start"));
+  it("says what the tool is and that this is not an official court site", () => {
+    expect(html).toContain("Check or fill out your Indiana petition for an order for protection.");
+    expect(html).toContain("checks form PO-0100 before the court sees it and lists missing or unclear answers.");
+    expect(html).toContain("Not an official court site or the court&#x27;s filing tool. Legal information, not legal advice.");
+    expect(html).toContain("You turn it in yourself");
+    expect(html).toContain('href="https://www.in.gov/courts/help/efiling/protection-orders/"');
+    expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
-  it("uses plain button words and the new name", () => {
-    expect(html).toContain(">Check your petition</a>");
-    expect(html).not.toContain("Check my finished petition");
-    expect(html).not.toContain("Court Document Validator");
+  it("offers an either/or choice and no form field before one is made", () => {
+    expect(html).toContain("Pick one way to start");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-controls="path-upload"');
+    expect(html).toContain("Upload a finished petition");
+    expect(html).toMatch(/<a[^>]*href="\/check"/);
+    expect(html).toContain("Fill out your petition");
+    expect(html).not.toContain("<input");
+    expect(html).not.toContain("You and the respondent");
   });
 
-  it("keeps the six checks inside a closed Details", () => {
-    expect(html).toMatch(/<details class="mt-2"><summary[^>]*>See the six things<\/summary>/);
-    expect(html).not.toContain("<details class=\"mt-2\" open");
-  });
-
-  it("says legal advice once and the judge line once", () => {
-    expect(html.match(/legal advice/g)).toHaveLength(1);
-    expect(html.match(/judge/g)).toHaveLength(1);
+  it("no longer embeds the word list, about or the map", () => {
+    for (const id of ["word-list", "about", "resource-map", "check-file", "get-help"]) expect(html).not.toContain(`id="${id}"`);
+    expect(html).toMatch(/<a[^>]*href="\/help"/);
   });
 });

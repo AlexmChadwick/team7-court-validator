@@ -8,7 +8,7 @@ import {
 } from "./review";
 
 const DISCLAIMER =
-  "These are writing-clarity suggestions from an AI reviewer in a student practice tool. They are not legal advice and do not predict any outcome. Only include what is true. If you are unsure, talk to a domestic violence advocate or the court's help line.";
+  "These are AI suggestions about clarity from Petition Checker. They are not legal advice and do not predict any outcome. Only include what is true. If you are unsure, talk to a domestic violence advocate or the court's help line.";
 
 const REDACTED = "[REDACTED] followed me from the library to the bus stop on March 3.";
 
@@ -43,6 +43,33 @@ function postedText(init: RequestInit): unknown {
 }
 
 describe("clarity review client", () => {
+  it("does not send an already cancelled review", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchImpl = vi.fn<typeof fetch>();
+    await requestClarityReview(REDACTED, { fetchImpl, signal: controller.signal });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("does not restore a cache entry after Start over or Quick exit clears it", async () => {
+    clearClarityCache();
+    const reply = () => jsonResponse(200, { status: "ok", model: "m", suggestions: [], disclaimer: DISCLAIMER });
+    let completeRequest!: () => void;
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockImplementationOnce(() => new Promise((resolve) => {
+        completeRequest = () => resolve(reply());
+      }))
+      .mockImplementation(async () => reply());
+    const pending = requestClarityReview(REDACTED, { fetchImpl, cache: true });
+    clearClarityCache();
+    expect(fetchImpl.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    completeRequest();
+    await pending;
+    await requestClarityReview(REDACTED, { fetchImpl, cache: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    clearClarityCache();
+  });
+
   it("posts only the redacted text it is given", () => {
     expect(clarityRequestBody(REDACTED)).toEqual({ text: REDACTED });
     expect(Object.keys(clarityRequestBody(REDACTED))).toEqual(["text"]);
@@ -68,6 +95,15 @@ describe("clarity review client", () => {
     const body = JSON.stringify(clarityRequestBody(text)).toLowerCase();
     for (const leak of ["john", "smith", "jane", "doe", "january 2", "1990"]) expect(body).not.toContain(leak);
     expect(body).toContain("he hit me.");
+  });
+
+  it("parses a success body that has no model field", async () => {
+    const { fetchImpl } = mockFetch(
+      jsonResponse(200, { status: "ok", suggestions: [], disclaimer: DISCLAIMER }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl });
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") expect(result.model).toBe("");
   });
 
   it("reads a successful review and keeps suggestion text as text", async () => {
@@ -301,7 +337,7 @@ describe("clarity review client", () => {
     const reasons: string[] = [];
     for (const response of cases) {
       const { fetchImpl } = mockFetch(response);
-      const result = await requestClarityReview(REDACTED, { fetchImpl });
+      const result = await requestClarityReview(REDACTED, { fetchImpl, retryDelayMs: 0 });
       expect(result.status).toBe("unavailable");
       if (result.status === "unavailable") reasons.push(result.reason);
     }
@@ -374,5 +410,124 @@ describe("clarity review client", () => {
     const second = await requestClarityReview(text, { fetchImpl: limited as unknown as typeof fetch, cache: true });
     expect(second.status).toBe("unavailable");
     expect(limited).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("clarity review retry", () => {
+  const ok = () => jsonResponse(200, { status: "ok", model: "m", suggestions: [], disclaimer: "AI clarity suggestions." });
+  const opts = (fetchImpl: typeof fetch) => ({ fetchImpl, retryDelayMs: 0 });
+
+  it("retries once after a dropped connection and returns the second answer", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(ok());
+    const result = await requestClarityReview(REDACTED, opts(fetchImpl));
+    expect(result.status).toBe("ok");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[1][1]?.body).toBe(fetchImpl.mock.calls[0][1]?.body);
+  });
+
+  it("retries once after a bare 502 or 503", async () => {
+    for (const status of [502, 503, 504]) {
+      const fetchImpl = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response("bad gateway", { status }))
+        .mockResolvedValueOnce(ok());
+      expect((await requestClarityReview(REDACTED, opts(fetchImpl))).status).toBe("ok");
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("does not retry a 503 that names redaction_failed, with or without a wait time", async () => {
+    for (const headers of [undefined, { "Retry-After": "5" }]) {
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
+        jsonResponse(503, { status: "unavailable", reason: "redaction_failed" }, headers),
+      );
+      const result = await requestClarityReview(REDACTED, opts(fetchImpl));
+      expect(result.status).toBe("unavailable");
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("still reports a persistent failure after the single retry", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"));
+    const result = await requestClarityReview(REDACTED, opts(fetchImpl));
+    expect(result).toMatchObject({ status: "unavailable", reason: "error" });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const gateway = vi.fn<typeof fetch>().mockImplementation(async () => new Response("down", { status: 503 }));
+    expect((await requestClarityReview(REDACTED, opts(gateway))).status).toBe("unavailable");
+    expect(gateway).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry rate limits, named service reasons, bad requests or a user cancel", async () => {
+    const cases: Response[] = [
+      jsonResponse(429, { status: "unavailable", reason: "rate_limited" }, { "Retry-After": "30" }),
+      jsonResponse(503, { status: "unavailable", reason: "busy" }),
+      jsonResponse(503, { status: "unavailable", reason: "daily_cap" }),
+      jsonResponse(503, { status: "unavailable", reason: "error" }, { "Retry-After": "5" }),
+      jsonResponse(400, { error: "bad" }),
+    ];
+    for (const response of cases) {
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response.clone());
+      await requestClarityReview(REDACTED, opts(fetchImpl));
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+    const controller = new AbortController();
+    const aborted = vi.fn<typeof fetch>().mockImplementation(async () => {
+      controller.abort();
+      throw new DOMException("aborted", "AbortError");
+    });
+    await requestClarityReview(REDACTED, { ...opts(aborted), signal: controller.signal });
+    expect(aborted).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry when building the request body throws", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(ok());
+    const started = Date.now();
+    const result = await requestClarityReview(null as unknown as string, { fetchImpl, retryDelayMs: 3000 });
+    expect(result).toMatchObject({ status: "unavailable", reason: "error" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("gives the retry its own timeout budget", async () => {
+    const attempt = (ms: number, win: () => Response | Error): typeof fetch => (_url, init) =>
+      new Promise((resolve, reject) => {
+        const t = setTimeout(() => {
+          const out = win();
+          if (out instanceof Error) reject(out);
+          else resolve(out);
+        }, ms);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(t);
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      });
+    let calls = 0;
+    const fetchImpl: typeof fetch = (url, init) => {
+      calls += 1;
+      return calls === 1 ? attempt(60, () => new TypeError("Failed to fetch"))(url, init) : attempt(60, ok)(url, init);
+    };
+    // 60 + 30 + 60 ms is more than the 100 ms budget, but each attempt fits in its own.
+    const result = await requestClarityReview(REDACTED, { fetchImpl, retryDelayMs: 30, timeoutMs: 100 });
+    expect(result.status).toBe("ok");
+    expect(calls).toBe(2);
+  });
+
+  it("does not retry a timeout", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+        }),
+    );
+    const result = await requestClarityReview(REDACTED, { fetchImpl, retryDelayMs: 0, timeoutMs: 30 });
+    expect(result).toMatchObject({ status: "unavailable", reason: "timeout" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry a 502 that carries retry_after_s", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
+      jsonResponse(502, { status: "unavailable", reason: "error", retry_after_s: 5 }),
+    );
+    await requestClarityReview(REDACTED, opts(fetchImpl));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

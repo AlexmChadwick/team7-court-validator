@@ -40,12 +40,12 @@ const textingOnly =
   "Sam texted me more than thirty times after I asked him to stop, then texted again the next morning from the sidewalk outside the library.";
 
 const thinStory =
-  "He kept coming around and making me feel bad about everything that had been going on between us lately.";
+  "The situation felt awful for a long time. I also felt unsafe and the whole situation was very difficult.";
 
 export const EVAL_CASES: EvalCase[] = [
   {
     id: "empty",
-    note: "Blank practice petition",
+    note: "Blank petition",
     petition: emptyPetition(),
     exact: [
       "no-ground",
@@ -72,7 +72,6 @@ export const EVAL_CASES: EvalCase[] = [
     exact: [
       "relationship-skipped",
       "vague-time",
-      "vague-place",
       "vague-acts",
       "secondhand-no-affidavit",
       "venue-not-met",
@@ -87,7 +86,6 @@ export const EVAL_CASES: EvalCase[] = [
     exact: [
       "missing-family-relationship",
       "vague-time",
-      "vague-place",
       "vague-acts",
       "secondhand-no-affidavit",
       "venue-not-met",
@@ -233,13 +231,20 @@ export const EVAL_CASES: EvalCase[] = [
     includes: ["clock-time"],
   },
   {
+    id: "blank-place",
+    note: "A place template needs a real answer",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, place: "<insert the address for safety officer>" } : incident,
+    ),
+    includes: ["vague-place"],
+  },
+  {
     id: "thin-place",
-    note: "Place is only “home”",
+    note: "Home counts as a place answer",
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, place: "home" } : incident,
     ),
-    includes: ["thin-place"],
-    excludes: ["vague-place"],
+    excludes: ["thin-place", "vague-place"],
   },
   {
     id: "thin-acts",
@@ -249,6 +254,81 @@ export const EVAL_CASES: EvalCase[] = [
     ),
     includes: ["thin-acts"],
     excludes: ["vague-acts"],
+  },
+  {
+    id: "generic-wording",
+    note: "A clear incident with a template blank left in",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, description: `${incident.description} On [insert date] he came back.` } : incident,
+    ),
+    includes: ["generic-wording"],
+    excludes: ["vague-acts", "thin-acts", "repeated-text"],
+  },
+  {
+    id: "generic-wording-label-with-act",
+    note: "A label next to a described act is the filer's own words, not a gap",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: `${incident.description} He is so toxic. He is violent.` }
+        : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "generic-wording-single-quote",
+    note: "A label inside single quotes is what the respondent said",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, description: "He yelled 'she is crazy and dangerous' to the neighbors." } : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "generic-wording-unclosed-quote",
+    note: "An unclosed quote runs to the end of the sentence",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0 ? { ...incident, description: 'He slapped me and texted "you are crazy, my wife is psycho, I will end you' } : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "generic-wording-withheld-name",
+    note: "A name left out in brackets for safety is not a template blank",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: "He hit my sister [her name is withheld for safety] with a bottle at the party." }
+        : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "generic-wording-quoted",
+    note: "A label inside the respondent's quoted words is a fact, not a label",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: `${incident.description} He shouted “my wife is crazy and dangerous” at the neighbors.` }
+        : incident,
+    ),
+    excludes: ["generic-wording"],
+  },
+  {
+    id: "repeated-text",
+    note: "The same sentence pasted twice into one incident",
+    petition: mapIncidents(morganPetition, (incident, index) =>
+      index === 0
+        ? { ...incident, description: `${incident.description} I did not sleep at home for a week after that. I did not sleep at home for a week after that.` }
+        : incident,
+    ),
+    includes: ["repeated-text"],
+    excludes: ["duplicate-incident", "generic-wording"],
+  },
+  {
+    id: "repeated-threat-across-incidents",
+    note: "A threat said in two different incidents is evidence, not a repeat",
+    petition: mapIncidents(morganPetition, (incident) => ({
+      ...incident,
+      description: `${incident.description} He said he would kill me if I called the police. I did not sleep at home for a week after that.`,
+    })),
+    excludes: ["repeated-text", "generic-wording"],
   },
   {
     id: "secondhand-with-affidavit",
@@ -587,8 +667,7 @@ export const EVAL_CASES: EvalCase[] = [
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, place: "his house" } : incident,
     ),
-    includes: ["thin-place"],
-    excludes: ["vague-place"],
+    excludes: ["thin-place", "vague-place"],
   },
   {
     id: "thin-place-parking-lot",
@@ -596,7 +675,7 @@ export const EVAL_CASES: EvalCase[] = [
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, place: "the parking lot" } : incident,
     ),
-    includes: ["thin-place"],
+    excludes: ["thin-place", "vague-place"],
   },
   {
     id: "place-with-city",
@@ -678,8 +757,7 @@ export const EVAL_CASES: EvalCase[] = [
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, peoplePresent: "my sister" } : incident,
     ),
-    includes: ["self-not-listed"],
-    excludes: ["witnesses-blank"],
+    excludes: ["self-not-listed", "witnesses-blank"],
   },
   {
     id: "self-listed-as-me",

@@ -21,24 +21,28 @@ describe("UploadPage wording", () => {
     expect(html).toContain("can be read wrong");
   });
 
-  it("says the check runs right after the read, not after the questions", () => {
+  it("says you can check what we read, then run the check, not answer the questions first", () => {
     expect(html).not.toContain("correct every answer before the check runs");
-    expect(html).toContain("The check starts as soon as your file is read.");
+    expect(html).toContain("you can check what we read, then run the check");
     expect(html).toContain("fix what we read");
   });
 
-  it("says who it is for in a plain line near the top, and the lead has no privacy sentences", () => {
-    expect(html).toContain("For people filing for a protective order in Indiana.");
-    expect(html).toContain("Check your petition</h1>");
+  it("has one heading, no duplicate title, and no lead-in about who it is for", () => {
+    expect(html).toContain("Upload a finished petition</h1>");
+    expect(html).not.toContain("Check your petition");
+    expect(html).not.toContain("For people filing");
+    expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).not.toContain("It is not uploaded and it is not saved");
-    expect(html.match(/uploaded or saved/g)).toHaveLength(1);
-    expect(html).toContain("Your file is not uploaded or saved.");
+    expect(html).not.toContain("Your file is not uploaded or saved.");
+    expect(html).not.toContain("not kept");
     expect(html).not.toContain("Nothing is uploaded");
     expect(html).not.toContain("Court Document Validator");
   });
 
-  it("keeps the Answer the questions instead link to the blank form", () => {
-    expect(html).toMatch(/<a[^>]*href="\/check"[^>]*>Answer the questions instead<\/a>/);
+  it("drops the No file handy link and puts the privacy card under the drop box", () => {
+    expect(html).not.toContain("No file handy");
+    expect(html).not.toContain("Answer the questions instead");
+    expect(html.indexOf("Your file is read on this device")).toBeGreaterThan(html.indexOf("Choose a file"));
   });
 });
 
@@ -59,7 +63,9 @@ describe("upload drop zone", () => {
 
   it("states the file types and limits once, with the new privacy wording", () => {
     expect(html.match(/15 MB/g)).toHaveLength(1);
-    expect(html).toContain("Your file stays on this device");
+    expect(html).toContain("Your file is read on this device");
+    expect(html).not.toMatch(/Anthropic/);
+    expect(html).not.toContain("Your file stays on this device");
     expect(html).not.toContain("never leaves");
     expect(html).not.toContain("Main way");
     expect(html.match(/goes to the AI reviewer/g)).toHaveLength(1);
@@ -89,18 +95,21 @@ describe("sample PDFs are not offered on the site", () => {
     </MemoryRouter>,
   );
 
-  it("has no sample section or sample links", () => {
+  it("links one made-up sample petition for testers, and no sample section", () => {
     expect(html).not.toContain("Try a sample PDF");
-    expect(html).not.toContain("/samples/");
-    expect(html).not.toContain("download");
+    expect(html).toContain("Download a sample petition (made-up details)");
+    expect(html.match(/\/samples\/[^"]+/g)).toEqual(["/samples/sample-petition-casey.pdf"]);
   });
 
-  it("no longer ships sample PDFs in public/", () => {
+  it("ships only the two fictional tester files in public/", () => {
     const pdfs = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory() ? pdfs(join(dir, entry.name)) : entry.name.endsWith(".pdf") ? [join(dir, entry.name)] : [],
       );
-    expect(existsSync("public/samples")).toBe(false);
-    expect(pdfs("public")).toEqual([]);
+    expect(existsSync("public/samples")).toBe(true);
+    expect(pdfs("public").sort()).toEqual([
+      join("public", "samples", "sample-petition-casey.pdf"),
+      join("public", "samples", "wrong-document-garden-flyer.pdf"),
+    ]);
   });
 });

@@ -70,7 +70,7 @@ export type ClarityReviewResult = ClarityOk | ClarityUnavailable;
 export const CLARITY_UNAVAILABLE = "Clarity review unavailable; rule checks above are complete.";
 
 export const CLARITY_NOTICE =
-  "Only a redacted copy of your answers goes to the AI reviewer. It is not legal advice.";
+  "The AI review runs automatically. Only a redacted copy of your answers goes to the AI reviewer. It is not legal advice.";
 
 export const CLARITY_TIMEOUT_MS = 90_000;
 
@@ -232,6 +232,12 @@ async function readJson(response: Response): Promise<JsonRecord | null> {
   }
 }
 
+/** A JSON body that names a reason is the service refusing on purpose, so it is never retried. */
+async function hasNamedReason(response: Response): Promise<boolean> {
+  const body = await readJson(response);
+  return typeof body?.reason === "string" && body.reason !== "";
+}
+
 async function readClarityResponse(response: Response, nowMs: number): Promise<ClarityReviewResult> {
   const body = await readJson(response);
   const retryAfterSeconds = readRetryAfter(response, body, nowMs);
@@ -257,13 +263,54 @@ export interface ClarityRequestOptions {
   now?: () => number;
   /** Remember the answer for this exact text. Tests leave this off. */
   cache?: boolean;
+  signal?: AbortSignal;
+  /** Wait before the one retry of a dropped connection or a gateway error. Tests set 0. */
+  retryDelayMs?: number;
+}
+
+export const CLARITY_RETRY_DELAY_MS = 1500;
+
+/** A 502, 503 or 504 with no wait time and no named reason (checked by the caller) looks like a hiccup between us and the service. */
+function isGatewayHiccup(status: number, result: ClarityReviewResult): boolean {
+  return (
+    [502, 503, 504].includes(status) &&
+    result.status === "unavailable" &&
+    result.retryAfterSeconds === null &&
+    (result.reason === "error" || result.reason === "malformed")
+  );
+}
+
+/** Resolves after ms, or rejects with an AbortError as soon as the signal fires. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new DOMException("aborted", "AbortError"));
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 const clarityCache = new Map<string, ClarityReviewResult>();
+/**
+ * The finished result a results page showed, keyed by the petition it was for. Leaving for another page and coming
+ * back to the same petition shows it at once instead of waiting and asking again. Cleared with the cache above.
+ */
+export const reviewStateCache = new Map<string, unknown>();
+let cacheGeneration = 0;
+const activeRequests = new Set<AbortController>();
 
-/** Quick exit drops every cached review result. */
+/** Drops cached reviews and cancels active browser requests when the petition is cleared or replaced. */
 export function clearClarityCache(): void {
   clarityCache.clear();
+  reviewStateCache.clear();
+  cacheGeneration += 1;
+  for (const controller of activeRequests) controller.abort();
 }
 
 const TRANSIENT_REASONS: ReadonlySet<ClarityUnavailableReason> = new Set(SERVICE_UNAVAILABLE_REASONS);
@@ -282,6 +329,9 @@ export async function requestClarityReview(
   redactedText: string,
   options: ClarityRequestOptions = {},
 ): Promise<ClarityReviewResult> {
+  const { signal } = options;
+  if (signal?.aborted) return unavailable("error");
+  const generation = cacheGeneration;
   if (options.cache) {
     const cached = clarityCache.get(redactedText);
     if (cached) return cached;
@@ -290,22 +340,59 @@ export async function requestClarityReview(
   const timeoutMs = options.timeoutMs ?? CLARITY_TIMEOUT_MS;
   const now = options.now ?? Date.now;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  activeRequests.add(controller);
+  const cancel = () => controller.abort();
+  signal?.addEventListener("abort", cancel, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Each attempt gets the full budget, and the timer is off during the pause between them.
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(cancel, timeoutMs);
+  };
+  const disarm = () => clearTimeout(timer);
   try {
-    const response = await fetchImpl("/api/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(clarityRequestBody(redactedText)),
-      signal: controller.signal,
-    });
-    const result = await readClarityResponse(response, now());
-    if (options.cache) remember(redactedText, result);
+    // Built once, so a throw while building it is not retried and every attempt sends the same bytes.
+    const body = JSON.stringify(clarityRequestBody(redactedText));
+    // One retry, only for a connection that dropped or a gateway hiccup. Rate limits, caps, busy
+    // answers and timeouts are real and are shown as they are. The same redacted text is sent again.
+    // Accepted risk: if the connection drops after the server started the model call, the retry is a
+    // second call. The request carries no id, so the server cannot tell the two apart.
+    let result: ClarityReviewResult | null = null;
+    for (let attempt = 0; result === null; attempt += 1) {
+      const retryable = attempt === 0;
+      let response: Response;
+      arm();
+      try {
+        response = await fetchImpl("/api/review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+          signal: controller.signal,
+        });
+      } catch (error) {
+        if (!retryable || isAbortError(error) || controller.signal.aborted) throw error;
+        disarm();
+        await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
+        continue;
+      }
+      const carriesReason = await hasNamedReason(response.clone());
+      const read = await readClarityResponse(response, now());
+      if (retryable && !carriesReason && isGatewayHiccup(response.status, read)) {
+        disarm();
+        await pause(options.retryDelayMs ?? CLARITY_RETRY_DELAY_MS, controller.signal);
+        continue;
+      }
+      result = read;
+    }
+    if (options.cache && !signal?.aborted && generation === cacheGeneration) remember(redactedText, result);
     return result;
   } catch (error) {
     const result = isAbortError(error) ? unavailable("timeout") : unavailable("error");
-    if (options.cache) remember(redactedText, result);
+    if (options.cache && !signal?.aborted && generation === cacheGeneration) remember(redactedText, result);
     return result;
   } finally {
-    clearTimeout(timer);
+    activeRequests.delete(controller);
+    disarm();
+    signal?.removeEventListener("abort", cancel);
   }
 }

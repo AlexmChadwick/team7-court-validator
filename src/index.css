@@ -6,8 +6,22 @@
   color-scheme: light;
 }
 
+/* At large text a long word or a phone number must wrap, not push the page sideways (WCAG 1.4.10). */
+body {
+  overflow-wrap: break-word;
+}
+/* Only the places a long word or a phone number can widen a grid column. Tables keep whole words, so a short
+   column header never breaks in the middle. */
+:where(main, footer) :where(h1, h2, h3, h4, p, li, label, legend, dt, dd, span, a, summary) {
+  overflow-wrap: anywhere;
+}
+table :where(th, td, p, li, span, a, div) {
+  overflow-wrap: break-word;
+}
+
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: var(--header-h, 6.5rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -48,6 +62,8 @@ html {
   .screen-filter-hidden,
   details.flag-details,
   details.flag-details > *,
+  details.review-details,
+  details.review-details > *,
   details.more-sources,
   details.more-sources > * {
     display: block !important;
@@ -99,10 +115,6 @@ html {
 /* Keep focused headings clear of the sticky bar on phones. The rule table stacks into cards;
    AboutPage sets explicit ARIA table roles because display: block drops table semantics in Safari. */
 @media (max-width: 639px) {
-  html {
-    scroll-padding-top: 5rem;
-  }
-
   .rule-table-wrap {
     overflow-x: visible;
   }
@@ -190,12 +202,11 @@ html {
     display: inline-flex;
   }
 }
-/* A phone held sideways is wider than 640px but has no Esc key, so keep the Quick exit bar
-   pinned and drop the Esc hint to save height. The element selectors outrank Tailwind's sm:
-   variants, which are emitted after this file's rules. */
+/* A phone held sideways is wider than 640px but has no Esc key, so drop the Esc hint to save height.
+   The header sticks while it is short (Shell.tsx); when large text makes it tall, a small fixed Quick exit
+   button takes over. The element selectors outrank Tailwind's sm: variants. */
 @media (max-height: 500px) and (max-width: 1100px) {
   header.exit-bar {
-    position: sticky;
     border-bottom-width: 1px;
   }
   p.exit-hint {
@@ -205,6 +216,19 @@ html {
 .chat-launch {
   margin-bottom: env(safe-area-inset-bottom);
   margin-right: env(safe-area-inset-right);
+}
+/* The page uses the full width, so a closed chat button cannot float over the text.
+   It sits in normal flow under the footer. Opening it uses the fixed panel again. */
+.chat-launch[data-open="false"]:not(.map-chat-launch) {
+  position: static;
+  z-index: auto;
+  right: auto;
+  bottom: auto;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  max-width: 88rem;
+  padding: 0.75rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
 }
 /* A 600-character word or link must wrap, not widen the sheet. break-word covers Safari 15.0-15.3. */
 .chat-bubble {

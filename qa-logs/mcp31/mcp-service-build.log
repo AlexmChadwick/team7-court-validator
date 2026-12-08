@@ -1,0 +1,11 @@
+SHA d3c7331994b90b8b0928443a83044578f5face81
+
+> po-mcp@1.0.0 build
+> node build.js
+
+
+  dist/server.js      204.8kb
+  dist/server.js.map  354.7kb
+
+⚡ Done in 14ms
+EXIT 0

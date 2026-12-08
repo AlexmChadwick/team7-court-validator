@@ -6,8 +6,11 @@ import {
   recordToPetition,
   emptyRecord,
   keyFieldCount,
+  type FieldRecord,
   type ReadField,
 } from "./fields";
+import { attachBoxes, rotateBlob, type NamedBox, type WordBox } from "./boxes";
+import { looksHandwritten } from "./handwriting";
 import type { ImportReport } from "./report";
 import {
   detectKind,
@@ -21,12 +24,26 @@ import {
   type FileKind,
 } from "./limits";
 import { isOlderBrowser } from "../lib/compat";
+import { readerRecord } from "../form/po0100-read";
+
+export interface ImportPage {
+  blob: Blob;
+  words: WordBox[];
+  fieldBoxes: NamedBox[];
+}
 
 export interface ImportSuccess {
   ok: true;
   petitionLabel: string;
   petition: ReturnType<typeof recordToPetition>;
   report: ImportReport;
+  record: FieldRecord;
+  pages: ImportPage[];
+  looksHandwritten: boolean;
+  /** When true, the browser should rasterize the original PDF for the confirm view. */
+  needPageImages: boolean;
+  pdfBytes?: Uint8Array;
+  fieldBoxes: NamedBox[];
 }
 
 export interface ImportFailure {
@@ -44,6 +61,7 @@ function methodOf(readings: ReadField[], ranOcr: boolean): ImportReport["method"
   const used = new Set(readings.filter((field) => field.source !== "missing").map((field) => field.source));
   if (used.size > 1) return "mixed";
   if (used.has("form-field")) return "form-field";
+  if (used.has("ai")) return "ai";
   if (used.has("ocr")) return "ocr";
   // OCR ran but read nothing: still say it was read as a picture, not as typed text.
   return ranOcr ? "ocr" : "text";
@@ -102,12 +120,16 @@ export const ONE_PICTURE_WARNING =
 interface OcrRead {
   text: string;
   warnings: string[];
+  pages: ImportPage[];
+  looksHandwritten: boolean;
 }
 
 async function ocrBlobs(blobs: Blob[], hooks: IngestHooks): Promise<OcrRead> {
   const { openOcrSession, UPRIGHT_CONFIDENCE } = await import("./ocr");
   const session = await openOcrSession();
-  const pages: string[] = [];
+  const texts: string[] = [];
+  const pages: ImportPage[] = [];
+  const scores: { confidence: number; text: string }[] = [];
   let turned = false;
   let readable = false;
   try {
@@ -116,11 +138,18 @@ async function ocrBlobs(blobs: Blob[], hooks: IngestHooks): Promise<OcrRead> {
       const blob = blobs[index];
       if (!blob) continue;
       const page = await session.read(blob);
+      scores.push({ confidence: page.confidence, text: page.text });
       if (page.confidence >= UPRIGHT_CONFIDENCE) {
         readable = true;
         if (page.turned !== 0) turned = true;
       }
-      pages.push(page.text);
+      texts.push(page.text);
+      const display = page.turned ? await rotateBlob(blob, page.turned).catch(() => blob) : blob;
+      pages.push({
+        blob: display,
+        words: page.words.map((word) => ({ ...word, page: index })),
+        fieldBoxes: [],
+      });
     }
   } finally {
     await session.close();
@@ -128,7 +157,7 @@ async function ocrBlobs(blobs: Blob[], hooks: IngestHooks): Promise<OcrRead> {
   const warnings: string[] = [];
   if (turned) warnings.push(blobs.length === 1 ? TURNED_PICTURE_WARNING : TURNED_PAGES_WARNING);
   if (!readable) warnings.push(HARD_TO_READ_WARNING);
-  return { text: pages.join("\n"), warnings };
+  return { text: texts.join("\n"), warnings, pages, looksHandwritten: looksHandwritten(scores) };
 }
 
 export async function ingestBytes(
@@ -151,7 +180,7 @@ export async function ingestBytes(
       const ocr = await ocrBlobs([new Blob([copy])], hooks);
       warnings.push(...ocr.warnings);
       const record = parseTranscript(ocr.text);
-      const readings = readingsFromRecord(record, "ocr");
+      const readings = attachBoxes(readingsFromRecord(record, "ocr"), ocr.pages.flatMap((page) => page.words));
       const petition = recordToPetition(record, "Uploaded petition", { trackReads: true });
       if (petition.formRecognized === false) {
         warnings.unshift("We could not recognize this as form PO-0100.");
@@ -170,16 +199,25 @@ export async function ingestBytes(
           recognized: petition.formRecognized !== false,
           readCount: keyFieldCount(record),
         },
+        record,
+        pages: ocr.pages,
+        looksHandwritten: ocr.looksHandwritten,
+        needPageImages: false,
+        fieldBoxes: [],
       };
     }
 
     const hasMarker = hasPdfEndMarker(bytes);
+    let importPages: ImportPage[] = [];
+    let handwritten = false;
     hooks.onStatus("Opening the PDF on this device.");
     const { rasterizePdf, readPdf } = await import("./pdf-read");
     const pdf = await readPdf(bytes, MAX_PAGES);
+    const fieldBoxes = pdf.boxes ?? [];
     if (pdf.pages > MAX_PAGES) return { ok: false, message: TOO_MANY_PAGES_MESSAGE };
     const formCount = [...pdf.fields.present].filter((name) => (pdf.fields.values[name] ?? "").trim() !== "").length;
-    let merged = mergeRecords(pdf.fields, pdf.text, "form-field", "text");
+    // A PO-0100 filled by this app names its fields after the paper lines. Map them to the reader's names.
+    let merged = mergeRecords(readerRecord(pdf.fields), pdf.text, "form-field", "text");
     const textLayerEmpty = readableTextLength(pdf.plainText) < 40;
     let ranOcr = false;
     let ocrText = "";
@@ -196,6 +234,8 @@ export async function ingestBytes(
         warnings.push(...ocr.warnings);
         const ocrRecord = parseTranscript(ocr.text);
         merged = mergeRecords(merged.record, ocrRecord, "text", "ocr");
+        importPages = ocr.pages;
+        handwritten = ocr.looksHandwritten;
       } else {
         warnings.push("The picture could not be turned into text.");
       }
@@ -218,19 +258,27 @@ export async function ingestBytes(
     if (petition.formRecognized === false) {
       warnings.unshift("We could not recognize this as form PO-0100.");
     }
+    const wordBoxes = importPages.flatMap((page) => page.words);
+    const readings = attachBoxes(merged.readings, wordBoxes, fieldBoxes);
     return {
       ok: true,
       petitionLabel: petition.practiceLabel,
       petition,
       report: {
         fileName,
-        readings: merged.readings,
+        readings,
         missing: missingCoreLabels(merged.record),
         warnings,
-        method: methodOf(merged.readings, ranOcr),
+        method: methodOf(readings, ranOcr),
         recognized: petition.formRecognized !== false,
         readCount: keyFieldCount(merged.record),
       },
+      record: merged.record,
+      pages: importPages,
+      looksHandwritten: handwritten,
+      needPageImages: importPages.length === 0,
+      pdfBytes: importPages.length === 0 ? bytes : undefined,
+      fieldBoxes,
     };
   } catch (error) {
     if (isPasswordError(error)) {

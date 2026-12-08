@@ -22,20 +22,14 @@ export const RESOURCES: Resource[] = [
   {
     name: "Find a local program",
     detail:
-      "The same court page links to the Indiana Coalition Against Domestic Violence and its list of domestic-violence programs.",
+      "Domestic-violence programs near you, listed by the Indiana Coalition Against Domestic Violence.",
     href: "http://icadvinc.org/domestic-violence-programs/",
-    source: "Link published on the Indiana Judicial Branch protection-order page.",
-  },
-  {
-    name: "Coalition home page",
-    detail: "Indiana Coalition Against Domestic Violence.",
-    href: "http://www.icadvinc.org/",
     source: "Link published on the Indiana Judicial Branch protection-order page.",
   },
   {
     name: "Court self-help: getting a protection order",
     detail:
-      "How filing with an advocate works, and a list of advocate programs by county.",
+      "How working with an advocate works, and advocate programs by county.",
     href: "https://www.in.gov/courts/selfservice/protection-orders/",
     source: "Indiana Judicial Branch.",
   },
@@ -47,15 +41,28 @@ export const RESOURCES: Resource[] = [
     source: "Linked from the Indiana Judicial Branch protection-order page.",
   },
   {
+    name: "Interpreter or disability accommodation",
+    detail:
+      "Indiana law says a party or witness who cannot speak or understand English is entitled to an interpreter. For a disability accommodation, the court page says to contact the bailiff of the court hearing your case, at least 10 days ahead if you can.",
+    href: "https://www.in.gov/courts/policies/ada",
+    source: "Indiana Judicial Branch, “ADA Accommodations,” quoting Indiana Code 34-45-1-3, verified on in.gov Dec 3, 2026.",
+  },
+  {
+    name: "Indiana Legal Help",
+    detail: "Free Indiana legal information. You can email a lawyer a question for free.",
+    href: "https://indianalegalhelp.org/",
+    source: "Linked from the Indiana Judicial Branch “Getting legal help” page.",
+  },
+  {
     name: "Official protection-order forms",
     detail: "PO-0100, PO-0102, PO-0104, and the other forms, from the court.",
     href: "https://www.in.gov/courts/iocs/publications/po-forms/",
     source: "Printed in PO-0102, page 4.",
   },
   {
-    name: "E-file a protection order",
+    name: "Turn in a petition online (e-filing)",
     detail:
-      "Indiana’s Protection Order E-Filing Service Provider. The deskbook says the clerk should offer this option.",
+      "Indiana’s Protection Order E-Filing Service Provider.",
     href: "https://public.courts.in.gov/porefsp#/",
     source: "Protection Order Deskbook, page 30.",
   },

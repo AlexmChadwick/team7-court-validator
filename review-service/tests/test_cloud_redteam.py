@@ -386,6 +386,12 @@ class TestRedteamReviewFindings(unittest.TestCase):
     def test_fragment_advice(self):
         finding = '"You must list" the weapon in Incident 1.'
         self.assertTrue(server.unsafe_text(finding, draft_text=""), finding)
+
+    @unittest.expectedFailure
+    def test_fragment_advice_as_neutral_quote(self):
+        finding = '"You must list" the weapon in Incident 1.'
+        self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)
+
     def test_incident_witness(self):
         finding = 'Incident 2 does not say who was present.'
         self.assertFalse(server.unsafe_text(finding, draft_text=""), finding)

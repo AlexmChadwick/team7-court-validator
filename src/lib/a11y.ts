@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
+import { useNavigationType } from "react-router-dom";
 
-export function usePageTitle(title: string): void {
+export function usePageTitle(title: string, active = true): void {
   useEffect(() => {
+    if (!active) return;
     document.title = `${title} · Petition Checker`;
-  }, [title]);
+  }, [title, active]);
 }
 
 // Whether the last thing the person did was a key press. A browser may draw the focus ring on a
@@ -26,15 +28,30 @@ export function focusForReader(element: HTMLElement | null): void {
   element.focus();
 }
 
-export function useFocusHeading(key: string, focusOnMount = false) {
+export function useFocusHeading(key: string, focusOnMount = false, active = true) {
   const ref = useRef<HTMLHeadingElement>(null);
+  const navigationType = useNavigationType();
+  const navigationOnMount = useRef(navigationType);
   const first = useRef(true);
   useEffect(() => {
+    if (!active) return;
     const mount = first.current;
     if (mount) first.current = false;
-    if (mount && !focusOnMount) return;
-    focusForReader(ref.current);
-    window.scrollTo({ top: 0 });
-  }, [key, focusOnMount]);
+    // A link or in-app redirect can mount a new route even when its heading key never changes.
+    if (mount && !focusOnMount && navigationOnMount.current === "POP") return;
+    const apply = () => {
+      focusForReader(ref.current);
+      window.scrollTo({ top: 0 });
+    };
+    apply();
+    // Closing the first-load notice focuses main on the next frame, and WebKit can drop a
+    // scripted heading focus during a heavy route paint. Re-apply once those have run.
+    if (!focusOnMount) return;
+    const retry = window.setTimeout(() => {
+      const el = ref.current;
+      if (el && document.activeElement !== el) apply();
+    }, 0);
+    return () => window.clearTimeout(retry);
+  }, [key, focusOnMount, active]);
   return ref;
 }

@@ -1,3 +1,4 @@
+import { catalogById } from "../domain/catalog";
 import { ACT_OPTIONS, GROUND_OPTIONS, RELIEF_LABELS, relationshipLabel } from "../domain/labels";
 import type { Flag, Petition } from "../domain/types";
 import type { AiCategory, AiSource, ClaritySuggestion } from "./review";
@@ -44,8 +45,8 @@ export function aiReviewText(petition: Petition, redactedNarrative: string): str
 export const CATEGORY_RULES: Record<AiCategory, readonly string[]> = {
   when: ["vague-time", "partial-date", "invalid-date", "clock-time", "future-date"],
   where: ["vague-place", "thin-place"],
-  what: ["vague-acts", "thin-acts", "no-incident-facts", "acts-not-described"],
-  vague: ["vague-acts", "thin-acts"],
+  what: ["vague-acts", "thin-acts", "no-incident-facts", "acts-not-described", "generic-wording"],
+  vague: ["vague-acts", "thin-acts", "generic-wording", "repeated-text"],
   witness: ["witnesses-blank", "self-not-listed", "secondhand-no-affidavit", "secondhand-unsure"],
   inconsistency: ["name-mismatch", "party-names-same", "relief-children-mismatch", "duplicate-incident", "same-day-incidents"],
   "boxes-mismatch": [
@@ -111,4 +112,47 @@ export function mergeAiFindings(
   const rank = (item: ClaritySuggestion) => (item.severity === "likely-issue" ? 0 : 1);
   shown.sort((a, b) => rank(a) - rank(b));
   return { shown, duplicates };
+}
+
+/** How many AI issues the review shows before the rest is folded away. */
+export const AI_SUMMARY_LIMIT = 3;
+
+export const LEGAL_INFO_NOTE = "This is legal information, not legal advice.";
+
+/** The first sentence, so a long model reply does not fill the page. */
+export function plainSentence(text: string): string {
+  const trimmed = text.trim();
+  const match = /^[\s\S]*?[.!](?:\s|$)/.exec(trimmed);
+  return (match ? match[0] : trimmed).trim();
+}
+
+/** A short fix line for the summary. The model's longer explanation stays behind Show details. */
+export function aiFixLine(category: AiCategory): string {
+  switch (category) {
+    case "when":
+      return "Add the date of this incident.";
+    case "where":
+      return "Add the place where this happened.";
+    case "what":
+      return "Say what the person did, in your own words.";
+    case "witness":
+      return "Say who was there.";
+    case "vague":
+      return "Replace general words with what happened.";
+    case "inconsistency":
+      return "Make the details match each other.";
+    case "boxes-mismatch":
+      return "Check the boxes that match what you wrote.";
+    default: {
+      const never: never = category;
+      return never;
+    }
+  }
+}
+
+/** The rule citation for this kind of issue, from the catalog the checker already uses. */
+export function aiRuleCitation(category: AiCategory): { label: string; location: string } {
+  const ruleId = CATEGORY_RULES[category][0];
+  const citation = catalogById(ruleId).citations[0];
+  return { label: citation.document.split(",")[0] ?? citation.document, location: citation.location };
 }

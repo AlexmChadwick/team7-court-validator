@@ -1,12 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, finishUpload, test } from "./test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const samples = path.resolve("e2e/fixtures/samples");
-
-test.beforeEach(async ({ context }) => {
-  await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
-});
 
 test.describe("upload drop zone", () => {
   test("a dropped PDF is read and lands on results", async ({ page }) => {
@@ -24,7 +20,7 @@ test.describe("upload drop zone", () => {
     await expect(zone).toHaveAttribute("data-state", "dragging");
     await zone.dispatchEvent("dragover", { dataTransfer: transfer });
     await zone.dispatchEvent("drop", { dataTransfer: transfer });
-    await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+    await finishUpload(page);
     await expect(page.getByRole("heading", { level: 1, name: "Your petition check" })).toBeVisible();
     await expect(page.getByText("File: riley.pdf")).toBeVisible();
   });
@@ -32,11 +28,10 @@ test.describe("upload drop zone", () => {
   test("the Choose a file button is a keyboard-reachable control that opens the native picker", async ({ page }) => {
     await page.goto("/upload");
     const choose = page.getByRole("button", { name: "Choose a file" });
+    await expect(page.locator("main")).toBeFocused();
     await choose.focus();
     await expect(choose).toBeFocused();
-    const chooser = page.waitForEvent("filechooser");
-    await page.keyboard.press("Enter");
-    const picker = await chooser;
+    const [picker] = await Promise.all([page.waitForEvent("filechooser"), choose.press("Enter")]);
     expect(picker.isMultiple()).toBe(false);
     await expect(page.getByLabel("Petition file")).toHaveAttribute("type", "file");
   });
@@ -56,6 +51,7 @@ test.describe("upload drop zone", () => {
 
   test("a file dropped outside the zone does not open in the tab", async ({ page }) => {
     await page.goto("/upload");
+    await expect(page.getByRole("button", { name: "Choose a file" })).toBeVisible();
     const prevented = await page.evaluate(() => {
       const dt = new DataTransfer();
       dt.items.add(new File(["x"], "x.pdf", { type: "application/pdf" }));
@@ -68,7 +64,7 @@ test.describe("upload drop zone", () => {
 });
 
 test.describe("sample PDFs are test fixtures only", () => {
-  test("the site does not serve them and does not link to them", async ({ page, request }) => {
+  test("the site does not serve them; only Upload links the one made-up sample", async ({ page, request }) => {
     for (const name of ["riley.pdf", "dana.pdf", "dana-scan.pdf"]) {
       const response = await request.get(`/samples/${name}`);
       expect(response.headers()["content-type"] ?? "").not.toContain("application/pdf");
@@ -77,21 +73,26 @@ test.describe("sample PDFs are test fixtures only", () => {
     for (const route of ["/", "/upload", "/about"]) {
       await page.goto(route);
       await expect(page.locator("main h1").first()).toBeVisible();
-      await expect(page.locator('a[href*="/samples/"]')).toHaveCount(0);
+      const sampleLinks = page.locator('a[href*="/samples/"]');
+      if (route === "/upload") {
+        await expect(sampleLinks).toHaveCount(1);
+        await expect(sampleLinks).toHaveAttribute("href", "/samples/sample-petition-casey.pdf");
+        await expect(sampleLinks).toHaveText("Download a sample petition (made-up details)");
+      } else {
+        await expect(sampleLinks).toHaveCount(0);
+      }
       await expect(page.getByText("Try a sample PDF")).toHaveCount(0);
     }
   });
 
-  test("the home page has no practice cards; About has one made-up example link that opens results", async ({ page }) => {
+  test("the home page has no sample cards; About has one fictional example link that opens results", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Practice petitions" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Sample petitions" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "See the flags" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Check your petition" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Answer the questions instead" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What we check" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick one way to start", exact: true })).toBeVisible();
 
     await page.goto("/about");
-    await page.getByRole("link", { name: "Try a made-up example" }).click();
+    await page.getByRole("link", { name: "Try a fictional example" }).click();
     await expect(page).toHaveURL(/\/results\?sample=dana$/);
     await expect(page.locator(".flag-card").first()).toBeVisible();
   });
@@ -138,15 +139,42 @@ test.describe("results page", () => {
 
   test("the AI review shows a polite loading state while it waits", async ({ page, context }) => {
     await context.unrouteAll({ behavior: "ignoreErrors" });
-    await context.route("**/api/review", () => new Promise(() => undefined));
+    const reviewRequests: { method: string; url: string; body: Record<string, unknown> }[] = [];
+    let held: { abort: (errorCode?: string) => Promise<void> } | null = null;
+    await context.route("**/api/review", (route) => {
+      const request = route.request();
+      reviewRequests.push({
+        method: request.method(),
+        url: request.url(),
+        body: request.postDataJSON() as Record<string, unknown>,
+      });
+      held = route;
+      return new Promise(() => undefined);
+    });
     await context.route("**/api/chat", (route) => route.abort("blockedbyclient"));
-    await page.goto("/results?sample=morgan");
-    const panel = page.getByRole("region", { name: "AI review" });
-    const status = panel.getByRole("status");
-    await expect(status).toHaveAttribute("aria-live", "polite");
-    await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
-    await expect(status).toContainText("up to 90 seconds");
-    await expect(panel).toHaveAttribute("aria-busy", "true");
+    try {
+      await page.goto("/results?sample=morgan");
+      const panel = page.getByRole("region", { name: "AI review" });
+      await expect(panel).toBeVisible();
+      await expect.poll(() => reviewRequests.length, { timeout: 90_000 }).toBe(1);
+      const [reviewRequest] = reviewRequests;
+      expect(reviewRequest.method).toBe("POST");
+      expect(new URL(reviewRequest.url).origin).toBe(new URL(page.url()).origin);
+      expect(new URL(reviewRequest.url).pathname).toBe("/api/review");
+      expect(Object.keys(reviewRequest.body)).toEqual(["text"]);
+      const text = String(reviewRequest.body.text);
+      expect(text).toContain("[REDACTED]");
+      expect(text).not.toMatch(/Morgan Ellis|Sam Patel|Oak Street/i);
+      // QA-454: the page's one live region speaks for the AI panel; the panel shows the same words.
+      const status = page.getByTestId("results-status");
+      await expect(status).toHaveAttribute("aria-live", "polite");
+      await expect(status).toContainText("Checking the redacted text.", { timeout: 60_000 });
+      await expect(status).toContainText("up to 3 minutes");
+      await expect(panel).toContainText("Checking the redacted text.");
+      await expect(panel).toHaveAttribute("aria-busy", "true");
+    } finally {
+      if (held) await held.abort("blockedbyclient").catch(() => undefined);
+    }
   });
 });
 
@@ -154,6 +182,9 @@ test.describe("focus ring", () => {
   test("a heading focused on page load has focus but no ring; keyboard focus still shows one", async ({ page }) => {
     await page.goto("/results?sample=riley");
     const heading = page.getByRole("heading", { level: 1 });
+    // The title changes once names are hidden. Focus after that, or the new heading drops focus.
+    await expect(heading).toContainText(/sample petition/i);
+    await heading.focus();
     await expect(heading).toBeFocused();
     const ring = await heading.evaluate((el) => {
       const cs = getComputedStyle(el);
@@ -174,15 +205,16 @@ test.describe("focus ring", () => {
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("the menu is a clean toggle named Menu", async ({ page }) => {
-    await page.goto("/upload");
-    const toggle = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Menu/ });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).not.toContainText("Open");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(toggle).not.toContainText("Close");
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" })).toBeVisible();
+  test("there is no menu bar, and Quick exit stays on screen", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Menu/ })).toHaveCount(0);
+    const exit = page.getByRole("banner").getByRole("button", { name: "Quick exit" });
+    await expect(exit).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await expect(exit).toBeInViewport();
+    await expect(exit).toHaveAttribute("aria-keyshortcuts", "Escape");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Get help" })).toBeInViewport();
   });
 
   test("the chat button is a 44px or larger target that leaves the end of the page clear", async ({ page }) => {
@@ -213,7 +245,9 @@ test.describe("chat button stays clear of content", () => {
       test(`${route} at ${size.width}x${size.height}`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto(route);
+        await expect(page.getByRole("dialog", { name: "Before you start" })).toHaveCount(0);
         const button = page.getByRole("button", { name: "Ask a question" });
+        await button.scrollIntoViewIfNeeded();
         await expect(button).toBeVisible();
         await button.focus();
         await expect(button).toBeFocused();
@@ -247,4 +281,93 @@ test.describe("chat button stays clear of content", () => {
       });
     }
   }
+});
+
+test("the results heading says Your petition whether or not personal details are hidden", async ({ page }) => {
+  await page.goto("/results");
+  const heading = page.locator("main h1");
+  await expect(heading).toHaveText("Your petition");
+  const hide = page.getByLabel("Hide personal details");
+  await hide.uncheck();
+  await expect(heading).toHaveText("Your petition");
+  await hide.check();
+  await expect(heading).toHaveText("Your petition");
+  await expect(page.getByText("My petition")).toHaveCount(0);
+});
+
+test("an open Details panel stays open when the AI review arrives", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/review", async (route) => {
+    await gate;
+    return route.fulfill({
+      json: {
+        status: "ok",
+        model: "mock-reviewer",
+        suggestions: [
+          {
+            incident: 1,
+            category: "vague",
+            issue: "The description does not say what happened.",
+            why: "A judge needs specific acts.",
+            questionToAskYourself: "What did the person do?",
+            source: "indiana-code",
+          },
+        ],
+        disclaimer: "These are AI suggestions about clarity from Petition Checker.",
+      },
+    });
+  });
+  await page.goto("/results?sample=riley");
+  await expect(page.getByText("Checking the redacted text.", { exact: true })).toBeVisible({ timeout: 30_000 });
+  const details = page.locator("details.flag-details").first();
+  await details.locator("summary", { hasText: /^Details$/ }).click();
+  await expect(details).toHaveAttribute("open", "");
+  release();
+  await expect(page.getByText("These are AI suggestions about clarity from Petition Checker.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("details.flag-details").first()).toHaveAttribute("open", "");
+});
+
+for (const route of ["/", "/upload"]) {
+  test(`no focus ring on ${route} before any keyboard use, and Tab still shows one`, async ({ page }) => {
+    await page.goto(route);
+    await expect(page.locator("#main h1").first()).toBeVisible();
+    await page.mouse.click(5, 300);
+    const ring = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        return el && el !== document.body ? getComputedStyle(el).boxShadow : "none";
+      });
+    expect(await ring()).toBe("none");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    expect(await ring()).toContain("rgb(255, 190, 46)");
+  });
+}
+
+test("the AI review retries once after a gateway error, and still says unavailable when the failure lasts", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/review", (route) => {
+    calls += 1;
+    if (calls === 1) return route.fulfill({ status: 502, contentType: "text/plain", body: "Bad gateway" });
+    return route.fulfill({
+      json: { status: "ok", model: "mock-reviewer", suggestions: [], disclaimer: "These are AI suggestions about clarity from Petition Checker." },
+    });
+  });
+  await page.goto("/results?sample=riley");
+  await expect(page.getByText("No AI suggestions beyond the rule checks.")).toBeVisible({ timeout: 60_000 });
+  expect(calls).toBe(2);
+  await expect(page.getByText("Clarity review unavailable")).toHaveCount(0);
+
+  let failures = 0;
+  await page.unroute("**/api/review");
+  await page.route("**/api/review", (route) => {
+    failures += 1;
+    return route.fulfill({ status: 502, contentType: "text/plain", body: "Bad gateway" });
+  });
+  await page.goto("/results?sample=casey");
+  await expect(page.getByText("Clarity review unavailable", { exact: false })).toBeVisible({ timeout: 60_000 });
+  expect(failures).toBe(2);
 });

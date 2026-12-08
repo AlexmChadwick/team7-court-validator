@@ -1,8 +1,19 @@
-import { useId, type ReactNode } from "react";
+import { createContext, useContext, useId, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 const control =
   "mt-2 min-h-11 w-full rounded border border-ink/40 bg-white px-3 py-2 text-base text-ink";
+
+/** Finding ids by the id of the question they are about. A question listed here is marked invalid and points at its finding. */
+const FieldFindingsContext = createContext<ReadonlyMap<string, readonly string[]>>(new Map());
+export const FieldFindingsProvider = FieldFindingsContext.Provider;
+
+/** The aria attributes that tie a question to the findings shown on its step. */
+export function useFieldFindings(id: string, hint: boolean): { invalid: "true" | undefined; describedBy: string | undefined } {
+  const findings = useContext(FieldFindingsContext).get(id) ?? [];
+  const ids = [hint ? `${id}-hint` : null, ...findings.map((flagId) => `flag-${flagId}`)].filter(Boolean).join(" ");
+  return { invalid: findings.length > 0 ? "true" : undefined, describedBy: ids || undefined };
+}
 
 export function TextField({
   id,
@@ -22,6 +33,7 @@ export function TextField({
   /** Shows the number keyboard on phones when set to "numeric". */
   inputMode?: "numeric" | "decimal" | "text" | "tel" | "url" | "email";
 }) {
+  const tie = useFieldFindings(id, Boolean(hint));
   return (
     <div>
       <label htmlFor={id} className="block font-semibold">
@@ -36,11 +48,12 @@ export function TextField({
         id={id}
         name={id}
         autoComplete="off"
-        className={control}
+        className={cn(control, tie.invalid && "border-clay")}
         value={value}
         placeholder={placeholder}
         inputMode={inputMode}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-invalid={tie.invalid}
+        aria-describedby={tie.describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
@@ -62,6 +75,7 @@ export function AreaField({
   onChange: (value: string) => void;
   rows?: number;
 }) {
+  const tie = useFieldFindings(id, Boolean(hint));
   return (
     <div>
       <label htmlFor={id} className="block font-semibold">
@@ -77,9 +91,10 @@ export function AreaField({
         name={id}
         autoComplete="off"
         rows={rows}
-        className={cn(control, "leading-relaxed")}
+        className={cn(control, "leading-relaxed", tie.invalid && "border-clay")}
         value={value}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-invalid={tie.invalid}
+        aria-describedby={tie.describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>

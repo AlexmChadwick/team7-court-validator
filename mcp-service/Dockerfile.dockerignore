@@ -1,0 +1,12 @@
+# Used with mcp-service/Dockerfile (BuildKit reads <Dockerfile>.dockerignore first).
+# The build context is the repository root. Only src and mcp-service are needed.
+*
+!src
+!mcp-service
+**/node_modules
+**/dist
+**/.env
+**/*.env
+!**/.env.example
+**/*.log
+**/coverage

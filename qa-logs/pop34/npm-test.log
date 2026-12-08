@@ -1,0 +1,10 @@
+SHA 593f3e9
+ RUN  v4.1.12 /workspace/cs4535/wt-pop33
+
+
+ Test Files  37 passed (37)
+      Tests  653 passed (653)
+   Start at  11:47:46
+   Duration  58.62s (transform 2.08s, setup 0ms, import 5.19s, tests 110.86s, environment 3ms)
+
+EXIT 0

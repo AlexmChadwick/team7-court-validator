@@ -18,12 +18,14 @@ import {
   hasHarmWords,
   hasProtectedActivity,
   hasSecondhandCue,
+  hasSpecificAct,
   hasTimeOfDay,
   incidentCounts,
   normalize,
   parseIncidentDate,
 } from "./text";
 import { questionFor } from "./questions";
+import { describeRepeats, describeSlop, findSlop, findTemplateBlanks, hasTemplateBlank, hasWithheldNote, repeatedSentences, unansweredField } from "./slop";
 import { INDIANA_COUNTIES } from "./counties";
 
 const HARM_ACTS: readonly ActType[] = [
@@ -249,7 +251,7 @@ function comparableName(value: string): string {
     .join(" ");
 }
 
-function countyKey(value: string): string {
+export function countyKey(value: string): string {
   return value.toLowerCase().replace(/\bcounty\b/g, "").replace(/[^a-z]/g, "");
 }
 
@@ -270,31 +272,7 @@ function allowDenial(
   return false;
 }
 
-/** True when a people-present line names the petitioner or says "me". */
-function listsSelf(people: string, petitionerName: string): boolean {
-  if (
-    /\b(?:me|myself|i|petitioner|self|yo|yo misma|yo mismo|la peticionaria|el peticionario|us|we|both of us|just us|the two of us|just the two of us|nosotr(?:os|as))\b/i.test(
-      people,
-    )
-  ) {
-    return true;
-  }
-  const peopleTokens = new Set(
-    people
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .split(/[^\p{L}]+/u)
-      .filter(Boolean),
-  );
-  const minLen = petitionerName.trim().length <= 2 ? 1 : 2;
-  return petitionerName
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .split(/[^\p{L}]+/u)
-    .filter((part) => part.length > minLen)
-    .some((part) => peopleTokens.has(part.toLowerCase()));
-}
+
 
 function incidentSlot(incident: Incident, index: number): number {
   const match = /^upload-(\d+)$/.exec(incident.id);
@@ -330,7 +308,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "no-ground",
         "Nothing is checked for why you are asking for protection. The form starts with four choices: domestic or family violence, a sex offense, stalking, or repeated harassment.",
-        "On the real form, check the line that matches what happened. If you are not sure which line fits, an advocate can listen to the story with you. Do not check a box that does not match the facts.",
+        "On the form, check the line that matches what happened. If you are not sure which line fits, an advocate can listen to the story with you. Do not check a box that does not match the facts.",
       ),
     );
   } else if (petition.grounds.length === 0) {
@@ -415,7 +393,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         "stalking-under-two",
         incidents.length === 0
           ? "Stalking is checked, and no incident is described. The instructions say stalking is a course of conduct, which means two or more incidents."
-          : "Stalking is checked, and this practice petition describes one incident. The instructions say a course of conduct means two or more incidents. The court may ask about another incident. One incident may still matter under a different ground. This tool does not choose a ground for you.",
+          : "Stalking is checked, and this petition describes one incident. The instructions say a course of conduct means two or more incidents. The court may ask about another incident. One incident may still matter under a different ground. This tool does not choose a ground for you.",
         "Describe each separate incident that really happened, with its own date, place, and what was done or said. If there was only one incident, do not invent a second one. Talk with an advocate about whether another line on the form fits.",
       ),
     );
@@ -449,7 +427,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "harassment-no-ex-parte",
-        "Harassment is the only ground on this practice petition. The form itself asks the court for an immediate ex parte order. Indiana law says the court may not issue that one-sided order for harassment. The court may hold a hearing within 30 days and decide then. This is not a statement that the petition will be denied.",
+        "Harassment is the only ground on this petition. The form itself asks the court for an immediate ex parte order. Indiana law says the court may not issue that one-sided order for harassment. The court may hold a hearing within 30 days and decide then. This is not a statement that the petition will be denied.",
         "You can still file and ask for a hearing. Do not expect an order the same day based on harassment alone. If the facts also include domestic or family violence, stalking, or a sex offense, the deskbook says the court looks at those other facts too.",
       ),
     );
@@ -460,8 +438,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "ex-parte-not-automatic",
-        "This practice petition asks for an order a judge may consider right away, after hearing only your side. The instructions say that does not happen just because someone asks. A judge reads the facts.",
-        "Fill in dates, places, and what happened. Bring any evidence you have if a hearing is set. This practice check is not that evidence.",
+        "This petition asks for an order a judge may consider right away, after hearing only your side. The instructions say that does not happen just because someone asks. A judge reads the facts.",
+        "Fill in dates, places, and what happened. Bring any evidence you have if a hearing is set. These checks are not that evidence.",
       ),
     );
   }
@@ -526,19 +504,22 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     if (allowDenial(read, INCIDENT_READS, "the incident lines", unreadNotes)) flags.push(
       makeFlag(
         "no-incident-facts",
-        "Paragraph 8 is where the court reads what happened. This practice petition does not yet describe an incident with a date, a place, or a short account.",
+        "Paragraph 8 is where the court reads what happened. This petition does not yet describe an incident with a date, a place, or a short account.",
         "Add each incident you want the court to know about. Include the date, the place, and what was done or said.",
       ),
     );
   }
 
   const thinLabels: string[] = [];
+  const genericSeen = new Set<string>();
   petition.incidents.forEach((incident, index) => {
     if (!incidentCounts(incident)) return;
     const label = incidentLabel(index);
-    const dateQuality = classifyDate(incident.date);
-    const placeQuality = classifyPlace(incident.place);
-    const actQuality = classifyActs(incident.description);
+    // A template blank such as "[insert date]" or "[insert place]" is no answer at all.
+    const dateQuality = hasTemplateBlank(incident.date) ? "missing" : classifyDate(incident.date);
+    const placeMissing = classifyPlace(incident.place) === "missing";
+    const hasAct = hasSpecificAct(incident.description);
+    const actQuality = classifyActs(incident.description, hasAct);
 
     const slot = incidentSlot(incident, index);
     if (dateQuality === "missing") {
@@ -569,7 +550,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         ),
       );
     } else if (
-      incident.timeOfDay.trim().length === 0 &&
+      unansweredField(incident.timeOfDay) &&
       !hasTimeOfDay(incident.description) &&
       !hasTimeOfDay(incident.date) &&
       (read === null || read.has(`Inc${slot}Time`))
@@ -584,21 +565,12 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       );
     }
 
-    if (placeQuality === "missing") {
+    if (placeMissing) {
       if (allowDenial(read, [`Inc${slot}Place`], `${label} place`, unreadNotes)) flags.push(
         makeFlag(
           "vague-place",
           `${label} does not name a place the court can understand. The instructions list a missing place as a reason an ex parte order may be denied.`,
           "Name a public kind of place and a city, such as “the parking lot of a grocery store in Fort Wayne.” Keep a home address off the public petition if you do not want the respondent to have it. That address goes on the confidential form.",
-          incident.id,
-        ),
-      );
-    } else if (placeQuality === "thin") {
-      flags.push(
-        makeFlag(
-          "thin-place",
-          `${label} says the place was “${incident.place.trim()}.” The court may ask for a city, street, or landmark. This tool spots general places with its own word list.`,
-          "Add enough detail to show where it happened without putting a confidential home address on the public form.",
           incident.id,
         ),
       );
@@ -617,8 +589,36 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       thinLabels.push(label);
     }
 
+    const asksForAct = actQuality === "missing" || actQuality === "vague";
+    const thin = actQuality === "thin";
+    const seenPhrases = new Set<string>();
+    const slop = [
+      ...findSlop(incident.description, { hasAct }).filter(
+        (hit) => hit.kind === "template" || (!asksForAct && hit.kind !== "no-act" && (hit.kind === "filler" || !thin)),
+      ),
+      ...findTemplateBlanks(incident.peoplePresent),
+    ].filter((hit) => {
+      const key = `${hit.kind}|${hit.phrase.toLowerCase()}`;
+      if (seenPhrases.has(key)) return false;
+      seenPhrases.add(key);
+      return true;
+    });
+    const genericKey = normalize(`${incident.description}|${incident.peoplePresent}`);
+    if (slop.length > 0 && !genericSeen.has(genericKey)) {
+      genericSeen.add(genericKey);
+      flags.push(
+        makeFlag(
+          "generic-wording",
+          `${label} has wording a reader cannot check. The instructions ask you to be specific about what was done or said, when, and where.`,
+          `${describeSlop(slop)} Keep your own words.`,
+          incident.id,
+        ),
+      );
+    }
+
     if (
-      incident.peoplePresent.trim().length === 0 &&
+      unansweredField(incident.peoplePresent) &&
+      !hasWithheldNote(incident.description) &&
       (read === null || read.has(`Inc${slot}People`))
     ) {
       flags.push(
@@ -627,23 +627,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
           incident.presence === "i-was-there"
             ? `${label} says you were there, and the line for people present is blank. The form says to include your own name if you were present.`
             : `${label} has a blank line for people present. The court’s instructions ask who was present for each incident, and the e-filing tutorial asks for at least one witness per incident, including yourself if you were there.`,
-          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Practice names are fine on this copy.",
-          incident.id,
-        ),
-      );
-    }
-
-    if (
-      incident.presence === "i-was-there" &&
-      incident.peoplePresent.trim().length > 0 &&
-      petition.petitionerName.trim().length > 1 &&
-      !listsSelf(incident.peoplePresent, petition.petitionerName)
-    ) {
-      flags.push(
-        makeFlag(
-          "self-not-listed",
-          `${label} says you were there, and the line for people present does not include your name. The form says you must include your own name if you were present.`,
-          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Practice names are fine on this copy.",
+          "The court’s instructions ask for the names of everyone who was present, including you if you were there. Write the full name of each person.",
           incident.id,
         ),
       );
@@ -729,6 +713,31 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     }
   }
 
+  const parsedKey = (incident: { date: string }) => {
+    const parsed = parseIncidentDate(incident.date);
+    return parsed ? parsed.toISOString().slice(0, 10) : normalize(incident.date);
+  };
+  const descriptions = petition.incidents.map((incident) => incident.description);
+  // Two whole incidents with the same date and story are already the duplicate-incident card.
+  const repeats = repeatedSentences(descriptions, (a, b) => {
+    const first = petition.incidents[a];
+    const second = petition.incidents[b];
+    return (
+      normalize(first.description) === normalize(second.description) &&
+      parsedKey(first) !== "" &&
+      parsedKey(first) === parsedKey(second)
+    );
+  });
+  if (repeats.length > 0) {
+    flags.push(
+      makeFlag(
+        "repeated-text",
+        "The same sentence is written more than once. The court may ask whether it is one event or several.",
+        describeRepeats(repeats, incidentLabel),
+      ),
+    );
+  }
+
   const solelySecondhand =
     petition.knowledge === "information-belief" ||
     (incidents.length > 0 &&
@@ -753,7 +762,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     ) flags.push(
       makeFlag(
         "secondhand-no-affidavit",
-        "This practice petition says the facts come from what someone else saw or told you, and no sworn affidavit is marked. The instructions list that missing affidavit as a common reason an ex parte order is denied.",
+        "This petition says the facts come from what someone else saw or told you, and no sworn affidavit is marked. The instructions list that missing affidavit as a common reason an ex parte order is denied.",
         "If someone else saw it, ask that person about a sworn affidavit and about coming to court. If you saw it yourself, mark that and describe what you saw. Do not ask anyone to sign a statement that is not true.",
       ),
     );
@@ -842,7 +851,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "indefinite-order",
         "You asked for an order that does not end. The form ties that request to a conviction that requires lifetime sex or violent offender registration. The court may ask for the cause number, the court, and the conviction date.",
-        "If that conviction exists, plan to write those details on the real form. If it does not, leave the lifetime line unchecked. A two-year order is the usual length the instructions describe, unless the judge sets a different time.",
+        "If that conviction exists, plan to write those details on the form. If it does not, leave the lifetime line unchecked. A two-year order is the usual length the instructions describe, unless the judge sets a different time.",
       ),
     );
   }
@@ -851,8 +860,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "respondent-name-missing",
-        "The respondent’s name is blank. The instructions say you need the person’s correct name to file. This practice screen should use a made-up name, not a real one.",
-        "Type a practice name here. On the real petition, use the respondent’s correct legal name.",
+        "The respondent’s name is blank. The instructions say you need the person’s correct name to file. Use the respondent’s correct legal name.",
+        "Type the respondent’s correct legal name here.",
       ),
     );
   }
@@ -864,8 +873,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "petitioner-name-missing",
-        "Your name at the top of the petition is blank. The instructions say to fill in your name and the respondent’s full name. This practice screen should use a made-up name.",
-        "Type a practice name here. On the real petition, the Petitioner line is for your own name.",
+        "Your name at the top of the petition is blank. The instructions say to fill in your name and the respondent’s full name. The Petitioner line is for your own name.",
+        "Type your own legal name here.",
       ),
     );
   }
@@ -887,8 +896,8 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
     flags.push(
       makeFlag(
         "correct-legal-name",
-        "The box about using the respondent’s correct legal name on the real form is unchecked. The court file needs that name. This website does not.",
-        "Check the box when you understand the difference. Do not type a real name into this practice tool.",
+        "The box about using the respondent’s correct legal name is unchecked. The court needs that name to process the petition.",
+        "Check the box to confirm you will use the respondent’s correct legal name.",
       ),
     );
   }
@@ -922,7 +931,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "age-missing",
         "The respondent’s age is blank. The form asks for it. The court may ask, especially if the respondent might be under 18.",
-        "Write the age in years on the real form if you know it. You do not need a date of birth on the public petition.",
+        "Write the age in years on the form if you know it. You do not need a date of birth on the public petition.",
       ),
     );
   } else if (!AGE_IN_YEARS.test(ageText)) {
@@ -970,7 +979,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "related-case-listed",
         "You noted another court case. The court may ask whether this petition has to be filed in that same court. This tool cannot answer that.",
-        "Put the case name, number, and county on paragraph 4 of the real petition. Ask the clerk where to file if a divorce, paternity, or other case is already open.",
+        "Put the case name, number, and county on paragraph 4 of the petition. Ask the clerk where to file if a divorce, paternity, or other case is already open.",
       ),
     );
   }
@@ -980,7 +989,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
       makeFlag(
         "school-notice",
         "You and the respondent go to the same school. The instructions say to list the school and the school corporation so the school can be notified.",
-        "Write the school name on paragraph 4 of the real form.",
+        "Write the school name on paragraph 4 of the form.",
       ),
     );
   }
@@ -1134,7 +1143,7 @@ export function review(petition: Petition, options: ReviewOptions = {}): Flag[] 
         problems.push(`“${county}” is not one of Indiana’s 92 counties`);
       } else if (county && court.trim()) {
         const courtCounty = INDIANA_COUNTIES.find((name) =>
-          new RegExp(`\\b${name.replace(/\s+/g, "\\s+")}\\b`, "i").test(court),
+          new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}\\b`, "i").test(court),
         );
         if (courtCounty && countyKey(courtCounty) !== countyKey(county)) {
           problems.push(`the court says ${courtCounty} and the county line says ${county}`);

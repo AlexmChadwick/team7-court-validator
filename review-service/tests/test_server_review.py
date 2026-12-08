@@ -108,6 +108,14 @@ class Prompt(unittest.TestCase):
             self.assertIn(needle, p)
         self.assertNotIn("\u2014", p)
 
+    def test_prompt_asks_for_generic_wording_without_rewriting_it(self):
+        p = server.SYSTEM_PROMPT
+        for needle in ("labels in place of facts", "summaries in place of one example", "filler or stock phrases",
+                       "template blanks left in", "never flag a repeated threat", "Never flag a quote as vague wording",
+                       "Never write replacement wording"):
+            self.assertIn(needle, p)
+        self.assertNotIn("\u2013", p)
+
     def test_schema_requires_structure(self):
         item = server.SCHEMA["properties"]["suggestions"]["items"]
         self.assertEqual(set(item["required"]), {"severity", "incident", "category", "issue", "why", "question_to_ask_yourself", "source"})
@@ -150,6 +158,41 @@ class ReviewRoute(unittest.TestCase):
         self.assertEqual(csp, "default-src 'none'; frame-ancestors 'none'")
         self.assertIs(CALLS[0]["system"], server.SYSTEM_PROMPT)
         self.assertIs(CALLS[0]["schema"], server.SCHEMA)
+
+    def test_short_why_and_question_preserve_each_stubbed_suggestion(self):
+        global REPLY
+        cases = (
+            ("Incident 1: A neighbor shouted outside the shop a while ago.", [
+                dict(GOOD, why='The draft says "a while ago," and the instructions ask when it happened.'),
+                dict(GOOD, category="what", issue="The words are unclear",
+                     why="The draft says the person shouted without saying what the person said.",
+                     question_to_ask_yourself="What words do you remember?"),
+            ]),
+            ("Incident 1: Last Friday someone knocked repeatedly somewhere near work.", [
+                dict(GOOD, category="where", issue="The place is unclear",
+                     why='The draft says "near work," and the instructions ask where it happened.',
+                     question_to_ask_yourself="Where did the knocking happen?"),
+            ]),
+            ("Incident 1: Someone followed me outside the library, and people were nearby.", [
+                dict(GOOD, category="witness", issue="Who was present is unclear",
+                     why='The draft says "people were nearby," and the instructions ask who saw it.',
+                     question_to_ask_yourself="Who, if anyone, saw it?"),
+            ]),
+        )
+        for narrative, suggestions in cases:
+            with self.subTest(narrative=narrative):
+                REPLY = {"suggestions": suggestions}
+                status, body, _ = self.post({"text": narrative})
+                self.assertEqual(status, 200)
+                self.assertIn(narrative, CALLS[-1]["prompt"])
+                self.assertIn('"why": one sentence of 160 characters or fewer', CALLS[-1]["system"])
+                self.assertIn('"question_to_ask_yourself": one short, neutral question', CALLS[-1]["system"])
+                self.assertEqual(body["suggestions"], suggestions)
+                for item in body["suggestions"]:
+                    self.assertLessEqual(len(item["why"]), 160)
+                    self.assertEqual(item["why"].count("."), 1)
+                    self.assertTrue(item["why"].endswith("."))
+                    self.assertEqual(item["question_to_ask_yourself"].count("?"), 1)
 
     def test_pii_scrubbed_before_model(self):
         self.post({"text": DRAFT + "Call me at 317-555-0111 or a@b.co"})

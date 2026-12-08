@@ -1,0 +1,38 @@
+== health
+{"status":"ok","service":"po-mcp"} 200
+== initialize
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+cache-control: no-cache, no-transform
+Vary: Origin
+Access-Control-Allow-Origin: https://po-checker.chadwicklabs.com
+Access-Control-Expose-Headers: mcp-session-id
+connection: keep-alive
+content-type: text/event-stream
+mcp-session-id: 78dac9d7-a6bb-4288-adc3-c56f05a711e8
+x-accel-buffering: no
+content-length: 192
+Date: Tue, 17 Nov 2026 15:43:40 GMT
+
+event: message
+data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"po-checker-mcp","version":"1.0.0"}},"jsonrpc":"2.0","id":1}
+
+
+po-mcp listening on port 8080
+== tools/list
+== list_rules
+session=6e38a107
+init 202
+== tools/list
+"name":"check_petition"
+"name":"list_rules"
+"name":"find_resources"
+== list_rules
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\n  \"rules\": [\n    {\n      \"ruleId\": \"no-ground\",\n      \"title\": \"No ground is checked\",\n      \"severity\": \"likely-denial\",\n      \"citations\": [\n        {\n          \"document\": \"PO-0102, Instructions for Pet
+== find_resources
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\n  \"resources\": [],\n  \"count\": 0,\n  \"error\": \"map-service responded with HTTP 403.\",\n  \"disclaimer\": \"This tool provides public legal resource listings from map-service, not legal advice.\"\n}"}],"isError":true},"jsonr
+nets=po-checker_default
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\n  \"resources\": [\n    {\n      \"id\": \"seed-julian-center\",\n      \"name\": \"The Julian Center\",\n      \"category\": \"advocacy\",\n      \"city\": \"Indianapolis\",\n      \"address\": \"2011 N Meridian St, Indianapolis, 

@@ -25,3 +25,7 @@ __pycache__/
 # map-service local data and secrets (never commit)
 map-service/data/
 map-service/secrets/
+
+# Archived form report files and logs (local paths); copies live outside the repo
+/form[0-9]*-report.md
+/qa-logs/form[0-9]*/

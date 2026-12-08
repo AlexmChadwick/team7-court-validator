@@ -1,6 +1,6 @@
 # review-service (po-review)
 
-The small backend behind `POST /api/review` and `POST /api/chat`. The chat route powers the virtual assistant (see below). The review route takes the redacted petition text from the browser (the checked boxes as fixed labels, then each incident's date, time, place, description, and people present) and returns up to eight structured findings from Claude (Opus 5.5) through the Claude Code CLI in headless mode, with every tool turned off. It is Python standard library only, has no database, and logs only counts and status codes, never request or response text.
+The small backend behind `POST /api/review`, `POST /api/chat`, and `POST /api/read-handwriting`. The chat route powers the virtual assistant (see below). The review route takes the redacted petition text from the browser (the checked boxes as fixed labels, then each incident's date, time, place, description, and people present) and returns up to eight structured findings from Claude (Opus 5.5) through the Claude Code CLI in headless mode, with every tool turned off. It is Python standard library only, has no database, and logs only counts and status codes, never request or response text.
 
 The rule checks in the app do not need this service. Without it, the app still works and the AI review section says the review is unavailable.
 
@@ -8,7 +8,7 @@ The rule checks in the app do not need this service. Without it, the app still w
 
 - `server.py`: the API (rate limits, origin check, 8,000 character cap, server-side regex scrub, prompt, output checks) for both routes.
 - `chat.py`: everything specific to the assistant: the allowlist of official sources, the system prompt, message limits, the personal-detail scrub, and the output checks.
-- `tests/`: standard-library unit tests that stub the model (`python3 -m unittest discover -s tests`).
+- `tests/`: review and chat tests that stub model responses.
 - `Dockerfile`: builds the image. It downloads the Claude Code CLI at a pinned version (`CLAUDE_VERSION`, default 2.1.307) and checks its SHA-256 with `fetch_claude.py`.
 - `compose.yml`: local development. Listens on http://127.0.0.1:8787 and reads the credential from `.env`.
 - `compose.prod.example.yml`: the production shape, behind Traefik with the credential mounted from a file. The domain, credential path, and Traefik network are variables, so nothing server-specific is in the repo.
@@ -18,7 +18,7 @@ The rule checks in the app do not need this service. Without it, the app still w
 
 - The browser redacts first. The on-device Rampart Edge model and extra name and street filters replace personal details with `[REDACTED]` before anything is sent.
 - The service redacts again. `server.py` and `chat.py` run their own regex scrub (emails, phone numbers, SSNs, case numbers, street addresses, ZIP+4 codes, long numbers, and labeled names, self-introductions, and written dates of birth in any case) before the text reaches the model. For the chat, every message in the history is scrubbed, including earlier assistant turns.
-- It fails closed. Both routes reach the model only through `call_model`, which refuses a prompt that still holds a labeled name, self-introduction, or date of birth. If redaction fails, the route returns 503 `redaction_failed` and the model is never called.
+- It fails closed for review and chat. Those routes reach the model only through `call_model`, which refuses a prompt that still holds a labeled name, self-introduction, or date of birth. If redaction fails, the route returns 503 `redaction_failed` and the model is never called.
 - These scrubs are regular expressions. They catch the common, clearly labeled cases; they do not guarantee that every personal detail is removed.
 - Each call runs in a fresh temporary folder that is deleted right after.
 - With a subscription login or a normal API key, Anthropic's standard data retention applies. Zero data retention needs an API key under a ZDR agreement.
@@ -40,7 +40,7 @@ Incident 1: ...
 Incident 1 people: ...
 ```
 
-Success: `{"status": "ok", "model": "...", "suggestions": [...], "disclaimer": "..."}`. Each item:
+Success: `{"status": "ok", "suggestions": [...], "disclaimer": "..."}`. Each item:
 
 | Field | Values |
 | --- | --- |
@@ -84,15 +84,22 @@ How it stays safe:
 - Words about being in danger make `urgent` true on the server, whatever the model said, so 911 and the hotline come first.
 - No message text is logged. Counts and status codes only.
 
-Failures return `{"status": "unavailable", "reason": "...", "fallback": "faq"}` (503) so the page can show its saved FAQ answer. Other codes: 400 `bad_request` and friends for bad input, 403 `bad_origin`, 413 `too_large`, 415 `content_type_must_be_json`, 429 `rate_limited`.
+Failures return `{"status": "unavailable", "reason": "...", "fallback": "faq"}` (503) so the page can show its saved FAQ answer. If the latest user turn triggers crisis guidance, an unavailable response also includes `urgent: true` and an `urgent_note`. An empty JSON request body returns `missing_messages` for chat and `missing_text` for review. Other codes: 400 `bad_request` and friends for bad input, 403 `bad_origin`, 413 `too_large`, 415 `content_type_must_be_json`, 429 `rate_limited`.
 
-Extra routes: `GET /api/chat/health` and `GET /api/chat/status` (configured, daily budget left, limits).
+The chat and review `/health` and `/status` routes support GET and HEAD. GET returns configuration status, the remaining daily budget, and limits. HEAD returns the same headers with no body.
+
+Browser calls go through the same origin in production (Traefik) and development (Vite). `ALLOWED_ORIGIN` validates POST origins. Cross-origin requests are unsupported and OPTIONS returns 405.
 
 ```bash
 curl -s -X POST http://127.0.0.1:8787/api/chat \
   -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"What is a protection order?"}]}'
 ```
+
+
+## Handwriting reader
+
+The public API returns 404 for `/api/read-handwriting`. The default site build uses on-device OCR.
 
 ## Run it locally
 
@@ -139,7 +146,7 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:4179 and check a sample petition. In dev, Vite forwards `/api/review` and `/api/chat` to http://127.0.0.1:8787 (the `server.proxy` setting in `vite.config.ts`). To point it somewhere else, start Vite with `REVIEW_URL=http://host:port npm run dev`. The production build and `npm run preview` do not use this proxy.
+Open http://127.0.0.1:4179 and check a sample petition. In dev, Vite forwards `/api/review`, `/api/chat`, and `/api/read-handwriting` to http://127.0.0.1:8787 (the `server.proxy` setting in `vite.config.ts`). To point it somewhere else, start Vite with `REVIEW_URL=http://host:port npm run dev`. The production build and `npm run preview` do not use this proxy.
 
 If you open the dev server from another address (for example your LAN IP), add that origin to `ALLOWED_ORIGIN` in `.env`, or the service answers 403 `bad_origin`.
 
@@ -155,7 +162,7 @@ curl -s -X POST http://127.0.0.1:8787/api/review \
   -d '{"text":"Checked on the form:\n- Ground: Stalking\nNumber of incidents listed: 1\n\nIncident 1 date: a while ago\nIncident 1: [NAME] threatened me at [ADDRESS] and I was scared."}'
 ```
 
-A success looks like `{"status": "ok", "model": "claude-opus-5-5", "suggestions": [...], "disclaimer": "..."}`.
+A success looks like `{"status": "ok", "suggestions": [...], "disclaimer": "..."}`.
 
 Other answers you may see:
 
@@ -170,6 +177,19 @@ Other answers you may see:
 | 503 | `daily_cap` / `busy` / `timeout` / `error` | Cap reached, too many at once, slow model, or a bad model answer |
 
 Stop it with `docker compose down`.
+
+## Tests and readiness
+
+Run from `review-service`:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python -m pytest tests
+```
+
+`GET /api/review/ready` returns 200 when the credential file exists and the CLI can be executed, or 503 otherwise. It does not read the credential or invoke the CLI. The health and status responses omit the model and provider.
 
 ## Settings
 
@@ -188,9 +208,20 @@ Stop it with `docker compose down`.
 | `CHAT_TIMEOUT_S` | `60` | Seconds before an assistant call is stopped |
 | `TIMEOUT_S` | `90` | Seconds before a model call is stopped |
 | `ALLOWED_ORIGIN` | `http://127.0.0.1:4179,http://localhost:4179` | Comma-separated browser origins allowed to POST. Requests with no Origin header, like curl, are allowed |
+| `TRUSTED_PROXY_NETWORKS` | empty | Comma-separated proxy IP addresses or CIDRs whose forwarded client IPs count toward per-IP limits |
 | `PORT` | `8080` | Port inside the container |
 | `REVIEW_PORT` | `8787` | Port on your computer (compose.yml only) |
 
+The defaults above are the code defaults. The live site sets `PER_IP_PER_HOUR`, `DAILY_CAP`, `CHAT_PER_IP_PER_HOUR` and `CHAT_DAILY_CAP` to `100000` and `CONCURRENCY` to `8`, matching `compose.prod.example.yml`.
+
+Timeouts accept plain decimal seconds of at least 0.001. Invalid values use the defaults. Invalid proxy entries and /0 networks prevent startup with a configuration error. Use IPv4 proxy entries for IPv4-mapped IPv6 peers.
+
+Hourly limits group clients by IPv4 address or IPv6 /64. Each route tracks up to 16,384 keys and evicts the key with the oldest accepted reservation when it needs room. Eviction leaves the daily counter in place.
+
 ## Production
 
-`compose.prod.example.yml` matches how the live site runs: the container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a rate limit and a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with a 10 per minute rate limit and an 8 KB body cap, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, and `TRAEFIK_NETWORK` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.
+`compose.prod.example.yml` shows the same-origin routing used by the live site. The container sits on the same Docker network as Traefik, Traefik routes `Host(<your domain>) && PathPrefix(/api/review)` to it with a 32 KB body cap, and a second router sends `PathPrefix(/api/chat)` to it with an 8 KB body cap. Both routers have a Traefik rate limit of 100000 per minute (burst 100000) for the class demo, and the credential is a file owned by uid 10001 with mode 600, mounted read-only. Set `PO_DOMAIN`, `CRED_PATH`, `TRAEFIK_NETWORK`, and `TRAEFIK_PROXY_IPS` when you run it. To turn the review off, run `docker compose -f compose.prod.example.yml down`. The app falls back to rules only.
+
+Set `TRAEFIK_PROXY_IPS` to stable Traefik source addresses on the shared Docker network, or to a CIDR reserved for trusted proxy peers. A shared subnet with other containers would trust those containers too. The API uses Traefik's rightmost forwarded address for trusted peers and the socket address for other peers.
+
+The production example sets a 2560 MiB memory limit with swap disabled for eight shared model slots. Measure peak memory on the target host before reducing the limit. If host memory is constrained, reduce `CONCURRENCY` and size the limit for the resulting number of CLI processes.

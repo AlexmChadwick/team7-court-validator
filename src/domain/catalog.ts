@@ -208,7 +208,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-place",
     title: "An incident has no place",
     severity: "likely-denial",
-    when: "A described incident has a blank place, or a place like “around” or “somewhere.”",
+    when: "The incident place field is empty or contains only a recognized template blank. On an upload, this runs only when the place field was read.",
     formSection: "Incidents",
     indianaRule:
       "The instructions list claims that lack a clear place as a common denial reason. Paragraph 8 has a “Place of Incident” blank.",
@@ -218,7 +218,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-place",
     title: "A place is only a word like “home”",
     severity: "worth-checking",
-    when: "The place is only a general word or phrase, such as home, work, his house, or the parking lot. The list of general places is this tool’s own rough guide.",
+    when: "Retired. A nonempty place answer with real text counts as an answer.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask where it happened. A city, street, or landmark makes the place understandable. Do not write a confidential address on the public petition if you do not want the respondent to see it.",
@@ -228,21 +228,41 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-acts",
     title: "What happened is too vague",
     severity: "likely-denial",
-    when: "A description is very short, or it uses only general words such as “abusive” or “threatened me,” without a concrete act.",
+    when: "On an upload, this runs only when the description field was read. The description is empty, or it contains summary words and has fewer than 12 words, or fewer than 40 with a recognized vague phrase. In English and Spanish, a plausible clause with someone acting on the filer, the filer’s people, or their things keeps the card away. A bare label such as “threatened me” or “me ha amenazado” still needs an act detail.",
     formSection: "Incidents",
     indianaRule:
-      "The instructions list claims that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
+      "The instructions list claims that lack a clear description of the acts as a common denial reason. The clause check is this tool’s rough guide for deciding when to show the note.",
     citations: [C.vagueDenial, C.beSpecific, C.describeIncidents, C.tutorialIncident, C.judgesSeeGaps],
   },
   {
     ruleId: "thin-acts",
     title: "What happened could be more specific",
     severity: "worth-checking",
-    when: "One note for the whole petition when a description is long enough to read and still names no concrete act. A concrete act, such as hit, follow, or text, is not flagged for being short.",
+    when: "One note for the whole petition when a description of 12 to 39 words uses summary words and has none of the phrases that trigger vague-acts. A plausible clause with someone acting on the filer, the filer’s people, or their things keeps the note away.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask what was said or done. The instructions say to be specific about the acts. This is one note for the petition, not a separate note for every incident.",
     citations: [C.vagueDenial, C.beSpecific],
+  },
+  {
+    ruleId: "generic-wording",
+    title: "Some wording is general, not a fact",
+    severity: "worth-checking",
+    when: "Labels and frequency summaries are checked only when there is no plausible clause with someone acting on the filer, the filer’s people, or their things. Vague-acts takes priority over label, summary, and filler advice on the same incident, and thin-acts takes priority over label and summary advice. Filler can be flagged alongside an act and is skipped inside recognized reported speech. Template blanks in the description or People line can still be flagged, and Place templates use the place check. Identical description and People text get one card.",
+    formSection: "Incidents",
+    indianaRule:
+      "The instructions say to be specific and list a vague description of the acts as a common reason an ex parte order is denied. The phrase list is this tool's own guide, not a rule in the law.",
+    citations: [C.beSpecific, C.vagueDenial, C.tutorialIncident],
+  },
+  {
+    ruleId: "repeated-text",
+    title: "A sentence is repeated",
+    severity: "worth-checking",
+    when: "A sentence of at least six words appears twice in one description, or shared repeated sentences make up more than half the words in each of two incident descriptions. Quoted words and sentences with recognized English or Spanish speech attribution are skipped.",
+    formSection: "Incidents",
+    indianaRule:
+      "The e-filing tutorial asks you to list each incident separately with what happened, when, and where. The court may ask whether a repeated sentence is one event or several.",
+    citations: [C.tutorialIncident, C.describeIncidents],
   },
   {
     ruleId: "acts-not-described",
@@ -288,7 +308,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "witnesses-blank",
     title: "The witness line is blank",
     severity: "worth-checking",
-    when: "The “people who were present” line for an incident is empty. On an upload this runs only when that line was read.",
+    when: "The People line is empty or contains only a recognized template blank, and the incident description gives no indication that a name was withheld. On an upload, this runs only when the People field was read.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present, including your own name if you were there.",
@@ -298,7 +318,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "self-not-listed",
     title: "Your own name is not on the witness line",
     severity: "worth-checking",
-    when: "An incident says you were there, and its “people who were present” line has names but not your practice name, “me,” or “myself.”",
+    when: "Retired. A nonempty People answer with real text counts as an answer. The checker does not compare that answer with the filer’s name.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present and that you must include your own name if you were present. The e-filing tutorial says the same.",
@@ -386,32 +406,32 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
   },
   {
     ruleId: "correct-legal-name",
-    title: "The real petition needs the respondent’s correct name",
+    title: "The petition needs the respondent’s correct name",
     severity: "info",
     when: "The acknowledgment box is not checked.",
     formSection: "People",
     indianaRule:
-      "The instructions say you must have the respondent’s correct name in order to file. This practice copy should not contain a real person’s name.",
+      "The instructions say you must have the respondent’s correct name in order to file.",
     citations: [C.correctName, C.oneRespondent],
   },
   {
     ruleId: "respondent-name-missing",
-    title: "The practice name for the respondent is blank",
+    title: "The respondent’s name is blank",
     severity: "worth-checking",
     when: "The respondent name field is empty.",
     formSection: "People",
     indianaRule:
-      "The instructions say a case needs the respondent’s correct name. On this practice copy, a made-up name is enough. On the real form, use the legal name.",
+      "The instructions say a case needs the respondent’s correct name. Use the respondent’s legal name.",
     citations: [C.correctName, C.oneRespondent],
   },
   {
     ruleId: "petitioner-name-missing",
-    title: "Your practice name is blank",
+    title: "Your name is blank",
     severity: "worth-checking",
     when: "The petitioner name at the top is empty. On an upload this runs only when that line was read.",
     formSection: "People",
     indianaRule:
-      "The instructions say to fill in your name and the respondent’s full name at the top of the petition. On this practice copy, a made-up name is enough.",
+      "The instructions say to fill in your name and the respondent’s full name at the top of the petition.",
     citations: [C.bothNames, C.captionNames],
   },
   {
@@ -428,7 +448,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "public-address-skipped",
     title: "The public-address question is blank",
     severity: "worth-checking",
-    when: "You have not said whether the address on the real petition is one you can live with being public.",
+    when: "You have not said whether the address on the petition is one you can live with being public.",
     formSection: "People",
     indianaRule:
       "The petition is a public document. The address on paragraph 6 is not secret. Home address, date of birth, and Social Security number belong on the confidential form, PO-0104.",
@@ -528,7 +548,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "indefinite-order",
     title: "A lifetime order asks for conviction information",
     severity: "worth-checking",
-    when: "You ask for an indefinite order and have not marked that the cause number, court, and conviction date will go on the real form.",
+    when: "You ask for an indefinite order and have not marked that the cause number, court, and conviction date will go on the form.",
     formSection: "Relief",
     indianaRule:
       "The form’s lifetime-order lines are for a respondent who must register as a lifetime sex or violent offender. The form asks for the cause number, court, and date of conviction. The court may ask for those facts.",

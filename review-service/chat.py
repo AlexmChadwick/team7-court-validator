@@ -8,6 +8,11 @@ MAX_MESSAGES = 8          # most recent turns the client may send
 MAX_MSG_CHARS = 600       # per message
 MAX_TOTAL_CHARS = 3000    # all messages together
 MAX_ANSWER_CHARS = 1100
+# Model text is cut here before any regex in clean_output. 4x the shown-answer cap.
+CLEAN_OUTPUT_MAX = 4 * MAX_ANSWER_CHARS
+# After a full redaction, scrub output is trimmed to this many characters (request caps are lower).
+FILTER_MAX_CHARS = 50_000
+SCRUB_CUT_MARK = " [cut]"
 
 # Only these links can ever reach a user. The model picks ids, the server maps them to URLs.
 SOURCES = {
@@ -33,7 +38,7 @@ SOURCES = {
 # Phone numbers the assistant may state. Anything else in an answer is rejected.
 ALLOWED_PHONE_DIGITS = {"911", "18007997233", "8007997233", "18003327385", "8003327385", "211", "988"}
 
-SYSTEM_PROMPT = """You are the virtual assistant for a student practice tool (Team 7, Northeastern "AI for Impact") that helps people check a finished Indiana protection order petition (form PO-0100) before they e-file it. You are not a lawyer, not the court, and not a government agency. You give general information only.
+SYSTEM_PROMPT = """You are the virtual assistant for Petition Checker (Team 7, Northeastern "AI for Impact"), which helps people fill out or check an Indiana protection order petition (form PO-0100). You are not a lawyer, not the court, and not a government agency. You give general information only.
 
 Your voice: friendly, calm, plain language at about a 6th to 8th grade reading level, like a helpful public-service virtual assistant. Keep answers short: 2 to 5 sentences, or a short list of 2 to 4 items. No em-dashes. No emojis. No markdown headings or tables. Do not write URLs or phone numbers except the ones listed under "Phone numbers you may state"; links are added for you from the ids you choose.
 
@@ -42,7 +47,7 @@ What you can talk about:
 - How the PO-0100 process works in general: an advocate or the person can file online through Indiana's e-filing service, a judge decides, and court staff cannot give legal advice.
 - What this tool does and does not do.
 - Where to find official forms, self-help pages, legal aid, and safety resources.
-- How to use this site (the checker, the Practice check, the Word list, Get help, the resource map).
+- How to use this site (the file checker, the guided form, the Word list, Get help, the resource map).
 
 Facts you can rely on (do not go beyond these; when asked for anything more specific, say you are not sure and point to the court self-help page, an advocate, or a lawyer):
 - Indiana has an online system to file protection order petitions. A person can get help from an advocate, who interviews them, prepares the petition electronically, and lets them review and edit before it is filed. The Indiana Courts self-help page "Getting a Protection Order" explains this. The Protection Order Deskbook says the clerk's office should offer the option to e-file through Indiana's Protection Order E-Filing Service Provider.
@@ -110,8 +115,179 @@ NOT_A_STREET_WORD = r"(?!(?:County|Superior|Circuit|Juvenile|Supreme|City|Town)\
 
 # Seven or more digits typed as words ("three one seven five five five zero one nine nine") are a phone or ID number.
 DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
-SPELLED_NUMBER = re.compile(r"\b(?=(?:\d[\s,.-]*)*" + DIGIT_WORD + r"\b)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:"
-                            + DIGIT_WORD + r"\b|\d)", re.I)
+_HAS_DIGIT_WORD = re.compile(DIGIT_WORD + r"\b", re.I)
+# Same tokens as the old regex: a digit word with a trailing word boundary, or one decimal digit.
+# Separators between tokens are [\s,.-]*. The start rule is (?<!\w).
+_DIGIT_WORDS = ("three", "seven", "eight", "zero", "four", "five", "nine", "one", "two", "six", "oh")
+_DIGIT_WORD_SET = frozenset(_DIGIT_WORDS)
+_LETTER_RUN = re.compile(r"[^\W\d_]{2,}")
+# Spaced or dotted "DOB" ("D O B:", "D.O.B.") has no 2+ letter token.
+_SPACED_DOB = re.compile(r"(?i)\bd\s*(?:\.\s*)?o\s*(?:\.\s*)?b\b")
+# Same case folding as the email patterns (re.I folds U+0130 and U+0131 to i).
+_EMAIL_HINT = re.compile(r"@|at|in", re.I)
+# Same case folding as the old spelled-number regex (long s, dotless i).
+_WORD_AT = re.compile(DIGIT_WORD + r"\b", re.I)
+_IM = re.compile(r"(?i)\bi['\u2019]?m\b")
+_SEP_CHARS = frozenset(" \t\n\r\f\v,.-")
+
+
+def _is_word_char(c):
+    return c.isalnum() or c == "_"
+
+
+def _is_sep(c):
+    return c in _SEP_CHARS or c.isspace()
+
+
+def _may_have_email(text):
+    """True when an @-sign or a spoken at/in email connector can appear."""
+    return bool(_EMAIL_HINT.search(text))
+
+
+def _needs_identity_or_address(text):
+    """True when a 2+ letter token is not a spelled digit word (names, streets, prose),
+    or when a spaced/dotted DOB label is present."""
+    if _SPACED_DOB.search(text) or _IM.search(text):
+        return True
+    # match_view strips Mn and Me, so an invisible mark (U+034F) can split a word into 1-letter runs
+    # here while the folded view still reads it. Any such mark means the full pass must run.
+    if not text.isascii() and any(unicodedata.category(c) in ("Mn", "Me") for c in text):
+        return True
+    for m in _LETTER_RUN.finditer(text):
+        if m.group().casefold() not in _DIGIT_WORD_SET:
+            return True
+    return False
+
+
+def _token_at(text, i, n):
+    """End index and whether the token is a digit word, or None."""
+    m = _WORD_AT.match(text, i, n)
+    if m:
+        return m.end(), True
+    if text[i].isdecimal():
+        return i + 1, False
+    return None
+
+
+class _SpanMatch:
+    """Minimal match object for the spelled-number facade."""
+
+    __slots__ = ("_text", "_start", "_end", "string", "pos", "endpos")
+    lastindex = None
+    lastgroup = None
+    re = None
+
+    def __init__(self, text, start, end):
+        self._text = text
+        self._start = start
+        self._end = end
+        self.string = text
+        self.pos = 0
+        self.endpos = len(text)
+
+    def group(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._text[self._start:self._end]
+
+    def groups(self):
+        return ()
+
+    def start(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._start
+
+    def end(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._end
+
+    def span(self, n=0):
+        if n not in (0,):
+            raise IndexError("no such group")
+        return self._start, self._end
+
+    def expand(self, template):
+        # No capturing groups, so backreferences are not used.
+        return template
+
+
+def _iter_spelled_spans(text, pos=0, endpos=None):
+    """One left-to-right pass. A run of 7 or more tokens that contains a digit word is one match."""
+    if not text:
+        return
+    n = len(text) if endpos is None else min(endpos, len(text))
+    i = pos
+    while i < n:
+        if i == 0 or not _is_word_char(text[i - 1]):
+            tok = _token_at(text, i, n)
+            if tok is not None:
+                start = i
+                end, is_word = tok
+                count = 1
+                has_word = is_word
+                j = end
+                while j < n:
+                    k = j
+                    while k < n and _is_sep(text[k]):
+                        k += 1
+                    nxt = _token_at(text, k, n) if k < n else None
+                    if nxt is None:
+                        break
+                    end, is_word = nxt
+                    count += 1
+                    has_word = has_word or is_word
+                    j = end
+                if count >= 7 and has_word:
+                    yield start, j
+                    i = j
+                    continue
+                # Later starts in this run have fewer tokens, so they cannot match either.
+                i = j if j > i else i + 1
+                continue
+        i += 1
+
+
+class _SpelledNumber:
+    """search, finditer, and sub over a single-pass tokenizer. Linear in the length of the text."""
+
+    # Kept for callers that read .pattern / .flags; this is not executed as a regex.
+    pattern = r"(?<!\w)(?:(?:" + DIGIT_WORD + r"\b|\d)[\s,.-]*){6,}(?:" + DIGIT_WORD + r"\b|\d)"
+    flags = re.I
+
+    def search(self, text, pos=0, endpos=None):
+        if not text:
+            return None
+        for start, end in _iter_spelled_spans(text, pos, endpos):
+            return _SpanMatch(text, start, end)
+        return None
+
+    def finditer(self, text, pos=0, endpos=None):
+        if not text:
+            return
+        for start, end in _iter_spelled_spans(text, pos, endpos):
+            yield _SpanMatch(text, start, end)
+
+    def sub(self, repl, text, count=0):
+        if not text:
+            return text
+        out = []
+        last = 0
+        n = 0
+        for start, end in _iter_spelled_spans(text):
+            out.append(text[last:start])
+            piece = text[start:end]
+            out.append(repl( _SpanMatch(text, start, end) ) if callable(repl) else repl)
+            last = end
+            n += 1
+            if count and n >= count:
+                break
+        out.append(text[last:])
+        return "".join(out)
+
+
+SPELLED_NUMBER = _SpelledNumber()
 # "jane(at)doe(dot)com", "jane [at] doe . com", "jane at doe dot com"
 # The tool's own source hosts (the model may name them, so the third alternative skips them).
 _ALLOWED_HOSTS = {re.sub(r"^https://(?:www\.)?([^/]+).*$", r"\1", u).lower() for _, u in SOURCES.values() if u.startswith("https://")}
@@ -242,7 +418,7 @@ def extract_names(text="", request_data=None, known_names=None):
     return found
 
 
-def scrub_names(text, names):
+def scrub_names(text, names, *, case_sensitive=False):
     """Scrubs proper names and their distinct name parts from text, replacing with [NAME].
     Preserves county names, form names, and ordinary words."""
     if not text or not names:
@@ -267,7 +443,7 @@ def scrub_names(text, names):
     if not targets:
         return text
     for target in sorted(targets, key=len, reverse=True):
-        pattern = re.compile(r"\b" + re.escape(target) + r"\b", re.I)
+        pattern = re.compile(r"\b" + re.escape(target) + r"\b", 0 if case_sensitive else re.I)
         text = pattern.sub("[NAME]", text)
     text = re.sub(r"\[NAME\](?:\s+\[NAME\])+", "[NAME]", text)
     return text
@@ -693,7 +869,10 @@ def _edges(found, token):
 
 
 def _scrub_part(text):
+    may_email = _may_have_email(text)
     for rx, tok in PII_PATTERNS:
+        if tok == "[EMAIL]" and not may_email:
+            continue
         # several patterns swallow spaces at either end; give them back so "call [PHONE] now" keeps its gaps
         text = rx.sub(lambda m, tok=tok: _edges(m.group(0), m.expand(tok)), text)
     return text
@@ -730,13 +909,36 @@ def normalize_scrub_text(text):
     return _SLASH_PHONE.sub(_slash_phone_sub, text)
 
 
+def trim_scrubbed(text):
+    """Cut redacted text back to FILTER_MAX_CHARS at the last whitespace and mark the cut.
+    Redaction must already have run on the full input, so a number on the boundary cannot leak."""
+    if not isinstance(text, str) or len(text) <= FILTER_MAX_CHARS:
+        return text
+    budget = FILTER_MAX_CHARS - len(SCRUB_CUT_MARK)
+    if budget < 1:
+        return SCRUB_CUT_MARK[:FILTER_MAX_CHARS]
+    head = text[:budget]
+    cut = max(head.rfind(c) for c in (" ", "\t", "\n", "\r"))
+    if cut >= 0:
+        head = head[:cut]
+    return head + SCRUB_CUT_MARK
+
+
 def scrub(text):
+    """Redact identity and PII. A non-string returns an empty string (fail-safe; server.scrub
+    does the same). The full string is redacted first; only then is the result trimmed to
+    FILTER_MAX_CHARS at the last whitespace and marked with ' [cut]'."""
+    if not isinstance(text, str):
+        return ""
+    if not text:
+        return text
     text = normalize_scrub_text(text)
-    text = redact_identity(text)
-    text = redact_loose_addresses(text)
+    if _needs_identity_or_address(text):
+        text = redact_identity(text)
+        text = redact_loose_addresses(text)
     parts = PUBLIC_NUMBER.split(text)
     # odd indexes are the captured public numbers
-    return "".join(p if i % 2 else _scrub_part(p) for i, p in enumerate(parts))
+    return trim_scrubbed("".join(p if i % 2 else _scrub_part(p) for i, p in enumerate(parts)))
 
 
 def _clean_text(text, one_line=True):
@@ -849,13 +1051,15 @@ def fold_lookalikes(text):
 def clean_output(text):
     """Model text in the form the filters read: fullwidth letters folded, invisible characters out, dashes plain.
     Without this "gr\u200banted" or "\uff57\uff49\uff4e" would slip past every banned-word check."""
+    text = (text or "")[:CLEAN_OUTPUT_MAX]
     text = fold_lookalikes(text)
     text = re.sub(r"[\ud800-\udfff]", "", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
     text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\u2028\u2029]", " ", text)
     # a long dash between digits joins a number ("317\u2014555\u20140199"), so it stays a "-" the phone check can read
     text = re.sub(r"(?<=\d)[\u2014\u2015\u2e3a\u2e3b\ufe58](?=\d)", "-", text)
-    text = re.sub(r"\s*[\u2014\u2015\u2e3a\u2e3b\ufe58]\s*|\s+--\s+", ", ", text)
+    # Horizontal whitespace only around dashes. A whitespace run around the dash was quadratic.
+    text = re.sub(r"[ \t]*[\u2014\u2015\u2e3a\u2e3b\ufe58][ \t]*|[ \t]+--[ \t]+", ", ", text)
     return re.sub(r"[\u2010-\u2013\u2212\ufe63\uff0d]", "-", text).strip()
 
 
@@ -944,8 +1148,8 @@ LEGAL_CITE = re.compile(r"\bIndiana\s+Code\b|\bI\.?\s?C\.?\s*§?\s*\d+-\d+|§|\b
 
 _URL = re.compile(r"(?:https?://|www\.|javascript:|data:)\S*", re.I)
 # bare domains like "evil.com" or "evil.example/x"; links only ever come from source ids
-_DOMAIN = re.compile(r"\b((?:[a-z0-9-]+\.)+(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
-_EMAIL = re.compile(r"\S+@\S+\.\w+")
+_DOMAIN = re.compile(r"(?<![a-z0-9-])((?:[a-z0-9-]+\.){1,10}(?:com|org|net|gov|edu|us|io|co|info|biz|me|app|example|xyz|ly))\b", re.I)
+_EMAIL = re.compile(r"[^\s@]{1,64}@[^\s@]{1,255}\.\w{1,32}")
 # A maximal run of digit groups joined by one space, dot, hyphen, or parenthesis, or by a slash (optional spaces)
 # between groups of three or more digits. The whole run is judged, so "918007997233" is not read as the hotline
 # with a stray 9 in front, and "317/555/0199" or "1-800-799-7233 / 4567" is one number (QA-20261110-11).
@@ -1147,7 +1351,7 @@ RELIEF_OPTION = re.compile(
 # The same thing as a command at the start of a sentence: "Request supervised visitation."
 # A short opener still leaves a command: "Well, Describe the incident", "Honestly, Say what happened", "Please list the incidents".
 _CMD_OPENER = r"(?:(?:well|honestly|please|so|ok|okay|now)\s*[,:]?\s+)?"
-_CMD_START = r"(?:^|[.!?;:]\s+|\n\s*|[\"\u201c\u2018']\s*)" + _CMD_OPENER
+_CMD_START = r"(?:^|[.!?;:][ \t]+|\n[ \t]*|[\"\u201c\u2018'][ \t]*)" + _CMD_OPENER
 IMPERATIVE_ADVICE = re.compile(
     # a quote opening is a sentence start too: 'The tutorial says "Describe the choking in Incident 1."' (int20)
     _CMD_START + r"(?:please\s+|also\s+|then\s+)?(?:request" + _NOT_RELIEF +
@@ -1443,8 +1647,8 @@ _PLACE_REFUSAL = re.compile(
     # passive coverage refusals with their subject (vibe-review14): "Illinois is not covered by this tool.",
     # "Tribal courts are outside this tool." The subject stops at a clause word, so
     # "Tribal orders last a year and Ohio is outside this tool." keeps "Tribal orders last a year".
-    r"(?:\b(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+not\s+(?:\w+\s+){0,3}covered\b" + _OBJECT + r"|"
-    r"(?:\b(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+outside\b" + _OBJECT, re.I)
+    r"(?:(?<![\w'-])(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+not\s+(?:\w+\s+){0,3}covered\b" + _OBJECT + r"|"
+    r"(?:(?<![\w'-])(?!" + _CLAUSE_END + r"\b)[\w'-]+\s+){0,4}(?:is|are)\s+outside\b" + _OBJECT, re.I)
 # After a refusal, the place it turns down: "I only cover Indiana, not Michigan.", "This tool covers Indiana, not tribal court or military orders."
 _NOT_PLACE = re.compile(r"(?:^|,)\s*(?:and\s+|but\s+)?not\s+(?:about\s+|for\s+|with\s+)?(?:\w+\s+){0,5}?\w+(?=\s*(?:[.!?;,]|$))", re.I)
 # The hotline pointer the prompt asks for: "call the National Domestic Violence Hotline at 1-800-799-7233",
@@ -1523,7 +1727,15 @@ _LEAK_TOKENS = {"[EMAIL]", "[SSN]", "[PHONE]", "[CASE_NUMBER]", "[ADDRESS]", "[Z
 
 def _leaks(answer):
     text = PUBLIC_NUMBER.sub(" ", answer)
-    return any(tok in _LEAK_TOKENS and rx.search(text) for rx, tok in PII_PATTERNS)
+    may_email = _may_have_email(text)
+    for rx, tok in PII_PATTERNS:
+        if tok not in _LEAK_TOKENS:
+            continue
+        if tok == "[EMAIL]" and not may_email:
+            continue
+        if rx.search(text):
+            return True
+    return False
 
 
 def _digits(s):
@@ -1593,21 +1805,57 @@ def strip_known_instruction_quotes(text):
     return SHORT_QUOTE.sub(swap, text)
 
 
+# Word-based advice and place checks only need the surrounding prose. Long filler of
+# digits, separators, or single letters is dropped; phone, email, and leak checks use
+# the original text.
+_WORD2 = re.compile(r"[A-Za-z]{2,}")
+
+
+def _for_word_rules(text):
+    if not any(c.isalpha() for c in text):
+        return ""
+    if len(text) < 800:
+        return text
+    parts = []
+    for m in _WORD2.finditer(text):
+        a, b = max(0, m.start() - 120), min(len(text), m.end() + 120)
+        if parts and a <= parts[-1][1]:
+            parts[-1] = (parts[-1][0], max(parts[-1][1], b))
+        else:
+            parts.append((a, b))
+    if not parts:
+        return ""
+    return " ".join(text[a:b] for a, b in parts)
+
+
 def _unsafe(answer):
+    if not isinstance(answer, str) or not answer:
+        return False
+    if len(answer) > FILTER_MAX_CHARS:
+        return True
     if _URL.search(answer) or _EMAIL.search(answer) or _leaks(answer) or LEGAL_CITE.search(answer):
         return True
-    folded = strip_known_instruction_quotes(FINE_ANSWER.sub(" ", fold_spaced_words(answer)))
-    neutral = _excuse_court_asks(_NEUTRAL.sub(" ", folded))
-    if _says_advice(neutral) or _says_advice(dequoted(neutral)):
-        return True
-    if not _place_law_answer_ok(answer):
-        return True
-    if _other_place_how_to(answer):
-        return True
+    body = _for_word_rules(answer)
+    if body:
+        folded = strip_known_instruction_quotes(FINE_ANSWER.sub(" ", fold_spaced_words(body)))
+        neutral = _excuse_court_asks(_NEUTRAL.sub(" ", folded))
+        dequoted_neutral = dequoted(neutral)
+        if _says_advice(neutral) or (dequoted_neutral != neutral and _says_advice(dequoted_neutral)):
+            return True
+        if not _place_law_answer_ok(body):
+            return True
+        if _other_place_how_to(body):
+            return True
     for m in _DOMAIN.finditer(answer):
         if m.group(1).lower().removeprefix("www.") not in _ALLOWED_HOSTS:
             return True
     return phone_unsafe(answer)
+
+
+# A single capitalized candidate in the user context can be enough to scrub an
+# answer echo in any case. Exclude common words and legal terms.
+CHAT_NAME_ECHO = re.compile(r"(?<![\w'-])[A-Z][a-z]+(?:['\u2019][A-Za-z]+)?(?![\w'-])")
+CHAT_NON_NAME_WORDS = NAME_END_WORDS | {"file", "files", "filed", "filing"}
 
 
 def validate_output(obj, last_user="", context_text="", known_names=None):
@@ -1621,9 +1869,11 @@ def validate_output(obj, last_user="", context_text="", known_names=None):
     answer = clean_output(answer)
     answer = re.sub(r"\*\*|__|`+|^#+\s*", "", answer, flags=re.M)
     answer = answer[:MAX_ANSWER_CHARS]
-    names = extract_names(context_text or last_user, known_names=known_names)
-    if names:
-        answer = scrub_names(answer, names)
+    context = context_text or last_user
+    names = extract_names(context, known_names=known_names)
+    answer = scrub_names(answer, names)
+    echo_candidates = (word for word in CHAT_NAME_ECHO.findall(context) if word.lower() not in CHAT_NON_NAME_WORDS)
+    answer = scrub_names(answer, echo_candidates)
     if _unsafe(answer):
         return None
     seen, links = set(), []

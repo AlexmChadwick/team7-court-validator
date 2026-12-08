@@ -1,10 +1,11 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, finishUpload, test } from "./test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 // QA-20261105-47 #3: after Quick exit, the browser Back button must not bring back a page that shows the petition.
 // Nothing leaves the machine: the "previous site", the exit page, and every /api call are answered here.
 const PREVIOUS = "https://previous.example/";
 // Names are hidden on the results page by default, so also match what the page derives from the petition.
-const SENSITIVE = /practice petition|worth a closer look|Morgan|Sam Patel|Oak Street|Bloomington/;
+const SENSITIVE = /[Ss]ample petition|worth a closer look|Morgan|Sam Patel|Oak Street|Bloomington/;
 
 async function offline(context: BrowserContext) {
   await context.route(PREVIOUS, (route) =>
@@ -72,7 +73,7 @@ test("results, home via the site title, Quick exit, Back: the petition does not 
   await chatWithMapLink(page);
   await openResults(page);
   await page.getByRole("link", { name: "Petition Checker" }).click();
-  await expect(page).toHaveURL(/127\.0\.0\.1:4179\/$/);
+  await expect(page).toHaveURL(new RegExp(`${new URL(page.url()).host.replace(/[.:]/g, "\\$&")}/$`));
   await page.keyboard.press("Escape");
   await expectBackIsSafe(page);
 });
@@ -95,7 +96,6 @@ test("on a phone, a chat link out of the sheet replaces history too", async ({ p
 for (const path of ["/", "/upload", "/check", "/results?sample=morgan", "/help", "/map", "/words", "/about"]) {
   test(`Quick exit from ${path} leaves no app page one step back`, async ({ page, context }) => {
     await offline(context);
-    await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
     await page.goto(PREVIOUS);
     await page.goto(path);
     await expect(page.getByRole("banner").getByRole("button", { name: "Quick exit" })).toBeVisible();
@@ -105,19 +105,21 @@ for (const path of ["/", "/upload", "/check", "/results?sample=morgan", "/help",
 }
 
 for (const [label, path] of [
-  ["Check a file", "/upload"],
-  ["Practice check", "/check"],
+  ["Upload a finished petition", "/#check-file"],
+  ["Fill out your petition", "/check"],
   ["Get help", "/help"],
   ["Resource map", "/map"],
   ["Word list", "/words"],
   ["About", "/about"],
 ] as const) {
-  test(`main navigation from results to ${path} cannot bury petition state in history`, async ({ page, context }) => {
+  test(`footer link from results to ${path} cannot bury petition state in history`, async ({ page, context }) => {
     await offline(context);
-    await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
     await openResults(page);
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`${path.replace("/", "\\/")}$`));
+    await page.getByRole("contentinfo").getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+    if (path === "/check") {
+      await expect(page.getByRole("heading", { level: 1, name: "Which county's court will get it?" })).toBeVisible();
+    }
     await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
     await expectBackIsSafe(page);
   });
@@ -127,7 +129,6 @@ for (const [label, path] of [
 // replaced only that one and Back reached /results?sample=morgan again.
 test("skip link, then Quick exit from results: Back does not reach the results page", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await openResults(page);
   const before = await page.evaluate(() => history.length);
   await page.getByRole("link", { name: "Skip to content" }).focus();
@@ -141,14 +142,13 @@ test("skip link, then Quick exit from results: Back does not reach the results p
 
 test("Escape on results, after in-page links, leaves no app page in history", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await openResults(page);
   const before = await page.evaluate(() => history.length);
   // in-page links on results and the pages they lead to all replace the entry
   await page.locator("main").getByRole("link", { name: "Talk with an advocate" }).click();
   await expect(page).toHaveURL(/\/help$/);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Check a file", exact: true }).click();
-  await expect(page).toHaveURL(/\/upload$/);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Upload a finished petition", exact: true }).click();
+  await expect(page).toHaveURL(/\/#check-file$/);
   expect(await page.evaluate(() => history.length)).toBe(before);
   await page.keyboard.press("Escape");
   await expectBackIsSafe(page);
@@ -156,13 +156,10 @@ test("Escape on results, after in-page links, leaves no app page in history", as
 
 test("typed practice answers, Quick exit, Back: no app page and nothing typed comes back", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await page.goto(PREVIOUS);
-  await page.goto("/");
+  await page.goto("/check");
   const before = await page.evaluate(() => history.length);
-  await page.getByRole("button", { name: "Answer the questions instead" }).click();
-  await expect(page).toHaveURL(/\/check$/);
-  const field = page.locator("main").getByRole("textbox").first();
+  const field = page.getByLabel("Name of the court");
   await field.fill("Zorvath Practice");
   expect(await page.evaluate(() => history.length)).toBe(before);
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();
@@ -172,12 +169,11 @@ test("typed practice answers, Quick exit, Back: no app page and nothing typed co
 
 test("upload goes straight to results without adding history, and Quick exit, Back stays safe", async ({ page, context }) => {
   await offline(context);
-  await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
   await page.goto(PREVIOUS);
   await page.goto("/upload");
   const before = await page.evaluate(() => history.length);
   await page.getByLabel("Petition file").setInputFiles("e2e/fixtures/samples/dana.pdf");
-  await expect(page).toHaveURL(/\/results$/, { timeout: 150_000 });
+  await finishUpload(page);
   await expect(page.getByText("File: dana.pdf")).toBeVisible();
   expect(await page.evaluate(() => history.length)).toBe(before);
   await page.getByRole("banner").getByRole("button", { name: "Quick exit" }).click();

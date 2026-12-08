@@ -1,3 +1,5 @@
+import { hasDirectedClause } from "./clauses";
+import { unansweredField } from "./slop";
 import type { ActType, Incident } from "./types";
 
 const DATE_MISSING = new Set([
@@ -23,76 +25,10 @@ const DATE_MISSING = new Set([
   "no estoy seguro",
 ]);
 
-const PLACE_MISSING = new Set([
-  "",
-  "unknown",
-  "unsure",
-  "n/a",
-  "na",
-  "none",
-  "somewhere",
-  "around",
-  "various",
-  "anywhere",
-  "?",
-  "-",
-  "no se",
-  "desconocido",
-  "desconocida",
-  "en cualquier lugar",
-  "en algun lugar",
-  "por ahi",
-]);
-
-const PLACE_THIN = new Set([
-  "home",
-  "house",
-  "my house",
-  "my home",
-  "work",
-  "my work",
-  "school",
-  "car",
-  "outside",
-  "apartment",
-  "the apartment",
-  "town",
-  "nearby",
-  "casa",
-  "mi casa",
-  "su casa",
-  "trabajo",
-  "mi trabajo",
-  "su trabajo",
-  "apartamento",
-  "el apartamento",
-  "mi apartamento",
-  "afuera",
-  "calle",
-  "la calle",
-  "en la calle",
-  "estacionamiento",
-  "el estacionamiento",
-  "el parqueo",
-  "parqueo",
-  "escuela",
-  "la escuela",
-  "el carro",
-  "mi carro",
-  "el auto",
-  "mi auto",
-]);
-
-/**
- * A general place with only an article or possessive in front, such as
- * "his house" or "the parking lot". This list is the tool's own heuristic.
- */
-const GENERIC_PLACE =
-  /^(?:(?:at|in|on|near|outside|inside|en|cerca de|afuera de|dentro de)\s+)?(?:(?:my|his|her|their|our|the|a|an|mi|su|el|la|los|las|un|una)\s+)?(?:house|home|apartment|place|car|truck|work|job|school|room|bedroom|kitchen|yard|driveway|street|parking lot|store|office|porch|garage|outside|casa|hogar|apartamento|trabajo|empleo|escuela|cuarto|habitaci[oó]n|cocina|patio|calle|estacionamiento|parqueo|tienda|oficina|garaje|carro|auto|troca)$/i;
-
 const VAGUE_PHRASES = [
   "was mean",
   "was abusive",
+  "is abusive",
   "abused me",
   "was violent",
   "harassed me",
@@ -106,6 +42,8 @@ const VAGUE_PHRASES = [
   "stalked me",
   "era abusivo",
   "era abusiva",
+  "es abusivo",
+  "es abusiva",
   "fue abusivo",
   "fue abusiva",
   "abuso de mi",
@@ -120,9 +58,6 @@ const VAGUE_PHRASES = [
   "comportamiento inapropiado",
   "cosas malas",
 ];
-
-const SPECIFIC_ACT =
-  /\b(?:hit|hits|hitting|hiting|hitted|punch(?:ed|ing)?|punchd|slap(?:ped|ping)?|slap(?:ed|ing)|push(?:ed|ing)?|shov(?:e|ed|ing)|grab(?:bed|bing)?|grab(?:ed|ing)|chok(?:e|ed|ing)|chock(?:ed|ing)?|strangl(?:e|ed|ing)|straggl(?:ed|ing)?|strag(?:g)?l(?:ed|ing|es)?|kick(?:ed|ing)?|thr(?:ew|ow|own)|follow(?:ed|ing|s)?|folow(?:ed|ing|s)?|text(?:s|ed|ing)?|call(?:ed|ing|s)?|email(?:ed|ing|s)?|messag(?:e|ed|es|ing)|mesag(?:e|ed|es|ing)|broke|broken|smash(?:ed|ing)?|gun|knife|knif|weapon|wepon|pinned|blocked|trapped|spied|posted|drove|driving|yelled|yel(?:led|ing)?|screamed|screem(?:ed|ing)?|shouted|knocked|banged|slammed|beat|beaten|beating|bit (?:me|my|him|her)|bitten|bite|dragged|drag(?:ed|ing)|dragging|stabbed|stabbing|scratched|tackled|elbowed|smothered|headbutted|spat|spit|kill|tracked|tracker|tracking|parked|watched|golpe(?:[oó]|aron|ando|ar|es)?|pegu?[eéóo]|pegando|pegar|empuj(?:[oó]|aron|ando|ar|ones)?|agarr(?:[oó]|aron|ando|ar)?|ahorc(?:[oó]|aron|ando|ar)?|estrangul(?:[oó]|aron|ando|ar)?|pate(?:[oó]|aron|ando|ar|adas)?|abofete(?:[oó]|ar)?|bofetada|mordi(?:[oó]|eron|endo|er)?|amenaz(?:[oó]|aron|ando|ar|as)?|sigui(?:[oó]|eron|endo)?|seguir|persigui(?:[oó]|eron|endo)?|espi(?:[oó]|ar)?|vigil(?:[oó]|ando|ar)?|llam(?:[oó]|aron|ando|ar|adas)?|mensaj(?:es|e[oó]|ear)?|texte(?:[oó]|ar)?|grit(?:[oó]|aron|ando|ar|os)?|rompi(?:[oó]|eron|endo|er)?|pistola|cuchillo|navaja|arma|matar|matarme|jal(?:[oó]|ar)? (?:el )?pelo|jalone(?:[oó]|ar)?|escupi(?:[oó]|er)?|apareci(?:[oó]|eron)?|bloque(?:[oó]|ar)?)\b|\b(?:showed up|waited outside|came to my|stood outside|stood close|threatened to|said (?:he|she|they) would|told me (?:he|she|they) would|drove by|pulled my hair|shook me|sat outside|broke into|amenaz(?:[oó]|ar)? con|dijo que (?:me )?(?:iba a|matar[ií]a)|se present(?:[oó]|aron)?|vino a mi)\b/i;
 
 const FEAR =
   /\b(?:frighten(?:ed|ing|d)?|frigtened|afraid|scared|scarry|skared|fearful|feared|fear|terrified|terified|terrifying|terrorized|terror|intimidat(?:ed|ing|d)?|intim[ia]dat(?:ed|ing|d)?|felt threatened|was in fear|in fear|feared for|unsafe|petrified|horrified|panicked|panic|did not feel safe|didn't feel safe|felt unsafe|fearing|frightens|scares|terrifies|feel threatened|feeling threatened|(?:do|does) not feel safe|(?:don|doesn)'t feel safe|no longer feel safe|miedo|temor|asustad[oa]|aterrorizad[oa]|intimidad[oa]|amenazad[oa]|insegur[oa]|p[aá]nico|tem[ií]a por|no me sent[ií]a segur[oa]|no me siento segur[oa])\b/i;
@@ -264,15 +199,12 @@ export function classifyDate(raw: string): "missing" | "partial" | "specific" | 
   return "missing";
 }
 
-export function classifyPlace(raw: string): "missing" | "thin" | "ok" {
-  const s = normalize(raw);
-  if (PLACE_MISSING.has(s)) return "missing";
-  if (PLACE_THIN.has(s) || GENERIC_PLACE.test(s) || s.length < 4) return "thin";
-  return "ok";
+export function classifyPlace(raw: string): "missing" | "ok" {
+  return unansweredField(raw) ? "missing" : "ok";
 }
 
 export function hasSpecificAct(description: string): boolean {
-  return SPECIFIC_ACT.test(plain(description));
+  return hasDirectedClause(description);
 }
 
 export function hasFear(description: string): boolean {
@@ -295,16 +227,30 @@ export function hasSecondhandCue(description: string): boolean {
   return SECONDHAND.test(plain(description));
 }
 
+/**
+ * Words that label or sum up harm without saying what was done ("abusive", "was mean", "me maltrata", "stuff happened").
+ * The vague-acts and thin-acts notes need one of these, so a plain account without labels is never called vague.
+ */
+const LABEL_TERMS =
+  /\b(?:abus\w*|mean|meaner|hurt|hurts|hurting|harass\w*|bull(?:y|ied|ies|ying)|threat\w*|scar(?:e|ed|es|y)|frighten\w*|mistreat\w*|toxic|violen\w*|aggressi\w*|controll\w*|manipulat\w*|stalk\w*|attack\w*|assault\w*|bother\w*|intimidat\w*|terroriz\w*|torment\w*|bad|badly|awful|terrible|horrible|inappropriate\w*|crazy|psycho\w*|narcis\w*|evil|cruel\w*|rude|nasty|creepy|unsafe|danger\w*|afraid|fear\w*|miserable|hell|stuff|things|something|incident|situation|happened|happens|maltrat\w*|lastim\w*|dano|agresi\w*|agresiv\w*|amenaz\w*|acos\w*|asust\w*|mal|malo|mala|cosas|algo|paso|ocurrio|toxic[oa]s?|manipul\w*|control\w*|miedo|cruel|feo|fea|groser[oa]|peligros\w*|molest\w*|abusiv\w*|violent[oa])\b/i;
+
+/** True when the text uses a label or summary word for harm. */
+export function hasLabelWords(description: string): boolean {
+  const lower = plain(description).toLowerCase();
+  return LABEL_TERMS.test(lower) || VAGUE_PHRASES.some((phrase) => lower.includes(phrase));
+}
+
+/** Empty descriptions and unsupported summaries can get an act nudge. */
 export function classifyActs(
   description: string,
+  hasAct = hasSpecificAct(description),
 ): "missing" | "vague" | "thin" | "ok" {
   const text = description.trim().replace(/\s+/g, " ");
   if (!text) return "missing";
   const words = text.split(/\s+/);
-  const specific = hasSpecificAct(text);
+  if (hasAct || !hasLabelWords(text)) return "ok";
   const lower = plain(text).toLowerCase();
   const vague = VAGUE_PHRASES.some((phrase) => lower.includes(phrase));
-  if (specific) return "ok";
   if (words.length < 12 || (vague && words.length < 40)) return "vague";
   if (words.length >= 40) return "ok";
   return "thin";
@@ -320,9 +266,10 @@ export function hasProtectedActivity(text: string): boolean {
 
 export function incidentCounts(incident: Incident): boolean {
   return (
-    wordCount(incident.description) >= 3 ||
+    Boolean(incident.description.trim()) ||
     classifyDate(incident.date) !== "missing" ||
-    classifyPlace(incident.place) !== "missing"
+    Boolean(incident.place.trim()) ||
+    Boolean(incident.peoplePresent.trim())
   );
 }
 

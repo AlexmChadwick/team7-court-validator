@@ -1,0 +1,12 @@
+SHA d3c7331994b90b8b0928443a83044578f5face81
+NOTE: this is NOT a docker build. docker is not usable by this user (socket permission denied, see docker-build.log).
+It replays the Dockerfile build stage on the same layout (/src beside /app) and starts the bundle.
+ Test Files  8 passed (8)
+      Tests  198 passed (198)
+  dist/server.js.map  354.7kb
+
+⚡ Done in 18ms
+{"status":"ok","service":"po-mcp"}
+server output:
+po-mcp listening on port 18081
+EXIT 0

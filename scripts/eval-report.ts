@@ -1,0 +1,193 @@
+// Generates docs/EVALUATION.md from the committed evaluation set. Run from the repo root:
+//   npx vitest run --config scripts/eval-report.config.ts
+// Set EVAL_SHA to stamp the commit the numbers belong to. Nothing here calls a network service.
+import { writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { it, expect } from "vitest";
+import { RULE_CATALOG } from "../src/domain/catalog";
+import { review, ruleIds } from "../src/domain/engine";
+import { EVAL_CASES, EVAL_TODAY } from "../src/domain/eval-set";
+import { SAMPLES } from "../src/domain/samples";
+import { checkAnswers } from "../src/form/po0100-check";
+import { fictionalAnswers } from "../src/form/fictional-answers";
+import type { Petition } from "../src/domain/types";
+
+const cell = (text: string) => text.replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+const list = (ids: string[]) => (ids.length ? ids.map((id) => `\`${id}\``).join(", ") : "none");
+
+function sha(): string {
+  if (process.env.EVAL_SHA) return process.env.EVAL_SHA;
+  try {
+    return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
+function describePetition(petition: Petition): string[] {
+  const lines = [
+    `- Label: ${petition.practiceLabel}`,
+    `- Petitioner and respondent: ${petition.petitionerName || "blank"} and ${petition.respondentName || "blank"} (fictional)`,
+    `- County: ${petition.county || "blank"}`,
+    `- Relationship: ${petition.relationship || "blank"}`,
+    `- Grounds: ${petition.grounds.join(", ") || "none"}`,
+    `- Incidents described: ${petition.incidents.length}`,
+  ];
+  petition.incidents.forEach((incident, index) => {
+    lines.push(`  - Incident ${index + 1}: date "${cell(incident.date)}", place "${cell(incident.place)}", what happened "${cell(incident.description).slice(0, 140)}"`);
+  });
+  return lines;
+}
+
+it("writes docs/EVALUATION.md", () => {
+  const rows: string[] = [];
+  const fired = new Map<string, number>();
+  let pass = 0;
+  let exactCases = 0;
+  let negativeChecks = 0;
+  let positiveChecks = 0;
+  const failures: string[] = [];
+  for (const item of EVAL_CASES) {
+    const ids = ruleIds(review(item.petition, { today: EVAL_TODAY }));
+    for (const id of new Set(ids)) fired.set(id, (fired.get(id) ?? 0) + 1);
+    const problems: string[] = [];
+    if (item.exact) {
+      exactCases += 1;
+      const want = [...new Set(item.exact)].sort().join(",");
+      const got = [...new Set(ids)].sort().join(",");
+      if (want !== got) problems.push("exact set differs");
+    }
+    for (const id of item.includes ?? []) {
+      positiveChecks += 1;
+      if (!ids.includes(id)) problems.push(`missing ${id}`);
+    }
+    for (const id of item.excludes ?? []) {
+      negativeChecks += 1;
+      if (ids.includes(id)) problems.push(`unexpected ${id}`);
+    }
+    if (problems.length === 0) pass += 1;
+    else failures.push(`${item.id}: ${problems.join("; ")}`);
+    const expected = [
+      item.exact ? `exactly ${list(item.exact)}` : "",
+      item.includes?.length ? `includes ${list(item.includes)}` : "",
+      item.excludes?.length ? `excludes ${list(item.excludes)}` : "",
+    ].filter(Boolean).join("; ");
+    rows.push(`| ${item.id} | ${cell(item.note)} | ${expected || "none"} | ${list([...new Set(ids)])} | ${problems.length ? "FAIL " + problems.join("; ") : "pass"} |`);
+  }
+
+  const catalog = RULE_CATALOG.map((rule) => rule.ruleId);
+  const coverage = RULE_CATALOG.map(
+    (rule) => `| \`${rule.ruleId}\` | ${rule.severity} | ${fired.get(rule.ruleId) ?? 0} |`,
+  );
+  const silent = catalog.filter((id) => !fired.has(id));
+
+  const sampleSections = SAMPLES.map((sample) => {
+    const flags = review(sample.petition, { today: EVAL_TODAY });
+    return [
+      `### ${sample.title}`,
+      "",
+      `Source: src/domain/samples.ts, id \`${sample.id}\`. Lesson stated by the sample: ${sample.lesson}`,
+      "",
+      "Answers:",
+      ...describePetition(sample.petition),
+      "",
+      `Flags (${flags.length}):`,
+      ...(flags.length ? flags.map((flag) => `- \`${flag.ruleId}\` (${flag.severity}): ${cell(flag.title)}`) : ["- none"]),
+      "",
+    ].join("\n");
+  });
+
+  const fictional = fictionalAnswers();
+  const fictionalFlags = checkAnswers(fictional);
+  const fictionalSection = [
+    "### Fictional petition (guided-form answers)",
+    "",
+    "Source: src/form/fictional-answers.ts. It fills nearly every blank on PO-0100 and runs through `checkAnswers` (form checks plus field-overflow and unprinted-character checks).",
+    "",
+    "Answers:",
+    ...describePetition(fictional.petition),
+    "",
+    `Flags (${fictionalFlags.length}):`,
+    ...(fictionalFlags.length ? fictionalFlags.map((flag) => `- \`${flag.ruleId}\` (${flag.severity}): ${cell(flag.title)}`) : ["- none"]),
+    "",
+  ].join("\n");
+
+  const md = [
+    "# Evaluation",
+    "",
+    `Generated by scripts/eval-report.ts at commit ${sha()}. Do not edit by hand: run \`npx vitest run --config scripts/eval-report.config.ts\` from the repo root.`,
+    "",
+    `Fixed date for date rules: ${EVAL_TODAY.toDateString()} (EVAL_TODAY in src/domain/eval-set.ts). The same set runs as the "evaluation set" tests in src/domain/engine.test.ts.`,
+    "",
+    "## Summary",
+    "",
+    `- Cases in src/domain/eval-set.ts: ${EVAL_CASES.length}. Passed: ${pass}. Failed: ${EVAL_CASES.length - pass}.`,
+    `- Cases with an exact rule-id set: ${exactCases}. Must-include checks: ${positiveChecks}. Must-not-include checks: ${negativeChecks}.`,
+    `- Catalog rules: ${catalog.length}. Rules that fire in at least one case: ${catalog.length - silent.length}. Rules that never fire: ${silent.length ? list(silent) : "none"}.`,
+    `- Samples: ${SAMPLES.length} built-in plus the fictional guided-form petition.`,
+    "",
+    "## Per-case results",
+    "",
+    "Expected comes from the case's `exact`, `includes` and `excludes` lists. Actual is every rule id the engine returned.",
+    "",
+    "| Case | What it tests | Expected | Actual | Result |",
+    "|---|---|---|---|---|",
+    ...rows,
+    "",
+    "## Rule coverage",
+    "",
+    silent.length
+      ? `Rules with no firing case: ${list(silent)}. These need another test; none is claimed here.`
+      : "Every catalog rule fires in at least one evaluation case, and src/domain/engine.test.ts (\"covers every catalog rule at least once\") fails if a rule is added without one. Rules that fire in only one case are the thinnest coverage.",
+    "",
+    "| Rule | Severity | Cases where it fires |",
+    "|---|---|---|",
+    ...coverage,
+    "",
+    "## False positives and false negatives",
+    "",
+    `- False-positive guard: ${negativeChecks} must-not-include checks across the set, plus the Morgan sample whose lesson is that a fuller story is not flagged as a listed denial reason. The engine test file also holds regression stories (src/domain/stress-narratives.test.ts, src/domain/real-cases.test.ts).`,
+    `- False-negative guard: ${positiveChecks} must-include checks and ${exactCases} exact-set cases.`,
+    "- Limit of this evidence: every case was written by the team. A pass shows the rules behave as the team intended on these inputs, not that they match what clerks or judges flag on real filings. See \"What was not evaluated\".",
+    "- Failures found in this run: " + (failures.length ? failures.join(" | ") : "none."),
+    "",
+    "## Appropriate uncertainty",
+    "",
+    "- The checks only flag; they never say a judge will or will not sign (src/domain/catalog.ts wording, `TRUTH_NOTE`; the home hero says so).",
+    "- Yellow means \"worth checking\", not an error (src/domain/labels.ts `severityMeaning`, shown in the results legend).",
+    "- Findings ask a neutral question and never suggest a fact to add (`question` in each catalog entry).",
+    "- Source documents are cited per flag with a location and quote (src/domain/citations.ts); a test asserts every flag has them.",
+    "- AI suggestions are a separate section with an `AI suggestion` tag and are never a rule check.",
+    "",
+    "## Reliability counts",
+    "",
+    "Counts below are copied from lane logs. Each names the commit it ran on. Logs: /workspace/cs4535/qa-logs-friday-a/ (Lane A) and /workspace/cs4535/qa-logs-friday-b/ (Lane B); the working-directory logs are not committed.",
+    "",
+    "| Suite | Result | Commit |",
+    "|---|---|---|",
+    "| Site vitest | 54 files, 786 tests passed | 71a63a1 (final-ux) |",
+    "| Site chromium e2e | 153 passed | 71a63a1 (final-ux) |",
+    "| Site vitest on integration branch | 53 files, 775 passed | c16d25a (final-1204) |",
+    "| Review service unittest | 1,076 discovered, 1,069 passed, 6 expected failures, 1 skipped | cc5c209 (final-review) |",
+    "| MCP vitest | 496 passed in 14 files | c16d25a (final-1204) |",
+    "| Site and MCP rule ids and severities | 94 of 94 cases identical, local and live MCP | c16d25a (final-1204) |",
+    "",
+    "## Sample inputs and outputs",
+    "",
+    "The flags below are the engine output at the fixed date above, in engine order. The app shows the same rules sorted by severity.",
+    "",
+    ...sampleSections,
+    fictionalSection,
+    "## What was not evaluated",
+    "",
+    "- Real petitions: none were used. All inputs are fictional or written by the team (source: src/domain/samples.ts, eval-set.ts).",
+    "- OCR on real scans: the on-device OCR was exercised only on bundled fictional files (e2e/fixtures). Accuracy on real phone photos or scanned filings is unmeasured; source needed.",
+    "- Comprehension: no user test of whether people understand the legend or the flags is recorded in this repo; source needed.",
+    "- Whether the flagged reasons match what clerks and judges actually reject: not measured.",
+    "- The AI review quality: stubbed in tests; no live evaluation set is committed.",
+    "- Accessibility audit with an automated scanner: not run this round (TASKS.md Task 10 deferred).",
+    "",
+  ].join("\n");
+  writeFileSync("docs/EVALUATION.md", md);
+  expect(failures).toEqual([]);
+});

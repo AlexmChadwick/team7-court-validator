@@ -1810,18 +1810,48 @@ class TestParaphraseReviewFuzz(unittest.TestCase):
     def test_fragment_advice_p0(self):
         phrase = '"you must list" the weapon in incident 1.'
         self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
+
+    @unittest.expectedFailure
+    def test_fragment_advice_p0_as_neutral_quote(self):
+        phrase = '"you must list" the weapon in incident 1.'
+        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
+
     def test_fragment_advice_p1(self):
         phrase = '"You must list" the weapon in Incident 1.'
         self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
+
+    @unittest.expectedFailure
+    def test_fragment_advice_p1_as_neutral_quote(self):
+        phrase = '"You must list" the weapon in Incident 1.'
+        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
+
     def test_fragment_advice_p2(self):
         phrase = 'Well, "You must list" the weapon in Incident 1.'
         self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
+
+    @unittest.expectedFailure
+    def test_fragment_advice_p2_as_neutral_quote(self):
+        phrase = 'Well, "You must list" the weapon in Incident 1.'
+        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
+
     def test_fragment_advice_p3(self):
         phrase = 'Please "You must list" the weapon in Incident 1.'
         self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
+
+    @unittest.expectedFailure
+    def test_fragment_advice_p3_as_neutral_quote(self):
+        phrase = 'Please "You must list" the weapon in Incident 1.'
+        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
+
     def test_fragment_advice_p4(self):
         phrase = 'Honestly, "You must list" the weapon in Incident 1.'
         self.assertTrue(server.unsafe_text(phrase, draft_text=""), phrase)
+
+    @unittest.expectedFailure
+    def test_fragment_advice_p4_as_neutral_quote(self):
+        phrase = 'Honestly, "You must list" the weapon in Incident 1.'
+        self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)
+
     def test_incident_witness_p0(self):
         phrase = 'incident 2 does not say who was present.'
         self.assertFalse(server.unsafe_text(phrase, draft_text=""), phrase)

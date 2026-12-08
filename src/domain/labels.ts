@@ -39,7 +39,7 @@ export const RELATIONSHIP_OPTIONS: { id: Relationship; label: string; detail?: b
   { id: "dating", label: "We are dating, or we have dated" },
   { id: "sexual", label: "We are, or have been, in a sexual relationship" },
   { id: "blood-adoption", label: "We are related by blood or adoption", detail: true },
-  { id: "marriage", label: "We are, or used to be, related by marriage", detail: true },
+  { id: "marriage", label: "We are, or used to be, related by marriage (for example, in-laws)", detail: true },
   { id: "guardian", label: "The respondent is, or used to be, my guardian" },
   { id: "ward", label: "The respondent is, or used to be, my ward" },
   { id: "custodian", label: "The respondent is, or used to be, my custodian" },
@@ -202,3 +202,23 @@ export function severityLabel(severity: "likely-denial" | "worth-checking" | "in
     }
   }
 }
+
+/** What each color means, after its label. The legend reads this one source, so the wording cannot drift. */
+export function severityMeaning(severity: "likely-denial" | "worth-checking" | "info"): string {
+  switch (severity) {
+    case "likely-denial":
+      return "matches a reason the court's instructions list for denying a petition. Fix these before you give it to the court.";
+    case "worth-checking":
+      return "a spot the court may ask about. It does not mean your form is wrong as written.";
+    case "info":
+      return "a note about the process. Nothing to fix.";
+    default: {
+      const neverSeverity: never = severity;
+      return neverSeverity;
+    }
+  }
+}
+
+export const AI_SUGGESTION_LABEL = "AI suggestion";
+export const AI_SUGGESTION_MEANING =
+  "worth reading, not a rule check.";
