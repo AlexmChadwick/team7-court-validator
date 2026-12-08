@@ -191,6 +191,7 @@ describe("stress-test: misspellings", () => {
     "He slaped my face twice.",
     "He punchd me in the ribs.",
     "He draged me out of the bedroom.",
+    "He had a knif in his hand.",
     "He was weilding a wepon outside my door.",
   ])("recognizes misspelled physical harm act: %s", (text) => {
     expect(hasSpecificAct(text)).toBe(true);
@@ -324,8 +325,8 @@ describe("stress-test: Spanish and Spanish-English mixing", () => {
     "el estacionamiento",
     "en la calle",
     "el apartamento",
-  ])("accepts the generic Spanish place %s", (place) => {
-    expect(classifyPlace(place)).toBe("ok");
+  ])("classifies generic Spanish place %s as thin place", (place) => {
+    expect(classifyPlace(place)).toBe("thin");
   });
 
   it.each([
@@ -452,11 +453,11 @@ describe("stress-test: witnesses described loosely", () => {
     },
   );
 
-  it("counts a witness name as an answer without comparing the petitioner name", () => {
+  it("does not match a petitioner name inside a longer witness name", () => {
     const p = basePetition();
     p.petitionerName = "Ann Li";
     p.incidents = [{ ...p.incidents[0], presence: "i-was-there", peoplePresent: "Joanne Lin" }];
-    expect(ruleIds(review(p, { today: TODAY }))).not.toContain("self-not-listed");
+    expect(ruleIds(review(p, { today: TODAY }))).toContain("self-not-listed");
   });
 });
 
@@ -476,8 +477,8 @@ describe("stress-test: party name matching with accents", () => {
 describe("stress-test: accented Spanish phrases", () => {
   it("reads accented and plain spellings the same way", () => {
     expect(classifyDate("No sé")).toBe("missing");
-    expect(classifyPlace("por ahí")).toBe("ok");
-    expect(classifyPlace("en algún lugar")).toBe("ok");
+    expect(classifyPlace("por ahí")).toBe("missing");
+    expect(classifyPlace("en algún lugar")).toBe("missing");
     const vague = "Él se portó mal conmigo muchas veces durante la semana pasada y no me gustó nada de eso";
     expect(classifyActs(vague)).toBe("vague");
     expect(classifyActs(vague.replace("portó", "porto"))).toBe("vague");

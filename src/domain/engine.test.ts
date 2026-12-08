@@ -43,10 +43,9 @@ describe("classifiers", () => {
     expect(classifyDate("March 3, 2026")).toBe("specific");
   });
 
-  it("accepts nonempty places except for template blanks", () => {
-    expect(classifyPlace("[place]")).toBe("missing");
-    expect(classifyPlace("around")).toBe("ok");
-    expect(classifyPlace("home")).toBe("ok");
+  it("separates a missing place from a thin place", () => {
+    expect(classifyPlace("around")).toBe("missing");
+    expect(classifyPlace("home")).toBe("thin");
     expect(classifyPlace("Bus stop in front of the public library in Indianapolis")).toBe("ok");
   });
 
@@ -55,7 +54,7 @@ describe("classifiers", () => {
     expect(classifyActs("He hit me at the park.")).toBe("ok");
     expect(
       classifyActs(
-        "The situation felt awful for a long time. I also felt unsafe and the whole situation was very difficult.",
+        "He kept coming around and making me feel bad about everything that had been going on between us lately.",
       ),
     ).toBe("thin");
     expect(
@@ -127,15 +126,14 @@ describe("evaluation set", () => {
     },
   );
 
-  it("covers every active catalog rule at least once", () => {
+  it("covers every catalog rule at least once", () => {
     const seen = new Set<string>();
     for (const item of EVAL_CASES) {
       for (const ruleId of ruleIds(review(item.petition, { today: EVAL_TODAY }))) {
         seen.add(ruleId);
       }
     }
-    const retired = new Set(["thin-place", "self-not-listed"]);
-    const missing = RULE_CATALOG.map((rule) => rule.ruleId).filter((ruleId) => !retired.has(ruleId) && !seen.has(ruleId));
+    const missing = RULE_CATALOG.map((rule) => rule.ruleId).filter((ruleId) => !seen.has(ruleId));
     expect(missing).toEqual([]);
   });
 });
@@ -188,7 +186,7 @@ describe("thin acts", () => {
   it("uses one card when more than one incident is thin", () => {
     const petition = structuredClone(morganPetition);
     const thin =
-      "The situation felt awful for a long time. I also felt unsafe and the whole situation was very difficult.";
+      "He kept coming around and making me feel bad about everything that had been going on between us lately.";
     petition.incidents = petition.incidents.map((incident) => ({
       ...incident,
       description: thin,
@@ -240,7 +238,7 @@ describe("time of day in the text", () => {
 });
 
 describe("witness self-listing detection", () => {
-  it("accepts Joanne on the people-present line even when the petitioner is Ann", () => {
+  it("flags self-not-listed when petitioner Ann only has Joanne on people-present line", () => {
     const petition = {
       ...morganPetition,
       petitionerName: "Ann",
@@ -253,7 +251,7 @@ describe("witness self-listing detection", () => {
       ],
     };
     const flags = ruleIds(review(petition));
-    expect(flags).not.toContain("self-not-listed");
+    expect(flags).toContain("self-not-listed");
   });
 
   it("does not flag self-not-listed when petitioner Ann Lee has Ann or Ann Lee listed", () => {

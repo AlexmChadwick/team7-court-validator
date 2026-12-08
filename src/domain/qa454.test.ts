@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fictionalAnswers } from "../form/fictional-answers";
 import { review } from "./engine";
 import { findSlop, repeatedSentences } from "./slop";
-import { hasSpecificAct } from "./text";
+import { classifyActs, hasSpecificAct } from "./text";
 
 // QA-20261119-454 regressions.
 
@@ -23,6 +23,98 @@ function ids(description: string, override: Record<string, unknown> = {}) {
   return review(petition, { today: new Date("2026-12-03") }).map((flag) => flag.ruleId);
 }
 const kinds = (description: string) => findSlop(description, { hasAct: hasSpecificAct(description) }).map((hit) => hit.kind);
+
+describe("finding 1: a concrete act next to a label gets no vague, thin or label card", () => {
+  const pairs: [string, string][] = [
+    ["He is abusive. He shut the car door on my fingers.", "Es abusivo. Me cerró la puerta del carro en los dedos y me golpeó."],
+    ["He is abusive. He held my head under water until I could not breathe.", "Es abusivo. Me ahogó con una almohada hasta que no podía respirar."],
+    ["He is abusive. He held a pillow over my face until I passed out.", "Es abusivo. Me ahogo con una almohada."],
+    ["He is abusive. He bent my fingers backward until I cried.", "Es abusivo. Me casheteó frente a sus amigos."],
+    ["He is abusive. He has yelled in my ear.", "Es abusivo. Me ha gritado al oído."],
+    ["He is abusive. He yelled in my ear.", "Es abusivo. Me ha gritado al oido."],
+    ["He is abusive. He swears at me.", "Es abusivo. Me insulta."],
+    ["He is abusive. He rammed his car into mine outside the school.", "Es abusivo. Me gritará al oído si vuelvo."],
+    ["He threatened me. He said I would never see my daughter again.", "Me amenazó. Me dijo que nunca iba a volver a ver a mi hija."],
+  ];
+  it.each(pairs)("%s / %s", (english, spanish) => {
+    for (const line of [english, spanish]) {
+      expect(hasSpecificAct(line), line).toBe(true);
+      const found = ids(line);
+      expect(found, line).not.toContain("vague-acts");
+      expect(found, line).not.toContain("thin-acts");
+      expect(kinds(line), line).not.toContain("label");
+    }
+  });
+
+  it("a label-only threat nudges the same in both languages", () => {
+    for (const line of ["He threatened me.", "Me amenazó.", "Me amenazo."]) {
+      expect(hasSpecificAct(line), line).toBe(false);
+      expect(classifyActs(line), line).toBe("vague");
+    }
+  });
+});
+
+describe("finding 2: idiom removal keeps literal acts", () => {
+  it.each([
+    "He is abusive. He drew a knife as I tried to leave.",
+    "He is abusive. He stabbed me in the back. The wound needed stitches.",
+    "Es abusivo. Tiró la basura hacia mí.",
+    "Es abusivo. Tira la basura hacia mí.",
+    "Es abusivo. golpea a ana con el puño cerrado.",
+    "Es abusivo. GOLPEA A ANA CON EL PUÑO CERRADO.",
+    "Es abusivo. Golpea a Ana con el puño cerrado.",
+    "Es abusivo. Patea la silla hasta romperla.",
+  ])("%s", (line) => {
+    expect(hasSpecificAct(line)).toBe(true);
+    expect(kinds(line)).not.toContain("label");
+  });
+
+  it("drawing a picture of a weapon and a later unrelated body part stay figurative", () => {
+    expect(hasSpecificAct("He drew a picture of a knife in his notebook.")).toBe(false);
+    expect(hasSpecificAct("He drew a knife in his notebook.")).toBe(false);
+    expect(hasSpecificAct("He beat me at checkers last night, and my arm was sore from work.")).toBe(false);
+    expect(hasSpecificAct("He pinched the dough with his fingers.")).toBe(false);
+    expect(hasSpecificAct("He stabbed me in the back. Then we went home.")).toBe(false);
+  });
+});
+
+describe("finding 3: neutral errands keep the label card, in both paths", () => {
+  const lead = "He is abusive. This is a pattern of abuse. It happens all the time. ";
+  const tail = " This has been my life for years and years and I cannot take it anymore at all.";
+  it.each([
+    "He hit the store for milk.",
+    "He hit the brakes hard on the way to work.",
+    "He followed the recipe and baked a cake.",
+    "He called the grocery store to check the opening hours.",
+    "He texted the electrician.",
+    "He ran into me at the supermarket.",
+    "He cut my grass as a favor.",
+    "He cuts our grass as a favor.",
+    "He opens my kitchen window for ventilation.",
+    "He sent my sister a birthday card.",
+    "He knocks on the front door to announce himself.",
+    "He drove past the store to catch the bus.",
+  ])("%s", (line) => {
+    expect(hasSpecificAct(line)).toBe(false);
+    expect(kinds(lead + line + tail)).toContain("label");
+  });
+
+  it("the same verbs aimed at a person still count", () => {
+    for (const line of [
+      "He texted me 40 times.",
+      "He followed my car home.",
+      "He called my mother and threatened her.",
+      "He knocked me down.",
+      "He drove by my house all night.",
+      "Me llamó 40 veces.",
+      "He took my paycheck and my ID.",
+      "Avery stood across the street from my building for about an hour and took pictures of my window.",
+      "Avery was waiting next to my car when I arrived for work.",
+    ]) {
+      expect(hasSpecificAct(line) || !kinds(`${lead}${line}${tail}`).includes("label"), line).toBe(true);
+    }
+  });
+});
 
 describe("finding 4: withheld notes are never asked to be filled in", () => {
   const act = "He shoved me into the wall.";
@@ -71,86 +163,5 @@ describe("finding 10: repeated sentences", () => {
     expect(twice("Me hubiera dicho que nadie me iba a creer nunca.")).toBe(false);
     expect(twice("Me mandó un mensaje que decía que me iba a matar.")).toBe(false);
     expect(twice("Él dice que nadie me va a creer nunca.")).toBe(false);
-  });
-});
-
-describe("QA-459 field answers and template priority", () => {
-  const act = "He shoved me into the wall.";
-  const omissionPairs = [
-    ["Name not provided for privacy", "Nombre no proporcionado por privacidad"],
-    ["[withholding identity]", "[ocultando la identidad]"],
-    ["Names omitted for safety", "Nombres omitidos por seguridad"],
-    ["I prefer not to put their name down for safety", "Prefiero no poner su nombre por seguridad"],
-    ["[name withheld for safety]", "[nombre omitido por seguridad]"],
-  ];
-
-  it.each(omissionPairs)("accepts %s / %s in People, Place, and the description", (...notes) => {
-    for (const note of notes) {
-      for (const fields of [
-        { peoplePresent: note, place: note },
-        { peoplePresent: "", description: `${act} ${note}.` },
-      ]) {
-        const result = ids(fields.description ?? act, { presence: "i-was-there", ...fields });
-        expect(result.filter((id) => ["self-not-listed", "witnesses-blank", "thin-place", "vague-place", "generic-wording"].includes(id))).toEqual([]);
-      }
-    }
-  });
-
-  it.each([
-    ["<insert name for safety officer>", "[inserte el nombre]"],
-    ["<insert the address for safety officer>", "[rellene la dirección]"],
-    ["[date]", "{insertar la fecha}"],
-  ])("recognizes template blanks %s / %s in their fields", (...blanks) => {
-    for (const blank of blanks) {
-      expect(ids(act, { peoplePresent: blank })).toEqual(expect.arrayContaining(["witnesses-blank", "generic-wording"]));
-      expect(ids(act, { place: blank })).toContain("vague-place");
-      expect(ids(act, { date: blank })).toContain("vague-time");
-      expect(kinds(`${act} ${blank}`)).toEqual(["template"]);
-    }
-  });
-
-  it("asks about a truly empty People field after a positive disclosure", () => {
-    expect(ids(`${act} Name disclosed.`, { peoplePresent: "" })).toContain("witnesses-blank");
-  });
-
-  it("accepts actual text alongside a placeholder without requesting full names", () => {
-    const found = ids(act, { peoplePresent: "A neighbor [insert name]", place: "Home [insert city]" });
-    expect(found).toContain("generic-wording");
-    expect(found).not.toContain("witnesses-blank");
-    expect(found).not.toContain("vague-place");
-  });
-});
-
-describe("QA-459 attribution", () => {
-  it.each([
-    ["Sam hissed that to be honest I deserved worse.", "Adrián masculló que, en resumen, nadie me iba a creer."],
-    ["Carlos murmured that, to be honest, nobody would believe me.", "Carlos murmuró que, para ser sincero, nadie me creería."],
-    ["He whispered to be honest nobody would believe you.", "Susurró para ser sincero nadie te va a creer."],
-    ["He said that, to be honest, nobody would believe me.", "Dijo que, to be honest, nadie me iba a creer."],
-  ])("leaves attributed filler alone: %s / %s", (...lines) => {
-    for (const line of lines) expect(kinds(line)).not.toContain("filler");
-  });
-
-  it.each([
-    ["That being said, I was still worried.", "Dicho esto, todavía estaba preocupada."],
-    ["To be honest I was worried because he noticed that my keys were missing.", "Para ser sincera, estaba preocupada porque notó que me faltaban las llaves."],
-  ])("keeps the filer's own filler: %s / %s", (...lines) => {
-    for (const line of lines) expect(kinds(line)).toContain("filler");
-  });
-
-  it.each([
-    ["Carlos says that nobody will ever believe me.", "Carlos dice que nadie me va a creer nunca."],
-    ["My ex says that nobody will ever believe me.", "Mi expareja dice que nadie me va a creer nunca."],
-    ["He hissed nobody would ever believe me anyway.", "Masculló que nadie me iba a creer nunca."],
-  ])("skips repeated attribution: %s / %s", (...lines) => {
-    for (const line of lines) expect(repeatedSentences([`${line} ${line}`])).toEqual([]);
-  });
-
-  it.each([
-    ["He moved that chair to the other side of the room.", "Movió esa silla al otro lado de la habitación."],
-    ["The error message appeared on my screen again.", "El mensaje de error apareció de nuevo en mi pantalla."],
-    ["The alarm clock says it is four in the morning.", "El reloj dice que son las cuatro de la mañana."],
-  ])("keeps ordinary repeats: %s / %s", (...lines) => {
-    for (const line of lines) expect(repeatedSentences([`${line} ${line}`])).toHaveLength(1);
   });
 });

@@ -1,4 +1,4 @@
-import { fold, reportedSpeechStart } from "./clauses";
+import { stripIdioms } from "./idioms";
 /**
  * Generic, filler, or copied wording in an incident description. These checks never block a
  * petition. Each hit names the phrase and a plain fix, so the filer can replace it with what
@@ -58,16 +58,47 @@ const FREQUENCY =
 
 /** Padding and stock phrases that add words and no facts. */
 const FILLER =
-  /\b(?:it is important to note(?: that)?|it's important to note(?: that)?|it is worth noting(?: that)?|it's worth noting(?: that)?|it should be noted(?: that)?|it goes without saying(?: that)?|needless to say|to be honest|to be perfectly honest|in conclusion|in summary|to summarize|all in all|for all intents and purposes|the fact of the matter is|with that being said|that being said|having said that|dicho esto|as previously (?:stated|mentioned)|as stated above|as mentioned above|i would like to (?:state|say|mention|emphasize|point out)|i want to emphasize|i am writing (?:this|to)|to whom it may concern|this petition is (?:being filed )?to|in today's world|navigate (?:this|these) (?:difficult|challenging)|a myriad of|plethora of|multifaceted|delve into|tapestry of|testament to|as an ai|as a language model|i hope this (?:helps|finds you)|furthermore|moreover|es importante (?:se(?:ñ|n)alar|destacar|mencionar|recalcar)(?: que)?|cabe (?:destacar|mencionar|se(?:ñ|n)alar|recalcar)(?: que)?|vale la pena (?:mencionar|destacar|se(?:ñ|n)alar)(?: que)?|para ser (?:sincer|honest)[oa]|huelga decir(?: que)?|no hace falta decir(?: que)?|en conclusi(?:ó|o)n|en resumen|sin lugar a dudas)\b/gi;
+  /\b(?:it is important to note(?: that)?|it's important to note(?: that)?|it is worth noting(?: that)?|it's worth noting(?: that)?|it should be noted(?: that)?|it goes without saying(?: that)?|needless to say|to be honest|to be perfectly honest|in conclusion|in summary|to summarize|all in all|for all intents and purposes|the fact of the matter is|with that being said|that being said|having said that|as previously (?:stated|mentioned)|as stated above|as mentioned above|i would like to (?:state|say|mention|emphasize|point out)|i want to emphasize|i am writing (?:this|to)|to whom it may concern|this petition is (?:being filed )?to|in today's world|navigate (?:this|these) (?:difficult|challenging)|a myriad of|plethora of|multifaceted|delve into|tapestry of|testament to|as an ai|as a language model|i hope this (?:helps|finds you)|furthermore|moreover|es importante (?:se(?:ñ|n)alar|destacar|mencionar|recalcar)(?: que)?|cabe (?:destacar|mencionar|se(?:ñ|n)alar|recalcar)(?: que)?|vale la pena (?:mencionar|destacar|se(?:ñ|n)alar)(?: que)?|para ser (?:sincer|honest)[oa]|huelga decir(?: que)?|no hace falta decir(?: que)?|en conclusi(?:ó|o)n|en resumen|sin lugar a dudas)\b/gi;
 
-/** Explicit placeholder instructions and bare date, time or place tokens. */
-const INSERT = String.raw`insert(?:e|ar)?\b`;
-const TEMPLATE = new RegExp(
-  String.raw`\[\s*(?:(?:${INSERT}|(?:fill in|rellen(?:e|ar))\b)[^\]]*|(?:date|time|place)\s*)\]|<\s*${INSERT}[^>]*>|\{\s*${INSERT}[^}]*\}`,
-  "gi",
+/**
+ * Blanks left from a template, a sample, or a draft. Only real placeholders match: "[insert ...]",
+ * "[fill in ...]", "[describe ...]", or a bare "[date]", "[time]" or "[place]". A bracketed note such
+ * as "[Respondent]", "[name]", "[address]", "[location]" or "[her name is withheld for safety]" is
+ * how a filer hides a detail on purpose, so it is never flagged.
+ */
+const TEMPLATE =
+  /(?:\[\s*(?:insert|fill in|describe|enter)\b[^\]]{0,40}\]|\[\s*(?:date|time|place)\s*\]|<\s*(?:insert|fill in|describe|enter)\b[^>]{0,40}>|<\s*(?:date|time|place)\s*>|\{\s*(?:insert|fill in|describe|enter)\b[^}]{0,40}\}|\{\s*(?:date|time|place)\s*\}|\b(?:xx\/xx(?:\/xx(?:xx)?)?|lorem ipsum|tbd|to be determined|fill in (?:here|later|the date|the place)|describe (?:what happened|the incident) here|insert (?:date|name|place|details?) here|enter (?:date|details?) here)\b)/gi;
+
+/**
+ * Everyday action verbs, past, present and base forms. A description with any of these says what was
+ * done, so labels and summaries are left alone and "no-act" stays quiet. Tested on accent-folded text
+ * (see `fold`), because a JavaScript \\b does not see an accented letter as a word letter.
+ */
+const ACTION =
+  /\b(?:said|says|say|saying|told|tells|tell|telling|asked|asks|ask|wrote|writes|write|sent|sends|send|took|takes|came|comes|went|goes|walked|walks|ran|runs|waited|waits|waiting|stood|stands|standing|sat|sits|left|leaves|entered|enters|opened|opens|closed|closes|locked|stole|steals|steal|damaged|damages|destroyed|destroys|cut|cuts|recorded|records|filmed|films|photographed|showed|shows|tried|tries|refused|refuses|put|puts|grabbed|grabs|grab|threw|throws|throw|hit|hits|followed|follows|follow|called|calls|call|texted|texts|text|messaged|messages|message|posted|posts|yelled|yells|yell|screamed|screams|scream|cursed|curses|swore|pointed|points|aimed|aims|held|holds|pulled|pushed|pushes|push|kept|keeps|drove|arrived|arrives|knocked|knocks|broke|watched|watches|tracked|tracks|punch|punched|punches|kick|kicked|kicks|slap|slapped|slaps|choke|choked|chokes|strangle|strangled|strangles|beat|kill|kills|shoved|shoves|shove|bit|bites|bite|spit|spat|spits|slammed|slams|slam|dragged|drags|drag|pinned|pins|pin|squeezed|squeezes|squeeze|shook|shakes|shake|twisted|twists|twist|stabbed|stabs|shot|shoots|dijo|decia|vino|fue|llego|tomo|mando|mandaba|escribio|escribia|grito|gritaba|golpeo|pego|empujo|agarro|persiguio|siguio|rompio|saco|encerro|encierro)\b/;
+
+/**
+ * An incident act: an action verb aimed at the filer, someone close to them, or their things ("took my keys", "came to
+ * my work", "me dijo", "told the kids"). A chore or errand ("opens the kitchen window", "fue a la tienda por leche")
+ * names a verb but no incident, so it does not switch off the label and summary checks.
+ */
+const INCIDENT_PERSON =
+  "(?:kids|children|baby|son|sons|daughter|daughters|sister|sisters|brother|brothers|mom|mother|dad|father|parents|family|friend|friends|wife|husband|partner|boyfriend|girlfriend|neighbor|neighbors|coworkers?|boss|dog|dogs|cat|cats|pets?|hij[oa]s?|nin[oa]s?|hermanos?|hermanas?|mama|madre|papa|padre|familia|amig[oa]s?|esposo|esposa|perro|gato|vecin[oa]s?)";
+const INCIDENT_THING =
+  "(?:phone|cell|cellphone|paycheck|paychecks|id|ids|passport|license|cards?|checkbook|meds|medication|medicine|pills|glasses|charger|tablet|savings|keys?|car|truck|house|home|apartment|work|job|office|school|door|room|bedroom|things|stuff|money|wallet|purse|bag|photos?|pictures?|messages|texts|account|accounts|mail|clothes|belongings|documents|papers|laptop|computer|tires|telefono|celular|llaves|carro|coche|casa|trabajo|cuarto|cosas|dinero|cartera|bolsa|fotos|ropa|puerta|escuela|mensajes|cuenta)";
+/**
+ * The object decides: the filer ("me", "us"), a person close to them ("my sister", "the kids"), or their things and
+ * places ("my keys", "my work"). "Opens my kitchen window", "cut my grass as a favor" and "went to the store for my
+ * groceries" name no incident.
+ */
+const INCIDENT_ACT = new RegExp(
+  String.raw`${ACTION.source}(?:\s+[a-z']+){0,3}?\s+(?:me|us|mine|myself|nos|(?:my|our|mi|mis|nuestr[oa]s?) (?:own )?(?:${INCIDENT_PERSON}|${INCIDENT_THING})|(?:the|los|las) ${INCIDENT_PERSON})\b|\b(?:me|nos) ${ACTION.source}`,
 );
 
-const DRAFT_TEXT = /(?:\[\s*(?:describe|enter)\b[^\]]*\]|<\s*(?:describe|enter)\b[^>]*>|\{\s*(?:describe|enter)\b[^}]*\})|\b(?:xx\/xx(?:\/xx(?:xx)?)?|lorem ipsum|tbd|to be determined|fill in (?:here|later|the date|the place)|describe (?:what happened|the incident) here|insert (?:date|name|place|details?) here|enter (?:date|details?) here)\b/gi;
+/** Lower-case text with accents removed, so \\b and the word lists above read Spanish verbs correctly. */
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
 
 const blank = (quoted: string) => " ".repeat(quoted.length);
 
@@ -86,28 +117,54 @@ export function withoutQuotes(text: string): string {
     .replace(/["“][^.!?\n]*[.!?]?/g, blank);
 }
 
-const NAME_DETAIL = /\b(?:names?|identit(?:y|ies)|nombres?|identidad(?:es)?)\b/i;
-const OMISSION = /\b(?:withhold\w*|withheld|redact\w*|undisclos\w*|omit\w*|reservad\w*|ocult\w*|confidential|confidencial|private|privad\w*|left out|kept out|leave out|dejo fuera|dejar fuera|(?:not|never|no|sin)\b.{0,45}\b(?:provid\w*|shar\w*|disclos\w*|giv\w*|includ\w*|list\w*|put|writ\w*|poner|escrib\w*|inclu\w*|dar|doy|dare|revel\w*|compart\w*|mencion\w*|proporcion\w*))\b/i;
+/**
+ * A detail the filer left out on purpose: a bracketed or parenthesized note that says withheld, redacted, for safety,
+ * confidential, or undisclosed ("[name withheld for safety]", "[name withheld: location to be determined]"), a bare
+ * "[name]", "[address]" or "[location]", or a plain "name withheld for safety". These are choices, not blanks, so they
+ * are read before any template, witness, or place check and never asked to be filled in.
+ */
+const WITHHELD_WORD =
+  "(?:withheld|redacted|for safety|confidential|undisclosed|omitted|private|not shared|not disclosed|left out|kept private|omitid[oa]s?|reservad[oa]s?|confidencial|ocult[oa]|privad[oa]|por seguridad)";
+const WITHHELD = new RegExp(
+  [
+    `\\[[^\\]]{0,80}\\b${WITHHELD_WORD}\\b[^\\]]{0,80}\\]`,
+    `\\([^)]{0,80}\\b${WITHHELD_WORD}\\b[^)]{0,80}\\)`,
+    `<[^>]{0,80}\\b${WITHHELD_WORD}\\b[^>]{0,80}>`,
+    "\\[\\s*(?:my |her |his |their |the )?(?:name|names|address|location|street|home|school|work(?:place)?|city)\\s*\\]",
+    // Plain notes, English and Spanish: "Name left out for safety", "Name intentionally omitted", "Nombre omitido por seguridad".
+    `\\b(?:(?:my|her|his|their|the|a|el|su|mi) )?(?:name|names|address|location|identity|nombre|nombres|direccion|domicilio)s? (?:is |are |was |has been |es |fue )?(?:intentionally |deliberately |purposely |on purpose |not )?(?:withheld|redacted|kept private|not shared|not disclosed|disclosed|not given|left out|omitted|undisclosed|private|confidential|omitid[oa]|reservad[oa]|confidencial|ocult[oa]|privad[oa])(?: (?:for|por) (?:safety|my safety|her safety|their safety|privacy|personal safety|seguridad|privacidad|mi seguridad))?\\b`,
+    "\\bwithheld for (?:safety|privacy)\\b",
+    // A bare "Withheld" as the whole field or the last sentence.
+    "(?:^|[.;:]\\s+)(?:withheld|redacted|omitido|reservado|confidencial)(?=\\s*[.;]?\\s*$)",
+  ].join("|"),
+  "gi",
+);
 
-/** An explicit omission of a name or identity in the incident. */
+/** True when the text holds a detail left out on purpose, such as "[name withheld for safety]". */
 export function hasWithheldNote(text: string): boolean {
-  return fold(text.replace(TEMPLATE, blank)).split(/[.!?;\n]+/).some(
-    (clause) => NAME_DETAIL.test(clause) && OMISSION.test(clause),
-  );
+  WITHHELD.lastIndex = 0;
+  const found = WITHHELD.test(text);
+  WITHHELD.lastIndex = 0;
+  return found;
 }
 
-export function unansweredField(text: string): boolean {
-  return !text.trim() || (hasTemplateBlank(text) && !text.replace(TEMPLATE, "").match(/[\p{L}\p{N}]/u));
+/** The text with notes about withheld details blanked out, so a template check never reads them as blanks. */
+export function withoutWithheld(text: string): string {
+  return text.replace(WITHHELD, blank);
 }
 
+/** True when the text is a placeholder left from a template, such as "[insert place]". */
 export function hasTemplateBlank(text: string): boolean {
-  return findTemplateBlanks(text).length > 0;
+  TEMPLATE.lastIndex = 0;
+  const found = TEMPLATE.test(withoutWithheld(text).replace(/\s+/g, " "));
+  TEMPLATE.lastIndex = 0;
+  return found;
 }
 
-/** Check the original text first, including templates containing words such as “for safety”. */
+/** Template placeholders in any field, for the date, place, and people lines. */
 export function findTemplateBlanks(text: string): SlopHit[] {
   const hits: SlopHit[] = [];
-  collect(TEMPLATE, text.replace(/\s+/g, " "), "template", hits, new Set());
+  collect(TEMPLATE, withoutWithheld(text).replace(/\s+/g, " "), "template", hits, new Set());
   return hits;
 }
 
@@ -131,16 +188,12 @@ export interface SlopOptions {
 export function findSlop(description: string, options: SlopOptions): SlopHit[] {
   const raw = description.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
   if (!raw) return [];
-  const text = withoutQuotes(raw);
+  const text = withoutWithheld(withoutQuotes(raw));
   const hits: SlopHit[] = [];
   const seen = new Set<string>();
   collect(TEMPLATE, text, "template", hits, seen);
-  const draftText = text.replace(/\[[^\]]*\]|<[^>]*>|\{[^}]*\}/g, (note) =>
-    hasWithheldNote(note) ? blank(note) : note,
-  );
-  collect(DRAFT_TEXT, draftText, "template", hits, seen);
   // A description that already says what was done keeps the filer's own words around it.
-  const namesAct = options.hasAct;
+  const namesAct = options.hasAct || INCIDENT_ACT.test(stripIdioms(fold(raw)));
   if (!namesAct) {
     collect(LABEL, text, "label", hits, seen);
     collect(LABEL_STANDALONE, text, "label", hits, seen);
@@ -150,10 +203,10 @@ export function findSlop(description: string, options: SlopOptions): SlopHit[] {
   }
   // Filler is never the filer's testimony, so it is flagged next to an act too. A sentence that reports what the
   // respondent said or wrote is testimony, so filler words inside it are left alone.
-  for (const sentence of text.match(/[^.!?]+[.!?]*/g) ?? []) {
-    const start = reportedSpeechStart(sentence, SPEECH_VERB, FILLER);
-    collect(FILLER, start < 0 ? sentence : sentence.slice(0, start), "filler", hits, seen);
-  }
+  const plainSentences = (text.match(/[^.!?]+[.!?]*/g) ?? []).filter(
+    (sentence) => !REPORTED_SPEECH.test(fold(sentence.replace(FILLER, " "))) && !ATTRIBUTED_FILLER.test(fold(sentence)),
+  );
+  collect(FILLER, plainSentences.join(" "), "filler", hits, seen);
   const words = raw.split(" ").length;
   if (!namesAct && words >= 40) hits.push({ kind: "no-act", phrase: "", fix: SLOP_FIXES["no-act"] });
   return hits;
@@ -175,8 +228,36 @@ export interface RepeatedSentence {
   places: number[];
 }
 
-// Existing unambiguous speech predicates provide a cue when a complement is left implicit.
-const SPEECH_VERB = /^(?:said|says|saying|say|told|tells|telling|tell|texted|texting|messaged|wrote|writes|writing|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|shouting|threatened|threatens|threatening|swore|swears|swearing|asked|emailed|posted|warned|warns|warning|promised|promises|vowed|vows|insisted|insists|claimed|claims|admitted|bragged|whispered|replied|answered|repeated|dijo|dijeron|decia|decian|diciendo|dije|dijimos|conte|escribio|escribe|escriben|escribia|amenazo|amenaza|amenazan|amenazaba|amenazando|juro|prometio|advirtio)$/;
+/**
+ * Speech attributed to someone with any verb, quoted or not: "He hissed that", "He muttered:", "He said,", "me susurro que".
+ * A state verb ("he was", "he had") is not speech.
+ */
+const ATTRIBUTION =
+  "\\b(?:he|she|they|respondent)\\s+(?:\\w+ly\\s+)?(?!(?:was|is|has|had|did|does|knew|knows|thought|thinks|felt|feels|believed|believes|realized|realised|understood|understands)\\b)\\w+(?:ed|s)?(?:\\s+(?:me|to me|at me|in my ear))?\\s*(?:that\\b|:)|\\b(?:me|te|le|les|nos)\\s+(?!(?:di|doy|daba)\\b)\\w+(?:o|aba|ia|e)\\s+que\\b";
+/** Filler that sits inside attributed speech: "He muttered to be honest...", "..., he spat." */
+const ATTRIBUTED_FILLER = new RegExp(
+  `(?:\\b(?:he|she|they|respondent)\\s+(?:\\w+ly\\s+)?(?!(?:was|is|has|had|did|does)\\b)\\w+(?:ed|s)?(?:\\s+(?:me|to me|at me|in my ear))?(?:\\s+that)?\\s*[:,]?\\s*|\\b(?:me|te|le|les|nos)\\s+\\w+\\s+que\\s*,?\\s*)(?:${FILLER.source.slice(2, -2)})|,\\s*(?:he|she|they)\\s+\\w+(?:ed|s)?\\s*[.!?]*\\s*$`,
+);
+
+/** A sentence that reports what someone said or wrote. A threat said again is evidence, not filler. */
+const REPORTED_SPEECH = new RegExp(
+  [
+    // English speech and writing verbs, and plain attribution without quotation marks ("his exact words were").
+    "\\b(?:said|says|saying|say|told|tells|telling|tell|texted|texts|texting|messaged|messages|message|wrote|writes|writing|yelled|yells|yelling|screamed|screams|screaming|shouted|shouts|shouting|threatened|threatens|threatening|swore|swears|swearing|sent me|called me|asked|emailed|posted|warned|warns|warning|promised|promises|vowed|vows|insisted|insists|claimed|claims|admitted|bragged|whispered|replied|answered|repeated|words were|word was|exact words|in his words|in her words|quote)\\b",
+    // Spanish verbs that only report speech.
+    "\\b(?:dijo|dijeron|decia|decian|diciendo|dije|dijimos|le dije|conte|escribio|escribe|escriben|escribia|amenazo|amenaza|amenazan|amenazaba|amenazando|juro|prometio|advirtio|aviso que|dicho que|sus palabras fueron)\\b",
+    // A message sent, not the word "mensaje" alone: "me mando un mensaje", never "el mensaje de error aparecio".
+    "\\b(?:me|te|le|les|nos) (?:mando|mandaba|envio|enviaba|escribio|dejo) (?:un |unos |varios |muchos )?mensajes?\\b|\\bmensajes? (?:que decia|que dice|diciendo)\\b",
+    // Speech attributed with any verb and "that" or a colon: "He hissed that no one would believe me", "me susurro que".
+    ATTRIBUTION,
+    // Spanish forms that are also nouns or figures of speech count only with a person or "que": "me grito que", "dice que",
+    // never "un grito" or "el reloj dice".
+    "\\b(?:me|te|le|les|nos) (?:grito|grita|gritan|gritaba|gritaban|gritando|gritaron|dice|dicen|mando|manda|mandan|mandaba)\\b",
+    "\\b(?:grito|grita|gritan|gritaba|gritando|gritaron) (?:que|a (?:mi|su|sus|mis|la|el|los|las))\\b",
+    // "dice que" needs a person as the subject: "el dice que", "mi ex dice que", never "el reloj dice que".
+    "\\b(?:el|ella|ellos|ellas|mi (?:ex|esposo|esposa|pareja|novio|novia|marido|mujer|suegra|suegro)|he|she) (?:me |te |le |nos )?(?:dice|dicen|decia) (?:que|a)\\b",
+  ].join("|"),
+);
 
 function wordCount(text: string): number {
   const key = sentenceKey(text);
@@ -196,7 +277,7 @@ export function repeatedSentences(descriptions: string[], skipWhole: (a: number,
   descriptions.forEach((description, index) => {
     const parts = withoutQuotes(description.replace(/\s+/g, " ")).match(/[^.!?]+[.!?]*/g) ?? [];
     for (const part of parts) {
-      if (reportedSpeechStart(part, SPEECH_VERB, FILLER) >= 0) continue;
+      if (REPORTED_SPEECH.test(fold(part))) continue;
       const key = sentenceKey(part);
       if (!key || key.split(" ").length < 6) continue;
       const entry = found.get(key);

@@ -40,7 +40,7 @@ const textingOnly =
   "Sam texted me more than thirty times after I asked him to stop, then texted again the next morning from the sidewalk outside the library.";
 
 const thinStory =
-  "The situation felt awful for a long time. I also felt unsafe and the whole situation was very difficult.";
+  "He kept coming around and making me feel bad about everything that had been going on between us lately.";
 
 export const EVAL_CASES: EvalCase[] = [
   {
@@ -72,6 +72,7 @@ export const EVAL_CASES: EvalCase[] = [
     exact: [
       "relationship-skipped",
       "vague-time",
+      "vague-place",
       "vague-acts",
       "secondhand-no-affidavit",
       "venue-not-met",
@@ -86,6 +87,7 @@ export const EVAL_CASES: EvalCase[] = [
     exact: [
       "missing-family-relationship",
       "vague-time",
+      "vague-place",
       "vague-acts",
       "secondhand-no-affidavit",
       "venue-not-met",
@@ -231,20 +233,13 @@ export const EVAL_CASES: EvalCase[] = [
     includes: ["clock-time"],
   },
   {
-    id: "blank-place",
-    note: "A place template needs a real answer",
-    petition: mapIncidents(morganPetition, (incident, index) =>
-      index === 0 ? { ...incident, place: "<insert the address for safety officer>" } : incident,
-    ),
-    includes: ["vague-place"],
-  },
-  {
     id: "thin-place",
-    note: "Home counts as a place answer",
+    note: "Place is only “home”",
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, place: "home" } : incident,
     ),
-    excludes: ["thin-place", "vague-place"],
+    includes: ["thin-place"],
+    excludes: ["vague-place"],
   },
   {
     id: "thin-acts",
@@ -667,7 +662,8 @@ export const EVAL_CASES: EvalCase[] = [
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, place: "his house" } : incident,
     ),
-    excludes: ["thin-place", "vague-place"],
+    includes: ["thin-place"],
+    excludes: ["vague-place"],
   },
   {
     id: "thin-place-parking-lot",
@@ -675,7 +671,7 @@ export const EVAL_CASES: EvalCase[] = [
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, place: "the parking lot" } : incident,
     ),
-    excludes: ["thin-place", "vague-place"],
+    includes: ["thin-place"],
   },
   {
     id: "place-with-city",
@@ -757,7 +753,8 @@ export const EVAL_CASES: EvalCase[] = [
     petition: mapIncidents(morganPetition, (incident, index) =>
       index === 0 ? { ...incident, peoplePresent: "my sister" } : incident,
     ),
-    excludes: ["self-not-listed", "witnesses-blank"],
+    includes: ["self-not-listed"],
+    excludes: ["witnesses-blank"],
   },
   {
     id: "self-listed-as-me",

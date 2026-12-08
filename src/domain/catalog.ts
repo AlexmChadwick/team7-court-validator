@@ -208,7 +208,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-place",
     title: "An incident has no place",
     severity: "likely-denial",
-    when: "The incident place field is empty or contains only a recognized template blank. On an upload, this runs only when the place field was read.",
+    when: "A described incident has a blank place, or a place like “around” or “somewhere.”",
     formSection: "Incidents",
     indianaRule:
       "The instructions list claims that lack a clear place as a common denial reason. Paragraph 8 has a “Place of Incident” blank.",
@@ -218,7 +218,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "thin-place",
     title: "A place is only a word like “home”",
     severity: "worth-checking",
-    when: "Retired. A nonempty place answer with real text counts as an answer.",
+    when: "The place is only a general word or phrase, such as home, work, his house, or the parking lot. The list of general places is this tool’s own rough guide.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask where it happened. A city, street, or landmark makes the place understandable. Do not write a confidential address on the public petition if you do not want the respondent to see it.",
@@ -228,17 +228,17 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "vague-acts",
     title: "What happened is too vague",
     severity: "likely-denial",
-    when: "On an upload, this runs only when the description field was read. The description is empty, or it contains summary words and has fewer than 12 words, or fewer than 40 with a recognized vague phrase. In English and Spanish, a plausible clause with someone acting on the filer, the filer’s people, or their things keeps the card away. A bare label such as “threatened me” or “me ha amenazado” still needs an act detail.",
+    when: "A description is empty, or it uses label words such as “abusive,” “was mean,” “threatened me,” or “me amenazó” and names no act, and it is under 12 words, or under 40 words with a phrase such as “was abusive” or “threatened me.” Any harm verb in any tense or spelling, even in a figure of speech, keeps this note away, and so does described conduct: force aimed at a body part, something thrown or driven at you, an injury, insults or swearing at you, or the words of a threat.",
     formSection: "Incidents",
     indianaRule:
-      "The instructions list claims that lack a clear description of the acts as a common denial reason. The clause check is this tool’s rough guide for deciding when to show the note.",
+      "The instructions list claims that lack a clear description of the acts as a common denial reason. The short word list used to spot this is a rough guide. It is not in the law.",
     citations: [C.vagueDenial, C.beSpecific, C.describeIncidents, C.tutorialIncident, C.judgesSeeGaps],
   },
   {
     ruleId: "thin-acts",
     title: "What happened could be more specific",
     severity: "worth-checking",
-    when: "One note for the whole petition when a description of 12 to 39 words uses summary words and has none of the phrases that trigger vague-acts. A plausible clause with someone acting on the filer, the filer’s people, or their things keeps the note away.",
+    when: "One note for the whole petition when a description of 12 to 39 words uses label words, has none of the vague phrases that bring the stronger note, and names no act. A description with any harm verb or described conduct, or with no label words, is not flagged.",
     formSection: "Incidents",
     indianaRule:
       "The court may ask what was said or done. The instructions say to be specific about the acts. This is one note for the petition, not a separate note for every incident.",
@@ -248,7 +248,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "generic-wording",
     title: "Some wording is general, not a fact",
     severity: "worth-checking",
-    when: "Labels and frequency summaries are checked only when there is no plausible clause with someone acting on the filer, the filer’s people, or their things. Vague-acts takes priority over label, summary, and filler advice on the same incident, and thin-acts takes priority over label and summary advice. Filler can be flagged alongside an act and is skipped inside recognized reported speech. Template blanks in the description or People line can still be flagged, and Place templates use the place check. Identical description and People text get one card.",
+    when: "A description that names no act uses a label such as “he is toxic” or a summary such as “all the time.” Filler such as “it is important to note” and a template blank such as “[insert date]” or “[date]” are flagged next to an act too, and a blank is also named in the people line. Quoted words and words reported after said, told, warned, or “his exact words were” are skipped. Speech attributed with any verb (“he hissed that,” “he muttered:”, “me susurró que,” “..., he spat”) is skipped too. Only an act aimed at you, someone close to you, or your things turns off the label check; a chore, an errand, or a chance meeting (“hit the store for milk,” “called the grocery store,” “ran into me at the supermarket,” “cut my grass as a favor”) does not. A note that a detail is withheld, in brackets, in parentheses, or plain, in English or Spanish (“[name withheld for safety],” “Name left out for safety,” “Name intentionally omitted,” “Withheld,” “[nombre omitido por seguridad]”), is read before the template, witness, and place checks and is not flagged. A real blank such as “[insert name]” still is.",
     formSection: "Incidents",
     indianaRule:
       "The instructions say to be specific and list a vague description of the acts as a common reason an ex parte order is denied. The phrase list is this tool's own guide, not a rule in the law.",
@@ -258,7 +258,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "repeated-text",
     title: "A sentence is repeated",
     severity: "worth-checking",
-    when: "A sentence of at least six words appears twice in one description, or shared repeated sentences make up more than half the words in each of two incident descriptions. Quoted words and sentences with recognized English or Spanish speech attribution are skipped.",
+    when: "A sentence of 6 or more words appears twice in one description, or two incident descriptions are mostly the same sentences. Quoted words and sentences with a common speech verb (said, told, texted, swore, sent me a message, dijo, gritó, mandó un mensaje and similar) are skipped, but a threat worded some other way can still be flagged.",
     formSection: "Incidents",
     indianaRule:
       "The e-filing tutorial asks you to list each incident separately with what happened, when, and where. The court may ask whether a repeated sentence is one event or several.",
@@ -308,7 +308,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "witnesses-blank",
     title: "The witness line is blank",
     severity: "worth-checking",
-    when: "The People line is empty or contains only a recognized template blank, and the incident description gives no indication that a name was withheld. On an upload, this runs only when the People field was read.",
+    when: "The “people who were present” line for an incident is empty. On an upload this runs only when that line was read.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present, including your own name if you were there.",
@@ -318,7 +318,7 @@ const ENTRIES: Omit<RuleCatalogEntry, "question">[] = [
     ruleId: "self-not-listed",
     title: "Your own name is not on the witness line",
     severity: "worth-checking",
-    when: "Retired. A nonempty People answer with real text counts as an answer. The checker does not compare that answer with the filer’s name.",
+    when: "An incident says you were there, and its “people who were present” line has names but not your name, “me,” or “myself.” A line that says a name is left out on purpose, in brackets or plain, in English or Spanish (“[name withheld for safety],” “Name left out for safety,” “Name intentionally omitted,” “Withheld,” “Nombre omitido por seguridad”), is not flagged.",
     formSection: "Incidents",
     indianaRule:
       "The form says to list everyone who was present and that you must include your own name if you were present. The e-filing tutorial says the same.",
