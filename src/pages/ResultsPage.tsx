@@ -13,7 +13,7 @@ import type { RedactionMode } from "../redact/client";
 import { PATTERNS_ONLY, shownCount, shownCountText } from "./results-status";
 import { placeCheck } from "../form/placement";
 import { buildFlow, screenForAnswer, screenPath } from "../app/fill/flow";
-import { UnavailableReview, useClarityReview } from "./clarity-run";
+import { REVIEW_HELD_BACK, REVIEW_HELD_BACK_NOTE, UnavailableReview, useClarityReview } from "./clarity-run";
 import { MisreadNote, ReadFromFilePanel, readMayBeWrong, readWasCorrected } from "./read-from-file";
 import { AiSummary } from "./ai-summary";
 import { FlagCard } from "./finding-card";
@@ -190,6 +190,9 @@ export function ResultsPage() {
   const isUpload = importReport !== null || petition.practiceLabel === "Uploaded petition";
   const aiLoading = clarity.status === "loading";
   const waiting = isUpload && aiLoading;
+  const skippedNote = clarity.status === "skipped"
+    ? clarity.message === REVIEW_HELD_BACK ? REVIEW_HELD_BACK_NOTE : clarity.message
+    : "";
   const reviewMessage = waiting
     ? "Checking your petition. This can take up to 3 minutes."
     : isUpload
@@ -199,7 +202,7 @@ export function ResultsPage() {
         : clarity.status === "ready"
           ? `AI review finished: ${ai.shown.length} ${ai.shown.length === 1 ? "suggestion" : "suggestions"}.`
           : clarity.status === "skipped"
-            ? clarity.message
+            ? skippedNote
             : clarity.status === "unavailable"
               ? "AI review is not available right now. The rule checks are done."
               : "";
@@ -444,7 +447,7 @@ export function ResultsPage() {
             {clarity.status === "unavailable" ? (
               <UnavailableReview retryAfterSeconds={clarity.retryAfterSeconds} />
             ) : null}
-            {clarity.status === "skipped" ? <p>{clarity.message}</p> : null}
+            {skippedNote ? <p>{skippedNote}</p> : null}
             {clarity.status === "ready" ? (
               <AiSummary suggestions={ai.shown} duplicates={ai.duplicates} disclaimer={clarity.disclaimer} />
             ) : null}

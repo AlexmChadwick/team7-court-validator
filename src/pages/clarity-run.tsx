@@ -15,6 +15,7 @@ type ClarityState =
   | { status: "skipped"; message: string };
 
 export const REVIEW_HELD_BACK = "Clarity review was not sent. We could not be sure every name and address was removed from the text.";
+export const REVIEW_HELD_BACK_NOTE = "It didn’t run, because we couldn’t be sure every name and address was taken out of what you wrote. The other checks are complete.";
 export const NOT_ENOUGH_TEXT = "Clarity review was not sent. There is not enough incident text to review.";
 
 /** Every name the form collected. They are masked on the device before the model sees the text. */
@@ -22,16 +23,18 @@ export function knownNames(petition: Petition, extras: FormExtras): string[] {
   return [
     petition.petitionerName,
     petition.respondentName,
-    ...withoutRoleWords(petition.incidents.map(({ peoplePresent }) => peoplePresent)),
-    extras.familyNames,
-    extras.residenceOwners,
+    ...withoutRoleWords([
+      ...petition.incidents.map(({ peoplePresent }) => peoplePresent),
+      extras.familyNames,
+      extras.residenceOwners,
+      ...extras.cases.map(({ name }) => name),
+      ...extras.phones.map(({ accountHolder }) => accountHolder),
+    ]),
     extras.schoolName,
     extras.signName ?? "",
     petition.formDetails?.signName ?? "",
-    ...extras.cases.map(({ name }) => name),
     ...extras.protectAnimals.map(({ name }) => name),
     ...extras.exclusiveAnimals.map(({ name }) => name),
-    ...extras.phones.map(({ accountHolder }) => accountHolder),
   ].map((name) => (name ?? "").normalize("NFC"));
 }
 
@@ -54,15 +57,10 @@ export function reviewFields(petition: Petition, extras: FormExtras) {
   };
 }
 
-export async function reviewIncidents(petition: Petition, extras: FormExtras, signal: AbortSignal): Promise<ClarityState> {
-  const incidentText = petition.incidents.map(({ description }) => description.trim()).filter(Boolean).join(" ");
-  if (incidentText.length < 20 || incidentText === "Uploaded petition") {
-    return { status: "skipped", message: NOT_ENOUGH_TEXT };
-  }
-
+export function reviewNarrative(petition: Petition): string {
   // Review needs the story and whether witnesses were listed. The structured identities, labels,
   // case notes and witness names can stay in the browser even if the model would redact them.
-  const narrative = petition.incidents.map((incident, index) => [
+  return petition.incidents.map((incident, index) => [
     `Incident ${index + 1}`,
     `Date: ${incident.date}`,
     `Time: ${incident.timeOfDay}`,
@@ -70,10 +68,17 @@ export async function reviewIncidents(petition: Petition, extras: FormExtras, si
     `Description: ${incident.description}`,
     `People present: ${incident.peoplePresent.trim() ? "listed" : "blank"}`,
   ].join("\n")).join("\n\n").normalize("NFC");
+}
+
+export async function reviewIncidents(petition: Petition, extras: FormExtras, signal: AbortSignal): Promise<ClarityState> {
+  const incidentText = petition.incidents.map(({ description }) => description.trim()).filter(Boolean).join(" ");
+  if (incidentText.length < 20 || incidentText === "Uploaded petition") {
+    return { status: "skipped", message: NOT_ENOUGH_TEXT };
+  }
 
   const fields = reviewFields(petition, extras);
   // Learn cue names while the original text still connects them to the cue.
-  const prepared = prepareReviewBody(narrative, fields);
+  const prepared = prepareReviewBody(reviewNarrative(petition), fields);
   if (!prepared.send) return { status: "skipped", message: REVIEW_HELD_BACK };
 
   const { redactText } = await import("../redact/client");

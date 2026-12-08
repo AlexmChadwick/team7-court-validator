@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyPetition } from "../domain/petition";
 import { SAMPLES } from "../domain/samples";
 import { emptyExtras } from "../form/answers";
-import { reviewFields } from "../pages/clarity-run";
+import { reviewFields, reviewNarrative } from "../pages/clarity-run";
 import sent from "./fixtures/qa465/browser-sent.json";
 import cases from "./fixtures/qa465/cases.json";
 import { foldForReview, prepareReviewBody } from "./scrub";
@@ -49,14 +49,7 @@ describe("QA-465 review body preparation", () => {
   };
 
   it.each(SAMPLES)("sends $id's stage-one narrative with field identifiers removed", ({ id, petition }) => {
-    const narrative = petition.incidents.map((incident, index) => [
-      `Incident ${index + 1}`,
-      `Date: ${incident.date}`,
-      `Time: ${incident.timeOfDay}`,
-      `Place: ${incident.place}`,
-      `Description: ${incident.description}`,
-      `People present: ${incident.peoplePresent.trim() ? "listed" : "blank"}`,
-    ].join("\n")).join("\n\n").normalize("NFC");
+    const narrative = reviewNarrative(petition);
     const fields = reviewFields(petition, emptyExtras());
     const { body, send } = prepareReviewBody(narrative, fields);
     const { privateLocationParts, retained } = sampleExpectations[id];
@@ -132,10 +125,11 @@ describe("QA-465 review body preparation", () => {
     });
   });
 
-  it("masks apostrophised names and their longer parts while keeping single-letter words", () => {
+  it("masks apostrophised names and their standalone capitalised parts", () => {
     const fields = { fieldNames: ["O'Brien", "D’Angelo", "Q Li"] };
+    // QA-470 requires the standalone capitalised field parts O and Q to be masked.
     expect(prepareReviewBody("O’Brien, Brien, D'Angelo and angelo saw Li. The letters O, d and Q stay.", fields).body).toBe(
-      "[REDACTED], [REDACTED], [REDACTED] and [REDACTED] saw [REDACTED]. The letters O, d and Q stay.",
+      "[REDACTED], [REDACTED], [REDACTED] and [REDACTED] saw [REDACTED]. The letters [REDACTED], d and [REDACTED] stay.",
     );
   });
 

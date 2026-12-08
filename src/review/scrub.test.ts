@@ -71,7 +71,6 @@ describe("pre-send scrub rules", () => {
 
   it("leaves ordinary sentences after those words alone", () => {
     const text = "My brother said he was sorry. The respondent is my spouse. He yelled that he would kill me.";
-    // Role words are now stripped only from people present, never from a name field.
     expect(scrubBeforeSend(text, { fieldNames: [], peoplePresent: ["my son"] }).text).toBe(text);
   });
 
@@ -113,7 +112,7 @@ describe("pre-send scrub rules", () => {
 });
 
 describe("role words in the known-name list", () => {
-  it("drops lowercase or possessive-led roles only from people present", () => {
+  it("drops lowercase or possessive-led roles from free-text people fields", () => {
     expect(withoutRoleWords(["my neighbor Tom Whitaker", "my son", "mi hija Sofía", "Jordan Ellis", "Son Min-jun", "his Sister Mae", "Mi Kim"])).toEqual([
       "Tom Whitaker",
       "Sofía",

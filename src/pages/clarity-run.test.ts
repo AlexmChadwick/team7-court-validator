@@ -97,4 +97,18 @@ describe("clarity review send gate", () => {
     expect(body).toContain("I hope he will hunt for the receipt.");
     expect(body).toContain("named [REDACTED] [REDACTED] saw [REDACTED]. Later [REDACTED] called.");
   });
+
+  it("keeps role phrases from family, residence, and witness fields in the submitted story", async () => {
+    const { petition, extras } = fictionalAnswers();
+    petition.incidents = [{
+      ...petition.incidents[0],
+      description: "My sister drove me. My son screamed and my daughter ran outside. My kids were asleep. Two days later he came back. Mi mamá le gritó.",
+      peoplePresent: "mi mamá; my two kids",
+    }];
+    extras.familyNames = "my son and my daughter, my two kids";
+    extras.residenceOwners = "My Sister Leah and mi mamá Isabel";
+    expect(knownNames(petition, extras)).toContain("Leah Isabel");
+    await expect(reviewIncidents(petition, extras, signal)).resolves.toMatchObject({ status: "ready" });
+    expect(vi.mocked(requestClarityReview).mock.calls[0][0]).toContain(petition.incidents[0].description);
+  });
 });
