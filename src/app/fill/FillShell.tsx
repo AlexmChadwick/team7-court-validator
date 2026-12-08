@@ -10,7 +10,6 @@ import { ActionBar, FormLayout, ScreenBody } from "../ui/Layouts";
 import { QuestionNavigation } from "../ui/Field";
 import { PageMotion } from "../ui/PageMotion";
 import { SectionNav, type NavEntry, type NavSection, type StepStatus } from "../ui/SectionNav";
-import { ArrowIcon } from "../ui/icons";
 import { Button } from "../ui/Button";
 import { cn } from "../ui/cn";
 import { SECTIONS, buildFlow, nextLabel, progressLabel, screenPath, type FillScreen, type ScreenKind, FILL_BASE } from "./flow";
@@ -212,14 +211,13 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
 
 /**
  * The parts every fill-out screen shares: where it is in the flow, its question (or a heading when the question
- * is a field's label), and Back and Continue at the bottom.
+ * is a field's label), and the small Back and Next pair beside the heading.
  */
 export function FillScreenFrame({
   pageTitle,
   title,
   lead,
   children,
-  continueLabel,
   onContinue,
   endExtra,
   startExtra,
@@ -231,8 +229,6 @@ export function FillScreenFrame({
   title?: ReactNode;
   lead?: ReactNode;
   children: ReactNode;
-  /** Replaces "Next: <the next screen>". */
-  continueLabel?: string;
   /** Replaces moving to the next screen. Pass null to hide Continue. */
   onContinue?: (() => void) | null;
   /** Another action beside Back, such as "Start over". */
@@ -241,25 +237,19 @@ export function FillScreenFrame({
   endExtra?: ReactNode;
   hideBack?: boolean;
 }) {
-  const { progress, next, back, index, nextLabel: following } = useFill();
+  const { progress, next, back, index } = useFill();
   const goNext = onContinue ?? next;
-  const label = continueLabel ?? (following ? `Next: ${following}` : "Continue");
   usePageTitle(`${pageTitle} · Fill out your petition`);
   const backButton = hideBack || index === 0 ? null : (
     <Button variant="text" onClick={back}>Back</Button>
   );
-  const nextButton = onContinue === null ? null : (
-    <Button onClick={goNext} className="pr-7">
-      <span className="min-w-0 break-words">{label}</span>
-      <ArrowIcon size={20} className="shrink-0" />
-    </Button>
-  );
+  const showNext = onContinue !== null;
   const top = (
     <nav aria-label="Step navigation, top" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       {backButton ? (
         <Button variant="text" size="md" onClick={back} className="min-h-[44px] px-3">Back</Button>
       ) : null}
-      {nextButton ? (
+      {showNext ? (
         <Button size="md" onClick={goNext} className="min-h-[44px] px-3">Next</Button>
       ) : null}
     </nav>
@@ -279,12 +269,11 @@ export function FillScreenFrame({
         <QuestionNavigation.Provider value={title ? null : top}>{children}</QuestionNavigation.Provider>
       </div>
       </ScreenBody>
-      <ActionBar
-        label="Step navigation"
-        compact
-        start={<>{backButton}{startExtra}</>}
-        end={<>{endExtra}{nextButton}</>}
-      />
+      {/* Charles's design has only the small Back and Next pair beside the heading. The bottom bar stays only for
+          other actions on that bar, such as "Start over", "Download PDF" or "Add another incident". */}
+      {startExtra || endExtra ? (
+        <ActionBar compact start={startExtra} end={endExtra} />
+      ) : null}
     </>
   );
 }

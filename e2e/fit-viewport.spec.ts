@@ -35,7 +35,7 @@ const FILL_STEPS = [
 ];
 
 const stepNext = (page: Page) =>
-  page.getByRole("navigation", { name: "Step navigation", exact: true }).getByRole("button", { name: /^(Next|Continue)/ });
+  page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^(Next|Continue)/ });
 
 interface Screen {
   path: string;
