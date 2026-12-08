@@ -37,6 +37,16 @@ export type UploadStage = "idle" | "prompt" | "confirm";
 const WRONG_DOCUMENT_NOTICE =
   "This may be the wrong document. We could not find the July 2026 PO-0100 petition in this file, or the copy is too hard to read. Check that you picked your petition, or choose another file below.";
 
+async function blobAsImageSrc(blob: Blob): Promise<string> {
+  if (typeof FileReader === "undefined") return URL.createObjectURL(blob);
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read the page image."));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export function UploadPage({
   embedded = false,
   onStageChange,
@@ -63,7 +73,9 @@ export function UploadPage({
   const [preparedPages, setPreparedPages] = useState<ConfirmPage[] | null>(null);
 
   function revokePages() {
-    for (const url of pageUrls.current) URL.revokeObjectURL(url);
+    for (const url of pageUrls.current) {
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+    }
     pageUrls.current = [];
   }
 
@@ -137,11 +149,13 @@ export function UploadPage({
       importPages = blobs.map((blob) => ({ blob, words: [], fieldBoxes: result.fieldBoxes }));
     }
     revokePages();
-    const urls = importPages.map((page) => {
-      const url = URL.createObjectURL(page.blob);
+    const urls = [];
+    for (const page of importPages) {
+      // The live CSP allows data: images and not blob: URLs, so the page preview is a data URL.
+      const url = await blobAsImageSrc(page.blob);
       pageUrls.current.push(url);
-      return { url };
-    });
+      urls.push({ url });
+    }
     return urls;
   }
 
