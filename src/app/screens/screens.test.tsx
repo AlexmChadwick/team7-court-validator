@@ -67,6 +67,15 @@ describe("Home", () => {
     ]);
   });
 
+  it("keeps the summary of the form checks and automated review beside the site disclaimer", () => {
+    const summary = markup.match(/<p data-testid="home-summary"[^>]*>([^<]+)<\/p>/)?.[1];
+    expect(summary).toContain("in Indiana, use this tool to check or fill out form PO-0100 before you turn it in");
+    expect(summary).toContain("missing or unclear details tied to published reasons petitions are denied.");
+    expect(summary).toContain("We don’t save your answers, and an automated service checks a copy with personal details removed and may keep it.");
+    expect(summary?.match(/\./g)).toHaveLength(2);
+    expect(markup).toMatch(/<\/p><p[^>]*>It does not give legal advice and is not a court site.<\/p>/);
+  });
+
   it("links to help, words, the intro and About", () => {
     for (const path of [PATHS.help, PATHS.words, PATHS.welcome, PATHS.about]) expect(markup).toContain(`href="${path}"`);
   });
