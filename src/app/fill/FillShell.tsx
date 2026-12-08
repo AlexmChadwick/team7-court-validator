@@ -241,34 +241,44 @@ export function FillScreenFrame({
   hideBack?: boolean;
 }) {
   const { progress, next, back, index, nextLabel: following } = useFill();
+  const goNext = onContinue ?? next;
   const label = continueLabel ?? (following ? `Next: ${following}` : "Continue");
   usePageTitle(`${pageTitle} · Fill out your petition`);
   const backButton = hideBack || index === 0 ? null : (
     <Button variant="text" onClick={back}>Back</Button>
   );
   const nextButton = onContinue === null ? null : (
-    <Button onClick={onContinue ?? next} className="pr-7">
+    <Button onClick={goNext} className="pr-7">
       <span className="min-w-0 break-words">{label}</span>
       <ArrowIcon size={20} className="shrink-0" />
     </Button>
   );
   const top = (
-    <nav aria-label="Step navigation, top" className="mt-4 flex min-w-0 flex-wrap items-center gap-3">
-      {backButton}
-      {nextButton}
+    <nav aria-label="Step navigation, top" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      {backButton ? (
+        <Button variant="text" size="md" onClick={back} className="min-h-[44px] px-3">Back</Button>
+      ) : null}
+      {nextButton ? (
+        <Button size="md" onClick={goNext} className="min-h-[44px] px-3">Next</Button>
+      ) : null}
     </nav>
   );
   return (
     <>
-      <p className="m-0 mb-5 text-small text-surface-on-variant">{progress}</p>
-      {title ? <h1 className="m-0 text-headline">{title}</h1> : null}
-      {lead ? <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">{lead}</p> : null}
-      {title ? top : null}
-      <div className={title ? "mt-8 flex flex-col gap-7" : "flex flex-col gap-7"}>
+      <p className="m-0 mb-2 text-small text-surface-on-variant">{progress}</p>
+      {title ? (
+        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <h1 className="m-0 min-w-0 text-headline">{title}</h1>
+          <div className="max-w-full lg:shrink-0">{top}</div>
+        </div>
+      ) : null}
+      {lead ? <p className="m-0 mt-2 max-w-measure text-body-lg text-surface-on-variant">{lead}</p> : null}
+      <div className={title ? "mt-4 flex flex-col gap-5" : "flex flex-col gap-5"}>
         <QuestionNavigation.Provider value={title ? null : top}>{children}</QuestionNavigation.Provider>
       </div>
       <ActionBar
         label="Step navigation"
+        compact
         start={<>{backButton}{startExtra}</>}
         end={<>{endExtra}{nextButton}</>}
       />

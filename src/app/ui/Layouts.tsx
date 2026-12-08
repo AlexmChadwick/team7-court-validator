@@ -40,10 +40,10 @@ export function SplitLayout({
 /** The fill-out flow: the section list beside the question, centered as one block on wide screens. */
 export function FormLayout({ nav, children }: { nav: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-1 justify-center px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
+    <div className="flex flex-1 justify-center px-4 pb-6 pt-2 sm:px-10 lg:pb-4">
       <div className="flex w-full min-w-0 max-w-form flex-col gap-6 lg:flex-row lg:gap-16">
         {nav}
-        <section className="flex min-w-0 max-w-[47.5rem] flex-1 flex-col lg:pt-6">{children}</section>
+        <section className="flex min-w-0 max-w-[47.5rem] flex-1 flex-col lg:pt-3">{children}</section>
       </div>
     </div>
   );
@@ -75,12 +75,12 @@ export function ScreenIntro({
 }
 
 /** A screen's actions, kept at the bottom of the window: going back on the left, going on at the right. */
-export function ActionBar({ start, end, className, label }: { start?: ReactNode; end?: ReactNode; className?: string; label?: string }) {
+export function ActionBar({ start, end, className, label, compact = false }: { start?: ReactNode; end?: ReactNode; className?: string; label?: string; compact?: boolean }) {
   const Container = label ? "nav" : "div";
   return (
     <>
-      <div className="min-h-6 flex-1" />
-      <Container aria-label={label} className={cn("flex flex-wrap items-center justify-between gap-4 pt-4", className)}>
+      <div className={cn("flex-1", compact ? "min-h-2" : "min-h-6")} />
+      <Container aria-label={label} className={cn("flex flex-wrap items-center justify-between gap-4", compact ? "pt-2" : "pt-4", className)}>
         <div className="flex flex-wrap gap-2">{start}</div>
         <div className="flex min-w-0 max-w-full flex-wrap gap-3">{end}</div>
       </Container>

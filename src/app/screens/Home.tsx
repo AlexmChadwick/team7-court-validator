@@ -42,8 +42,8 @@ export function Home() {
         </div>
       </div>
       <div className="mt-8 flex flex-wrap justify-center gap-6 sm:mt-12">
-        <ButtonLink to={PATHS.upload}><span className="min-w-0">Check a petition you filled out</span></ButtonLink>
-        <ButtonLink to={PATHS.fill} variant="tonal"><span className="min-w-0">Fill out your petition</span></ButtonLink>
+        <ButtonLink to={PATHS.upload}>Check a petition you filled out</ButtonLink>
+        <ButtonLink to={PATHS.fill} variant="tonal">Fill out your petition</ButtonLink>
         <ButtonLink to={PATHS.upload} variant="tonal">Upload</ButtonLink>
       </div>
       <nav aria-label="More" className="mt-8 flex flex-wrap justify-center gap-2">
@@ -54,7 +54,7 @@ export function Home() {
             to={item.to}
             className="inline-flex min-h-12 max-w-full items-center rounded-pill px-5 text-label font-bold text-primary-strong no-underline hover:bg-surface-hover"
           >
-            <span className="min-w-0">{item.label}</span>
+            {item.label}
           </Link>
         ))}
       </nav>
