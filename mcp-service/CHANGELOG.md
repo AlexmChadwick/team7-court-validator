@@ -1,5 +1,9 @@
 # MCP service changelog
 
+## 1.1.12
+
+- Accepts the guided form's relief topics and applies the existing redaction and text limits.
+
 ## 1.1.11
 
 - Vague-acts, thin-acts and generic label or summary advice share a clause check. A plausible action directed at the filer, their people or their things suppresses those nudges. A bare threat or other summary without an act detail can still get one nudge. Filler and template advice use their own checks.

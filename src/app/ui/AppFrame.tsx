@@ -148,7 +148,7 @@ export function AppHeader({
         {/* On a phone the mark alone, to leave room for Get help and Quick exit. */}
         <span className="sr-only sm:not-sr-only">Petition Checker</span>
       </Link>
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         {/* Carries the screen it came from, so the help page can offer a way back to it. */}
         <Link
           replace

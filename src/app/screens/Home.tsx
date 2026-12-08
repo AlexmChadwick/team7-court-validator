@@ -20,16 +20,16 @@ export function Home() {
   usePageTitle("Home");
   return (
     <div className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col px-4 pb-8 pt-6 sm:px-10 sm:pt-10">
-      <div className="grid items-center gap-6 md:grid-cols-2 md:gap-0">
+      <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-2 md:gap-0">
         <div className="flex min-w-0 flex-col items-center gap-5 text-center md:pr-8">
           <img
             src="/images/po0100-blank-page1.png"
             alt="First page of the blank PO-0100 petition form"
             width={816}
             height={1056}
-            className="h-auto w-full max-w-[14rem] border border-line-soft"
+            className="h-auto w-full max-w-[min(100%,14rem)] border border-line-soft"
           />
-          <h1 className="m-0 text-headline">What do you want to do?</h1>
+          <h1 className="m-0 max-w-full text-headline">What do you want to do?</h1>
         </div>
         <div className="min-w-0 md:border-l md:border-line-soft md:py-12 md:pl-8">
           <p data-testid="home-summary" className="m-0 max-w-measure text-body text-surface-on-variant">
@@ -42,8 +42,8 @@ export function Home() {
         </div>
       </div>
       <div className="mt-8 flex flex-wrap justify-center gap-6 sm:mt-12">
-        <ButtonLink to={PATHS.upload}>Check a petition you filled out</ButtonLink>
-        <ButtonLink to={PATHS.fill} variant="tonal">Fill out your petition</ButtonLink>
+        <ButtonLink to={PATHS.upload}><span className="min-w-0">Check a petition you filled out</span></ButtonLink>
+        <ButtonLink to={PATHS.fill} variant="tonal"><span className="min-w-0">Fill out your petition</span></ButtonLink>
         <ButtonLink to={PATHS.upload} variant="tonal">Upload</ButtonLink>
       </div>
       <nav aria-label="More" className="mt-8 flex flex-wrap justify-center gap-2">
@@ -52,9 +52,9 @@ export function Home() {
             key={item.to}
             replace
             to={item.to}
-            className="inline-flex min-h-12 items-center rounded-pill px-5 text-label font-bold text-primary-strong no-underline hover:bg-surface-hover"
+            className="inline-flex min-h-12 max-w-full items-center rounded-pill px-5 text-label font-bold text-primary-strong no-underline hover:bg-surface-hover"
           >
-            {item.label}
+            <span className="min-w-0">{item.label}</span>
           </Link>
         ))}
       </nav>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RELIEF_TOPICS } from "../../src/form/relief-topics";
 
 /**
  * Zod schemas for PO-0100 petition answers and tool inputs.
@@ -156,6 +157,8 @@ export const ExpenseSchema = strictObject({
   amount: z.string().default(""),
 });
 
+const ReliefTopicSchema = z.enum(RELIEF_TOPICS.map(({ id }) => id));
+
 export const FormExtrasSchema = strictObject({
   courtName: z.string().default(""),
   lifetimeOffense: z.boolean().default(false),
@@ -189,6 +192,7 @@ export const FormExtrasSchema = strictObject({
   phones: z.array(PhoneSchema).default([]),
   ownPagesAttached: z.string().default(""),
   signName: z.string().nullable().default(null),
+  reliefTopics: z.array(ReliefTopicSchema).max(RELIEF_TOPICS.length).default([]),
 });
 
 export const FormAnswersSchema = strictObject({

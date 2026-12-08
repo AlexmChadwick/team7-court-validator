@@ -37,6 +37,7 @@ describe("redaction covers every string, wherever it sits", () => {
     base.extras.cases = [{ name: "x", number: "x", countyState: "x" }];
     base.extras.protectAnimals = [{ name: "x", ageType: "x", sizeBreed: "x", color: "x" }];
     base.extras.signName = "x";
+    base.extras.reliefTopics = ["home"];
     const seeded = mapStrings(base, () => CANARY) as typeof base;
     const out = await redactAnswers(seeded);
     expect(JSON.stringify(out)).not.toContain("555");
@@ -231,5 +232,9 @@ describe("schema stays in step with the app's types", () => {
     expect(Object.keys(emptyExtras()).filter((k) => !(k in FormExtrasSchema.shape))).toEqual([]);
     expect(() => PetitionSchema.parse(emptyPetition())).not.toThrow();
     expect(() => FormExtrasSchema.parse(emptyExtras())).not.toThrow();
+    expect(FormExtrasSchema.parse({}).reliefTopics).toEqual([]);
+    expect(FormExtrasSchema.parse({ reliefTopics: ["home", "phone"] }).reliefTopics).toEqual(["home", "phone"]);
+    expect(() => FormExtrasSchema.parse({ reliefTopics: ["invalid"] })).toThrow();
+    expect(() => FormExtrasSchema.parse({ reliefTopics: Array(8).fill("home") })).toThrow();
   });
 });

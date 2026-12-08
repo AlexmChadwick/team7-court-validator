@@ -3,7 +3,7 @@ import { INDIANA_COUNTIES } from "../../../src/domain/counties";
 import { countyKey, review } from "../../../src/domain/engine";
 import { blankIncident, emptyPetition } from "../../../src/domain/petition";
 import type { Flag, Petition } from "../../../src/domain/types";
-import { emptyExtras, type FormAnswers, type FormExtras } from "../../../src/form/answers";
+import { emptyExtras, type FormAnswers } from "../../../src/form/answers";
 import { checkedPetition } from "../../../src/form/po0100-check";
 import { redactAnswers } from "../redact";
 import { toSafeError } from "../errors";
@@ -301,11 +301,11 @@ function normalizeInput(rawInput: unknown): FormAnswers {
   const parsed = parseCheckPetitionInput(rawInput);
   if (parsed.kind === "wrapped") {
     const { petition, extras } = parsed.value.answers;
-    return { petition: withIncident(petition), extras: (extras || emptyExtras()) as FormExtras };
+    return { petition: withIncident(petition), extras: extras ?? emptyExtras() };
   }
   if (parsed.kind === "split") {
     const { petition, extras } = parsed.value;
-    return { petition: withIncident(petition), extras: (extras || emptyExtras()) as FormExtras };
+    return { petition: withIncident(petition), extras: extras ?? emptyExtras() };
   }
   return { petition: withIncident(parsed.value), extras: emptyExtras() };
 }
