@@ -170,6 +170,8 @@ const ES_NAME_WORD = `(?:${MASK}|[\\p{L}\\p{M}\\p{N}º°'’-]+)`;
 const HOUSE_NUMBER = `\\d+[\\p{L}]?${RIGHT_EDGE}(?:[ \\t]*#[ \\t]*\\d+(?:-\\d+)?)?`;
 const ES_ADDRESS = `${ES_STREET}\\.?[ \\t]+(?:${ES_NAME_WORD}[ \\t]+){0,7}?${HOUSE_NUMBER}(?![ \\t]+(?:de|del)[ \\t])`;
 const EN_SUFFIX = "(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way|circle|trail|parkway)";
+const STREET_SUFFIX = new RegExp(`^${EN_SUFFIX}$`, "u");
+const FOLLOWING_WORD = /[ \t]+([\p{L}\p{M}]+)(?![\p{L}\p{M}\p{N}])/uy;
 const EN_ADDRESS = `\\d+[a-z]?[ \\t]+(?:${ES_NAME_WORD}[ \\t]+){1,5}?${EN_SUFFIX}${RIGHT_EDGE}`;
 const CAPITAL_WORD = `(?:${MASK}|[\\p{Lu}\\p{Lt}][\\p{L}\\p{M}'’-]*)`;
 const PARTIAL_STREET = `${MASK}(?:\\p{L}+(?:[ \\t]+${ES_NAME_WORD}){1,4}?|(?:[ \\t]+(?:(?:de|del)[ \\t]+)?${CAPITAL_WORD}){1,4})[ \\t]+${HOUSE_NUMBER}`;
@@ -189,11 +191,23 @@ function maskAddresses(text: string): string {
 const AFTER_CUE_STOP = new Set([
   "who", "what", "which", "that", "then", "also", "too", "him", "them", "us", "from", "not", "no", "yes", "again", "all",
   "there", "here", "when", "while", "after", "before", "because", "so", "if", "up", "out", "down", "over", "into", "about",
+  "but", "under", "between", "near", "around", "behind", "beside", "through", "during", "until", "without", "outside", "inside",
+  "house", "home", "place", "car", "apartment", "room", "kids", "children", "family", "phone", "truck", "work", "job", "door",
+  "school", "hospital", "office", "building", "bedroom", "kitchen", "bathroom", "yard", "neighbor", "neighbour", "friend",
+  "next", "other", "old", "new", "own", "first", "last", "same", "older", "younger", "still", "always", "never", "just",
+  "only", "even", "now", "later", "already", "sometimes", "often", "usually", "really", "almost", "soon", "together",
   "pero", "tambien", "todo", "muy", "como", "cuando", "donde", "con", "para", "por", "al", "nos", "les",
+  "quien", "entre", "desde", "hasta", "sin", "sobre", "cerca", "contra", "durante", "segun", "hacia", "tras",
+  "casa", "hogar", "lugar", "carro", "coche", "auto", "camioneta", "apartamento", "cuarto", "habitacion", "familia",
+  "ninos", "hijos", "telefono", "trabajo", "empleo", "puerta", "escuela", "hospital", "oficina", "cocina", "patio",
+  "siguiente", "otro", "otra", "viejo", "vieja", "nuevo", "nueva", "propio", "propia", "mismo", "misma",
+  "siempre", "nunca", "jamas", "ya", "aqui", "ahi", "alli", "ahora", "luego", "despues", "antes", "todavia", "aun", "solo",
 ]);
 
 const CUE_VERBS = new Set([
   "am", "are", "be", "been", "was", "were", "can", "could", "may", "might", "must", "shall", "should", "would", "will",
+  "isn't", "aren't", "wasn't", "weren't", "hasn't", "haven't", "hadn't", "doesn't", "don't", "didn't", "can't", "couldn't",
+  "won't", "wouldn't", "shouldn't", "mustn't",
   "say", "said", "says", "tell", "told", "tells", "has", "have", "had", "come", "comes", "came", "go", "goes", "went",
   "take", "takes", "took", "see", "sees", "saw", "hit", "hits", "keep", "kept", "hear", "heard", "get", "got", "do", "did",
   "does", "stand", "stood", "sit", "sat", "run", "ran", "drive", "drove", "fall", "fell", "feel", "felt", "find", "found",
@@ -204,11 +218,14 @@ const CUE_VERBS = new Set([
   "grow", "grew", "hide", "hid", "hurt", "let", "lose", "lost", "mean", "meant", "pay", "paid", "put", "set", "show",
   "shown", "shut", "sing", "sang", "sleep", "slept", "spend", "spent", "swear", "swore", "teach", "taught", "wake", "woke",
   "wear", "wore", "win", "won", "live", "lives", "calls", "cries", "wants", "tries", "looks", "stays", "works", "helps",
+  "drives", "walks", "leaves", "gets", "hears", "knows", "asks", "answers", "needs", "waits", "shows", "brings", "gives",
   "soy", "eres", "somos", "son", "era", "eran", "esta", "estaba", "estaban", "estan", "estuve", "estuvo", "estuvieron",
   "fui", "fue", "fueron", "iba", "iban", "va", "van", "vino", "vinieron", "viene", "dijo", "dijeron", "dice", "decia",
   "hizo", "hicieron", "hace", "hacia", "hubo", "habia", "hay", "tiene", "tenia", "tuvo", "tuvieron", "pudo", "pudieron",
   "puede", "podia", "puso", "pusieron", "pone", "quiso", "quisieron", "quiere", "supo", "supieron", "sabe", "trajo",
   "trajeron", "trae", "dio", "dieron", "da", "vi", "vio", "vieron", "ve", "veia", "oye", "hable", "sale", "vuelve",
+  "sea", "sean", "sido", "estoy", "estas", "estamos", "ha", "han", "hemos", "vive", "viven", "vivia", "trabaja",
+  "escucha", "escucho", "llama", "llamo", "quedo", "llego", "camina", "conduce", "maneja", "sigue", "ayuda", "necesita",
 ]);
 
 const TITLE = "(?:mrs|mr|ms|miss|dr|officer|ofc|sgt|detective|det|judge|attorney|lawyer|sra|sr|srita)\\.?";
@@ -216,7 +233,7 @@ const KINSHIP = "(?:brother|sister|girlfriend|boyfriend|daughter|mother|father|m
 const NICKNAME = "(?:goes by|go by|call(?:s|ed)? (?:him|her|them)|known as|nickname is|apodad[oa]|le dicen|named|nombrad[oa]|llamad[oa])";
 const MASKED_ROLE = `(?:my|mi)[ \\t]+${MASK}`;
 const CUE = new RegExp(
-  `${LEFT_EDGE}(?:${KINSHIP}|(?:my|his|her|their|our|su)[ \\t]+son|${TITLE}|${NICKNAME}|${MASKED_ROLE})(?:['’]s)?[ \\t,]+(?:${TITLE}[ \\t,]+)?(?=(${MASK}|${NAME_TOKEN})${RIGHT_EDGE})`,
+  `${LEFT_EDGE}(?:${KINSHIP}|(?:my|his|her|their|our|su)[ \\t]+son|${TITLE}|${NICKNAME}|${MASKED_ROLE})(['’]s)?[ \\t,]+(${TITLE}[ \\t,]+)?(?=(${MASK}|${NAME_TOKEN})${RIGHT_EDGE})`,
   "giu",
 );
 const UPPER_RUN = new RegExp(`${CAPITAL_WORD}(?:[ \\t]+${CAPITAL_WORD})*`, "uy");
@@ -232,8 +249,9 @@ function cueNames(text: string): string[] {
 }
 
 function hasUncertainCue(text: string, known: ReadonlySet<string>): boolean {
-  for (const [, , token] of text.matchAll(CUE)) {
+  for (const [, , possessive, title, token] of text.matchAll(CUE)) {
     if (token === REDACTED || CAPITALISED.test(token)) continue;
+    if (possessive && !title) continue;
     const word = foldForReview(token);
     if (known.has(word) || COMMON_WORDS.has(word) || AFTER_CUE_STOP.has(word) || CUE_VERBS.has(word)) continue;
     if (/(?:ed|ing|ó|aron|ió)$/iu.test(token.normalize("NFC"))) continue;
@@ -276,6 +294,16 @@ interface ReviewFields {
   plates?: FieldValues;
 }
 
+const LOCATION_STOP = new Set([
+  "a", "an", "the", "of", "in", "on", "at", "and", "or", "by", "to", "for", "from", "with", "my", "our", "his", "her", "their",
+  "de", "del", "la", "las", "el", "los", "en", "con", "al", "un", "una", "por", "para", "mi", "su", "o", "y",
+  "block", "apartment", "apt", "unit", "floor", "house", "home", "kitchen", "room", "building", "suite", "ste", "box", "number",
+  "north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest",
+  "calle", "avenida", "avda", "av", "carrera", "cra", "camino", "carretera", "colonia", "col", "privada", "priv",
+  "fraccionamiento", "fracc", "apartamento", "apto", "depto", "dpto", "int", "piso", "casa", "cocina", "norte", "sur", "este", "oeste",
+]);
+const LOCATION_TOKEN = /[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu;
+
 export interface ScrubResult {
   text: string;
   /** A field identifier survived masking or a lowercase word after a name cue is unresolved. */
@@ -288,16 +316,42 @@ export function scrubBeforeSend(text: string, fields: ReviewFields | FieldValues
     "fieldNames" in fields ? fields : { fieldNames: fields };
   const names = nameKeys([...fieldNames, ...withoutRoleWords(peoplePresent), ...cueNames(text)]);
   const locationKeys = new Set<string>();
+  const streetEndings = new Set<string>();
+  for (const address of addresses) {
+    if (!address) continue;
+    let previous: { key: string; end: number } | undefined;
+    for (const match of address.matchAll(LOCATION_TOKEN)) {
+      const key = foldForReview(match[0]);
+      if (previous && STREET_SUFFIX.test(key) && /^[ \t]+$/u.test(address.slice(previous.end, match.index))) {
+        streetEndings.add(previous.key + " " + key);
+      }
+      previous = { key, end: match.index + match[0].length };
+    }
+  }
   for (const value of [...addresses, ...plates]) {
-    for (const token of value?.replaceAll(REDACTED, "").match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? []) {
-      for (const part of [token, ...token.split(/['’-]/u)]) locationKeys.add(foldForReview(part));
+    for (const [token] of value?.replaceAll(REDACTED, " ").matchAll(LOCATION_TOKEN) ?? []) {
+      for (const part of [token, ...token.split(/['’-]/u)]) {
+        const key = foldForReview(part);
+        if (!/^\p{L}\p{M}*$/u.test(part) && !LOCATION_STOP.has(key) && !STREET_SUFFIX.test(key)) locationKeys.add(key);
+      }
     }
   }
 
   const keys = new Set([...names, ...locationKeys]);
   const shouldMask = (match: { key: string; lowercaseCommon: boolean }) => !match.lowercaseCommon || locationKeys.has(match.key);
   const located = maskAddresses(maskPlates(text));
-  const spans = [...fieldMatches(located, keys)].filter(shouldMask);
+  const followingWord = new RegExp(FOLLOWING_WORD);
+  const matches = [...fieldMatches(located, keys)].filter(shouldMask);
+  const spans = matches.flatMap((match, index) => {
+    if (!streetEndings.size || !locationKeys.has(match.key)) return [match];
+    // Keep the suffix attached to a known street fragment out of the body.
+    followingWord.lastIndex = match.end;
+    const next = followingWord.exec(located);
+    const suffix = foldForReview(next?.[1] ?? "");
+    const end = followingWord.lastIndex;
+    if (!next || end > (matches[index + 1]?.start ?? located.length) || !streetEndings.has(match.key + " " + suffix)) return [match];
+    return [match, { start: end - next[1].length, end }];
+  });
   const out = replaceSpans(located, spans, REDACTED).slice(0, maxLength);
   // Scan the actual outgoing body. The length limit can create a new word boundary.
   const survives = [...fieldMatches(out, keys)].some(shouldMask);

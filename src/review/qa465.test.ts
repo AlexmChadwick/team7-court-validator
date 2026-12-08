@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyPetition } from "../domain/petition";
+import { SAMPLES } from "../domain/samples";
 import { emptyExtras } from "../form/answers";
 import { reviewFields } from "../pages/clarity-run";
 import sent from "./fixtures/qa465/browser-sent.json";
@@ -37,6 +38,35 @@ describe("QA-465 captured review bodies", () => {
 });
 
 describe("QA-465 review body preparation", () => {
+  const sampleExpectations: Record<string, { privateLocationParts: string[]; retained: string[] }> = {
+    dana: { privateLocationParts: [], retained: ["library doors", "bus stop"] },
+    riley: { privateLocationParts: [], retained: ["was abusive", "threatened me"] },
+    casey: { privateLocationParts: [], retained: ["text messages", "apartment building", "filming me on a phone"] },
+    morgan: {
+      privateLocationParts: ["400", "Oak"],
+      retained: ["Kitchen of our apartment on the [REDACTED]", "kitchen wall", "car door", "house afterward"],
+    },
+  };
+
+  it.each(SAMPLES)("sends $id's stage-one narrative with field identifiers removed", ({ id, petition }) => {
+    const narrative = petition.incidents.map((incident, index) => [
+      `Incident ${index + 1}`,
+      `Date: ${incident.date}`,
+      `Time: ${incident.timeOfDay}`,
+      `Place: ${incident.place}`,
+      `Description: ${incident.description}`,
+      `People present: ${incident.peoplePresent.trim() ? "listed" : "blank"}`,
+    ].join("\n")).join("\n\n").normalize("NFC");
+    const fields = reviewFields(petition, emptyExtras());
+    const { body, send } = prepareReviewBody(narrative, fields);
+    const { privateLocationParts, retained } = sampleExpectations[id];
+    const nameParts = fields.fieldNames.flatMap((name) => name.match(/\p{L}+/gu) ?? []);
+
+    expect(send).toBe(true);
+    expect([...nameParts, ...privateLocationParts].filter((part) => hasWholeFoldedWord(body, part))).toEqual([]);
+    for (const phrase of retained) expect(body).toContain(phrase);
+  });
+
   it.each([
     ["placas", "JKL-45-67"],
     ["Plate number", "7ABC123"],

@@ -74,6 +74,42 @@ describe("pre-send scrub rules", () => {
     // Role words are now stripped only from people present, never from a name field.
     expect(scrubBeforeSend(text, { fieldNames: [], peoplePresent: ["my son"] }).text).toBe(text);
   });
+
+  it.each([
+    "My friend's bicycle was outside.",
+    "I waited in my sister’s driveway.",
+    "My brother still lives nearby.",
+    "My sister wasn't home.",
+    "Mi hermana también vive aquí.",
+    "Mi amigo siempre me ayuda.",
+  ])("keeps ordinary words after kinship cues in %s", (text) => {
+    expect(scrubBeforeSend(text, [])).toMatchObject({ text, holdBack: false });
+  });
+
+  it("limits address and plate keys to specific parts of the field values", () => {
+    const fields = {
+      fieldNames: [],
+      addresses: ["Kitchen of our apartment on the 400 block of Oak Street", "7 Meridian Road, Apt 4B"],
+      plates: ["ON-22-X"],
+    };
+    const text = "Kitchen of our apartment on the 400 block of Oak Street. I saw Oak from the road. Road work blocked traffic. Meridian, 7, 4b and 22 were on a sign with an X. I saw ON-22-X.";
+    expect(scrubBeforeSend(text, fields)).toMatchObject({
+      text: "Kitchen of our apartment on the [REDACTED]. I saw [REDACTED] from the road. Road work blocked traffic. [REDACTED], [REDACTED], [REDACTED] and [REDACTED] were on a sign with an X. I saw [REDACTED].",
+      holdBack: false,
+    });
+  });
+
+  it("checks truncated address parts using the same filtered keys", () => {
+    const fields = { fieldNames: [], addresses: ["7 Oak Road"] };
+    expect(scrubBeforeSend("The roadway was quiet.", fields, "The road".length)).toMatchObject({
+      text: "The road",
+      holdBack: false,
+    });
+    expect(scrubBeforeSend("The oakwood was quiet.", fields, "The oak".length)).toMatchObject({
+      text: "The oak",
+      holdBack: true,
+    });
+  });
 });
 
 describe("role words in the known-name list", () => {
