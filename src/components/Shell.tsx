@@ -126,7 +126,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
   return (
     <>
     {noticeOpen ? <NoticeDialog onContinue={() => dismissNotice()} onNavigate={() => dismissNotice(false)} /> : null}
-    <div className="min-h-screen min-h-dvh bg-paper text-ink" inert={noticeOpen}>
+    <div className="flex min-h-screen min-h-dvh flex-col bg-paper text-ink" inert={noticeOpen}>
       {/* Moves focus without following the anchor: "#main" would add a history entry that Quick exit cannot replace. */}
       <a
         href="#main"
@@ -210,7 +210,7 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
           Quick exit
         </Button>
       ) : null}
-      <main id="main" tabIndex={-1} className={`${frame} ${location.pathname === "/" && !location.hash ? "pb-6 pt-5 sm:pt-8" : "pb-16 pt-8 sm:pt-12"} focus:outline-none`}>
+      <main id="main" tabIndex={-1} className={`${frame} flex-1 ${location.pathname === "/" && !location.hash ? "pb-6 pt-5 sm:pt-8" : "pb-16 pt-8 sm:pt-12"} focus:outline-none`}>
         {location.pathname === "/check" || location.pathname === "/results" ? (
           <p className="no-print mb-4 text-sm text-[#3d3832]" data-testid="exit-note">
             Quick exit and Esc clear your answers on this device.
@@ -235,12 +235,15 @@ export function Shell({ hideChat = chatIsHidden() }: { hideChat?: boolean }) {
             <Button variant="quiet" className="px-0 underline" onClick={reopenNotice}>
               Read "Before you start" again
             </Button>
-            <details>
+            <details className="basis-full sm:basis-auto open:basis-full">
               <summary className="min-h-11 cursor-pointer py-2 font-semibold text-navy">Sources we quote</summary>
-              <p>
-                PO-0100 (rev. OJA 07/2026), PO-0102 (rev. IOCS 05/25), PO-0104 (rev. 7/19), the
-                Indiana Protection Order Deskbook, and Indiana Code § 34-26-5-9(b).
-              </p>
+              <ul className="mb-2 ml-5 grid max-w-3xl list-disc gap-1">
+                <li>PO-0100, Petition for an Order for Protection (rev. OJA 07/2026)</li>
+                <li>PO-0102, petition instructions (rev. IOCS 05/25)</li>
+                <li>PO-0104, confidential form (rev. 7/19)</li>
+                <li>Indiana Protection Order Deskbook</li>
+                <li>Indiana Code § 34-26-5-9(b)</li>
+              </ul>
             </details>
             {/* Last, so the chat button at the bottom corner never covers it on a phone. */}
             <p className="pr-16 sm:pr-0">Not legal advice. A judge decides every petition. Not an official court site.</p>

@@ -19,7 +19,7 @@ function scrollToHash(hash: string) {
 export const EFILING_URL = "https://www.in.gov/courts/help/efiling/protection-orders/";
 
 const cardClass =
-  "flex min-h-[44px] w-full flex-col items-start rounded-lg border-2 border-pine bg-white p-4 text-left shadow-card transition-colors hover:border-pine focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-pine sm:p-6";
+  "flex min-h-[44px] w-full flex-col items-start justify-center md:min-h-[11rem] rounded-lg border-2 border-pine bg-white p-4 text-left shadow-card transition-colors hover:border-pine focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-pine sm:p-6";
 
 function CardText({ title, text }: { title: string; text: string }) {
   return (
@@ -108,6 +108,11 @@ export function HomePage() {
         <p className="mt-2 leading-snug sm:mt-3 sm:text-lg">
           Petition Checker checks form PO-0100 before the court sees it and lists missing or unclear answers. It can
           also check a lawyer&apos;s draft for the items the form asks for.
+        </p>
+        <p className="mt-2 leading-snug text-[#3d4551] sm:text-base" data-testid="home-summary">
+          In short: this tool helps people in Indiana check or fill out their protection order petition (<span className="whitespace-nowrap">form PO-0100</span>)
+          before they file it. It flags missing or unclear details tied to published reasons petitions are denied. Your
+          file is read on this device and nothing is saved to an account, and it is not legal advice or a court site.
         </p>
         <p className="mt-2 text-sm font-semibold leading-snug sm:text-base" data-testid="official-note">
           Not an official court site or the court&apos;s filing tool. Legal information, not legal advice. You turn it in

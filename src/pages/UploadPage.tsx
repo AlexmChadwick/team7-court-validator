@@ -357,6 +357,11 @@ export function UploadPage({
         <p id={`${inputId}-hint`} className="mt-1 text-sm text-[#3d4551]">
           On a phone, you can take a photo now.
         </p>
+        <p className="mt-1 text-sm">
+          <a className="font-semibold text-pine underline" href="/samples/sample-petition-casey.pdf" download data-testid="sample-download">
+            Download a sample petition (made-up details)
+          </a>
+        </p>
         <div
           data-testid="drop-zone"
           data-state={busy ? "reading" : error ? "error" : dragging ? "dragging" : "idle"}
