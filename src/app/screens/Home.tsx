@@ -34,7 +34,7 @@ export function Home() {
         <div className="min-w-0 md:border-l md:border-line-soft md:py-12 md:pl-8">
           <p data-testid="home-summary" className="m-0 max-w-measure text-body text-surface-on-variant">
             If you’re in Indiana, use this tool to check or fill out form PO-0100 before you turn it in and find missing or unclear details tied to published reasons petitions are denied.
-            We don’t save your answers, and an automated service checks a copy with personal details removed and may keep it.
+            We don’t save your answers on our servers, and an automated service checks a copy with personal details removed and may keep it.
           </p>
           <p className="m-0 mt-4 text-body text-surface-on-variant">
             It does not give legal advice and is not a court site.

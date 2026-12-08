@@ -71,7 +71,7 @@ describe("Home", () => {
     const summary = markup.match(/<p data-testid="home-summary"[^>]*>([^<]+)<\/p>/)?.[1];
     expect(summary).toContain("in Indiana, use this tool to check or fill out form PO-0100 before you turn it in");
     expect(summary).toContain("missing or unclear details tied to published reasons petitions are denied.");
-    expect(summary).toContain("We don’t save your answers, and an automated service checks a copy with personal details removed and may keep it.");
+    expect(summary).toContain("We don’t save your answers on our servers, and an automated service checks a copy with personal details removed and may keep it.");
     expect(summary?.match(/\./g)).toHaveLength(2);
     expect(markup).toMatch(/<\/p><p[^>]*>It does not give legal advice and is not a court site.<\/p>/);
   });
