@@ -16,6 +16,15 @@ async function confirmAndCheck(page: import("@playwright/test").Page) {
 }
 
 test.describe("checking a petition you filled out", () => {
+  test("offers the fictional sample PDF before a file is chosen", async ({ page }) => {
+    await openPastIntro(page, "/upload");
+    const link = page.getByRole("link", { name: "Download a sample petition (made-up details)" });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/samples/sample-petition-casey.pdf");
+    const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+    expect(download.suggestedFilename()).toBe("sample-petition-casey.pdf");
+  });
+
   test("a typed PO-0100 is read in the browser, confirmed, and checked", async ({ page }) => {
     await openPastIntro(page, "/upload");
     await uploadFile(page, CASEY);

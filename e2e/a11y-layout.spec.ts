@@ -117,6 +117,14 @@ test.describe("layout", () => {
     expect(tall).toEqual([]);
   });
 
+  test("the footer reaches the bottom of the viewport on a short page", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await open(page, "/");
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toBeInViewport();
+    expect(await footer.evaluate((element) => element.getBoundingClientRect().bottom)).toBe(1100);
+  });
+
   test("with reduced motion, panels open without animating", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openPastIntro(page, "/welcome/start");
