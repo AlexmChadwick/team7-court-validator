@@ -1,8 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fictionalAnswers } from "../form/fictional-answers";
 import { maskKnownNames } from "../redact/narrative";
-import { reviewStateCache } from "../clarity/review";
-import { cachedReviewState, knownNames, rememberReviewState } from "./clarity-run";
+import { requestClarityReview, reviewStateCache } from "../clarity/review";
+import { redactText } from "../redact/client";
+import { cachedReviewState, knownNames, rememberReviewState, REVIEW_HELD_BACK, reviewIncidents } from "./clarity-run";
+
+vi.mock("../redact/client", () => ({ redactText: vi.fn() }));
+vi.mock("../clarity/review", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../clarity/review")>(),
+  requestClarityReview: vi.fn(),
+}));
 
 describe("names masked before the AI review", () => {
   it("masks witness first names the person typed in the people present answer", () => {
@@ -43,5 +50,51 @@ describe("the finished review a page remembers", () => {
     expect(cachedReviewState("down", 29_000)?.status).toBe("unavailable");
     expect(cachedReviewState("down", 30_000)).toBeUndefined();
     reviewStateCache.clear();
+  });
+});
+
+describe("clarity review send gate", () => {
+  const signal = new AbortController().signal;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(redactText).mockImplementation(async (text) => ({ text, mode: "model" }));
+    vi.mocked(requestClarityReview).mockResolvedValue({ status: "ok", model: "test", suggestions: [], disclaimer: "" });
+  });
+
+  it("skips the review request when an unresolved name holds the body back", async () => {
+    const { petition, extras } = fictionalAnswers();
+    petition.incidents[0].description = "His buddy rick drove me to the hospital.";
+    await expect(reviewIncidents(petition, extras, signal)).resolves.toEqual({
+      status: "skipped",
+      message: REVIEW_HELD_BACK,
+    });
+    expect(requestClarityReview).not.toHaveBeenCalled();
+  });
+
+  it("checks the body again after the on-device redactor", async () => {
+    const { petition, extras } = fictionalAnswers();
+    vi.mocked(redactText).mockResolvedValue({ text: "His buddy rick drove me to the hospital.", mode: "model" });
+    await expect(reviewIncidents(petition, extras, signal)).resolves.toEqual({
+      status: "skipped",
+      message: REVIEW_HELD_BACK,
+    });
+    expect(redactText).toHaveBeenCalledOnce();
+    expect(requestClarityReview).not.toHaveBeenCalled();
+  });
+
+  it("preserves common name words and masks learned names before sending", async () => {
+    const { petition, extras } = fictionalAnswers();
+    petition.petitionerName = "Hope Rose";
+    petition.respondentName = "Will Hunt A\u0301ngel";
+    petition.incidents[0].description =
+      "I hope he will hunt for the receipt. A man named Travis Kowalski saw A\u0301ngel. Later travis called.";
+    await expect(reviewIncidents(petition, extras, signal)).resolves.toMatchObject({ status: "ready" });
+    expect(redactText).toHaveBeenCalledOnce();
+    const input = vi.mocked(redactText).mock.calls[0][0];
+    expect(input).toBe(input.normalize("NFC"));
+    const body = vi.mocked(requestClarityReview).mock.calls[0][0];
+    expect(body).toContain("I hope he will hunt for the receipt.");
+    expect(body).toContain("named [REDACTED] [REDACTED] saw [REDACTED]. Later [REDACTED] called.");
   });
 });

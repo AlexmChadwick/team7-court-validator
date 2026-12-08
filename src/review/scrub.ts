@@ -1,161 +1,248 @@
-/**
- * A second scrub of the text that goes to the automated review, run after the existing redaction
- * (src/redact/, which this file does not change). It masks:
- *  - every name part from the form's own name fields, at any length, with Unicode-aware word edges and
- *    accent-insensitive matching ("Bo", "li", "Ñúñez");
- *  - Spanish street addresses (Calle, Avenida, Carrera, Colonia and the like, with a number);
- *  - licence plates after plate, placa, tag or license;
- *  - a name after a kinship word (brother, girlfriend, son, Mrs.) or a nickname cue (goes by, call him).
- */
-
 const REDACTED = "[REDACTED]";
-
-/** Words in a name field that are roles, not names. Masking them would hide ordinary sentences. */
-const NOT_A_NAME = new Set(
-  [
-    "my", "our", "his", "her", "their", "the", "and", "or", "of", "a", "an", "mr", "mrs", "ms", "miss", "dr",
-    "neighbor", "neighbour", "son", "daughter", "brother", "sister", "mother", "father", "mom", "dad", "wife",
-    "husband", "friend", "cousin", "aunt", "uncle", "grandma", "grandmother", "grandpa", "grandfather", "partner",
-    "kids", "children", "child", "baby", "roommate", "coworker", "boss", "none", "nobody", "no", "one", "unknown",
-    "school", "high", "middle", "elementary", "academy", "north", "south", "east", "west", "central", "street", "st",
-    "road", "rd", "avenue", "ave", "drive", "dr", "lane", "ln", "court", "ct", "apartment", "apt", "house", "home",
-    "mi", "mis", "su", "sus", "el", "la", "los", "las", "y", "o", "de", "del", "vecino", "vecina", "hijo", "hija",
-    "hermano", "hermana", "madre", "padre", "esposa", "esposo", "amigo", "amiga", "compañera", "compañero",
-    "prima", "primo", "tia", "tía", "tio", "tío", "abuela", "abuelo", "pareja", "nadie", "ninguno",
-  ].map((word) => word),
-);
-
+const MASK = "\\[REDACTED\\]";
+const LEFT_EDGE = "(^|[^\\p{L}\\p{N}\\p{M}])";
+const RIGHT_EDGE = "(?![\\p{L}\\p{N}\\p{M}])";
+const NAME_TOKEN = "[\\p{L}\\p{M}]+(?:['’-][\\p{L}\\p{M}]+)*";
+const CAPITALISED = /^[\p{Lu}\p{Lt}]/u;
+const POSSESSIVES = new Set(["my", "mi", "his", "her", "su"]);
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Drops role words ("my son", "neighbor") from the known-name list before the existing masking, which treats them as names. */
-export function withoutRoleWords(names: readonly string[]): string[] {
-  return names
-    .map((name) =>
-      name
-        .split(/(\s+)/)
-        .filter((token) => !token.trim() || !NOT_A_NAME.has(foldAccents(token.replace(/[^\p{L}\p{M}]/gu, ""))))
-        .join("")
-        .trim(),
-    )
-    .filter(Boolean);
+const COMMON_WORDS = new Set([
+  "a", "an", "and", "as", "at", "by", "for", "he", "her", "his", "in", "is", "it", "me", "my", "of", "on", "or",
+  "our", "she", "the", "their", "to", "we", "with", "will", "hunt", "hope", "rose", "may", "mark", "son",
+  "de", "del", "el", "en", "es", "la", "las", "le", "lo", "los", "mi", "mis", "o", "que", "se", "su", "sus", "un", "una", "y",
+]);
+
+const ROLES = new Set([
+  "the", "and", "or", "of", "a", "an", "their", "our", "mr", "mrs", "ms", "miss", "dr", "neighbor", "neighbour", "son", "daughter",
+  "brother", "sister", "mother", "father", "mom", "dad", "wife", "husband", "friend", "cousin", "aunt", "uncle", "grandma",
+  "grandmother", "grandpa", "grandfather", "partner", "spouse", "kids", "children", "child", "baby", "roommate", "coworker",
+  "co-worker", "boss", "buddy", "ex", "stepson", "stepdaughter", "stepbrother", "stepsister", "none", "nobody", "no", "one",
+  "unknown", "mis", "sus", "el", "la", "los", "las", "y", "o", "de", "del", "vecino", "vecina", "hijo", "hija",
+  "hermano", "hermana", "madre", "padre", "esposa", "esposo", "amigo", "amiga", "companera", "companero",
+  "prima", "primo", "tia", "tio", "abuela", "abuelo", "pareja", "nadie", "ninguno",
+]);
+
+const FOLD_LETTERS: Record<string, string> = { đ: "d", ø: "o", ł: "l", ß: "ss", æ: "ae", ς: "σ", "’": "'" };
+
+export function foldForReview(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/[đøłßæς’]/gu, (letter) => FOLD_LETTERS[letter]);
 }
 
-/** Accent-insensitive letter classes for the letters that carry accents in English and Spanish names. */
-const ACCENTS: Record<string, string> = {
-  a: "aàáâãäå", e: "eèéêë", i: "iìíîï", o: "oòóôõö", u: "uùúûü", n: "nñ", c: "cç", y: "yýÿ",
-};
-
-function foldAccents(value: string): string {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Apply role-word handling only to the people present field. */
+export function withoutRoleWords(people: readonly string[]): string[] {
+  return people.map((entry) => {
+    const tokens = entry.match(new RegExp(NAME_TOKEN, "gu")) ?? [];
+    let afterPossessive = false;
+    return tokens.filter((token, index) => {
+      const word = foldForReview(token);
+      const lowercase = !CAPITALISED.test(token);
+      const nextIsRole = ROLES.has(foldForReview(tokens[index + 1] ?? ""));
+      const possessive = POSSESSIVES.has(word) && (lowercase || nextIsRole || afterPossessive);
+      const drop = possessive || (ROLES.has(word) && (lowercase || afterPossessive));
+      afterPossessive = possessive;
+      return !drop;
+    }).join(" ");
+  }).filter(Boolean);
 }
 
-function letterPattern(letter: string): string {
-  const base = foldAccents(letter);
-  const variants = ACCENTS[base];
-  if (!variants) return escapeRegExp(letter);
-  const upper = variants.toUpperCase();
-  return `[${variants}${upper}]\\p{M}*`;
-}
-
-/** Name parts from the form's name fields: split on anything that is not a letter, drop roles, keep any length. */
-export function nameParts(names: readonly (string | null | undefined)[]): string[] {
-  const parts = new Map<string, string>();
+function nameKeys(names: readonly (string | null | undefined)[]): Set<string> {
+  const keys = new Set<string>();
   for (const name of names) {
-    if (!name) continue;
-    for (const part of name.split(/[^\p{L}\p{M}]+/u)) {
-      if (!part) continue;
-      const folded = foldAccents(part);
-      if (NOT_A_NAME.has(folded)) continue;
-      if (!parts.has(folded)) parts.set(folded, part);
+    for (const token of name?.matchAll(new RegExp(NAME_TOKEN, "gu")) ?? []) {
+      for (const part of [token[0], ...token[0].split(/['’-]/u)]) {
+        if ((part.match(/\p{L}/gu)?.length ?? 0) >= 2) keys.add(foldForReview(part));
+      }
     }
   }
-  return [...parts.values()].sort((a, b) => b.length - a.length);
+  return keys;
+}
+
+interface Span {
+  start: number;
+  end: number;
+}
+
+function foldedWithOffsets(text: string) {
+  let folded = "";
+  const offsets: Span[] = [];
+  for (const match of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
+    const part = foldForReview(match[0]);
+    folded += part;
+    const span = { start: match.index, end: match.index + match[0].length };
+    for (let i = 0; i < part.length; i++) offsets.push(span);
+  }
+  return { folded, offsets };
+}
+
+function* fieldMatches(text: string, keys: ReadonlySet<string>): Generator<Span & { key: string; lowercaseCommon: boolean }> {
+  if (keys.size === 0) return;
+  const alternatives = [...keys].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|");
+  const { folded, offsets } = foldedWithOffsets(text);
+  const pattern = new RegExp(`\\[redacted(?=\\])|${LEFT_EDGE}(${alternatives})${RIGHT_EDGE}`, "gu");
+  for (const match of folded.matchAll(pattern)) {
+    if (!match[2]) continue;
+    const start = offsets[match.index + match[1].length].start;
+    const end = offsets[match.index + match[0].length - 1].end;
+    const key = match[2];
+    yield { start, end, key, lowercaseCommon: COMMON_WORDS.has(key) && !CAPITALISED.test(text.slice(start, end)) };
+  }
+}
+
+function replaceSpans(text: string, spans: Iterable<Span>, replacement: string): string {
+  let out = "";
+  let end = 0;
+  for (const span of spans) {
+    out += text.slice(end, span.start) + replacement;
+    end = span.end;
+  }
+  return out + text.slice(end);
+}
+
+function maskFields(text: string, keys: ReadonlySet<string>): string {
+  return replaceSpans(text, [...fieldMatches(text, keys)].filter((match) => !match.lowercaseCommon), REDACTED);
 }
 
 export function maskFormNames(text: string, names: readonly (string | null | undefined)[]): string {
-  let out = text.normalize("NFC");
-  for (const part of nameParts(names)) {
-    const body = Array.from(part.normalize("NFC")).map(letterPattern).join("");
-    const pattern = new RegExp(`(^|[^\\p{L}\\p{N}\\p{M}])(${body})(?![\\p{L}\\p{N}\\p{M}])`, "giu");
-    out = out.replace(pattern, `$1${REDACTED}`);
-  }
-  return out;
+  return maskFields(text, nameKeys(names));
 }
 
-const ES_STREET = "(?:calle|avenida|avda\\.?|av\\.?|carrera|cra\\.?|camino|carretera|blvd\\.?|boulevard|privada|priv\\.?|colonia|col\\.?|fraccionamiento|fracc\\.?)";
+/** Keep lowercase field-name homonyms out of the legacy case-insensitive name pass. */
+export function preserveCommonWords(text: string, names: readonly string[], mask: (part: string) => string): string {
+  let out = "";
+  let end = 0;
+  for (const match of fieldMatches(text, nameKeys(names))) {
+    if (!match.lowercaseCommon) continue;
+    out += mask(text.slice(end, match.start)) + text.slice(match.start, match.end);
+    end = match.end;
+  }
+  return out + mask(text.slice(end));
+}
 
-/**
- * A Spanish street word, then up to about 40 characters on the same line that end in a house number:
- * "Calle 5 de Mayo 123", "Avenida Juárez 45 Depto 3". A redacted piece inside is taken along.
- */
-const ES_ADDRESS = new RegExp(
-  `(^|[^\\p{L}\\p{N}])(${ES_STREET}\\.?\\s+(?:(?![\\n,.;])[\\p{L}\\p{N}\\s.º°'\\[\\]#;-]){0,40}?\\d+[\\p{L}]?(?:\\s*#\\s*\\d+(?:\\s*-\\s*\\d+)?)?(?:\\s+(?:apt|apto|apartamento|depto|int)\\.?\\s*\\w+)?(?![\\p{L}\\p{N}]))`,
+const PLATE_CUE = "(?:licen[cs]e[ \\t]+plates?|plates?|n[úu]mero[ \\t]+de[ \\t]+placas?|placas?|tag)";
+const PLATE_FILLER = "(?:(?:is|are|es|son|number|no|num)\\b\\.?|[:#])";
+const PLATE_STOP = new Set([
+  "and", "or", "but", "the", "he", "she", "to", "was", "is", "in", "on", "at", "for", "with", "then", "from", "my", "his", "her",
+  "left", "went", "came", "back", "away", "near", "over", "into", "y", "o", "pero", "que", "en", "con", "para", "su", "mi",
+]);
+const PLATE_TAIL = `(?!(?:${[...PLATE_STOP].join("|")}|${PLATE_CUE})${RIGHT_EDGE})(?:[A-Z]{1,4}|[A-Z0-9]*[0-9][A-Z0-9]*)${RIGHT_EDGE}`;
+const PLATE = new RegExp(
+  `${LEFT_EDGE}(${PLATE_CUE}${RIGHT_EDGE}[ \\t]*(?:${PLATE_FILLER}[ \\t]*)*)([A-Z0-9]+${RIGHT_EDGE}(?:[ \\t-]+${PLATE_TAIL}){0,2})`,
   "giu",
 );
 
-/** The earlier redaction can mask the street word itself: "[REDACTED] de Mayo 123". */
-const ES_REDACTED_STREET = /\[REDACTED\]\s+(?:de\s+|del\s+)?\p{Lu}[\p{L}\p{M}]*\s+\d+(?:\s+(?:apt|apto|apartamento|depto|int)\.?\s*\w+)?(?![\p{L}\p{N}])/gu;
+function plateLength(run: string): number {
+  const groups = [...run.matchAll(/[a-z0-9]+/gi)];
+  let end = 0;
+  let hasDigit = false;
+  for (const [index, group] of groups.entries()) {
+    const word = group[0].toLowerCase();
+    const digit = /\d/.test(word);
+    if (PLATE_STOP.has(word) || (!digit && (word.length > 4 || (index === 1 && !hasDigit)))) break;
+    hasDigit ||= digit;
+    end = group.index + word.length;
+  }
+  return hasDigit ? end : 0;
+}
 
-const PLATE = new RegExp(
-  `((?:licen[cs]e\\s+plate|plates?|placa|tag)\\s*(?:is|es|:|#|no\\.?)?\\s*)((?=[A-Z0-9 -]*\\d)[A-Z0-9]+(?:[ -][A-Z0-9]+)?)(?![\\p{L}\\p{N}])`,
-  "gu",
-);
-
-
-/** Words that follow a kinship word or title without being a name ("my brother said", "his mom was"). */
-const AFTER_CUE_STOP = new Set([
-  "said", "says", "told", "tells", "was", "were", "is", "are", "had", "has", "came", "come", "went", "goes", "go",
-  "took", "called", "calls", "saw", "see", "hit", "pushed", "yelled", "texted", "threatened", "started", "kept",
-  "would", "will", "and", "or", "but", "who", "that", "then", "also", "too", "the", "a", "an", "my", "me", "him",
-  "her", "them", "us", "it", "of", "in", "at", "on", "to", "from", "with", "for", "by", "not", "no", "yes", "heard",
-  "lives", "live", "got", "did", "does", "do", "again", "all", "there", "here", "when", "while", "after", "before",
-  "because", "so", "if", "as", "up", "out", "down", "over", "into", "about", "tried", "grabbed", "stood", "dijo",
-  "estaba", "era", "fue", "lo", "la", "le", "que", "y", "o", "pero", "también", "todo", "llamó",
-]);
-
-const TITLE = "(?:mrs|mr|ms|miss|dr|officer|ofc|sgt|detective|det|judge|attorney|lawyer|sra|sr|srita)\\.?";
-const KINSHIP =
-  "(?:brother|sister|girlfriend|boyfriend|son|daughter|mother|father|mom|mum|dad|wife|husband|cousin|friend|nephew|niece|uncle|aunt|grandma|grandmother|grandpa|grandfather|stepmother|stepfather|boss|neighbor|neighbour|hermano|hermana|novia|novio|hijo|hija|madre|padre|mamá|mama|papá|papa|prima|primo|tío|tio|tía|tia|abuela|abuelo|esposa|esposo|pareja|compañera|compañero|vecino|vecina)";
-const REDACT = "\\[REDACTED\\]";
-const POSSESSIVE = "(?:'s|’s)";
-/** A kinship word or title, "[REDACTED]" standing for one, or "my"/"mi". */
-const CUE = `(?:(?:^|[^\\p{L}\\p{N}])(?:${KINSHIP}|${TITLE})(?:${POSSESSIVE})?|(?:^|[^\\p{L}\\p{N}])(?:my|mi)\\s+${REDACT})`;
-const TOKEN = `(?:${REDACT}|\\p{L}[\\p{L}\\p{M}'’-]*)`;
-const CUE_RUN = new RegExp(`(${CUE}[\\s,]+(?:(?:${TITLE})\\.?[\\s,]+)?)(${TOKEN})(?:([ \\t]+)(${TOKEN}))?`, "giu");
-
-const isMask = (token: string) => token === REDACTED;
-const bare = (token: string) => foldAccents(token.replace(/['’-]+$/u, ""));
-const notName = (token: string) => AFTER_CUE_STOP.has(bare(token)) || NOT_A_NAME.has(bare(token));
-
-/** Masks up to two name tokens after a cue: "brother darnell brooks", "girlfriend Shaniqua", "Mrs. Brenda". */
-function maskAfterCues(text: string, found: string[]): string {
-  return text.replace(CUE_RUN, (whole: string, lead: string, first: string, gap?: string, second?: string) => {
-    let out = lead;
-    let firstMasked = isMask(first);
-    if (firstMasked) out += first;
-    else if (notName(first)) return whole;
-    else {
-      out += REDACTED;
-      found.push(first);
-      firstMasked = true;
-    }
-    if (second !== undefined) {
-      const capitalised = /^\p{Lu}/u.test(second);
-      const keep = isMask(second) || notName(second) || !(capitalised || firstMasked);
-      out += `${gap ?? ""}${keep ? second : REDACTED}`;
-      if (!keep && !isMask(second)) found.push(second);
-    }
-    return out;
+function maskPlates(text: string): string {
+  return text.replace(PLATE, (whole: string, edge: string, lead: string, run: string) => {
+    const length = plateLength(run);
+    return length ? edge + lead + REDACTED + run.slice(length) : whole;
   });
 }
 
-const NICKNAME_CUE = "(?:goes by|go by|call(?:s|ed)? (?:him|her|them)|known as|nickname is|apodado|apodada|le dicen)";
-const NICKNAME = new RegExp(
-  `((?:^|[^\\p{L}\\p{N}])${NICKNAME_CUE}\\s+)(\\p{Lu}[\\p{L}\\p{M}'’-]*(?:[ \\t]+\\p{Lu}[\\p{L}\\p{M}'’-]*)?)`,
-  "gu",
-);
+export function plateValues(text: string): string[] {
+  const plates = [...text.matchAll(PLATE)].map(([, , , run]) => run.slice(0, plateLength(run))).filter(Boolean);
+  const bare = text.trim();
+  // A vehicle description may just be a plate. Require letters as well as digits in that form.
+  if (/^[a-z0-9]+(?:[ -][a-z0-9]+){0,2}$/i.test(bare) && /[a-z]/i.test(bare) && plateLength(bare) === bare.length) {
+    plates.push(bare);
+  }
+  return plates;
+}
 
-/** Capitalised words that are not names: months, weekdays, form labels, places that are part of the story. */
+const UNIT_TOKEN = "(?=[\\p{L}\\p{N}]*\\p{N})[\\p{L}\\p{N}]+";
+const UNIT = `(?:(?:depto|dpto|int|unit|apt|apto|apartment|apartamento|suite|ste)\\.?(?:(?:[ \\t]+number)?[ \\t]+|(?=[a-z]?\\d))|#[ \\t]*)${UNIT_TOKEN}${RIGHT_EDGE}`;
+const ES_STREET = "(?:calle|avenida|avda|av|carrera|cra|camino|carretera|blvd|boulevard|privada|priv|fraccionamiento|fracc)";
+const ES_NAME_WORD = `(?:${MASK}|[\\p{L}\\p{M}\\p{N}º°'’-]+)`;
+const HOUSE_NUMBER = `\\d+[\\p{L}]?${RIGHT_EDGE}(?:[ \\t]*#[ \\t]*\\d+(?:-\\d+)?)?`;
+const ES_ADDRESS = `${ES_STREET}\\.?[ \\t]+(?:${ES_NAME_WORD}[ \\t]+){0,7}?${HOUSE_NUMBER}(?![ \\t]+(?:de|del)[ \\t])`;
+const EN_SUFFIX = "(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way|circle|trail|parkway)";
+const EN_ADDRESS = `\\d+[a-z]?[ \\t]+(?:${ES_NAME_WORD}[ \\t]+){1,5}?${EN_SUFFIX}${RIGHT_EDGE}`;
+const CAPITAL_WORD = `(?:${MASK}|[\\p{Lu}\\p{Lt}][\\p{L}\\p{M}'’-]*)`;
+const PARTIAL_STREET = `${MASK}(?:\\p{L}+(?:[ \\t]+${ES_NAME_WORD}){1,4}?|(?:[ \\t]+(?:(?:de|del)[ \\t]+)?${CAPITAL_WORD}){1,4})[ \\t]+${HOUSE_NUMBER}`;
+const COLONIA = `[Cc][Oo][Ll](?:[Oo][Nn][Ii][Aa])?\\.?(?:[ \\t]+${CAPITAL_WORD}){1,3}(?:[ \\t]+${HOUSE_NUMBER})?${RIGHT_EDGE}`;
+const STREET = new RegExp(`${LEFT_EDGE}((?:${ES_ADDRESS}|${EN_ADDRESS}|P\\.?[ \\t]*O\\.?[ \\t]+Box[ \\t]+\\d+)(?:[ \\t]+${UNIT})?)`, "giu");
+const OTHER_ADDRESS = new RegExp(`${LEFT_EDGE}(${PARTIAL_STREET}|${COLONIA})`, "gu");
+const UNIT_ADDRESS = new RegExp(`${LEFT_EDGE}(${UNIT})`, "giu");
+
+export function addressValues(text: string): string[] {
+  return [STREET, OTHER_ADDRESS, UNIT_ADDRESS].flatMap((pattern) => [...text.matchAll(pattern)].map((match) => match[2]));
+}
+
+function maskAddresses(text: string): string {
+  return [STREET, OTHER_ADDRESS, UNIT_ADDRESS].reduce((out, pattern) => out.replace(pattern, `$1${REDACTED}`), text);
+}
+
+const AFTER_CUE_STOP = new Set([
+  "who", "what", "which", "that", "then", "also", "too", "him", "them", "us", "from", "not", "no", "yes", "again", "all",
+  "there", "here", "when", "while", "after", "before", "because", "so", "if", "up", "out", "down", "over", "into", "about",
+  "pero", "tambien", "todo", "muy", "como", "cuando", "donde", "con", "para", "por", "al", "nos", "les",
+]);
+
+const CUE_VERBS = new Set([
+  "am", "are", "be", "been", "was", "were", "can", "could", "may", "might", "must", "shall", "should", "would", "will",
+  "say", "said", "says", "tell", "told", "tells", "has", "have", "had", "come", "comes", "came", "go", "goes", "went",
+  "take", "takes", "took", "see", "sees", "saw", "hit", "hits", "keep", "kept", "hear", "heard", "get", "got", "do", "did",
+  "does", "stand", "stood", "sit", "sat", "run", "ran", "drive", "drove", "fall", "fell", "feel", "felt", "find", "found",
+  "know", "knew", "think", "thought", "bring", "brought", "buy", "bought", "catch", "caught", "fight", "fought", "give",
+  "gave", "leave", "left", "hold", "held", "make", "made", "meet", "met", "read", "ride", "rode", "rise", "rose", "send",
+  "sent", "shake", "shook", "speak", "spoke", "steal", "stole", "break", "broke", "throw", "threw", "write", "wrote",
+  "begin", "began", "become", "became", "bite", "bit", "cut", "draw", "drew", "drink", "drank", "eat", "ate", "fly", "flew",
+  "grow", "grew", "hide", "hid", "hurt", "let", "lose", "lost", "mean", "meant", "pay", "paid", "put", "set", "show",
+  "shown", "shut", "sing", "sang", "sleep", "slept", "spend", "spent", "swear", "swore", "teach", "taught", "wake", "woke",
+  "wear", "wore", "win", "won", "live", "lives", "calls", "cries", "wants", "tries", "looks", "stays", "works", "helps",
+  "soy", "eres", "somos", "son", "era", "eran", "esta", "estaba", "estaban", "estan", "estuve", "estuvo", "estuvieron",
+  "fui", "fue", "fueron", "iba", "iban", "va", "van", "vino", "vinieron", "viene", "dijo", "dijeron", "dice", "decia",
+  "hizo", "hicieron", "hace", "hacia", "hubo", "habia", "hay", "tiene", "tenia", "tuvo", "tuvieron", "pudo", "pudieron",
+  "puede", "podia", "puso", "pusieron", "pone", "quiso", "quisieron", "quiere", "supo", "supieron", "sabe", "trajo",
+  "trajeron", "trae", "dio", "dieron", "da", "vi", "vio", "vieron", "ve", "veia", "oye", "hable", "sale", "vuelve",
+]);
+
+const TITLE = "(?:mrs|mr|ms|miss|dr|officer|ofc|sgt|detective|det|judge|attorney|lawyer|sra|sr|srita)\\.?";
+const KINSHIP = "(?:brother|sister|girlfriend|boyfriend|daughter|mother|father|mom|mum|dad|wife|husband|cousin|friend|nephew|niece|uncle|aunt|grandma|grandmother|grandpa|grandfather|stepmother|stepfather|stepson|stepdaughter|stepbrother|stepsister|boss|neighbor|neighbour|ex|buddy|coworker|co-worker|roommate|hermano|hermana|novia|novio|hijo|hija|madre|padre|mamá|mama|papá|papa|prima|primo|tío|tio|tía|tia|abuela|abuelo|esposa|esposo|pareja|compañera|compañero|vecino|vecina)";
+const NICKNAME = "(?:goes by|go by|call(?:s|ed)? (?:him|her|them)|known as|nickname is|apodad[oa]|le dicen|named|nombrad[oa]|llamad[oa])";
+const MASKED_ROLE = `(?:my|mi)[ \\t]+${MASK}`;
+const CUE = new RegExp(
+  `${LEFT_EDGE}(?:${KINSHIP}|(?:my|his|her|their|our|su)[ \\t]+son|${TITLE}|${NICKNAME}|${MASKED_ROLE})(?:['’]s)?[ \\t,]+(?:${TITLE}[ \\t,]+)?(?=(${MASK}|${NAME_TOKEN})${RIGHT_EDGE})`,
+  "giu",
+);
+const UPPER_RUN = new RegExp(`${CAPITAL_WORD}(?:[ \\t]+${CAPITAL_WORD})*`, "uy");
+
+function cueNames(text: string): string[] {
+  const found: string[] = [];
+  for (const cue of text.matchAll(CUE)) {
+    UPPER_RUN.lastIndex = cue.index + cue[0].length;
+    const run = UPPER_RUN.exec(text)?.[0];
+    if (run) found.push(run.replaceAll(REDACTED, " "));
+  }
+  return found;
+}
+
+function hasUncertainCue(text: string, known: ReadonlySet<string>): boolean {
+  for (const [, , token] of text.matchAll(CUE)) {
+    if (token === REDACTED || CAPITALISED.test(token)) continue;
+    const word = foldForReview(token);
+    if (known.has(word) || COMMON_WORDS.has(word) || AFTER_CUE_STOP.has(word) || CUE_VERBS.has(word)) continue;
+    if (/(?:ed|ing|ó|aron|ió)$/iu.test(token.normalize("NFC"))) continue;
+    return true;
+  }
+  return false;
+}
+
+/** Informational capitalised tokens, such as the names of places and businesses. */
 const CAPITAL_STOP = new Set([
   "i", "a", "the", "he", "she", "they", "we", "it", "my", "his", "her", "their", "our", "this", "that", "then",
   "when", "after", "before", "on", "in", "at", "and", "but", "so", "if", "also", "later", "around", "about", "no",
@@ -164,43 +251,64 @@ const CAPITAL_STOP = new Set([
   "blank", "checked", "form", "ground", "relationship", "number", "of", "county", "court", "state", "indiana",
   "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march",
   "april", "may", "june", "july", "august", "september", "october", "november", "december", "jan", "feb", "mar",
-  "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "él", "ella", "ellos", "mi", "su", "yo", "me",
-  "le", "lo", "la", "fecha", "nacimiento", "vivo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado",
+  "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "el", "ella", "ellos", "mi", "su", "yo", "me",
+  "le", "lo", "la", "fecha", "nacimiento", "vivo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado",
   "domingo", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
   "noviembre", "diciembre", "redacted",
 ]);
 
-/** Capitalised, non-stop-word tokens still in the text. Any one of them holds the review back. */
 export function unmaskedCapitalisedTokens(text: string): string[] {
   const found = new Set<string>();
-  for (const m of text.matchAll(/(?:^|[^\p{L}\p{M}'’-])(\p{Lu}[\p{L}\p{M}'’-]*)(?![\p{L}\p{M}])/gu)) {
-    const folded = bare(m[1]);
-    if (folded.length < 2 || CAPITAL_STOP.has(folded)) continue;
-    found.add(m[1]);
+  const pattern = new RegExp(`${LEFT_EDGE}(${NAME_TOKEN})${RIGHT_EDGE}`, "gu");
+  for (const [, , token] of text.matchAll(pattern)) {
+    const folded = foldForReview(token);
+    if (CAPITALISED.test(token) && folded.length >= 2 && !CAPITAL_STOP.has(folded)) found.add(token);
   }
   return [...found];
 }
 
+type FieldValues = readonly (string | null | undefined)[];
+
+interface ReviewFields {
+  fieldNames: FieldValues;
+  peoplePresent?: readonly string[];
+  addresses?: FieldValues;
+  plates?: FieldValues;
+}
+
 export interface ScrubResult {
   text: string;
-  /** True when a capitalised token that could be a name is still there. The review must not be sent. */
+  /** A field identifier survived masking or a lowercase word after a name cue is unresolved. */
   holdBack: boolean;
   suspects: string[];
 }
 
-export function scrubBeforeSend(text: string, names: readonly (string | null | undefined)[]): ScrubResult {
-  const found: string[] = [];
-  let out = maskFormNames(text, names);
-  out = out.replace(ES_ADDRESS, `$1${REDACTED}`);
-  out = out.replace(ES_REDACTED_STREET, REDACTED);
-  out = out.replace(PLATE, (_m, lead: string) => `${lead}${REDACTED}`);
-  out = out.replace(NICKNAME, (_m, lead: string, nick: string) => {
-    for (const word of nick.trim().split(/\s+/)) if (!notName(word) && word !== REDACTED) found.push(word);
-    return `${lead}${REDACTED}`;
-  });
-  out = maskAfterCues(out, found);
-  const all = [...names, ...found];
-  out = maskFormNames(out, all);
-  const suspects = unmaskedCapitalisedTokens(out);
-  return { text: out, holdBack: suspects.length > 0, suspects };
+export function scrubBeforeSend(text: string, fields: ReviewFields | FieldValues, maxLength?: number): ScrubResult {
+  const { fieldNames, peoplePresent = [], addresses = [], plates = [] } =
+    "fieldNames" in fields ? fields : { fieldNames: fields };
+  const names = nameKeys([...fieldNames, ...withoutRoleWords(peoplePresent), ...cueNames(text)]);
+  const locationKeys = new Set<string>();
+  for (const value of [...addresses, ...plates]) {
+    for (const token of value?.replaceAll(REDACTED, "").match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? []) {
+      for (const part of [token, ...token.split(/['’-]/u)]) locationKeys.add(foldForReview(part));
+    }
+  }
+
+  const keys = new Set([...names, ...locationKeys]);
+  const shouldMask = (match: { key: string; lowercaseCommon: boolean }) => !match.lowercaseCommon || locationKeys.has(match.key);
+  const located = maskAddresses(maskPlates(text));
+  const spans = [...fieldMatches(located, keys)].filter(shouldMask);
+  const out = replaceSpans(located, spans, REDACTED).slice(0, maxLength);
+  // Scan the actual outgoing body. The length limit can create a new word boundary.
+  const survives = [...fieldMatches(out, keys)].some(shouldMask);
+  return {
+    text: out,
+    holdBack: survives || hasUncertainCue(text, names) || hasUncertainCue(out, names),
+    suspects: unmaskedCapitalisedTokens(out),
+  };
+}
+
+export function prepareReviewBody(text: string, fields: ReviewFields, maxLength?: number) {
+  const scrubbed = scrubBeforeSend(text, fields, maxLength);
+  return { body: scrubbed.text, send: !scrubbed.holdBack };
 }

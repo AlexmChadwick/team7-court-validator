@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { mergeAiFindings, plainSentence } from "../../clarity/findings";
 import type { Flag, Petition } from "../../domain/types";
 import type { FormExtras } from "../../form/answers";
-import { NOT_ENOUGH_TEXT, useClarityReview } from "../../pages/clarity-run";
+import { NOT_ENOUGH_TEXT, REVIEW_HELD_BACK, useClarityReview } from "../../pages/clarity-run";
 import { Button } from "../ui/Button";
 import { PresenceList } from "../ui/Presence";
 
@@ -38,7 +38,9 @@ export function AiCheck({
         <p className="m-0 text-label text-surface-on-variant">
           {clarity.message === NOT_ENOUGH_TEXT
             ? "It runs once you’ve written what happened."
-            : "It didn’t run, because the tool that takes out personal details couldn’t start in this browser."}
+            : clarity.message === REVIEW_HELD_BACK
+              ? "It didn’t run, because we couldn’t be sure every name and address was taken out of what you wrote. The other checks are complete."
+              : "It didn’t run, because the tool that takes out personal details couldn’t start in this browser."}
         </p>
       ) : null}
       {clarity.status === "ready" && ai.length === 0 ? <p className="m-0 text-label text-surface-on-variant">Nothing more to add.</p> : null}
