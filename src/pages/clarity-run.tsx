@@ -5,6 +5,7 @@ import type { Petition } from "../domain/types";
 import { CLARITY_UNAVAILABLE, clarityRetryNote, requestClarityReview, reviewStateCache, type ClaritySuggestion } from "../clarity/review";
 import { aiReviewText } from "../clarity/findings";
 import { maskKnownNames, scrubLeftovers } from "../redact/narrative";
+import { scrubBeforeSend, withoutRoleWords } from "../review/scrub";
 import { MODEL_NOT_LOADED } from "./results-status";
 
 type ClarityState =
@@ -22,6 +23,9 @@ export function knownNames(petition: Petition, extras: FormExtras): string[] {
     petition.respondentName,
     ...petition.incidents.map(({ peoplePresent }) => peoplePresent),
     extras.familyNames,
+    extras.residenceOwners,
+    extras.schoolName,
+    extras.signName ?? "",
     ...extras.cases.map(({ name }) => name),
     ...extras.protectAnimals.map(({ name }) => name),
     ...extras.exclusiveAnimals.map(({ name }) => name),
@@ -48,13 +52,18 @@ async function reviewIncidents(petition: Petition, extras: FormExtras, signal: A
     `Description: ${incident.description}`,
     `People present: ${incident.peoplePresent.trim() ? "listed" : "blank"}`,
   ].join("\n")).join("\n\n");
-  const names = knownNames(petition, extras);
+  // Relationship words ("my son", "neighbor") are not names; masking them hides ordinary sentences (QA-464 minor 18).
+  const names = withoutRoleWords(knownNames(petition, extras));
   const redacted = await redactText(maskKnownNames(narrative, names));
   if (signal.aborted) throw new DOMException("Review cancelled", "AbortError");
   if (redacted.mode !== "model") return { status: "skipped", message: MODEL_NOT_LOADED };
   const safeNarrative = scrubLeftovers(maskKnownNames(redacted.text, names));
 
-  const result = await requestClarityReview(aiReviewText(petition, safeNarrative), { cache: true, signal });
+  // A second pass outside src/redact/: short and accented names from the form, Spanish street addresses,
+  // licence plates, and names after a kinship word or a nickname cue (QA-464 findings 1 to 3).
+  const body = scrubBeforeSend(aiReviewText(petition, safeNarrative), names).text;
+
+  const result = await requestClarityReview(body, { cache: true, signal });
   return result.status === "ok"
     ? { status: "ready", suggestions: result.suggestions, disclaimer: result.disclaimer }
     : { status: "unavailable", retryAfterSeconds: result.retryAfterSeconds };

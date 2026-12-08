@@ -41,6 +41,7 @@ describe("VITE_HANDWRITING_READER", () => {
     expect(html).toContain("We read your form in this browser");
     expect(html).not.toMatch(/handwrit/i);
     expect(html).not.toContain("pictures of its pages");
+    expect(html).not.toContain("sent to an AI model");
   });
 
   it("on: the upload page keeps the handwriting disclosure", async () => {

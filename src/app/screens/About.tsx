@@ -81,8 +81,7 @@ export function About() {
 
       <ReadingSection title="Privacy">
         <p className="m-0">
-          There’s no account, no cookies and no analytics. Your answers and any file you upload stay in this browser tab. They’re deleted
-          when you close the tab, press Quick exit or Esc, or go 30 minutes without a change. The filled-out PDF is made in your browser
+          There’s no account, no cookies and no analytics. Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it. A file you upload stays in this browser tab too. The filled-out PDF is made in your browser
           and isn’t uploaded.
         </p>
         <p className="m-0">

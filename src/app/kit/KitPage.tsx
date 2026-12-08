@@ -276,10 +276,10 @@ function SplitSample() {
         lead="You’ll go straight to Google, and your answers are cleared from this tab. The Quick exit button is in the top corner of every screen too."
       />
       <ul className="m-0 mt-8 flex max-w-[35rem] list-none flex-col gap-5 p-0">
-        <IconItem icon={<TabIcon size={22} />}>Your answers stay in this browser tab. They’re gone when you close it.</IconItem>
+        <IconItem icon={<TabIcon size={22} />}>Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.</IconItem>
         <IconItem icon={<ShieldIcon size={22} />}>
           What you write about what happened is checked by AI. We take out names, addresses and phone numbers first, and the AI service
-          doesn’t keep it.
+          may keep a copy.
         </IconItem>
         <IconItem icon={<ClockIcon size={22} />}>
           Your browser history will still show this site. If someone checks your device, use one you trust or a private window.

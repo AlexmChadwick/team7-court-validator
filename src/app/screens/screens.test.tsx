@@ -43,7 +43,7 @@ describe("intro", () => {
   });
 
   it("tells people what the site and outside service may keep", () => {
-    expect(steps[0]).toContain("save your answers. A copy with personal details removed is checked by an automated review, which may keep it.");
+    expect(steps[0]).toContain("Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.");
   });
 
   it("offers both ways in at the end", () => {
@@ -60,19 +60,19 @@ describe("Home", () => {
     expect(markup).toContain("What do you want to do?");
     expect(markup).toContain('alt="First page of the blank PO-0100 petition form"');
     const links = Array.from(markup.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g));
-    expect(links.slice(0, 3).map(([, url, label]) => [url, label])).toEqual([
+    expect(links.slice(0, 2).map(([, url, label]) => [url, label])).toEqual([
       [PATHS.upload, "Check a petition you filled out"],
       [PATHS.fill, "Fill out your petition"],
-      [PATHS.upload, "Upload"],
     ]);
+    expect(links.filter(([, url]) => url === PATHS.upload)).toHaveLength(1);
   });
 
   it("keeps the summary of the form checks and automated review beside the site disclaimer", () => {
     const summary = markup.match(/<p data-testid="home-summary"[^>]*>([^<]+)<\/p>/)?.[1];
     expect(summary).toContain("in Indiana, use this tool to check or fill out form PO-0100 before you turn it in");
     expect(summary).toContain("missing or unclear details tied to published reasons petitions are denied.");
-    expect(summary).toContain("We don’t save your answers on our servers, and an automated service checks a copy with personal details removed and may keep it.");
-    expect(summary?.match(/\./g)).toHaveLength(2);
+    expect(summary).toContain("Your answers stay in this browser tab for up to 30 minutes, or until you press Quick exit. A copy with personal details removed goes to an automated review, which may keep it.");
+    expect(summary?.match(/\./g)).toHaveLength(4);
     expect(markup).toMatch(/<\/p><p[^>]*>It does not give legal advice and is not a court site.<\/p>/);
   });
 

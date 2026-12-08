@@ -324,6 +324,15 @@ export function checkTitle(flag: Pick<Flag, "ruleId" | "title">, flow: CheckFlow
 }
 
 /** One line on what to do, or the check's own question when it has no wording here. */
-export function checkFix(flag: Pick<Flag, "ruleId" | "question">): string {
+/**
+ * Rules whose advice depends on the words found ("It is important to note that" adds words but no facts). Their
+ * fixed line in CHECK_WORDS talks about other words, so the visible fix line uses the engine's own advice
+ * (QA-464 finding 8).
+ */
+const TEXT_DEPENDENT_FIX = new Set(["generic-wording", "repeated-text", "vague-acts"]);
+
+export function checkFix(flag: Pick<Flag, "ruleId" | "question"> & Partial<Pick<Flag, "whatYouCanAdd">>): string {
+  const advice = flag.whatYouCanAdd?.trim();
+  if (advice && TEXT_DEPENDENT_FIX.has(flag.ruleId)) return advice;
   return CHECK_WORDS[flag.ruleId]?.fix ?? flag.question;
 }
