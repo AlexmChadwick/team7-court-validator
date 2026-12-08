@@ -84,17 +84,19 @@ function UploadProvider({ children }: { children: ReactNode }) {
   const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(new Set());
   const [position, setPosition] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
   const cancelToOcr = useRef(false);
 
   const go = useCallback((path: string) => navigate(path, { replace: true }), [navigate]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       abortRef.current?.abort();
       abortHandwritingReads();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const reset = useCallback(() => {
     abortRef.current?.abort();
@@ -121,6 +123,7 @@ function UploadProvider({ children }: { children: ReactNode }) {
 
   async function finishRead(result: ImportSuccess, notice?: string, readings?: ReadField[], readyPages?: string[]) {
     const pages = readyPages ?? preparedPages ?? (await pagesFor(result));
+    if (!mounted.current) return;
     const next: ImportSuccess = readings
       ? {
           ...result,
@@ -162,6 +165,7 @@ function UploadProvider({ children }: { children: ReactNode }) {
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       const result: ImportResult = await ingest.ingestBytes(file.name, bytes, { onStatus: setStatus });
+      if (!mounted.current) return;
       if (!result.ok) {
         setError(result.message);
         setBusy(false);
@@ -169,7 +173,9 @@ function UploadProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (HANDWRITING_READER_ON && result.looksHandwritten) {
-        setPreparedPages(await pagesFor(result));
+        const pages = await pagesFor(result);
+        if (!mounted.current) return;
+        setPreparedPages(pages);
         setHandwriting(result);
         setBusy(false);
         setStatus("");

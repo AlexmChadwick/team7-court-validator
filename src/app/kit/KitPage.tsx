@@ -1,6 +1,6 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, Route, Routes } from "react-router-dom";
-import { QUICK_EXIT_URL } from "../../lib/safety";
+import { usePetition } from "../../state/store";
 import { useQuickExitKeyboard } from "../../lib/use-quick-exit-keyboard";
 import { AppFrame } from "../ui/AppFrame";
 import { Button, ButtonLink, ExternalButton } from "../ui/Button";
@@ -53,7 +53,7 @@ const VAGUE_WHY = {
 };
 
 function useKitExit() {
-  const exit = useCallback(() => window.location.replace(QUICK_EXIT_URL), []);
+  const { quickExit: exit } = usePetition();
   useQuickExitKeyboard(exit);
   return exit;
 }
@@ -273,7 +273,7 @@ function SplitSample() {
         size="display"
         progress={<StepProgress current={2} total={3} />}
         title="Press Esc to leave right away"
-        lead="You’ll go straight to a weather website, and your answers are cleared from this tab. The Quick exit button is in the top corner of every screen too."
+        lead="You’ll go straight to Google, and your answers are cleared from this tab. The Quick exit button is in the top corner of every screen too."
       />
       <ul className="m-0 mt-8 flex max-w-[35rem] list-none flex-col gap-5 p-0">
         <IconItem icon={<TabIcon size={22} />}>Your answers stay in this browser tab. They’re gone when you close it.</IconItem>

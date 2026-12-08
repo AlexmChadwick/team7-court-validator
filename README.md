@@ -28,7 +28,7 @@ flowchart TD
     RULES["Rule engine<br/>fixed rules with citations"]
     RES["Results<br/>plain-language flags"]
     RED["Rampart Edge redaction<br/>on-device ONNX model"]
-    QE["Quick Exit<br/>clears the tab, opens weather.gov"]
+    QE["Quick Exit<br/>clears the tab, opens Google"]
     KEEP["Never leaves the device:<br/>the file, unredacted text, flags"]
     MP["Map page<br/>Leaflet, bundled"]
   end
@@ -98,7 +98,7 @@ How it works:
 - On the server, Traefik sends `/api/review` to the `po-review` container and every other path to the `po-checker` nginx container. Traefik caps the body at 32 KB and the request rate. `po-review` checks the origin, allows 8,000 characters and 100,000 calls per IP per hour and 100,000 a day for the whole site (the limits were raised for the class demo), runs one more regex scrub (including labeled names, self-introductions, and written dates of birth in any case), refuses the request if that scrub fails or leaves one of those behind, then calls Claude Code (Opus 5.5) with every tool turned off and a fresh temporary folder that is deleted after each call.
 - No accounts, no database, no cookies, and no access log on the review service. Answers are kept in `sessionStorage` for the tab only, written after the first change, deleted after 30 minutes without a change (a browser can restore a closed tab with its storage), and cleared by Quick Exit (`src/state/session-answers.ts`). Text that is sent to Claude is processed by Anthropic, and with the current subscription login Anthropic's standard data retention applies; zero data retention needs an API key under a ZDR agreement (see [`review-service/README.md`](review-service/README.md)).
 - Redaction is pattern-based plus a small on-device model. It catches common names, addresses, phone numbers, case numbers, and labeled dates of birth, but it cannot promise that every personal detail is found. Names typed without a label, nicknames, or unusual spellings can get through, so the app asks people not to type identifying details where they aren’t needed.
-- Quick Exit (the button, or Esc when no window is open) drops the answers in the tab and any cached AI review, deletes every storage key on this origin, points the current history entry at `/`, clears the page, and replaces it with weather.gov. In-app links replace history instead of adding to it. The fill-out screens add history entries so Back works between them, and Quick Exit walks back past all of them first, so Back after Quick Exit goes to the site before this one.
+- Quick Exit (the button, or Esc when no window is open) drops the answers in the tab and any cached AI review, deletes every storage key on this origin, points the current history entry at `/`, clears the page, and replaces it with Google. In-app links replace history instead of adding to it. The fill-out screens add history entries so Back works between them, and Quick Exit walks back past all of them first, so Back after Quick Exit goes to the site before this one.
 - The Content Security Policy only allows this site (`connect-src 'self'`), plus `'wasm-unsafe-eval'` and `worker-src 'self'` for the on-device OCR and redaction models.
 - The `po-review` code, Dockerfile, and compose files are in [`review-service/`](review-service/README.md).
 
@@ -171,7 +171,7 @@ To approve a place you suggested while testing, see "Approve, reject, or delete"
 - Hide personal details on the results page (on by default). The on-device Rampart Edge model replaces names and other identifiers with `[REDACTED]`. “Make a redacted copy to show an advocate” prints that view. Hotline numbers and public agency names stay visible.
 - After the rule check, a redacted narrative is sent to the same site at `POST /api/review` for clarity suggestions. That section is labeled as AI suggestions about clarity, not legal advice. If the call fails, times out, or is capped, the page says the clarity review is unavailable and the rule checks are complete.
 - Open definitions in place. They are not pop-ups.
-- Use **Quick exit** to leave immediately. It clears the answers and the uploaded file in the tab and opens the National Weather Service.
+- Use **Quick exit** to leave immediately. It clears the answers and the uploaded file in the tab and opens Google.
 - Print the results, or use the browser’s “Save as PDF.”
 - Open the **Resource map** to find Indiana courts, legal aid, and advocacy groups, filter by type, and suggest a place that is missing. Suggestions are reviewed before they show.
 - Read Get help for advocate and court links that appear in the court materials or on the Indiana Judicial Branch site.

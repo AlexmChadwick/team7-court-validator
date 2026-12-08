@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import type { Incident, Petition } from "../domain/types";
 import { blankIncident, emptyPetition } from "../domain/petition";
@@ -78,6 +79,8 @@ export function PetitionProvider({
   const [petition, setPetition] = useState<Petition>(initial.petition);
   const [extras, setExtras] = useState<FormExtras>(initial.extras);
   const [step, setStepState] = useState(initial.step);
+  const [leaving, setLeaving] = useState(false);
+  const exitStarted = useRef(false);
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
 
   // Save after each change, but not on load: a visit where nothing is typed writes nothing to the device.
@@ -166,13 +169,18 @@ export function PetitionProvider({
         navigate({ pathname: path, search: "" }, IN_APP_NAVIGATE_OPTIONS);
       },
       quickExit: () => {
-        // Before anything else, so no render can write answers back after storage is cleared.
+        if (exitStarted.current) return;
+        exitStarted.current = true;
         suspendSaving();
+        // Unmount the screens so held page previews and in-flight reviews are released before navigation.
+        flushSync(() => {
+          setLeaving(true);
+          setPetition(emptyPetition());
+          setExtras(emptyExtras());
+          releaseReader();
+          setStepState(0);
+        });
         clearClarityCache();
-        setPetition(emptyPetition());
-        setExtras(emptyExtras());
-        releaseReader();
-        setStepState(0);
         // Step entries in history would let Back return to an app page, so go back past them first.
         backPastSteps(() =>
           void executeQuickExit({
@@ -194,7 +202,7 @@ export function PetitionProvider({
     [navigate, petition, extras, step, importReport],
   );
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={value}>{leaving ? null : children}</StoreContext.Provider>;
 }
 
 export function usePetition(): StoreValue {

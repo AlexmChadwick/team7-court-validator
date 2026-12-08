@@ -29,7 +29,7 @@ test.describe("the intro", () => {
 });
 
 test.describe("Quick exit", () => {
-  test("Esc leaves for the weather site and deletes every kind of storage on this site", async ({ page }) => {
+  test("Esc leaves for Google and deletes every kind of storage on this site", async ({ page }) => {
     await openPastIntro(page, "/fill/names");
     await page.getByLabel("Your full name").fill("Jordan Ellis");
     await page.evaluate(async () => {
@@ -55,7 +55,7 @@ test.describe("Quick exit", () => {
     expect(left).toEqual({ local: [], session: [], databases: [], caches: [] });
   });
 
-  test("after several screens, Back from the weather site never reaches the petition", async ({ page }) => {
+  test("after several screens, Back from Google never reaches the petition", async ({ page }) => {
     await page.route("https://example.org/**", (route) => route.fulfill({ contentType: "text/html", body: "<p>before</p>" }));
     await page.goto("https://example.org/");
     await openPastIntro(page, "/fill");

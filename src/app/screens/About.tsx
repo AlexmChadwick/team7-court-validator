@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { formsUrl } from "../../content/sources";
 import { CopyButton } from "../../components/CopyButton";
 import { RULE_CATALOG } from "../../domain/catalog";
 import { severityLabel } from "../../domain/labels";
 import { usePageTitle } from "../../lib/a11y";
 import { usePetition } from "../../state/store";
+import { SourceList } from "../ui/SourceList";
 import { ReadingLayout, ReadingSection } from "../ui/Layouts";
 
 const MCP_URL = "https://po-checker.chadwicklabs.com/mcp";
@@ -107,19 +109,7 @@ export function About() {
       </ReadingSection>
 
       <ReadingSection title="Sources">
-        <ul className="m-0 flex list-disc flex-col gap-2 pl-6">
-          <li>PO-0100, Petition for an Order for Protection, revised by the Office of Judicial Administration 07/2026.</li>
-          <li>
-            PO-0102, Instructions for Petitions for Orders of Protection, revised by the Indiana Office of Court Services 05/25. The
-            denial list is on pages 7 and 8.
-          </li>
-          <li>PO-0104, Confidential Form, revised 7/19.</li>
-          <li>
-            Indiana Protection Order Deskbook, Indiana Office of Court Services. Stalking’s “2 or more incidents” is on page 21. “The facts
-            dictate the decision” is on page 43. Harassment and ex parte orders are on page 29.
-          </li>
-          <li>Indiana Code § 34-26-5-9(b), which says a court may not issue an ex parte order on harassment alone.</li>
-        </ul>
+        <SourceList />
       </ReadingSection>
 
       <ReadingSection title="Every check">
@@ -207,7 +197,7 @@ export function About() {
           <li>
             A parent or guardian asking for protection for a child uses a different form, PO-0101, not PO-0100. This doesn’t fill out
             PO-0101. It’s on the{" "}
-            <a href="https://www.in.gov/courts/iocs/publications/po-forms/" className="font-bold">
+            <a href={formsUrl} className="font-bold">
               Indiana Courts protection order forms page
             </a>
             . It also doesn’t cover a workplace violence order.

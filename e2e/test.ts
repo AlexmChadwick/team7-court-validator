@@ -1,9 +1,11 @@
 import { expect, test as base } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { QUICK_EXIT_URL } from "../src/lib/safety";
+
 export { expect };
 
-export const EXIT_URL = /^https:\/\/www\.weather\.gov\//;
+export const EXIT_URL = QUICK_EXIT_URL;
 
 /**
  * Same as Playwright's test, with two safety nets:
@@ -14,8 +16,8 @@ export const EXIT_URL = /^https:\/\/www\.weather\.gov\//;
 export const test = base.extend({
   context: async ({ context }, use) => {
     await context.route("**/api/**", (route) => route.abort("blockedbyclient"));
-    await context.route("https://www.weather.gov/**", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Weather</title><p>Weather</p>" }),
+    await context.route(`${QUICK_EXIT_URL}**`, (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Google</title><p>Google</p>" }),
     );
     await use(context);
   },

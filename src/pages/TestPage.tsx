@@ -36,7 +36,7 @@ export function TestPage() {
             Pick one way to start: upload a finished petition (PDF, JPG, or PNG) <strong>or</strong> answer the
             questions. You do not need to do both.
           </li>
-          <li>Quick exit takes you to a weather site and clears your answers. Come back with the address above.</li>
+          <li>Quick exit takes you to Google and clears your answers. Come back with the address above.</li>
         </ul>
       </section>
 

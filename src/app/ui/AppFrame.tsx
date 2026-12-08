@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "./cn";
+import { SourceList } from "./SourceList";
 import { LogoMark } from "./icons";
 
 /** Room kept clear at the top for the small fixed Quick exit button: its height plus a margin. */
@@ -199,13 +200,7 @@ export function AppFrame({ children, onQuickExit, helpTo }: { children: ReactNod
       <footer className="no-print border-t border-surface-hover px-4 py-3 text-caption text-surface-on-variant sm:px-10">
         <details>
           <summary className="min-h-11 cursor-pointer py-2 font-bold">Sources we quote</summary>
-          <ul className="mb-2 ml-5 grid max-w-3xl list-disc gap-1">
-            <li>PO-0100, Petition for an Order for Protection (rev. OJA 07/2026)</li>
-            <li>PO-0102, petition instructions (rev. IOCS 05/25)</li>
-            <li>PO-0104, confidential form (rev. 7/19)</li>
-            <li>Indiana Protection Order Deskbook</li>
-            <li>Indiana Code § 34-26-5-9(b)</li>
-          </ul>
+          <SourceList />
         </details>
       </footer>
     </div>
