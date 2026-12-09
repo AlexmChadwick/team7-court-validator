@@ -25,21 +25,21 @@ test("a header taller than a quarter of the window stops sticking and scroll-pad
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("header.app-header")!).position)).toBe("relative");
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("header.app-header")!).position)).toBe("sticky");
-  const { header, padding, rootFont } = await page.evaluate(() => ({
-    header: document.querySelector("header.app-header")!.getBoundingClientRect().height,
-    padding: (() => {
+  const measure = () =>
+    page.evaluate(() => {
+      const header = document.querySelector("header.app-header")!.getBoundingClientRect().height;
       const probe = document.createElement("div");
       probe.style.height = getComputedStyle(document.documentElement).scrollPaddingTop;
       document.body.append(probe);
-      const height = probe.getBoundingClientRect().height;
+      const padding = probe.getBoundingClientRect().height;
       probe.remove();
-      return height;
-    })(),
-    rootFont: parseFloat(getComputedStyle(document.documentElement).fontSize),
-  }));
-  expect(padding).toBeGreaterThanOrEqual(header);
-  expect(padding).toBeLessThanOrEqual(header + 24);
-  expect(padding).toBe(Math.ceil(header) + 8 + rootFont / 2);
+      return { header, padding };
+    });
+  // The header's height plus 16px of room (useHeaderFit in src/app/ui/AppFrame.tsx), once the resize has settled.
+  await expect.poll(async () => {
+    const { header, padding } = await measure();
+    return padding - Math.ceil(header);
+  }).toBe(16);
 });
 
 for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [320, 568, 150], [844, 390, 100]] as const) {
@@ -49,15 +49,15 @@ for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [320, 
     await page.addStyleTag({ content: `html { font-size: ${percent}% !important; }` });
     await page.getByRole("heading", { level: 1 }).first().waitFor();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const start = page.getByText("Sources we quote", { exact: true });
+    // From the last control on the page, back up through every one.
+    const start = page.locator("main a[href], main button:not([disabled])").last();
     await start.focus();
     let stops = 0;
     for (let i = 0; i < 80; i += 1) {
       await page.keyboard.press("Shift+Tab");
       if (await start.evaluate((el) => el === document.activeElement)) break;
-      // Smooth scrolling and the app's focus nudge run after the key press. Under a loaded parallel run two equal reads
-      // 100ms apart can come before the nudge (QA-448 finding 10: top -20.5px once at 360x640 200%), so the position is
-      // read until it holds still for 300ms, and the check then polls for up to 3s for the nudge to land.
+      // Scrolling to the focused control runs after the key press, smoothly in some browsers, so the position is read
+      // until it holds still for 300ms, and the check then polls for up to 3s.
       let last = "";
       let still = 0;
       for (let wait = 0; wait < 60 && still < 3; wait += 1) {

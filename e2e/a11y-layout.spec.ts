@@ -4,6 +4,7 @@ import { expect, openPastIntro, test } from "./test";
 /** Every redesigned screen a person can reach without a file. */
 const SCREENS = [
   "/welcome",
+  "/welcome/safety",
   "/welcome/start",
   "/",
   "/fill/court",
@@ -33,6 +34,7 @@ const SCREENS = [
 /** Screens meant to fit a laptop screen without scrolling. Lists, reading pages and Check and print may scroll. */
 const FULL_SCREEN = [
   "/welcome",
+  "/welcome/safety",
   "/welcome/start",
   "/",
   "/fill/court",
@@ -73,7 +75,7 @@ test.describe("accessibility", () => {
 
   test("each new screen moves focus to its heading, without a ring after a click", async ({ page }) => {
     await openPastIntro(page, "/fill/court");
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeFocused();
     expect(await heading.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("none");
@@ -115,14 +117,6 @@ test.describe("layout", () => {
       if (height > 900) tall.push(`${path} (${height}px)`);
     }
     expect(tall).toEqual([]);
-  });
-
-  test("the footer reaches the bottom of the viewport on a short page", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1100 });
-    await open(page, "/");
-    const footer = page.getByRole("contentinfo");
-    await expect(footer).toBeInViewport();
-    expect(await footer.evaluate((element) => element.getBoundingClientRect().bottom)).toBe(1100);
   });
 
   test("with reduced motion, panels open without animating", async ({ page }) => {

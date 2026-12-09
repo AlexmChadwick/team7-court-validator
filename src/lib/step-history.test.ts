@@ -76,17 +76,16 @@ describe("backPastSteps", () => {
     expect(go).toHaveBeenCalledTimes(3);
   });
 
-  it("opening the site pushes one copy of its entry, and Quick exit goes back to the entry below it", async () => {
+  it("opening the site adds no entry, and Quick exit goes back to the entry it opened on", async () => {
     const go = stubWindow({ from: "elsewhere" });
     const w = (globalThis as unknown as { window: { history: StubHistory } }).window;
     const history = addHistoryWrites(w.history);
-    const { ENTRY_MARK, backPastSteps, markEntry } = await import("./step-history");
+    const { backPastSteps, markEntry } = await import("./step-history");
     markEntry();
     markEntry();
-    expect(history.replaceState).toHaveBeenCalledTimes(1);
-    expect(history.replaceState).toHaveBeenCalledWith({ from: "elsewhere", idx: 0, [ENTRY_MARK]: "landing" }, "");
-    expect(history.pushState).toHaveBeenCalledTimes(1);
-    expect(history.pushState).toHaveBeenCalledWith({ from: "elsewhere", idx: 1, [ENTRY_MARK]: "entry" }, "", "https://po.example/fill/names?x=1");
+    // Nothing is added to history, so the first Back still leaves the site.
+    expect(history.replaceState).not.toHaveBeenCalled();
+    expect(history.pushState).not.toHaveBeenCalled();
     // Two screens later, with no form steps on the current entry.
     w.history.state = { idx: 3, key: "k3", usr: null };
     const then = vi.fn();
