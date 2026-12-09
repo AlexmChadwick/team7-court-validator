@@ -5,7 +5,7 @@ import { EFILING_URL, PATHS } from "../paths";
 import { Button, ButtonLink, ExternalButton } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
 import { ArrowIcon, ClockIcon, DocumentCheckIcon, PencilIcon, PersonIcon, ShieldIcon, TabIcon } from "../ui/icons";
-import { ActionBar, IconItem, ScreenBody, ScreenIntro, SplitLayout } from "../ui/Layouts";
+import { ActionBar, IconItem, ScreenIntro, SplitLayout } from "../ui/Layouts";
 import { StepProgress } from "../ui/StepProgress";
 import { ChoiceTile } from "../ui/Tiles";
 
@@ -35,8 +35,9 @@ function SkipIntro() {
 /** A petition page with one answer flagged: what the app does, in one picture. */
 function PetitionPicture() {
   return (
-    <div className="flex flex-1 items-center justify-center p-10">
-      <div className="relative h-[27.5rem] w-[21.25rem] -rotate-[4deg]">
+    // The note sticks out past the form's right edge; the margin centers the two together, so the panel never cuts it off.
+    <div className="flex flex-1 items-center justify-center px-4 py-10">
+      <div className="relative mr-10 h-[27.5rem] w-[21.25rem] -rotate-[4deg]">
         <div className="absolute inset-0 flex flex-col gap-4 rounded-card bg-white px-8 py-9 shadow-[0_24px_48px_rgba(14,63,76,0.14)]">
           <div className="text-caption font-bold text-surface-on-variant">PO-0100</div>
           <div className="h-3 w-[78%] rounded-pill bg-surface-on" />
@@ -61,7 +62,7 @@ function PetitionPicture() {
           <div className="h-2.5 w-[82%] rounded-pill bg-[#D5DEE1]" />
           <div className="h-2.5 w-[70%] rounded-pill bg-[#D5DEE1]" />
         </div>
-        <div className="absolute -right-[4.5rem] top-[16.375rem] w-[13.75rem] rotate-[4deg] rounded-[1.125rem] bg-inverse px-[1.125rem] py-4 text-white shadow-[0_16px_32px_rgba(0,0,0,0.18)]">
+        <div className="absolute -right-10 top-[16.375rem] w-[13.75rem] rotate-[4deg] rounded-[1.125rem] bg-inverse px-[1.125rem] py-4 text-white shadow-[0_16px_32px_rgba(0,0,0,0.18)]">
           <div className="text-caption font-bold">Add what was said</div>
           <div className="mt-1.5 text-[0.875rem] leading-snug text-inverse-on-variant">“Threatened me” on its own is too vague for the court.</div>
         </div>
@@ -74,7 +75,6 @@ export function WelcomeWhat() {
   usePageTitle("Welcome");
   return (
     <SplitLayout decorative aside={<PetitionPicture />}>
-      <ScreenBody>
       <ScreenIntro
         size="display"
         progress={<StepProgress current={1} total={STEPS} />}
@@ -90,7 +90,6 @@ export function WelcomeWhat() {
           Go to Indiana e-filing
         </ExternalButton>
       </div>
-      </ScreenBody>
       <ActionBar start={<SkipIntro />} end={<ButtonLink to={PATHS.welcomeSafety}>Continue</ButtonLink>} />
     </SplitLayout>
   );
@@ -99,12 +98,12 @@ export function WelcomeWhat() {
 /** The Esc key, drawn large, and where it goes. */
 function EscPicture() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-10">
-      <div className="flex h-[9.25rem] w-[9.875rem] items-start rounded-[1.75rem] bg-inverse-hover px-7 py-6 shadow-[inset_0_-9px_0_#11171A,0_20px_38px_rgba(0,0,0,0.45)]">
-        <span className="text-[2.9rem] font-extrabold leading-none tracking-tight">Esc</span>
+    <div className="flex flex-1 flex-col items-center justify-center gap-10 p-10">
+      <div className="flex h-60 w-64 items-start rounded-[2.75rem] bg-inverse-hover px-11 py-10 shadow-[inset_0_-14px_0_#11171A,0_32px_60px_rgba(0,0,0,0.45)]">
+        <span className="text-[4.75rem] font-extrabold leading-none tracking-tight">Esc</span>
       </div>
-      <div className="flex items-center gap-2.5 text-label text-inverse-on-variant">
-        <ArrowIcon size={18} className="text-inverse-accent" />
+      <div className="flex items-center gap-3.5 text-body text-inverse-on-variant">
+        <ArrowIcon size={28} className="text-inverse-accent" />
         weather.gov
       </div>
     </div>
@@ -114,8 +113,7 @@ function EscPicture() {
 export function WelcomeSafety() {
   usePageTitle("Leaving fast");
   return (
-    <SplitLayout decorative asideTone="dark" asideGrow={1.0} aside={<EscPicture />}>
-      <ScreenBody>
+    <SplitLayout decorative asideTone="dark" aside={<EscPicture />}>
       <ScreenIntro
         size="display"
         progress={<StepProgress current={2} total={STEPS} />}
@@ -126,6 +124,10 @@ export function WelcomeSafety() {
         <IconItem icon={<TabIcon size={22} />}>
           Your answers stay in this browser tab. They’re deleted when you close it or leave them for 20 minutes.
         </IconItem>
+        {/* DEMO PROTOTYPE: this privacy line says the AI service keeps nothing, which is the team's policy. The
+          review service as deployed signs in with a subscription login, so Anthropic's standard data retention
+          applies (see README.md and review-service/README.md). Before real use, either move the service to an API
+          key under a zero-data-retention agreement or change this wording. The same claim is in About.tsx. */}
         <IconItem icon={<ShieldIcon size={22} />}>
           What you write about what happened is checked by AI. We take out names, addresses and phone numbers first, and the AI
           service doesn’t keep it.
@@ -140,7 +142,6 @@ export function WelcomeSafety() {
           </Link>
         </IconItem>
       </ul>
-      </ScreenBody>
       <ActionBar
         start={<SkipIntro />}
         end={
@@ -185,7 +186,6 @@ export function WelcomeStart() {
   usePageTitle("Where to start");
   return (
     <SplitLayout asideTone="plain" wideOnly aside={<StartChoices />}>
-      <ScreenBody>
       <ScreenIntro
         size="display"
         progress={<StepProgress current={3} total={STEPS} />}
@@ -200,7 +200,6 @@ export function WelcomeStart() {
       <div className="mt-8 flex lg:hidden">
         <StartChoices />
       </div>
-      </ScreenBody>
       <ActionBar
         start={<SkipIntro />}
         end={

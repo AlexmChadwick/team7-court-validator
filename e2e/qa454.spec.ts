@@ -1,28 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
 
-// QA-20261119-454: both Help links on guided results keep the way back, and the results page has one live region for
+// QA-20261119-454: both Help links on the printable results keep the way back, and the results page has one live region for
 // loading, completion, fallback notes and filters.
 
-const LONG_COURT = "Marion Superior Court Division 16 Civil and Criminal Joint Division of the County";
-
-async function goToCheck(page: Page) {
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const allSteps = page.getByRole("button", { name: /All steps/ });
-  const mobile = await allSteps.isVisible();
-  if (mobile) await allSteps.click();
-  const nav = page.getByRole(mobile ? "dialog" : "navigation", { name: "Your petition" });
-  await nav.getByRole("button", { name: /Check and print/ }).click();
-  await nav.getByRole("button", { name: /^Check(?: \(.*\))?$/ }).click();
-}
-
-async function openGuidedResults(page: Page) {
-  await page.goto("/fill/court");
-  await page.getByLabel("Name of the court").fill(LONG_COURT);
-  await goToCheck(page);
-  await page.getByRole("link", { name: "Open the printable results" }).click();
-  await expect(page).toHaveURL(/\/results$/);
-  await expect(page.locator("#flag-court-name-overflow")).toBeVisible();
+/** The printable results with a made-up petition. The fill-out flow doesn't link here; uploads do. */
+async function openResults(page: Page) {
+  await page.goto("/results?sample=morgan");
+  await expect(page).toHaveURL(/\/results/);
+  await expect(page.locator(".flag-card").first()).toBeAttached();
   return page.locator(".flag-card").count();
 }
 
@@ -37,7 +23,7 @@ const liveRegions = (page: Page) =>
 for (const label of ["Get help", "Talk with an advocate"]) {
   test(`${label} restores the selected results filter and keyboard focus`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await openGuidedResults(page);
+    await openResults(page);
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     const filter = page.getByRole("button", { name: "Worth checking", exact: true });
     await filter.click();
@@ -54,17 +40,16 @@ for (const label of ["Get help", "Talk with an advocate"]) {
     const back = page.getByRole("link", { name: "Back to your results" });
     await back.focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/results$/);
+    await expect(page).toHaveURL(/\/results(\?|$)/);
     await expect(filter).toHaveAttribute("aria-pressed", "true");
     await expect(entry).toBeFocused();
     expect(await visible.evaluateAll((elements) => elements.map(({ id }) => id))).toEqual(cards);
-    await expect(page.locator("#flag-court-name-overflow")).toBeAttached();
     expect(await page.evaluate(() => history.length)).toBe(length);
   });
 }
 
-test("guided results have one live region, and a filter pick speaks through it", async ({ page }) => {
-  await openGuidedResults(page);
+test("the results have one live region, and a filter pick speaks through it", async ({ page }) => {
+  await openResults(page);
   expect(await liveRegions(page)).toHaveLength(1);
   await page.getByRole("group", { name: "Filter flags" }).getByRole("button").nth(1).click();
   await expect.poll(async () => (await liveRegions(page)).join(" | ")).toMatch(/^Showing \d+ items?\.$/);
@@ -72,7 +57,7 @@ test("guided results have one live region, and a filter pick speaks through it",
 
 test("when personal details cannot be hidden, the fallback note shares the one live region", async ({ page }) => {
   await page.route(/redact\/client|\/assets\/client-[^/]*\.js/, (route) => route.abort());
-  await openGuidedResults(page);
+  await openResults(page);
   await expect(page.getByText("Personal details could not be hidden on this device.").first()).toBeVisible({ timeout: 30_000 });
   const regions = await liveRegions(page);
   expect(regions, regions.join(" | ")).toHaveLength(1);
@@ -109,7 +94,7 @@ test("a late privacy warning is announced after a filter pick", async ({ page })
     await route.abort();
   });
   try {
-    await openGuidedResults(page);
+    await openResults(page);
     await page.getByRole("button", { name: "Worth checking", exact: true }).click();
     await expect(page.getByTestId("results-status")).toHaveText(/^Showing \d+ items?\.$/);
     release();

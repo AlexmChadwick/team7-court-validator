@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "./cn";
 
 /**
@@ -12,29 +12,20 @@ export function SplitLayout({
   asideTone = "panel",
   decorative = false,
   wideOnly = decorative,
-  asideGrow,
 }: {
   children: ReactNode;
   aside: ReactNode;
   asideTone?: "panel" | "dark" | "plain";
   decorative?: boolean;
   wideOnly?: boolean;
-  /** lg and up: the aside's share of the row, as a flex-grow value against the content's 1. */
-  asideGrow?: number;
 }) {
-  // The split is set in app.css (`[data-split]`), which is specific enough to beat the fixed-frame flex rule.
-  const split = asideGrow !== undefined;
   return (
-    <div
-      data-split={split ? "" : undefined}
-      style={split ? ({ "--aside-grow": String(asideGrow) } as CSSProperties) : undefined}
-      className="flex min-h-0 flex-1 flex-col gap-6 px-4 pb-[var(--space-m)] pt-2 sm:px-10 lg:flex-row"
-    >
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-[1_1_32rem] px-2 pt-[var(--space-s)] sm:pl-6 sm:pr-10 sm:pt-[var(--space-m)]">{children}</section>
+    <div className="flex flex-1 flex-wrap gap-6 px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
+      <section className="flex min-w-0 flex-[1_1_32rem] flex-col px-2 pt-4 sm:pl-6 sm:pr-10 sm:pt-6">{children}</section>
       <div
         aria-hidden={decorative || undefined}
         className={cn(
-          "min-w-0 flex-[0_1_auto] overflow-x-hidden overflow-y-auto lg:flex-[1_1_26rem]",
+          "min-w-0 flex-[1_1_26rem] overflow-hidden",
           wideOnly ? "hidden min-h-[22.5rem] lg:flex" : "flex",
           asideTone === "panel" && "rounded-panel bg-primary-panel",
           asideTone === "dark" && "rounded-panel bg-inverse text-white",
@@ -49,10 +40,10 @@ export function SplitLayout({
 /** The fill-out flow: the section list beside the question, centered as one block on wide screens. */
 export function FormLayout({ nav, children }: { nav: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 justify-center px-4 pb-[var(--space-s)] pt-2 sm:px-10">
-      <div className="flex min-h-0 w-full min-w-0 max-w-form flex-col gap-[var(--space-m)] lg:flex-row lg:gap-16">
+    <div className="flex flex-1 justify-center px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
+      <div className="flex w-full min-w-0 max-w-form flex-col gap-6 lg:flex-row lg:gap-16">
         {nav}
-        <section className="flex min-h-0 min-w-0 max-w-[47.5rem] flex-1 flex-col lg:pt-[var(--space-xs)]">{children}</section>
+        <section className="flex min-w-0 max-w-[47.5rem] flex-1 flex-col lg:pt-6">{children}</section>
       </div>
     </div>
   );
@@ -72,10 +63,10 @@ export function ScreenIntro({
 }) {
   return (
     <>
-      {progress ? <div className="mb-[var(--space-m)]">{progress}</div> : null}
+      {progress ? <div className={size === "display" ? "mb-6 sm:mb-8" : "mb-5 sm:mb-7"}>{progress}</div> : null}
       <h1 className={cn("m-0", size === "display" ? "max-w-[17ch] text-display" : "text-headline")}>{title}</h1>
       {lead ? (
-        <p className={cn("m-0 max-w-measure text-surface-on-variant", size === "display" ? "mt-[var(--space-m)] text-lead" : "mt-[var(--space-s)] text-body-lg")}>
+        <p className={cn("m-0 max-w-measure text-surface-on-variant", size === "display" ? "mt-6 text-lead" : "mt-4 text-body-lg")}>
           {lead}
         </p>
       ) : null}
@@ -83,31 +74,17 @@ export function ScreenIntro({
   );
 }
 
-/**
- * Everything on a screen above its actions. In the fixed frame (src/app/app.css) this is the part that scrolls when
- * the screen is too tall, so the actions under it never cover anything; elsewhere it adds no box of its own.
- */
-export function ScreenBody({ children }: { children: ReactNode }) {
-  return (
-    <div data-screen-body className="contents">
-      {children}
-    </div>
-  );
-}
-
-/**
- * A screen's actions, kept at the bottom of the window: going back on the left, going on at the right. When the
- * screen scrolls inside the fixed frame, they stay at the bottom of it (data-action-bar, src/app/app.css).
- */
-export function ActionBar({ start, end, className, label, compact = false }: { start?: ReactNode; end?: ReactNode; className?: string; label?: string; compact?: boolean }) {
-  const Container = label ? "nav" : "div";
+/** A screen's actions, kept at the bottom of the window: going back on the left, going on at the right. */
+export function ActionBar({ start, end, className }: { start?: ReactNode; end?: ReactNode; className?: string }) {
   return (
     <>
-      <div className={cn("flex-1", compact ? "min-h-2" : "min-h-[var(--space-m)]")} />
-      <Container data-action-bar aria-label={label} className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", compact ? "pt-2" : "pt-[var(--space-s)]", className)}>
+      <div className="min-h-6 flex-1" />
+      <div className={cn("flex flex-wrap items-center justify-between gap-4 pt-4", className)}>
         <div className="flex flex-wrap gap-2">{start}</div>
+        {/* min-w-0 and max-w-full: a long "Next: …" wraps inside its button on a narrow phone with large text,
+            instead of making the page scroll sideways. */}
         <div className="flex min-w-0 max-w-full flex-wrap gap-3">{end}</div>
-      </Container>
+      </div>
     </>
   );
 }
@@ -125,7 +102,7 @@ export function IconItem({ icon, children }: { icon: ReactNode; children: ReactN
 
 /**
  * Reading pages (help, words, about): one centered column, a large title, then sections. These are the only
- * screens meant to scroll; in the fixed frame they scroll inside it, under the header.
+ * screens meant to scroll.
  */
 export function ReadingLayout({
   title,
@@ -140,12 +117,12 @@ export function ReadingLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-1 justify-center px-4 pb-[var(--space-l)] pt-[var(--space-m)] sm:px-10">
+    <div className="flex flex-1 justify-center px-4 pb-20 pt-4 sm:px-10 sm:pt-8">
       <div className="flex w-full max-w-[47.5rem] flex-col">
-        {top ? <div className="mb-[var(--space-m)]">{top}</div> : null}
+        {top ? <div className="mb-6">{top}</div> : null}
         <h1 className="m-0 text-display">{title}</h1>
-        {lead ? <p className="m-0 mt-[var(--space-m)] max-w-measure text-lead text-surface-on-variant">{lead}</p> : null}
-        <div className="mt-[var(--space-l)] flex flex-col gap-[var(--space-l)]">{children}</div>
+        {lead ? <p className="m-0 mt-6 max-w-measure text-lead text-surface-on-variant">{lead}</p> : null}
+        <div className="mt-12 flex flex-col gap-14">{children}</div>
       </div>
     </div>
   );

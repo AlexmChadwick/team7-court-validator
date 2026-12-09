@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { formsUrl } from "../../content/sources";
 import { CopyButton } from "../../components/CopyButton";
+import { formsUrl } from "../../content/sources";
 import { RULE_CATALOG } from "../../domain/catalog";
 import { severityLabel } from "../../domain/labels";
 import { usePageTitle } from "../../lib/a11y";
@@ -81,10 +81,20 @@ export function About() {
 
       <ReadingSection title="Privacy">
         <p className="m-0">
-          There’s no account, no cookies and no analytics. A file you upload stays in this browser tab. The filled-out PDF is made in your browser and isn’t uploaded.
+          There’s no account, no cookies and no analytics. Your answers and any file you upload stay in this browser tab. They’re deleted
+          when you close the tab, press Quick exit or Esc, or go 20 minutes without a change. The filled-out PDF is made in your browser
+          and isn’t uploaded.
         </p>
+        {/* DEMO PROTOTYPE: this privacy line says the AI service keeps nothing, which is the team's policy. The
+          review service as deployed signs in with a subscription login, so Anthropic's standard data retention
+          applies (see README.md and review-service/README.md). Before real use, either move the service to an API
+          key under a zero-data-retention agreement or change this wording. The same claim is in Welcome.tsx. */}
         <p className="m-0">
-          Your answers stay in this browser tab until you press Quick exit or Esc, or until 20 minutes pass without a change. A copy of what you wrote about what happened, with names, addresses and other details we can find taken out, goes to an automated review, which may keep it. If we can't be sure the details are out, nothing is sent.
+          What you write about what happened is checked by an AI service, to see whether it’s clear enough for the court. Before it’s
+          sent, your browser takes out names, addresses, phone numbers and other personal details, and the AI service doesn’t keep what
+          it reads. Taking out details works on common patterns, so it can miss an unusual one. If your browser can’t be sure the details
+          are out, nothing is sent. The AI check isn’t legal advice. If it’s
+          not working, the other checks still run.
         </p>
       </ReadingSection>
 

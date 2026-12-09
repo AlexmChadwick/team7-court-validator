@@ -6,11 +6,10 @@ const FLYER = "public/samples/wrong-document-garden-flyer.pdf";
 /** Confirms every answer the reader was unsure of, as read, and opens the results. */
 async function confirmAndCheck(page: import("@playwright/test").Page) {
   for (let i = 0; i < 40; i += 1) {
-    const done = page.getByRole("button", { name: "Look over all the answers" });
+    const done = page.getByRole("button", { name: "Check my petition" });
     if (await done.isVisible()) break;
     await page.getByRole("button", { name: "Skip for now" }).click();
   }
-  await page.getByRole("button", { name: "Look over all the answers" }).click();
   await page.getByRole("button", { name: "Check my petition" }).click();
   await expect(page).toHaveURL(/\/upload\/results$/);
 }
@@ -18,7 +17,7 @@ async function confirmAndCheck(page: import("@playwright/test").Page) {
 test.describe("checking a petition you filled out", () => {
   test("offers the fictional sample PDF before a file is chosen", async ({ page }) => {
     await openPastIntro(page, "/upload");
-    const link = page.getByRole("link", { name: "Download a sample petition (made-up details)" });
+    const link = page.getByRole("link", { name: "Download a sample petition with made-up details" });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", "/samples/sample-petition-casey.pdf");
     const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);

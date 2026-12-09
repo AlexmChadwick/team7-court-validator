@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { watchFocusClearance } from "./focus-clearance";
+import { LIFETIME_MS, watchFocusClearance } from "./focus-clearance";
 
 function setup(hasScrollEnd: boolean) {
   const document = new EventTarget();
@@ -110,6 +110,29 @@ describe("focus clearance", () => {
     tracker.settle();
     expect(tracker.pending()).toBe(0);
     tracker.stop();
+  });
+
+  it("lets go 1.5s after focus even if something keeps scrolling the page", () => {
+    vi.useFakeTimers();
+    try {
+      const tracker = setup(true);
+      tracker.focus(new EventTarget());
+      tracker.frame(1);
+      // A script scrolls every frame, with instant scrolling, so each scroll ends at once and the page never holds still.
+      for (let index = 2; index <= 20; index++) {
+        tracker.frame(index);
+        tracker.scrollEnd();
+      }
+      vi.advanceTimersByTime(LIFETIME_MS);
+      const before = tracker.check.mock.calls.length;
+      tracker.scrollEnd();
+      tracker.frame(30);
+      expect(tracker.check.mock.calls.length).toBe(before);
+      expect(tracker.pending()).toBe(0);
+      tracker.stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("caps the fallback at 90 frames even if scrolling continues", () => {

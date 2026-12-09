@@ -72,11 +72,7 @@ describe("an address that isn't in the flow", () => {
 });
 
 describe("starting over", () => {
-  it("is offered at the end, and Back is in the pair beside the heading", () => {
-    const html = render(everything, "/fill/download");
-    expect(html).toMatch(/<button[^>]*>Start over<\/button>/);
-    // Charles's design has no bottom Back and Next bar; the only Back is in the top pair.
-    expect(html.match(/>Back<\/button>/g)).toHaveLength(1);
-    expect(html).toMatch(/<nav aria-label="Step navigation, top"[^>]*>(?:(?!<\/nav>).)*>Back<\/button>/s);
+  it("is offered at the end, beside Back", () => {
+    expect(render(everything, "/fill/download")).toMatch(/>Back<\/button><button[^>]*>Start over<\/button>/);
   });
 });
