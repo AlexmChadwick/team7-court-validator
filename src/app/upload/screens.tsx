@@ -309,16 +309,33 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The page the answer is on, with the answer outlined. */
+/**
+ * The page the answer is on, with the answer outlined. From 1024px it takes the place the drop zone had on the screen
+ * before: the right side, from below the header to the bottom of the window. It stays there while the question
+ * scrolls, with the whole page and its caption inside it. The sums: --header-h is the header's height plus 1rem, and
+ * the row adds 0.5rem above and 2rem below, so the panel's top and height match the drop zone's exactly.
+ */
 function PagePicture({ pages, field }: { pages: string[]; field?: ReadField }) {
   const box = field?.box && field.source !== "missing" ? field.box : undefined;
   const index = Math.min(Math.max(box?.page ?? 0, 0), Math.max(pages.length - 1, 0));
   const src = pages[index];
   return (
-    <figure className="m-0 flex min-h-[26rem] min-w-0 flex-[1_1_28rem] flex-col items-center justify-center gap-5 rounded-panel bg-surface-high p-6 sm:p-8">
+    <figure className="m-0 flex min-h-[26rem] min-w-0 flex-col items-center justify-center gap-5 rounded-panel bg-surface-high p-6 sm:p-8 lg:sticky lg:top-[calc(var(--header-h,6.5rem)-0.5rem)] lg:h-[calc(100dvh-var(--header-h,6.5rem)-1.5rem)] lg:min-h-[22.5rem] lg:overflow-hidden">
       {src ? (
-        <div className="relative w-full max-w-[27.5rem] overflow-hidden rounded-xl bg-white shadow-[0_20px_40px_rgba(14,63,76,0.16)]">
-          <img src={src} alt={`Page ${index + 1} of your petition${box ? ", with this answer outlined" : ""}`} className="block h-auto w-full" />
+        // The width follows the page's shape (--page-ratio, width over height) so the page and its caption fit the
+        // panel's height on a wide screen. Letter paper until the picture loads.
+        <div className="relative w-full max-w-[27.5rem] overflow-hidden rounded-xl bg-white shadow-[0_20px_40px_rgba(14,63,76,0.16)] [--page-ratio:0.7727] lg:max-w-[min(27.5rem,calc((100dvh-var(--header-h,6.5rem)-10rem)*var(--page-ratio)))]">
+          <img
+            src={src}
+            alt={`Page ${index + 1} of your petition${box ? ", with this answer outlined" : ""}`}
+            className="block h-auto w-full"
+            onLoad={(event) => {
+              // Set with the DOM style API: the site's CSP blocks inline style attributes.
+              const image = event.currentTarget;
+              if (image.naturalWidth > 0 && image.naturalHeight > 0)
+                image.parentElement?.style.setProperty("--page-ratio", String(image.naturalWidth / image.naturalHeight));
+            }}
+          />
           {box ? (
             <div
               aria-hidden="true"
@@ -340,6 +357,21 @@ function PagePicture({ pages, field }: { pages: string[]; field?: ReadField }) {
         {field && !box ? ". We couldn’t find where this is on the page." : ""}
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * The question, then the page picture. On a phone the picture comes first on screen, above the question. From 1024px
+ * the picture fills the right column, matching SplitLayout's aside, so it lands where the drop zone was.
+ */
+function ConfirmLayout({ picture, children }: { picture: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col gap-6 px-4 pb-6 pt-2 sm:px-10 sm:pb-8 lg:flex-row">
+      {children}
+      <div className="order-first flex min-w-0 flex-col lg:order-none lg:flex-[1_1_26rem]">
+        {picture}
+      </div>
+    </div>
   );
 }
 
@@ -378,9 +410,8 @@ export function ConfirmScreen() {
 
   if (!goOn) {
     return (
-      <div className="flex flex-1 flex-wrap gap-6 px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
-        <PagePicture pages={read_.pages} />
-        <section ref={panel} className="flex min-w-0 flex-[1_1_32rem] flex-col px-2 pt-4 sm:px-6 sm:pt-6">
+      <ConfirmLayout picture={<PagePicture pages={read_.pages} />}>
+        <section ref={panel} className="flex min-w-0 flex-1 flex-col lg:flex-[1_1_32rem] px-2 pt-4 sm:px-6 sm:pt-6">
           <AlertIcon size={56} className="mb-7" />
           <ScreenIntro
             title="This may not be your petition"
@@ -395,14 +426,13 @@ export function ConfirmScreen() {
             end={<Button onClick={chooseAnother}>Choose another file</Button>}
           />
         </section>
-      </div>
+      </ConfirmLayout>
     );
   }
 
   return (
-    <div className="flex flex-1 flex-wrap gap-6 px-4 pb-6 pt-2 sm:px-10 sm:pb-8">
-      <PagePicture pages={read_.pages} field={done ? undefined : field} />
-      <section ref={panel} className="flex min-w-0 flex-[1_1_32rem] flex-col px-2 pt-4 sm:px-6 sm:pt-6">
+    <ConfirmLayout picture={<PagePicture pages={read_.pages} field={done ? undefined : field} />}>
+      <section ref={panel} className="flex min-w-0 flex-1 flex-col lg:flex-[1_1_32rem] px-2 pt-4 sm:px-6 sm:pt-6">
         {done ? (
           <>
             <DoneIcon size={64} />
@@ -488,7 +518,7 @@ export function ConfirmScreen() {
           </>
         ) : null}
       </section>
-    </div>
+    </ConfirmLayout>
   );
 }
 
