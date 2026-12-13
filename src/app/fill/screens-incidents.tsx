@@ -37,6 +37,9 @@ export function IncidentsScreen() {
   const { petition, checks, go, removeIncident } = useFill();
   const add = useAddIncident();
   const firstIncident = petition.incidents[0];
+  // Checks about the incidents as a set, such as "Stalking needs at least two incidents". Their Fix this opens
+  // this screen, so they show here, above the list they are about.
+  const overview = useAnswerChecks("incidents");
   return (
     <FillScreenFrame
       pageTitle="What happened"
@@ -51,6 +54,7 @@ export function IncidentsScreen() {
         ) : null
       }
     >
+      {overview.check}
       <ol className="m-0 flex list-none flex-col gap-3 p-0">
         {petition.incidents.map((incident, index) => {
           const started = [incident.date, incident.place, incident.description].some((text) => text.trim());
