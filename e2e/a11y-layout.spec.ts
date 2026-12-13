@@ -128,3 +128,30 @@ test.describe("layout", () => {
     expect(await panel.evaluate((element) => getComputedStyle(element.closest(".motion-fade") ?? element).animationName)).toBe("none");
   });
 });
+
+test.describe("focus ring", () => {
+  // The ring is drawn outside the field (outline-offset). A container that clips, such as the old fixed-window
+  // frame's overflow-x: hidden, cut its sides off. Nothing between a field and the page may clip it.
+  for (const [path, label] of [
+    ["/fill/incident/inc-1/what", "What did they do or say?"],
+    ["/fill/names", "Your full name"],
+  ] as const) {
+    test(`is not clipped around "${label}"`, async ({ page }) => {
+      await page.setViewportSize({ width: 1600, height: 900 });
+      await openPastIntro(page, path);
+      const field = page.getByLabel(label);
+      await field.focus();
+      const clipping = await field.evaluate((el) => {
+        const found: string[] = [];
+        for (let node = el.parentElement; node; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          if (style.overflowX !== "visible" || style.overflowY !== "visible" || style.clipPath !== "none") {
+            found.push(`${node.tagName.toLowerCase()}.${String(node.className).slice(0, 60)}`);
+          }
+        }
+        return found;
+      });
+      expect(clipping).toEqual([]);
+    });
+  }
+});
