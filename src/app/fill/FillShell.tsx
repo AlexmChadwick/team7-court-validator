@@ -5,6 +5,7 @@ import type { FormAnswers, FormExtras } from "../../form/answers";
 import { checksForFilling, type PlacedCheck } from "../../form/placement";
 import { usePageTitle } from "../../lib/a11y";
 import { noteStepPush, stepOfEntry } from "../../lib/step-history";
+import { loadVisitedSteps, saveVisitedSteps } from "../../state/session-answers";
 import { usePetition } from "../../state/store";
 import { ActionBar, FormLayout } from "../ui/Layouts";
 import { PageMotion } from "../ui/PageMotion";
@@ -120,7 +121,9 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
   const key = location.pathname.slice(FILL_BASE.length + 1).replace(/\/$/, "");
   const index = flow.findIndex((item) => item.key === key);
   const screen = flow[Math.max(index, 0)];
-  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  // Kept with the saved answers, so a reload or a visit to the printable results doesn't reset the Done marks.
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(loadVisitedSteps()));
+  useEffect(() => saveVisitedSteps([...visited]), [visited]);
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
   // A screen shows all its checks if it had been visited when it opened. Leaving it marks it visited, but that must
   // not show its checks on the way out: when the screens slide, the screen being left is drawn once more first.

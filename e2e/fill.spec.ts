@@ -114,6 +114,19 @@ test.describe("filling out a petition", () => {
     await expect(main.getByText("two (2) or more incidents", { exact: false }).first()).toBeVisible();
   });
 
+  test("the section list keeps its Done marks after a reload and a visit to the printable results", async ({ page }) => {
+    await fillCompletePetition(page);
+    const nav = page.getByRole("navigation", { name: "Your petition" });
+    const courtDone = nav.getByRole("button", { name: /Court and names.*Done/ });
+    await expect(courtDone).toBeVisible();
+    await page.reload();
+    await expect(courtDone).toBeVisible();
+    await page.goto("/results");
+    await page.goto("/fill/check");
+    await expect(courtDone).toBeVisible();
+    await expect(nav.getByRole("button", { name: /What happened.*Done/ })).toBeVisible();
+  });
+
   test("adding an incident opens its first screen", async ({ page }) => {
     await openPastIntro(page, "/fill/incidents");
     await page.getByRole("button", { name: "Add another incident" }).click();
