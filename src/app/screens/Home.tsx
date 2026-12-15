@@ -2,7 +2,8 @@ import { Link, Navigate } from "react-router-dom";
 import { usePageTitle } from "../../lib/a11y";
 import { introSeen } from "../../state/session-answers";
 import { PATHS } from "../paths";
-import { ButtonLink } from "../ui/Button";
+import { DocumentCheckIcon, PencilIcon } from "../ui/icons";
+import { ChoiceTile } from "../ui/Tiles";
 
 const MORE = [
   { to: PATHS.help, label: "Talk with an advocate" },
@@ -19,46 +20,42 @@ export function HomeOrIntro() {
 export function Home() {
   usePageTitle("Home");
   return (
-    <div data-scroll-root tabIndex={-1} className="mx-auto flex w-full max-w-[86rem] flex-1 flex-col px-4 pb-[var(--space-m)] pt-[var(--space-m)] sm:px-10">
-      <div className="grid grid-cols-1 items-center gap-[var(--space-m)] md:grid-cols-2 md:gap-0">
-        <div className="flex min-w-0 flex-col items-center gap-[var(--space-s)] text-center md:pr-8">
-          {/* As tall as a short window allows, so the choices below stay on screen. */}
-          <img
-            src="/images/po0100-blank-page1.png"
-            alt="First page of the blank PO-0100 petition form"
-            width={816}
-            height={1056}
-            className="h-[clamp(7rem,24vh,18.125rem)] w-auto max-w-full border border-line-soft"
+    // On wide screens, one centered block as wide as the fill-out flow. Space the window has left over goes below
+    // the links, since the cards have little to say.
+    <div className="flex flex-1 justify-center px-4 pb-8 pt-4 sm:px-16 sm:pb-10 sm:pt-6">
+      <div className="flex w-full min-w-0 max-w-form flex-col">
+        <h1 className="m-0 mt-4 text-display sm:mt-8">What do you want to do?</h1>
+        {/* Side by side when there is room for two 25rem cards, else one above the other. At least 22.5rem tall, in rem
+            so it grows with the text, and taller when a card needs it, so cards never spill over the links below. */}
+        <div className="mt-8 grid auto-rows-[minmax(22.5rem,auto)] grid-cols-[repeat(auto-fit,minmax(min(25rem,100%),1fr))] gap-6 sm:mt-12">
+          <ChoiceTile
+            to={PATHS.fill}
+              icon={<PencilIcon size={72} />}
+            title="Fill out your petition"
+            description="Answer one question at a time. You’ll see what to fix as you go, then print it and sign it."
+            action="Start"
           />
-          <h1 className="m-0 max-w-full text-headline">What do you want to do?</h1>
+          <ChoiceTile
+            to={PATHS.upload}
+              icon={<DocumentCheckIcon size={72} />}
+            title="Check a petition you filled out"
+            description="Upload a PDF, or take a photo of the paper form. You’ll see what’s missing or unclear."
+            action="Upload"
+          />
         </div>
-        <div className="min-w-0 md:border-l md:border-line-soft md:py-[var(--space-m)] md:pl-8">
-          <p data-testid="home-summary" className="m-0 max-w-measure text-body text-surface-on-variant">
-            If you’re in Indiana, use this tool to check or fill out form PO-0100 before you turn it in.
-            Your answers stay in this browser tab until you press Quick exit or Esc, or until 20 minutes pass without a change. A copy of what you wrote about what happened, with names, addresses and other details we can find taken out, goes to an automated review, which may keep it. If we can't be sure the details are out, nothing is sent.
-          </p>
-          <p className="m-0 mt-[var(--space-s)] text-body text-surface-on-variant">
-            It does not give legal advice and is not a court site.
-          </p>
-        </div>
+        <nav aria-label="More" className="-ml-5 mt-8 flex flex-wrap gap-2">
+          {MORE.map((item) => (
+            <Link
+              key={item.to}
+              replace
+              to={item.to}
+              className="inline-flex min-h-12 items-center rounded-pill px-5 text-label font-bold text-primary-strong no-underline hover:bg-surface-hover"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </div>
-      {/* data-action-bar marks the two ways in. This whole screen scrolls (data-scroll-root, app.css) when the window is too small for it, so nothing is cut off. */}
-      <div data-action-bar className="mt-[var(--space-l)] flex flex-wrap justify-center gap-3 pt-2 sm:gap-6">
-        <ButtonLink to={PATHS.upload}>Check a petition you filled out</ButtonLink>
-        <ButtonLink to={PATHS.fill} variant="tonal">Fill out your petition</ButtonLink>
-      </div>
-      <nav aria-label="More" className="mt-[var(--space-s)] flex flex-wrap justify-center gap-2">
-        {MORE.map((item) => (
-          <Link
-            key={item.to}
-            replace
-            to={item.to}
-            className="inline-flex min-h-12 max-w-full items-center rounded-pill px-5 text-label font-bold text-primary-strong no-underline hover:bg-surface-hover"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
     </div>
   );
 }

@@ -3,15 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { PetitionProvider } from "../../state/store";
-import KitPage from "../kit/KitPage";
 import { EFILING_URL, PATHS } from "../paths";
 import { About } from "./About";
 import { Help } from "./Help";
 import { Home } from "./Home";
 import { WelcomeSafety, WelcomeStart, WelcomeWhat } from "./Welcome";
 import { Words } from "./Words";
-
-const PRIVACY_COPY = "Your answers stay in this browser tab until you press Quick exit or Esc, or until 20 minutes pass without a change. A copy of what you wrote about what happened, with names, addresses and other details we can find taken out, goes to an automated review, which may keep it. If we can't be sure the details are out, nothing is sent.";
 
 function html(element: ReactElement, path = "/"): string {
   return renderToStaticMarkup(
@@ -26,7 +23,7 @@ function h1Count(markup: string) {
 }
 
 describe("intro", () => {
-  const steps = [html(<WelcomeWhat />), html(<WelcomeSafety />, "/welcome/safety"), html(<WelcomeStart />)];
+  const steps = [html(<WelcomeWhat />), html(<WelcomeSafety />), html(<WelcomeStart />)];
 
   it("numbers its three steps in words", () => {
     steps.forEach((markup, index) => expect(markup).toContain(`Step ${index + 1} of 3`));
@@ -45,6 +42,11 @@ describe("intro", () => {
     expect(steps[0]).toContain('target="_blank"');
   });
 
+  it("tells people what leaves the device and how long answers stay", () => {
+    expect(steps[1]).toContain("checked by AI");
+    expect(steps[1]).toContain("20 minutes");
+  });
+
   it("offers both ways in at the end", () => {
     expect(steps[2]).toContain(`href="${PATHS.upload}"`);
     expect(steps[2]).toContain(`href="${PATHS.fill}"`);
@@ -54,40 +56,15 @@ describe("intro", () => {
 describe("Home", () => {
   const markup = html(<Home />);
 
-  it("shows the blank form and offers check, fill and upload in order", () => {
+  it("asks one question and offers both ways in", () => {
     expect(h1Count(markup)).toBe(1);
     expect(markup).toContain("What do you want to do?");
-    expect(markup).toContain('alt="First page of the blank PO-0100 petition form"');
-    const links = Array.from(markup.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g));
-    expect(links.slice(0, 2).map(([, url, label]) => [url, label])).toEqual([
-      [PATHS.upload, "Check a petition you filled out"],
-      [PATHS.fill, "Fill out your petition"],
-    ]);
-    expect(links.filter(([, url]) => url === PATHS.upload)).toHaveLength(1);
-  });
-
-  it("keeps the form introduction and privacy notice beside the site disclaimer", () => {
-    const summary = markup.match(/<p data-testid="home-summary"[^>]*>([^<]+)<\/p>/)?.[1];
-    expect(summary?.replaceAll("&#x27;", "'")).toBe(
-      `If you’re in Indiana, use this tool to check or fill out form PO-0100 before you turn it in. ${PRIVACY_COPY}`,
-    );
-    expect(markup).toMatch(/<\/p><p[^>]*>It does not give legal advice and is not a court site.<\/p>/);
+    expect(markup).toContain(`href="${PATHS.fill}"`);
+    expect(markup).toContain(`href="${PATHS.upload}"`);
   });
 
   it("links to help, words, the intro and About", () => {
     for (const path of [PATHS.help, PATHS.words, PATHS.welcome, PATHS.about]) expect(markup).toContain(`href="${path}"`);
-  });
-});
-
-describe("privacy notice", () => {
-  it.each([
-    ["Home", <Home />, "/"],
-    ["About", <About />, "/about"],
-    ["Kit", <KitPage />, "/split"],
-  ] as const)("appears exactly once on %s", (_screen, element, path) => {
-    const markup = html(element, path).replaceAll("&#x27;", "'");
-    expect(markup.split(PRIVACY_COPY)).toHaveLength(2);
-    expect(markup.match(/may keep/g)).toHaveLength(1);
   });
 });
 

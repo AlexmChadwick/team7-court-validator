@@ -16,7 +16,7 @@ export function PageMotion({ kind, className, children }: { kind: "steps" | "scr
   const classes = kind === "steps" ? STEPS : SCREENS;
   return (
     <ViewTransition enter={classes} exit={classes} update="none" share="none" default="none">
-      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", className)}>{children}</div>
+      <div className={cn("flex min-w-0 flex-1 flex-col", className)}>{children}</div>
     </ViewTransition>
   );
 }

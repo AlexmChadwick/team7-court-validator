@@ -16,8 +16,8 @@ describe("pageMotionBetween", () => {
   });
 
   it("slides the intro and the upload screens in their fixed order", () => {
-    expect(pageMotionBetween(at("/welcome"), at("/welcome/start"))).toBe("forward");
-    expect(pageMotionBetween(at("/welcome/start"), at("/welcome"))).toBe("back");
+    expect(pageMotionBetween(at("/welcome"), at("/welcome/safety"))).toBe("forward");
+    expect(pageMotionBetween(at("/welcome/start"), at("/welcome/safety"))).toBe("back");
     expect(pageMotionBetween(at("/upload"), at("/upload/confirm"))).toBe("forward");
     expect(pageMotionBetween(at("/upload/results"), at("/upload"))).toBe("back");
   });

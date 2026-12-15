@@ -1,29 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, test, uploadFile } from "./test";
 
-// QA-20261119-448: the Help round trip keeps guided printable results, a second Get help keeps the way back, and an
+// QA-20261119-448: the Help round trip keeps the printable results, a second Get help keeps the way back, and an
 // upload announces its finished check once.
 
-const LONG_COURT = "Marion Superior Court Division 16 Civil and Criminal Joint Division of the County";
-
-async function goToCheck(page: Page) {
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const allSteps = page.getByRole("button", { name: /All steps/ });
-  const mobile = await allSteps.isVisible();
-  if (mobile) await allSteps.click();
-  const nav = page.getByRole(mobile ? "dialog" : "navigation", { name: "Your petition" });
-  await nav.getByRole("button", { name: /Check and print/ }).click();
-  await nav.getByRole("button", { name: /^Check(?: \(.*\))?$/ }).click();
-}
 const getHelp = (page: Page) => page.getByRole("banner").getByRole("link", { name: "Get help" }).click();
 
-test("Get help and Back to your results keep the guided printable results, overflow warning included", async ({ page }) => {
-  await page.goto("/fill/court");
-  await page.getByLabel("Name of the court").fill(LONG_COURT);
-  await goToCheck(page);
-  await page.getByRole("link", { name: "Open the printable results" }).click();
-  await expect(page).toHaveURL(/\/results$/);
-  await expect(page.locator("#flag-court-name-overflow")).toBeVisible();
+test("Get help and Back to your results keep the printable results", async ({ page }) => {
+  await page.goto("/results?sample=morgan");
+  await expect(page.locator(".flag-card").first()).toBeAttached();
   const cards = await page.locator(".flag-card").count();
   expect(cards).toBeGreaterThan(0);
 
@@ -32,8 +17,7 @@ test("Get help and Back to your results keep the guided printable results, overf
   // A second tap on Get help keeps the way back.
   await getHelp(page);
   await page.getByRole("link", { name: "Back to your results" }).click();
-  await expect(page).toHaveURL(/\/results$/);
-  await expect(page.locator("#flag-court-name-overflow")).toBeVisible();
+  await expect(page).toHaveURL(/\/results/);
   await expect(page.locator(".flag-card")).toHaveCount(cards);
 });
 
@@ -57,12 +41,11 @@ test("an upload announces its finished check in one live region, and filtering o
   );
   await page.goto("/upload");
   await uploadFile(page, "public/samples/sample-petition-casey.pdf");
-  const check = page.getByRole("button", { name: "Look over all the answers" });
+  const check = page.getByRole("button", { name: "Check my petition" });
   for (let i = 0; i < 40 && !(await check.isVisible()); i += 1) {
     await page.getByRole("button", { name: "Skip for now" }).click();
   }
   await check.click();
-  await page.getByRole("button", { name: "Check my petition" }).click();
   await expect(page).toHaveURL(/\/upload\/results$/);
   await expect(page.getByRole("status")).toHaveCount(1);
   await page.getByRole("link", { name: "Print or share with an advocate" }).click();

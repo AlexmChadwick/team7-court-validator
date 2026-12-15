@@ -65,18 +65,18 @@ test.describe("moving between screens", () => {
     await openPastIntro(page, "/fill/court");
     await page.getByLabel("County").selectOption("Monroe");
     let seen = await recordPageMotion(page);
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     await expect.poll(seen).toEqual(["page-fade-in", "page-fade-out", "page-from-right", "page-to-left"]);
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     seen = await recordPageMotion(page);
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect.poll(seen).toEqual(["page-fade-in", "page-fade-out", "page-from-left", "page-to-right"]);
   });
 
   test("the browser's Back button slides back too", async ({ page }) => {
     await openPastIntro(page, "/fill/court");
     await page.getByLabel("County").selectOption("Monroe");
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     await expect(page).toHaveURL(/county-reason$/);
     const seen = await recordPageMotion(page);
     await page.goBack();
@@ -87,7 +87,7 @@ test.describe("moving between screens", () => {
     await openPastIntro(page, "/fill/court");
     await page.getByLabel("County").selectOption("Monroe");
     await page.evaluate(() => document.documentElement.style.setProperty("--dur-page", "10s"));
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     await page.waitForFunction(() => document.documentElement.getAnimations({ subtree: true }).some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")));
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1, name: /Which county/ })).toBeVisible({ timeout: 1_000 });
@@ -113,7 +113,7 @@ test.describe("moving between screens", () => {
     await page.getByLabel("County").selectOption("Monroe");
     // A long move, so the click lands in the middle of it.
     await page.evaluate(() => document.documentElement.style.setProperty("--dur-page", "10s"));
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     await page.waitForFunction(() => document.documentElement.getAnimations({ subtree: true }).some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")));
     await page.getByRole("button", { name: /Quick exit/ }).first().click();
     // Well inside the 10s move. Not 1s: Quick exit first steps back past the form's entry, and WebKit can be slow
@@ -159,7 +159,7 @@ test.describe("motion", () => {
     await openPastIntro(page, "/fill/court");
     await page.getByLabel("County").selectOption("Monroe");
     const seen = await recordTransitions(page, "button[aria-haspopup] span.absolute");
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     await expect.poll(seen).toContain("transform");
   });
 });
@@ -205,7 +205,7 @@ test.describe("checks", () => {
     await next(page);
     await expect(page).toHaveURL(/\/fill\/address$/);
     const seen = await recordTransitions(page, checks);
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(page.getByText("Add their name", { exact: true })).toBeVisible();
     await expect(page.locator(checks).first()).toHaveAttribute("data-phase", "open");
     await page.waitForTimeout(400);
@@ -250,9 +250,9 @@ test.describe("reduced motion", () => {
     const started = await countViewTransitions(page);
     await openPastIntro(page, "/fill/court");
     await page.getByLabel("County").selectOption("Monroe");
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: /^Next/ }).click();
     await expect(page).toHaveURL(/county-reason$/);
-    await page.getByRole("navigation", { name: "Step navigation, top", exact: true }).getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("link", { name: "Get help" }).first().click();
     await expect(page).toHaveURL(/\/help$/);
     expect(await started()).toBe(0);

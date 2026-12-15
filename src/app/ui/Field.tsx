@@ -1,4 +1,4 @@
-import { createContext, isValidElement, useContext, useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { isValidElement, useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cn } from "./cn";
 import { PresenceList, type PresenceItem } from "./Presence";
 
@@ -8,8 +8,6 @@ import { PresenceList, type PresenceItem } from "./Presence";
  * without moving focus. A check grows in and shrinks away (src/app/ui/Presence.tsx); give it a key when another
  * kind of check can take its place, so one shrinks away while the other grows in.
  */
-
-export const QuestionNavigation = createContext<ReactNode>(null);
 
 export type FieldTone = "problem" | "attention" | "ok";
 
@@ -60,7 +58,6 @@ function FieldFrame({
   children: ReactNode;
 }) {
   const { label, help, check, question, className } = parts;
-  const navigation = useContext(QuestionNavigation);
   const labelEl = (
     <label
       htmlFor={ids.control}
@@ -71,21 +68,16 @@ function FieldFrame({
   );
   return (
     <div className={cn("flex flex-col", question ? "gap-0" : "gap-2.5", className)}>
-      {question ? (
-        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
-          <h1 className="m-0 min-w-0 text-headline">{labelEl}</h1>
-          {navigation ? <div className="max-w-full lg:shrink-0">{navigation}</div> : null}
-        </div>
-      ) : labelEl}
+      {question ? <h1 className="m-0 text-headline">{labelEl}</h1> : labelEl}
       {help ? (
         <div
           id={ids.helpId}
-          className={question ? "mt-[var(--space-xs)] max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 text-small text-surface-on-variant"}
+          className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 text-small text-surface-on-variant"}
         >
           {help}
         </div>
       ) : null}
-      <div className={question ? "mt-[var(--space-s)]" : undefined}>{children}</div>
+      <div className={question ? "mt-5" : undefined}>{children}</div>
       <div id={ids.checkId} aria-live="polite">
         <PresenceList items={checkItems(check)} itemClassName={question ? "pt-3" : "pt-1"} />
       </div>
@@ -110,7 +102,7 @@ export function TextField({ label, help, check, tone, question, className, width
         className={cn(
           CONTROL,
           TONE[tone ?? "none"],
-          "h-[clamp(3rem,7vh,4rem)] px-5 text-[1.3125rem]",
+          "h-16 px-5 text-[1.3125rem]",
           width === "short" && "max-w-40",
           width === "medium" && "max-w-sm",
         )}
@@ -131,7 +123,7 @@ export function TextArea({ label, help, check, tone, question, className, id, ro
         rows={rows}
         aria-describedby={ids.describedBy}
         aria-invalid={tone === "problem" || undefined}
-        className={cn(CONTROL, TONE[tone ?? "none"], "block min-h-[clamp(6rem,18vh,150px)] resize-y px-[1.375rem] py-[clamp(0.625rem,1.8vh,1.25rem)] text-body-lg leading-relaxed")}
+        className={cn(CONTROL, TONE[tone ?? "none"], "block min-h-[150px] resize-y px-[1.375rem] py-5 text-body-lg leading-relaxed")}
         {...textarea}
       />
     </FieldFrame>
@@ -153,7 +145,7 @@ export function SelectField({ label, help, check, tone, question, className, id,
         id={ids.control}
         aria-describedby={ids.describedBy}
         aria-invalid={tone === "problem" || undefined}
-        className={cn(CONTROL, TONE[tone ?? "none"], "h-[clamp(3rem,7vh,4rem)] max-w-md px-5 text-[1.3125rem]")}
+        className={cn(CONTROL, TONE[tone ?? "none"], "h-16 max-w-md px-5 text-[1.3125rem]")}
         {...select}
       >
         <option value="">{placeholder}</option>
@@ -185,18 +177,9 @@ export function ChoiceGroup({
   columns?: 1 | 2 | "row";
   children: ReactNode;
 }) {
-  const navigation = useContext(QuestionNavigation);
   const ids = useFieldIds(undefined, Boolean(help), Boolean(check));
-  const showNavigation = question && navigation;
   return (
-    <fieldset
-      aria-describedby={ids.describedBy}
-      className={cn(
-        "m-0 flex min-w-0 flex-col border-0 p-0",
-        showNavigation && "lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-4",
-        className,
-      )}
-    >
+    <fieldset aria-describedby={ids.describedBy} className={cn("m-0 flex min-w-0 flex-col border-0 p-0", className)}>
       {question ? (
         <legend className="contents">
           <h1 className="m-0 text-headline">{legend}</h1>
@@ -204,21 +187,20 @@ export function ChoiceGroup({
       ) : (
         <legend className="mb-2.5 p-0 text-body font-bold">{legend}</legend>
       )}
-      {showNavigation ? <div className="mt-2 min-w-0 lg:mt-0">{navigation}</div> : null}
       {help ? (
-        <div id={ids.helpId} className={question ? "mt-[var(--space-xs)] max-w-measure text-body-lg text-surface-on-variant lg:col-span-2" : "-mt-1 mb-2.5 text-small text-surface-on-variant"}>
+        <div id={ids.helpId} className={question ? "mt-3 max-w-measure text-body-lg text-surface-on-variant" : "-mt-1 mb-2.5 text-small text-surface-on-variant"}>
           {help}
         </div>
       ) : null}
       <div
         className={cn(
-          question ? "mt-[var(--space-s)] lg:col-span-2" : undefined,
+          question ? "mt-6" : undefined,
           columns === 2 ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : columns === "row" ? "flex flex-wrap gap-3 [&>*]:min-w-[9rem]" : "flex flex-col gap-2.5",
         )}
       >
         {children}
       </div>
-      <div id={ids.checkId} aria-live="polite" className={question ? "lg:col-span-2" : undefined}>
+      <div id={ids.checkId} aria-live="polite">
         <PresenceList items={checkItems(check)} itemClassName="pt-3" />
       </div>
     </fieldset>

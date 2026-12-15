@@ -2,8 +2,8 @@ import { expect, openPastIntro, test } from "./test";
 import type { Locator, Page } from "@playwright/test";
 
 /**
- * QA-465 blocker 5: in the fixed frame nothing on Home may be cut off. Each control must be reachable with the mouse
- * wheel alone (no keyboard), which is what a pointer user at 320x568, a phone, or 200% zoom has.
+ * QA-465 blocker 5: nothing on Home may be cut off or covered. Each control must be reachable with the mouse wheel
+ * alone (no keyboard), which is what a pointer user at 320x568, a phone, or 200% zoom has.
  */
 const SIZES: Array<[string, number, number, number]> = [
   ["320x568", 320, 568, 100],
@@ -59,11 +59,3 @@ for (const [label, width, height, percent] of SIZES) {
     expect(root, "no sideways scroll").toBeLessThanOrEqual(1);
   });
 }
-
-test("Home still fits without scrolling at normal sizes", async ({ page }) => {
-  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080], [390, 844]] as const) {
-    await page.setViewportSize({ width, height });
-    await openPastIntro(page, "/");
-    await expect.poll(() => page.evaluate(() => (document.scrollingElement ?? document.documentElement).scrollHeight - innerHeight), { message: `${width}x${height}` }).toBeLessThanOrEqual(1);
-  }
-});

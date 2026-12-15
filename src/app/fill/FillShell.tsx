@@ -5,13 +5,13 @@ import type { FormAnswers, FormExtras } from "../../form/answers";
 import { checksForFilling, type PlacedCheck } from "../../form/placement";
 import { usePageTitle } from "../../lib/a11y";
 import { noteStepPush, stepOfEntry } from "../../lib/step-history";
+import { loadVisitedSteps, saveVisitedSteps } from "../../state/session-answers";
 import { usePetition } from "../../state/store";
-import { ActionBar, FormLayout, ScreenBody } from "../ui/Layouts";
-import { QuestionNavigation } from "../ui/Field";
+import { ActionBar, FormLayout } from "../ui/Layouts";
 import { PageMotion } from "../ui/PageMotion";
 import { SectionNav, type NavEntry, type NavSection, type StepStatus } from "../ui/SectionNav";
+import { ArrowIcon } from "../ui/icons";
 import { Button } from "../ui/Button";
-import { cn } from "../ui/cn";
 import { SECTIONS, buildFlow, nextLabel, progressLabel, screenPath, type FillScreen, type ScreenKind, FILL_BASE } from "./flow";
 
 export interface FillValue {
@@ -121,7 +121,9 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
   const key = location.pathname.slice(FILL_BASE.length + 1).replace(/\/$/, "");
   const index = flow.findIndex((item) => item.key === key);
   const screen = flow[Math.max(index, 0)];
-  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  // Kept with the saved answers, so a reload or a visit to the printable results doesn't reset the Done marks.
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(loadVisitedSteps()));
+  useEffect(() => saveVisitedSteps([...visited]), [visited]);
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
   // A screen shows all its checks if it had been visited when it opened. Leaving it marks it visited, but that must
   // not show its checks on the way out: when the screens slide, the screen being left is drawn once more first.
@@ -211,13 +213,14 @@ export function FillShell({ screens }: { screens: Record<ScreenKind, ComponentTy
 
 /**
  * The parts every fill-out screen shares: where it is in the flow, its question (or a heading when the question
- * is a field's label), and the small Back and Next pair beside the heading.
+ * is a field's label), and Back and Continue at the bottom.
  */
 export function FillScreenFrame({
   pageTitle,
   title,
   lead,
   children,
+  continueLabel,
   onContinue,
   endExtra,
   startExtra,
@@ -229,6 +232,8 @@ export function FillScreenFrame({
   title?: ReactNode;
   lead?: ReactNode;
   children: ReactNode;
+  /** Replaces "Next: <the next screen>". */
+  continueLabel?: string;
   /** Replaces moving to the next screen. Pass null to hide Continue. */
   onContinue?: (() => void) | null;
   /** Another action beside Back, such as "Start over". */
@@ -237,43 +242,38 @@ export function FillScreenFrame({
   endExtra?: ReactNode;
   hideBack?: boolean;
 }) {
-  const { progress, next, back, index } = useFill();
-  const goNext = onContinue ?? next;
+  const { progress, next, back, index, nextLabel: following } = useFill();
+  const label = continueLabel ?? (following ? `Next: ${following}` : "Continue");
   usePageTitle(`${pageTitle} · Fill out your petition`);
-  const backButton = hideBack || index === 0 ? null : (
-    <Button variant="text" onClick={back}>Back</Button>
-  );
-  const showNext = onContinue !== null;
-  const top = (
-    <nav aria-label="Step navigation, top" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      {backButton ? (
-        <Button variant="text" size="md" onClick={back} className="min-h-[44px] px-3">Back</Button>
-      ) : null}
-      {showNext ? (
-        <Button size="md" onClick={goNext} className="min-h-[44px] px-3">Next</Button>
-      ) : null}
-    </nav>
-  );
   return (
     <>
-      <ScreenBody>
-      <p className="m-0 mb-[var(--space-xs)] text-small text-surface-on-variant">{progress}</p>
-      {title ? (
-        <div className="flex min-w-0 flex-col items-start gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
-          <h1 className="m-0 min-w-0 text-headline">{title}</h1>
-          <div className="max-w-full lg:shrink-0">{top}</div>
-        </div>
-      ) : null}
-      {lead ? <p className="m-0 mt-2 max-w-measure text-body-lg text-surface-on-variant">{lead}</p> : null}
-      <div className={cn("flex flex-col gap-[var(--space-m)]", title && "mt-[var(--space-s)]")}>
-        <QuestionNavigation.Provider value={title ? null : top}>{children}</QuestionNavigation.Provider>
-      </div>
-      </ScreenBody>
-      {/* Charles's design has only the small Back and Next pair beside the heading. The bottom bar stays only for
-          other actions on that bar, such as "Start over", "Download PDF" or "Add another incident". */}
-      {startExtra || endExtra ? (
-        <ActionBar compact start={startExtra} end={endExtra} />
-      ) : null}
+      <p className="m-0 mb-5 text-small text-surface-on-variant">{progress}</p>
+      {title ? <h1 className="m-0 text-headline">{title}</h1> : null}
+      {lead ? <p className="m-0 mt-4 max-w-measure text-body-lg text-surface-on-variant">{lead}</p> : null}
+      <div className={title ? "mt-8 flex flex-col gap-7" : "flex flex-col gap-7"}>{children}</div>
+      <ActionBar
+        start={
+          <>
+            {hideBack || index === 0 ? null : (
+              <Button variant="text" onClick={back}>
+                Back
+              </Button>
+            )}
+            {startExtra}
+          </>
+        }
+        end={
+          <>
+            {endExtra}
+            {onContinue === null ? null : (
+              <Button onClick={onContinue ?? next} className="pr-7">
+                {label}
+                <ArrowIcon size={20} />
+              </Button>
+            )}
+          </>
+        }
+      />
     </>
   );
 }

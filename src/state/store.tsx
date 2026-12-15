@@ -208,7 +208,7 @@ export function PetitionProvider({
           clearAnswers();
           setStepState(0);
         });
-        // Entries this page pushed would let Back return to an app page, so go back past them first, to the entry the
+        // Entries this page added would let Back return to an app page, so go back past them first, to the entry the
         // site was opened on (markEntry in src/lib/step-history.ts). Replacing that one leaves the page the person came
         // from right behind the exit site.
         backPastSteps(() =>

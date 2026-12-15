@@ -1,14 +1,26 @@
+/**
+ * Calls `check` with the focused control after each focus, once the scroll the focus caused has settled, so the
+ * caller can nudge the control out from under the sticky header or the floating Quick exit. Browsers don't all keep
+ * a focused control clear of a sticky header: Firefox leaves part of a tall one under it, and WebKit may not scroll
+ * to it at all on Shift+Tab with large text (e2e/qa443.spec.ts). Pointer input releases it, so a click is never
+ * moved out from under the pointer.
+ */
 const scrollKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", " "]);
+
+/** How long after a focus the control is kept clear. Longer than a smooth focus scroll takes. */
+export const LIFETIME_MS = 1500;
 
 export function watchFocusClearance(check: (target: EventTarget | null) => void): () => void {
   const hasScrollEnd = "onscrollend" in document;
   let frame = 0;
   let target: EventTarget | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let lifetime: ReturnType<typeof setTimeout> | undefined;
 
   const release = () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
+    clearTimeout(lifetime);
     target = null;
   };
   // One correction per focus: the scroll that focus caused ends, the control is checked once, and later scrolling
@@ -45,6 +57,10 @@ export function watchFocusClearance(check: (target: EventTarget | null) => void)
   const onFocus = (event: FocusEvent) => {
     release();
     target = event.target;
+    // Watching ends 1.5s after focus whatever happens. A script scroll, find in page or a scrollbar drag sends no
+    // wheel or key to release it, and with instant scrolling (reduced motion) every such scroll ends at once, so
+    // without a limit each one would be pulled back to the control.
+    lifetime = setTimeout(release, LIFETIME_MS);
     const focusY = window.scrollY;
     let previousY = focusY;
     let stillFrames = 0;
