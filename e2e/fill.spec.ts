@@ -99,6 +99,34 @@ test.describe("filling out a petition", () => {
     await expect(page.getByRole("button", { name: /^Next: How you know/ })).toBeVisible();
   });
 
+  test("Fix this on a check about the incidents as a set shows that check above the list, with its source", async ({ page }) => {
+    await fillCompletePetition(page);
+    await page.goto("/fill/reasons");
+    await page.getByLabel("Domestic or family violence").uncheck();
+    await page.getByLabel("Stalking").check();
+    await page.goto("/fill/check");
+    const item = page.getByRole("listitem").filter({ hasText: "Stalking needs at least two incidents" });
+    await item.getByRole("button", { name: "Fix this" }).click();
+    await expect(page).toHaveURL(/\/fill\/incidents$/);
+    const main = page.getByRole("main");
+    await expect(main.getByText("Stalking needs at least two incidents")).toBeVisible();
+    await main.getByRole("button", { name: "Why this matters" }).first().click();
+    await expect(main.getByText("two (2) or more incidents", { exact: false }).first()).toBeVisible();
+  });
+
+  test("the section list keeps its Done marks after a reload and a visit to the printable results", async ({ page }) => {
+    await fillCompletePetition(page);
+    const nav = page.getByRole("navigation", { name: "Your petition" });
+    const courtDone = nav.getByRole("button", { name: /Court and names.*Done/ });
+    await expect(courtDone).toBeVisible();
+    await page.reload();
+    await expect(courtDone).toBeVisible();
+    await page.goto("/results");
+    await page.goto("/fill/check");
+    await expect(courtDone).toBeVisible();
+    await expect(nav.getByRole("button", { name: /What happened.*Done/ })).toBeVisible();
+  });
+
   test("adding an incident opens its first screen", async ({ page }) => {
     await openPastIntro(page, "/fill/incidents");
     await page.getByRole("button", { name: "Add another incident" }).click();

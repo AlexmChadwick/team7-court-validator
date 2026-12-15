@@ -13,6 +13,8 @@ import { emptyExtras, type FormExtras } from "../form/answers";
  */
 
 export const ANSWERS_KEY = "po-checker:answers";
+/** Fill-out screens the person has been past, so the section list keeps its Done marks after a reload. */
+export const STEPS_KEY = "po-checker:steps";
 export const INTRO_KEY = "po-checker:intro";
 export const IDLE_LIMIT_MS = 20 * 60 * 1000;
 const VERSION = 1;
@@ -48,6 +50,7 @@ export function suspendSaving(storage = session()): void {
 function removeAnswers(storage: StorageLike | null): void {
   try {
     storage?.removeItem(ANSWERS_KEY);
+    storage?.removeItem(STEPS_KEY);
   } catch {
     // Storage is blocked. The in-memory answers can still be cleared.
   }
@@ -131,6 +134,35 @@ export function loadAnswers({
   if (!Array.isArray(petition.incidents) || petition.incidents.length === 0) petition.incidents = emptyPetition().incidents;
   const extras = { ...emptyExtras(), ...(typeof saved.extras === "object" && saved.extras ? saved.extras : {}) };
   return { petition, extras, savedAt: saved.savedAt };
+}
+
+/**
+ * Keeps the list of screens the person has been past, such as "names" or "incident/inc-1/what". It holds screen
+ * names only, never answers, and only while saved answers exist: it is written after the first answer, deleted
+ * with the answers (idle limit, Quick exit), and ignored when there are no saved answers.
+ */
+export function saveVisitedSteps(keys: readonly string[], storage: StorageLike | null = session()): void {
+  if (suspended || !storage) return;
+  try {
+    if (storage.getItem(ANSWERS_KEY) === null) return;
+    storage.setItem(STEPS_KEY, JSON.stringify(keys));
+  } catch {
+    // Full or blocked storage: the marks stay in memory for this page.
+  }
+}
+
+export function loadVisitedSteps(storage: StorageLike | null = session()): string[] {
+  if (!storage) return [];
+  try {
+    if (storage.getItem(ANSWERS_KEY) === null) {
+      storage.removeItem(STEPS_KEY);
+      return [];
+    }
+    const parsed: unknown = JSON.parse(storage.getItem(STEPS_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Whether the intro was finished or skipped in this tab. */
