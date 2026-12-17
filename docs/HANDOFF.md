@@ -1,29 +1,50 @@
 # Handoff
 
+What the next owner needs to run and change Petition Checker. Plan: the team runs it during the Allen County pilot (March to May 2027), then the Indiana Office of Court Technology takes it over.
+
 ## Reproduce
 
 ```bash
-git clone <repo>; git checkout final-1204   # integration branch; PR #5 to main
-export PATH=/workspace/qa/node22/package/bin:$PATH
-npm ci && npm run dev    # http://127.0.0.1:4179
+git clone https://github.com/AlexmChadwick/team7-court-validator.git
+cd team7-court-validator          # branch main
+npm ci && npm run dev             # http://127.0.0.1:4179
 ```
-Node 22 (.nvmrc). Scanned-PDF tests need `pdftoppm` (poppler-utils). Chromium only here: `export PLAYWRIGHT_BROWSERS_PATH=...` and never run `playwright install` on a shared box.
+
+Node 22 (`.nvmrc`). Scanned-PDF tests need `pdftoppm` (poppler-utils). End-to-end tests use Playwright's Chromium (`npx playwright install chromium`).
 
 ## Layout
 
-- src/domain: rule engine, catalog (66 rules), citations, samples, eval set. Do not reword catalog or engine text without the owners' approval.
-- src/redact: on-device redaction. Do not edit.
-- src/pages, src/components: UI. src/form: guided form and PDF fill. src/import: upload reading. src/clarity: AI review client. src/chat: assistant.
-- review-service, map-service, mcp-service: separate containers, each with its own README.
-- docs/EVALUATION.md is generated: `npx vitest run --config scripts/eval-report.config.ts`.
+- `src/domain`: rule engine, catalog (68 rules in `catalog.ts`), citations (`citations.ts`), samples, evaluation set (`eval-set.ts`). Every flag's wording and quoted source lives here; change it only with the rule owner's approval.
+- `src/redact` and `src/review`: on-device redaction (name finder and pattern scrubs) that runs before any text goes to the AI review.
+- `src/app`: the site. `fill` is the guided form, `upload` the check of an uploaded petition, `screens` the Welcome, Home, About, Help and Words pages, `ui` shared pieces, and `kit` a development-only preview of them at /kit.
+- `src/pages`: the results page and its flag cards, upload reading, the map and `/test`.
+- `src/form`: the PO-0100 field map and PDF fill. `src/import`: reading uploaded PDFs and photos.
+- `src/clarity`: the AI review client. `src/state`: answers kept in the tab (`session-answers.ts`; deleted after 20 minutes without a change).
+- `review-service`, `map-service`, `mcp-service`: separate containers, each with its own README. The review service also serves `/api/chat`.
+- `docs/EVALUATION.md` is generated: `npx vitest run --config scripts/eval-report.config.ts`.
 
 ## Tests
 
-See docs/DEPLOY.md "Tests before any deploy". Evaluation numbers: docs/EVALUATION.md.
+`npm test` (Vitest) and `npm run test:e2e` (Playwright). See docs/DEPLOY.md "Tests before any deploy". Evaluation numbers: docs/EVALUATION.md (97 of 97 cases, 68 rules, at commit 068500a).
+
+## Keeping it working
+
+- **When PO-0100 or PO-0102 changes:** update the affected rules and their quoted sources in `src/domain`, then regenerate docs/EVALUATION.md. Publish only if every case passes. The form layout is in docs/po0100-field-map.md.
+- **When someone reports a wrong flag:** fix the rule, add a case to `src/domain/eval-set.ts` that would have caught it, and re-run the evaluation.
+- **To switch off the AI review:** stop the review service (`docker compose -f compose.prod.example.yml down`, review-service/README.md). The site falls back to the rule checks and says the review is unavailable.
 
 ## Deploying
 
-docs/DEPLOY.md. Commit each live component was built from is listed there.
+docs/DEPLOY.md. Its component table is dated December 1. The site was redeployed after PRs #8 and #9 were merged on December 15, 2026; on December 17 the live JavaScript bundle (`index-ByUBZX33.js`) matched a local build of that code. Who deployed it, and the review service's version, are not recorded here: source needed.
+
+## Before the court takes it over
+
+- Move the AI review from the team's subscription to a court-owned account under zero data retention, and remove every team credential from the servers.
+- Until zero data retention is in place, reword the Welcome and About screens, which say the AI service doesn't keep what it reads (see the code comment there).
+- Replace the demo rate limits (100000, docs/DECISIONS.md) with real ones.
+- Transfer admin access to the domain, hosting and this repository.
+- Decide whether the court takes the map and MCP services or they are shut down.
+- Name a rule owner, and choose the Quick exit page (`QUICK_EXIT_URL` in `src/lib/safety.ts`, weather.gov today).
 
 ## Open items
 
