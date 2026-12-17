@@ -35,7 +35,7 @@ Node 22 (`.nvmrc`). Scanned-PDF tests need `pdftoppm` (poppler-utils). End-to-en
 
 ## Deploying
 
-docs/DEPLOY.md. Its component table is dated December 1. The site was redeployed after PRs #8 and #9 were merged on December 15, 2026; on December 17 the live JavaScript bundle (`index-ByUBZX33.js`) matched a local build of that code. Who deployed it, and the review service's version, are not recorded here: source needed.
+docs/DEPLOY.md, including what is live as checked on December 17, 2026: the site is main at d2940f4 and the review service is review-v13 or later. Who deployed on December 15, and how, is not recorded: source needed.
 
 ## Before the court takes it over
 
