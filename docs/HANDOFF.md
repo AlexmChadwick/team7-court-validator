@@ -40,7 +40,7 @@ docs/DEPLOY.md. Its component table is dated December 1. The site was redeployed
 ## Before the court takes it over
 
 - Move the AI review from the team's subscription to a court-owned account under zero data retention, and remove every team credential from the servers.
-- Until zero data retention is in place, reword the Welcome and About screens, which say the AI service doesn't keep what it reads (see the code comment there).
+- Decide how to make the Welcome and About screens true. They say the AI service doesn't keep what it reads, which holds only under zero data retention: either move the review to zero data retention, or change that wording (see the code comment there).
 - Replace the demo rate limits (100000, docs/DECISIONS.md) with real ones.
 - Transfer admin access to the domain, hosting and this repository.
 - Decide whether the court takes the map and MCP services or they are shut down.
