@@ -45,6 +45,13 @@ docs/DEPLOY.md. Its component table is dated December 1. The site was redeployed
 - Transfer admin access to the domain, hosting and this repository.
 - Decide whether the court takes the map and MCP services or they are shut down.
 - Name a rule owner, and choose the Quick exit page (`QUICK_EXIT_URL` in `src/lib/safety.ts`, weather.gov today).
+- Choose a license. The repository has none (no LICENSE file, no `license` in package.json), so the court can't reuse or change the code, or pass the rules on, without the owner's permission.
+
+## Things to know before changing it
+
+- **The handwriting reader stays off.** `/api/read-handwriting` sends an unredacted page image to the AI (added in 42e8142: it "must only run against a zero-data-retention" account). It is off by default and left out of the default build (940a826; `VITE_HANDWRITING_READER`, src/import/handwritingFlag.test.tsx). Build with `VITE_HANDWRITING_READER` unset unless the court's account has zero data retention.
+- **One cutoff is the tool's own.** The `old-incidents` check (src/domain/catalog.ts) quotes its sources, but its 180-day threshold comes from none of them; its text says so. The rule owner decides whether to keep it, change the threshold or remove it.
+- **The resource map keeps a database** of suggested places, which a person approves (map-service). "No database" on the site refers to petitioners' answers only.
 
 ## Open items
 
